@@ -25,6 +25,8 @@ class NutritionStatItem extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               icon,
+              const SizedBox(width: 4),
+
               Text(
                 title,
                 style: TextStyle(fontSize: 14, color: AppColors.textDarkMuted),

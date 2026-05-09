@@ -1,8 +1,12 @@
+import 'package:fitnessapp/core/theme/app_colors.dart';
 import 'package:fitnessapp/core/theme/app_text_styles.dart';
 import 'package:fitnessapp/core/widgets/icon_text_badge.dart';
-import 'package:fitnessapp/features/home/presentation/widgets/nutrition/nutrition_stat_card.dart';
+import 'package:fitnessapp/core/widgets/nutrition/nutrition_stat_card.dart';
+import 'package:fitnessapp/core/widgets/pro_action_button.dart';
+import 'package:fitnessapp/features/nutrition/presentation/widgets/meal/meal_section.dart';
 import 'package:fitnessapp/features/nutrition/presentation/widgets/weekly_calendar_section.dart';
 import 'package:flutter/material.dart';
+import 'package:hugeicons/hugeicons.dart';
 
 class NutritionScreen extends StatelessWidget {
   const NutritionScreen({super.key});
@@ -21,14 +25,19 @@ class NutritionScreen extends StatelessWidget {
               Row(
                 children: const [
                   Spacer(),
-                  IconTextBadge(text: '12 week'),
+                  IconTextBadge(
+                    text: '12 week',
+                    backgroundColor: AppColors.white,
+                    borderColor: AppColors.divider,
+                    icon: HugeIcons.strokeRoundedStarCircle,
+                    iconColor: AppColors.purpleDark,
+                  ),
                 ],
               ),
               const SizedBox(height: 20),
 
               WeeklyCalendarSection(
-                // selectedIndex: 2,
-                progress: [0.2, 0.6, 0.8, 0.4, 0.9, 0.3, 0.0],
+                progress: [0.7, 0.8, 0.8, 0.7, 0.9, 0.5, 0.0],
               ),
               const SizedBox(height: 20),
 
@@ -37,7 +46,22 @@ class NutritionScreen extends StatelessWidget {
                 style: AppTextStyles.sectionLabel,
               ),
               const SizedBox(height: 12),
-              NutritionStatCard(),
+              NutritionStatCard(showMacros: true),
+              const SizedBox(height: 20),
+              MealSection(),
+              const SizedBox(height: 20),
+              Row(
+                children: [
+                  const Spacer(),
+
+                  ProActionButton(
+                    icon: HugeIcons.strokeRoundedCameraAi,
+                    text: "Snap",
+                    onTap: () {},
+                  ),
+                ],
+              ),
+              const SizedBox(height: 80),
             ],
           ),
         ),

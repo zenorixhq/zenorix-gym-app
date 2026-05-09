@@ -36,9 +36,7 @@ class GoalPhysiqueSection extends StatelessWidget {
                 style: TextStyle(fontSize: 10, color: AppColors.textMuted),
               ),
               const Spacer(),
-              IconTextBadge(text: '12 week', 
-              // icon: Icons.ads_click_outlined
-              ),
+              IconTextBadge(text: '12 week'),
             ],
           ),
           GoalStatCard(
@@ -50,7 +48,7 @@ class GoalPhysiqueSection extends StatelessWidget {
 
             badgeText: '75kg',
           ),
-          const Divider(height: 24, thickness: 1, color: Color(0xFFEFEFF4)),
+          const Divider(height: 24, thickness: 1, color: AppColors.divider),
           GoalStatCard(
             title: 'target body fat',
             value: '22.6',
@@ -60,7 +58,7 @@ class GoalPhysiqueSection extends StatelessWidget {
 
             badgeText: '18%',
           ),
-          const Divider(height: 24, thickness: 1, color: Color(0xFFEFEFF4)),
+          const Divider(height: 24, thickness: 1, color: AppColors.divider),
           GoalStatCard(
             title: 'muscle to gain',
             value: '36.1',

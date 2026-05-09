@@ -3,24 +3,27 @@ import 'package:hugeicons/hugeicons.dart';
 
 class IconTextBadge extends StatelessWidget {
   final String text;
-  // final Widget icon;
+  final dynamic icon;
 
   final Color backgroundColor;
   final Color borderColor;
-  final Color contentColor;
+  final Color textColor;
+  final Color iconColor;
 
   const IconTextBadge({
     super.key,
     required this.text,
 
-    // required this.icon,
+    this.icon,
     this.backgroundColor = const Color(0xFFF5F5F5),
     this.borderColor = const Color.fromRGBO(239, 239, 244, 1),
-    this.contentColor = Colors.black87,
+    this.textColor = Colors.black87,
+    this.iconColor = Colors.black87,
   });
 
   @override
   Widget build(BuildContext context) {
+    final finalIcon = icon ?? HugeIcons.strokeRoundedTarget02;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
 
@@ -35,12 +38,12 @@ class IconTextBadge extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          // Icon(icon, size: 12, color: contentColor),
+          // Icon(icon, size: 12, color: textColor),
           HugeIcon(
-            icon: HugeIcons.strokeRoundedTarget02,
+            icon: finalIcon,
             size: 12.0,
-            color: contentColor,
-            strokeWidth: 1.5,
+            color: iconColor,
+            strokeWidth: 2.0,
           ),
           const SizedBox(width: 4),
 
@@ -49,7 +52,7 @@ class IconTextBadge extends StatelessWidget {
             style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w700,
-              color: contentColor,
+              color: textColor,
             ),
           ),
         ],

@@ -75,17 +75,16 @@ class GoalStatCard extends StatelessWidget {
 
               IconTextBadge(
                 text: badgeText,
-
-                // icon: Icons.ads_click_rounded,
                 backgroundColor: AppColors.pinkLight,
                 borderColor: AppColors.pinkBorder,
-                contentColor: AppColors.pinkPrimary,
+                textColor: AppColors.pinkPrimary,
+                iconColor: AppColors.pinkPrimary,
               ),
             ],
           ),
 
           const SizedBox(height: 4),
-          AppProgressBar(progress: progress, progressColor: Color(0xFF60A5FA)),
+          AppProgressBar(progress: progress, progressColor: Color(0xFF93C5FD)),
           const SizedBox(height: 4),
 
           Text(

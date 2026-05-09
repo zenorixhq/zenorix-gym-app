@@ -13,7 +13,7 @@ class AppColors {
   static const teal = Color(0xFF0F766E);
   static const pink = Color(0xFFBE185D);
 
- static const pinkPrimary = Color(0xFFDB2777);
+  static const pinkPrimary = Color(0xFFDB2777);
   static const pinkLight = Color(0xFFFDF2F8);
   static const pinkBorder = Color(0xFFFDE6F2);
 
@@ -22,5 +22,16 @@ class AppColors {
 
   static const successGreen = Color(0xFF16A34A);
   static const greenLight = Color(0xFFF0FDF4);
-static const greenBorder = Color(0xFFDCFCE7);
+  static const greenBorder = Color(0xFFDCFCE7);
+
+  static const amberDark = Color(0xFFD97706);
+  static const amberLight = Color(0xFFFBBF24);
+
+  static const limeDark = Color(0xFF65A30D);
+  static const limeLight = Color(0xFFA3E635);
+
+  static const orangeDark = Color(0xFFEA580C);
+  static const orangeLight = Color(0xFFFB923C);
+  
+  static const divider = Color(0xFFEFEFF4);
 }

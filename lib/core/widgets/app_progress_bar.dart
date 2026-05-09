@@ -12,11 +12,8 @@ class AppProgressBar extends StatelessWidget {
   const AppProgressBar({
     super.key,
     required this.progress,
-
-    this.progressColor = Colors.green,
-
-    this.backgroundColor = const Color(0xFFF1F1F1),
-
+    this.progressColor = const Color(0xFF4ADE80),
+    this.backgroundColor = const Color(0xFFFAFAFA),
     this.height = 14,
     this.radius = 4,
   });
@@ -26,14 +23,62 @@ class AppProgressBar extends StatelessWidget {
     return ClipRRect(
       borderRadius: BorderRadius.circular(radius),
 
-      child: LinearProgressIndicator(
-        value: progress,
-        minHeight: height,
+      child: SizedBox(
+        height: height,
 
-        backgroundColor: backgroundColor,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final progressWidth = (constraints.maxWidth * progress).clamp(
+              0.0,
+              constraints.maxWidth,
+            );
 
-        valueColor: AlwaysStoppedAnimation<Color>(
-          progressColor,
+            return Stack(
+              children: [
+                // Background
+                Container(
+                  width: double.infinity,
+
+                  decoration: BoxDecoration(
+                    color: backgroundColor,
+
+                    image: const DecorationImage(
+                      image: AssetImage('assets/images/progress_pattern.png'),
+                      fit: BoxFit.contain,
+                      repeat: ImageRepeat.repeat,
+                      alignment: Alignment.centerLeft,
+                    ),
+                  ),
+                ),
+
+                // Progress Fill
+                Container(
+                  width: progressWidth > 3 ? progressWidth - 3 : progressWidth,
+
+                  decoration: BoxDecoration(
+                    color: progressColor,
+                    borderRadius: BorderRadius.circular(radius),
+                  ),
+                ),
+
+                // End Indicator
+                if (progress > 0 && progress < 1)
+                  Positioned(
+                    left: progressWidth > 2 ? progressWidth - 2 : 0,
+
+                    child: Container(
+                      width: 1.5,
+                      height: height,
+
+                      decoration: BoxDecoration(
+                        color: progressColor,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                    ),
+                  ),
+              ],
+            );
+          },
         ),
       ),
     );

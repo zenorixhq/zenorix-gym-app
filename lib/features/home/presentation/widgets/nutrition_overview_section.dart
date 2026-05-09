@@ -1,5 +1,5 @@
 import 'package:fitnessapp/core/theme/app_text_styles.dart';
-import 'package:fitnessapp/features/home/presentation/widgets/nutrition/nutrition_stat_card.dart';
+import 'package:fitnessapp/core/widgets/nutrition/nutrition_stat_card.dart';
 import 'package:flutter/material.dart';
 
 class NutritionOverviewSection extends StatelessWidget {

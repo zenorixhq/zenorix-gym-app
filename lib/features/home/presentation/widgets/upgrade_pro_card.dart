@@ -1,4 +1,5 @@
 import 'package:fitnessapp/core/theme/app_colors.dart';
+import 'package:fitnessapp/core/widgets/pro_action_button.dart';
 import 'package:flutter/material.dart';
 import 'dart:ui';
 
@@ -42,76 +43,10 @@ class UpgradeProCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 16),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(12),
-
-                  child: BackdropFilter(
-                    filter: ImageFilter.blur(sigmaX: 28.5, sigmaY: 28.5),
-
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 10,
-                      ),
-
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF371154),
-
-                        borderRadius: BorderRadius.circular(12),
-
-                        border: Border.all(
-                          color: const Color(0xFFC084FC),
-                          width: 2,
-                        ),
-
-                        boxShadow: const [
-                          // outer glow
-                          BoxShadow(
-                            color: Color.fromRGBO(117, 47, 182, 0.25),
-                            blurRadius: 9.33,
-                          ),
-
-                          // inset-like glow simulation
-                          BoxShadow(
-                            color: Color.fromRGBO(159, 96, 219, 0.35),
-                            blurRadius: 28,
-                            spreadRadius: -4,
-                          ),
-                        ],
-                      ),
-
-                      child: InkWell(
-                        onTap: () {},
-
-                        borderRadius: BorderRadius.circular(12),
-
-                        child: const Row(
-                          mainAxisSize: MainAxisSize.min,
-
-                          children: [
-                            HugeIcon(
-                              icon: HugeIcons.strokeRoundedCircleArrowUpDouble,
-                              size: 18.0,
-                              color: AppColors.white,
-                              strokeWidth: 1.5,
-                            ),
-
-                            SizedBox(width: 8),
-
-                            Text(
-                              'Upgrade to PRO',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                                fontFamily: 'ClashDisplay',
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
+                ProActionButton(
+                  icon: HugeIcons.strokeRoundedCircleArrowUpDouble,
+                  text: 'Upgrade to PRO',
+                  onTap: () {},
                 ),
               ],
             ),
