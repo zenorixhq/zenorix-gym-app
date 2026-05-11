@@ -36,6 +36,7 @@ dependencies:
   cupertino_icons: ^1.0.8
   syncfusion_flutter_gauges: ^33.2.5
   hugeicons: ^1.1.6
+  flutter_svg: ^2.3.0
 
 dev_dependencies:
   flutter_test:
@@ -57,6 +58,7 @@ flutter:
   assets:
     - assets/images/
     - assets/images/dummy/
+    - assets/images/nav/
   fonts:
     - family: ClashDisplay
       fonts:

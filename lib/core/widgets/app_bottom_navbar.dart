@@ -1,5 +1,5 @@
 import 'dart:ui';
-
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter/material.dart';
 
 class AppBottomNavbar extends StatelessWidget {
@@ -14,14 +14,25 @@ class AppBottomNavbar extends StatelessWidget {
 
   Widget buildNavIcon({
     required bool isSelected,
-    required IconData activeIcon,
-    required IconData inactiveIcon,
+    required String activeIcon,
+    required String inactiveIcon,
   }) {
     return AnimatedScale(
       scale: isSelected ? 1.2 : 1.0,
       duration: const Duration(milliseconds: 220),
       curve: Curves.easeInOut,
-      child: Icon(isSelected ? activeIcon : inactiveIcon, size: 20),
+
+      child: SvgPicture.asset(
+        isSelected ? activeIcon : inactiveIcon,
+
+        width: 20,
+        height: 20,
+        colorFilter: ColorFilter.mode(
+          isSelected ? Colors.white : Colors.white70,
+
+          BlendMode.srcIn,
+        ),
+      ),
     );
   }
 
@@ -92,67 +103,80 @@ class AppBottomNavbar extends StatelessWidget {
                 ),
               ),
 
-              child: BottomNavigationBar(
-                currentIndex: currentIndex,
-                onTap: onTap,
-                type: BottomNavigationBarType.fixed,
+              child: Theme(
+                data: Theme.of(context).copyWith(
+                  splashColor: Colors.white.withValues(alpha: 0.08),
+                  highlightColor: Colors.white.withValues(alpha: 0.03),
 
-                backgroundColor: Colors.transparent,
-                elevation: 0,
-
-                selectedItemColor: Colors.white,
-                unselectedItemColor: Colors.white70,
-
-                selectedFontSize: 12,
-                unselectedFontSize: 12,
-
-                selectedLabelStyle: const TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
+                  splashFactory: InkRipple.splashFactory,
                 ),
 
-                unselectedLabelStyle: const TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w400,
+                child: BottomNavigationBar(
+                  currentIndex: currentIndex,
+                  onTap: onTap,
+                  type: BottomNavigationBarType.fixed,
+
+                  backgroundColor: Colors.transparent,
+                  elevation: 0,
+
+                  selectedItemColor: Colors.white,
+                  unselectedItemColor: Colors.white70,
+
+                  selectedFontSize: 12,
+                  unselectedFontSize: 12,
+
+                  selectedLabelStyle: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+
+                  unselectedLabelStyle: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w400,
+                  ),
+
+                  items: [
+                    BottomNavigationBarItem(
+                      icon: buildNavIcon(
+                        isSelected: currentIndex == 0,
+                        activeIcon: 'assets/images/nav/home_fill.svg',
+
+                        inactiveIcon: 'assets/images/nav/home.svg',
+                      ),
+                      label: "Home",
+                    ),
+
+                    BottomNavigationBarItem(
+                      icon: buildNavIcon(
+                        isSelected: currentIndex == 1,
+                        activeIcon: 'assets/images/nav/pulse_fill.svg',
+
+                        inactiveIcon: 'assets/images/nav/pulse.svg',
+                      ),
+                      label: "InBody",
+                    ),
+
+                    BottomNavigationBarItem(
+                      icon: buildNavIcon(
+                        isSelected: currentIndex == 2,
+                        activeIcon: 'assets/images/nav/dumbbell.svg',
+
+                        inactiveIcon: 'assets/images/nav/dumbbell.svg',
+                      ),
+                      label: "Workout",
+                    ),
+
+                    BottomNavigationBarItem(
+                      icon: buildNavIcon(
+                        isSelected: currentIndex == 3,
+                        activeIcon: 'assets/images/nav/nutrition_fill.svg',
+
+                        inactiveIcon: 'assets/images/nav/nutrition.svg',
+                      ),
+                      label: "Nutrition",
+                    ),
+                  ],
                 ),
-
-                items: [
-                  BottomNavigationBarItem(
-                    icon: buildNavIcon(
-                      isSelected: currentIndex == 0,
-                      activeIcon: Icons.home,
-                      inactiveIcon: Icons.home_outlined,
-                    ),
-                    label: "Home",
-                  ),
-
-                  BottomNavigationBarItem(
-                    icon: buildNavIcon(
-                      isSelected: currentIndex == 1,
-                      activeIcon: Icons.monitor_weight,
-                      inactiveIcon: Icons.monitor_weight_outlined,
-                    ),
-                    label: "InBody",
-                  ),
-
-                  BottomNavigationBarItem(
-                    icon: buildNavIcon(
-                      isSelected: currentIndex == 2,
-                      activeIcon: Icons.fitness_center,
-                      inactiveIcon: Icons.fitness_center_outlined,
-                    ),
-                    label: "Workout",
-                  ),
-
-                  BottomNavigationBarItem(
-                    icon: buildNavIcon(
-                      isSelected: currentIndex == 3,
-                      activeIcon: Icons.food_bank,
-                      inactiveIcon: Icons.food_bank_outlined,
-                    ),
-                    label: "Nutrition",
-                  ),
-                ],
               ),
             ),
           ),
