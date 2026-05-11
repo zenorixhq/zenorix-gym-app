@@ -1,114 +1,325 @@
-import 'package:fitnessapp/core/theme/app_colors.dart';
+import 'dart:math';
 import 'package:flutter/material.dart';
-import 'package:syncfusion_flutter_gauges/gauges.dart';
+import 'package:fitnessapp/core/theme/app_colors.dart';
 
 class CalorieGauge extends StatelessWidget {
-  const CalorieGauge({super.key});
+  final int consumedCalories;
+  final int totalCalories;
+
+  const CalorieGauge({
+    super.key,
+    required this.consumedCalories,
+    required this.totalCalories,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      height: 210,
+    const int totalSegments = 22;
 
-      child: OverflowBox(
-        alignment: Alignment.topCenter,
+    final progress =
+        (consumedCalories / totalCalories)
+            .clamp(0.0, 1.0);
 
-        minHeight: 400,
-        maxHeight: 400,
+    final activeSegments =
+        (progress * totalSegments).round();
 
-        child: ClipRect(
-          child: Align(
-            alignment: Alignment.topCenter,
-            heightFactor: 0.52,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final scale =
+            constraints.maxWidth / 360;
 
-            child: SizedBox(
-              height: 400,
+        final radius = 128 * scale;
 
-              child: SfRadialGauge(
-                axes: [
-                  RadialAxis(
-                    minimum: 0,
-                    maximum: 1600,
+        return SizedBox(
+          height: 185 * scale,
 
-                    startAngle: 180,
-                    endAngle: 0,
+          child: Stack(
+            alignment: Alignment.center,
 
-                    showTicks: false,
-                    showLabels: false,
+            children: [
+              SizedBox(
+                width: 360 * scale,
+                height: 360 * scale,
 
-                    axisLineStyle: const AxisLineStyle(
-                      thickness: 55,
-                      color: Color(0xFFFAFAFA),
-                    ),
+                child: Stack(
+                  children: List.generate(
+                    totalSegments,
+                    (index) {
+                      final angle =
+                          pi +
+                          (index *
+                              (pi /
+                                  (totalSegments - 1)));
 
-                    pointers: [
-                      RangePointer(
-                        value: 1474,
-                        width: 55,
-                        cornerStyle: CornerStyle.bothFlat,
+                      final centerX =
+                          180 * scale;
 
-                        gradient: const SweepGradient(
-                          startAngle: 3.14,
-                          endAngle: 6.28,
-                          colors: [Color(0xFF60A5FA), Color(0xFF22D3EE)],
-                        ),
-                      ),
-                    ],
+                      final centerY =
+                          180 * scale;
 
-                    annotations: [
-                      GaugeAnnotation(
-                        angle: 90,
-                        positionFactor: 0,
+                      final x =
+                          centerX +
+                          radius * cos(angle);
 
-                        widget: Transform.translate(
-                          offset: const Offset(0, -20),
+                      final y =
+                          centerY +
+                          radius * sin(angle);
 
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: const [
-                              Text(
-                                'REMAINING',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: AppColors.textDarkMuted,
-                                ),
-                              ),
+                      final isActive =
+                          index < activeSegments;
 
-                              Row(
-                                mainAxisSize: MainAxisSize.min,
-                                crossAxisAlignment: CrossAxisAlignment.end,
+                      return Positioned(
+                        left:
+                            x -
+                            (9 * scale),
 
-                                children: [
-                                  Text(
-                                    '1474/',
-                                    style: TextStyle(
-                                      fontSize: 24,
-                                      fontFamily: 'ClashDisplay',
-                                    ),
+                        top:
+                            y -
+                            (36 * scale),
+
+                        child: Transform.rotate(
+                          angle:
+                              angle + pi / 2,
+
+                          child: ClipPath(
+                            clipper:
+                                SegmentShapeClipper(),
+
+                            child: Container(
+                              width:
+                                  18 * scale,
+
+                              height:
+                                  50 * scale,
+
+                              decoration:
+                                  BoxDecoration(
+                                    color:
+                                        isActive
+                                        ? Color.lerp(
+                                            const Color(
+                                              0xFF60A5FA,
+                                            ),
+
+                                            const Color(
+                                              0xFF22D3EE,
+                                            ),
+
+                                            /// GLOBAL GRADIENT
+                                            x /
+                                                (360 *
+                                                    scale),
+                                          )
+                                        : const Color(
+                                            0xFFF5F5F5,
+                                          ),
                                   ),
-
-                                  Text(
-                                    '1600 Cal',
-                                    style: TextStyle(
-                                      fontSize: 14,
-                                      color: Colors.grey,
-                                      fontFamily: 'ClashDisplay',
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ],
+                            ),
                           ),
                         ),
-                      ),
-                    ],
+                      );
+                    },
                   ),
-                ],
+                ),
               ),
-            ),
+
+              Positioned(
+                bottom: 35 * scale,
+
+                child: Column(
+                  mainAxisSize:
+                      MainAxisSize.min,
+
+                  children: [
+                    Text(
+                      'REMAINING',
+
+                      style: TextStyle(
+                        fontSize:
+                            12 * scale,
+
+                        color:
+                            AppColors
+                                .textDarkMuted,
+                      ),
+                    ),
+
+                    Row(
+                      crossAxisAlignment:
+                          CrossAxisAlignment.end,
+
+                      children: [
+                        Text(
+                          '$consumedCalories/',
+
+                          style: TextStyle(
+                            fontSize:
+                                24 * scale,
+
+                            fontWeight:
+                                FontWeight.w600,
+
+                            fontFamily:
+                                'ClashDisplay',
+
+                            color:
+                                AppColors
+                                    .textPrimary,
+                          ),
+                        ),
+
+                        Padding(
+                          padding:
+                              EdgeInsets.only(
+                                bottom:
+                                    6 * scale,
+                              ),
+
+                          child: RichText(
+                            text: TextSpan(
+                              children: [
+                                TextSpan(
+                                  text:
+                                      '$totalCalories ',
+
+                                  style:
+                                      TextStyle(
+                                        fontSize:
+                                            16 *
+                                            scale,
+
+                                        color:
+                                            AppColors
+                                                .textSecondary,
+
+                                        fontWeight:
+                                            FontWeight.w600,
+
+                                        fontFamily:
+                                            'ClashDisplay',
+                                      ),
+                                ),
+
+                                TextSpan(
+                                  text: 'Cal',
+
+                                  style:
+                                      TextStyle(
+                                        fontSize:
+                                            14 *
+                                            scale,
+
+                                        color:
+                                            AppColors
+                                                .textSecondary,
+
+                                        fontWeight:
+                                            FontWeight.w500,
+
+                                        fontFamily:
+                                            'ClashDisplay',
+                                      ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
-        ),
-      ),
+        );
+      },
     );
+  }
+}
+
+class SegmentShapeClipper
+    extends CustomClipper<Path> {
+  @override
+  Path getClip(Size size) {
+    final path = Path();
+
+    const topRadius = 8.0;
+    const bottomRadius = 5.0;
+
+    final topWidth = size.width;
+
+    final bottomWidth =
+        size.width * 0.65;
+
+    final leftTop =
+        (size.width - topWidth) / 2;
+
+    final rightTop =
+        leftTop + topWidth;
+
+    final leftBottom =
+        (size.width - bottomWidth) / 2;
+
+    final rightBottom =
+        leftBottom + bottomWidth;
+
+    path.moveTo(
+      leftTop + topRadius,
+      0,
+    );
+
+    path.quadraticBezierTo(
+      leftTop,
+      0,
+      leftTop,
+      topRadius,
+    );
+
+    path.lineTo(
+      leftBottom,
+      size.height - bottomRadius,
+    );
+
+    path.quadraticBezierTo(
+      leftBottom,
+      size.height,
+      leftBottom + bottomRadius,
+      size.height,
+    );
+
+    path.lineTo(
+      rightBottom - bottomRadius,
+      size.height,
+    );
+
+    path.quadraticBezierTo(
+      rightBottom,
+      size.height,
+      rightBottom,
+      size.height - bottomRadius,
+    );
+
+    path.lineTo(
+      rightTop,
+      topRadius,
+    );
+
+    path.quadraticBezierTo(
+      rightTop,
+      0,
+      rightTop - topRadius,
+      0,
+    );
+
+    path.close();
+
+    return path;
+  }
+
+  @override
+  bool shouldReclip(
+    CustomClipper<Path> oldClipper,
+  ) {
+    return false;
   }
 }

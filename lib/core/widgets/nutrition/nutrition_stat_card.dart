@@ -81,7 +81,7 @@ class NutritionStatCard extends StatelessWidget {
               ),
             ],
           ),
-          CalorieGauge(),
+          CalorieGauge(consumedCalories: 750,totalCalories: 1600,),
 
           if (showMacros) ...[
             const SizedBox(height: 16),
