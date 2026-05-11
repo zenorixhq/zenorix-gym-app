@@ -58,15 +58,19 @@ class _MainScreenState extends State<MainScreen> {
           Positioned(
             left: 8,
             right: 8,
-            bottom: 16,
+            bottom: 0,
 
-            child: AppBottomNavbar(
-              currentIndex: currentIndex,
-              onTap: (index) {
-                setState(() {
-                  currentIndex = index;
-                });
-              },
+            child: SafeArea(
+              minimum: const EdgeInsets.only(bottom: 16),
+
+              child: AppBottomNavbar(
+                currentIndex: currentIndex,
+                onTap: (index) {
+                  setState(() {
+                    currentIndex = index;
+                  });
+                },
+              ),
             ),
           ),
         ],

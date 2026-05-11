@@ -1,7 +1,6 @@
 import 'package:fitnessapp/core/theme/app_colors.dart';
 import 'package:fitnessapp/core/widgets/pro_action_button.dart';
 import 'package:flutter/material.dart';
-import 'dart:ui';
 
 import 'package:hugeicons/hugeicons.dart';
 
@@ -52,7 +51,11 @@ class UpgradeProCard extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 16),
-          Image.asset('assets/images/proIcon.png', height: 140),
+          Image.asset(
+            'assets/images/proIcon.png',
+            height: 140,
+            fit: BoxFit.contain,
+          ),
         ],
       ),
     );

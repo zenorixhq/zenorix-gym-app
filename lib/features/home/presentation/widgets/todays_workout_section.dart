@@ -61,7 +61,11 @@ class TodaysWorkoutSection extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 16),
-          Image.asset('assets/images/dumbell.png', height: 140),
+          Image.asset(
+            'assets/images/dumbell.png',
+            height: 140,
+            fit: BoxFit.contain,
+          ),
         ],
       ),
     );

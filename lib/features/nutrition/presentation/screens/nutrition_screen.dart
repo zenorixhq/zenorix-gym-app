@@ -57,6 +57,10 @@ class NutritionScreen extends StatelessWidget {
                   ProActionButton(
                     icon: HugeIcons.strokeRoundedCameraAi,
                     text: "Snap",
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 10,
+                    ),
                     onTap: () {},
                   ),
                 ],

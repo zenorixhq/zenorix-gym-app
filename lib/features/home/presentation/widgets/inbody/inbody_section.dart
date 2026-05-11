@@ -9,6 +9,7 @@ class InbodySection extends StatelessWidget {
   const InbodySection({super.key, required this.onNavigateToInbody});
 
   @override
+  @override
   Widget build(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -16,28 +17,32 @@ class InbodySection extends StatelessWidget {
         const Text('INBODY OVERVIEW', style: AppTextStyles.sectionLabel),
         const SizedBox(height: 12),
 
-        GridView.builder(
-          itemCount: inbodyMockData.length,
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 2,
-            crossAxisSpacing: 12,
-            mainAxisSpacing: 12,
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final itemWidth = ((constraints.maxWidth - 12) / 2).clamp(
+              0.0,
+              double.infinity,
+            );
+            return Wrap(
+              spacing: 12,
+              runSpacing: 12,
+              children: List.generate(inbodyMockData.length, (index) {
+                final item = inbodyMockData[index];
 
-            childAspectRatio: 2,
-          ),
-          itemBuilder: (context, index) {
-            final item = inbodyMockData[index];
-            return InkWell(
-              borderRadius: BorderRadius.circular(16),
-              onTap: onNavigateToInbody,
-              child: InbodyCard(
-                title: item.title,
-                iconWidget: IconMapper.inbodyIcon(index),
-                value: item.value,
-                unit: item.unit,
-              ),
+                return SizedBox(
+                  width: itemWidth,
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(16),
+                    onTap: onNavigateToInbody,
+                    child: InbodyCard(
+                      title: item.title,
+                      iconWidget: IconMapper.inbodyIcon(index),
+                      value: item.value,
+                      unit: item.unit,
+                    ),
+                  ),
+                );
+              }),
             );
           },
         ),

@@ -10,6 +10,7 @@ class ProActionButton extends StatelessWidget {
 
   final Color backgroundColor;
   final Color borderColor;
+  final EdgeInsetsGeometry padding;
 
   const ProActionButton({
     super.key,
@@ -18,6 +19,7 @@ class ProActionButton extends StatelessWidget {
     required this.onTap,
     this.backgroundColor = const Color(0xFF371154),
     this.borderColor = const Color(0xFFC084FC),
+    this.padding = const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
   });
 
   @override
@@ -63,10 +65,7 @@ class ProActionButton extends StatelessWidget {
               borderRadius: BorderRadius.circular(12),
 
               child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 10,
-                ),
+                padding: padding,
 
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -81,13 +80,17 @@ class ProActionButton extends StatelessWidget {
 
                     const SizedBox(width: 8),
 
-                    Text(
-                      text,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        fontFamily: 'ClashDisplay',
+                    Flexible(
+                      child: Text(
+                        text,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          fontFamily: 'ClashDisplay',
+                        ),
                       ),
                     ),
                   ],

@@ -249,7 +249,7 @@ class SegmentShapeClipper
     final topWidth = size.width;
 
     final bottomWidth =
-        size.width * 0.65;
+        size.width * 0.70;
 
     final leftTop =
         (size.width - topWidth) / 2;
