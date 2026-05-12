@@ -16,17 +16,13 @@ class CalorieGauge extends StatelessWidget {
   Widget build(BuildContext context) {
     const int totalSegments = 22;
 
-    final progress =
-        (consumedCalories / totalCalories)
-            .clamp(0.0, 1.0);
+    final progress = (consumedCalories / totalCalories).clamp(0.0, 1.0);
 
-    final activeSegments =
-        (progress * totalSegments).round();
+    final activeSegments = (progress * totalSegments).round();
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final scale =
-            constraints.maxWidth / 360;
+        final scale = constraints.maxWidth / 360;
 
         final radius = 128 * scale;
 
@@ -42,84 +38,52 @@ class CalorieGauge extends StatelessWidget {
                 height: 360 * scale,
 
                 child: Stack(
-                  children: List.generate(
-                    totalSegments,
-                    (index) {
-                      final angle =
-                          pi +
-                          (index *
-                              (pi /
-                                  (totalSegments - 1)));
+                  children: List.generate(totalSegments, (index) {
+                    final angle = pi + (index * (pi / (totalSegments - 1)));
 
-                      final centerX =
-                          180 * scale;
+                    final centerX = 180 * scale;
 
-                      final centerY =
-                          180 * scale;
+                    final centerY = 180 * scale;
 
-                      final x =
-                          centerX +
-                          radius * cos(angle);
+                    final x = centerX + radius * cos(angle);
 
-                      final y =
-                          centerY +
-                          radius * sin(angle);
+                    final y = centerY + radius * sin(angle);
 
-                      final isActive =
-                          index < activeSegments;
+                    final isActive = index < activeSegments;
 
-                      return Positioned(
-                        left:
-                            x -
-                            (9 * scale),
+                    return Positioned(
+                      left: x - (9 * scale),
 
-                        top:
-                            y -
-                            (36 * scale),
+                      top: y - (36 * scale),
 
-                        child: Transform.rotate(
-                          angle:
-                              angle + pi / 2,
+                      child: Transform.rotate(
+                        angle: angle + pi / 2,
 
-                          child: ClipPath(
-                            clipper:
-                                SegmentShapeClipper(),
+                        child: ClipPath(
+                          clipper: SegmentShapeClipper(),
 
-                            child: Container(
-                              width:
-                                  18 * scale,
+                          child: Container(
+                            width: 18 * scale,
 
-                              height:
-                                  50 * scale,
+                            height: 50 * scale,
 
-                              decoration:
-                                  BoxDecoration(
-                                    color:
-                                        isActive
-                                        ? Color.lerp(
-                                            const Color(
-                                              0xFF60A5FA,
-                                            ),
+                            decoration: BoxDecoration(
+                              color: isActive
+                                  ? Color.lerp(
+                                      const Color(0xFF60A5FA),
 
-                                            const Color(
-                                              0xFF22D3EE,
-                                            ),
+                                      const Color(0xFF22D3EE),
 
-                                            /// GLOBAL GRADIENT
-                                            x /
-                                                (360 *
-                                                    scale),
-                                          )
-                                        : const Color(
-                                            0xFFF5F5F5,
-                                          ),
-                                  ),
+                                      /// GLOBAL GRADIENT
+                                      x / (360 * scale),
+                                    )
+                                  : const Color(0xFFF5F5F5),
                             ),
                           ),
                         ),
-                      );
-                    },
-                  ),
+                      ),
+                    );
+                  }),
                 ),
               ),
 
@@ -127,98 +91,70 @@ class CalorieGauge extends StatelessWidget {
                 bottom: 35 * scale,
 
                 child: Column(
-                  mainAxisSize:
-                      MainAxisSize.min,
+                  mainAxisSize: MainAxisSize.min,
 
                   children: [
                     Text(
                       'REMAINING',
 
                       style: TextStyle(
-                        fontSize:
-                            12 * scale,
+                        fontSize: 12 * scale,
 
-                        color:
-                            AppColors
-                                .textDarkMuted,
+                        color: AppColors.textDarkMuted,
                       ),
                     ),
 
                     Row(
-                      crossAxisAlignment:
-                          CrossAxisAlignment.end,
+                      crossAxisAlignment: CrossAxisAlignment.baseline,
+                      textBaseline: TextBaseline.alphabetic,
 
                       children: [
                         Text(
                           '$consumedCalories/',
 
                           style: TextStyle(
-                            fontSize:
-                                24 * scale,
+                            fontSize: 24 * scale,
 
-                            fontWeight:
-                                FontWeight.w600,
+                            fontWeight: FontWeight.w600,
 
-                            fontFamily:
-                                'ClashDisplay',
+                            fontFamily: 'ClashDisplay',
 
-                            color:
-                                AppColors
-                                    .textPrimary,
+                            color: AppColors.textPrimary,
                           ),
                         ),
 
                         Padding(
-                          padding:
-                              EdgeInsets.only(
-                                bottom:
-                                    6 * scale,
-                              ),
+                          padding: EdgeInsets.only(bottom: 6 * scale),
 
                           child: RichText(
                             text: TextSpan(
                               children: [
                                 TextSpan(
-                                  text:
-                                      '$totalCalories ',
+                                  text: '$totalCalories ',
 
-                                  style:
-                                      TextStyle(
-                                        fontSize:
-                                            16 *
-                                            scale,
+                                  style: TextStyle(
+                                    fontSize: 16 * scale,
 
-                                        color:
-                                            AppColors
-                                                .textSecondary,
+                                    color: AppColors.textSecondary,
 
-                                        fontWeight:
-                                            FontWeight.w600,
+                                    fontWeight: FontWeight.w600,
 
-                                        fontFamily:
-                                            'ClashDisplay',
-                                      ),
+                                    fontFamily: 'ClashDisplay',
+                                  ),
                                 ),
 
                                 TextSpan(
                                   text: 'Cal',
 
-                                  style:
-                                      TextStyle(
-                                        fontSize:
-                                            14 *
-                                            scale,
+                                  style: TextStyle(
+                                    fontSize: 14 * scale,
 
-                                        color:
-                                            AppColors
-                                                .textSecondary,
+                                    color: AppColors.textSecondary,
 
-                                        fontWeight:
-                                            FontWeight.w500,
+                                    fontWeight: FontWeight.w500,
 
-                                        fontFamily:
-                                            'ClashDisplay',
-                                      ),
+                                    fontFamily: 'ClashDisplay',
+                                  ),
                                 ),
                               ],
                             ),
@@ -237,8 +173,7 @@ class CalorieGauge extends StatelessWidget {
   }
 }
 
-class SegmentShapeClipper
-    extends CustomClipper<Path> {
+class SegmentShapeClipper extends CustomClipper<Path> {
   @override
   Path getClip(Size size) {
     final path = Path();
@@ -248,37 +183,21 @@ class SegmentShapeClipper
 
     final topWidth = size.width;
 
-    final bottomWidth =
-        size.width * 0.70;
+    final bottomWidth = size.width * 0.70;
 
-    final leftTop =
-        (size.width - topWidth) / 2;
+    final leftTop = (size.width - topWidth) / 2;
 
-    final rightTop =
-        leftTop + topWidth;
+    final rightTop = leftTop + topWidth;
 
-    final leftBottom =
-        (size.width - bottomWidth) / 2;
+    final leftBottom = (size.width - bottomWidth) / 2;
 
-    final rightBottom =
-        leftBottom + bottomWidth;
+    final rightBottom = leftBottom + bottomWidth;
 
-    path.moveTo(
-      leftTop + topRadius,
-      0,
-    );
+    path.moveTo(leftTop + topRadius, 0);
 
-    path.quadraticBezierTo(
-      leftTop,
-      0,
-      leftTop,
-      topRadius,
-    );
+    path.quadraticBezierTo(leftTop, 0, leftTop, topRadius);
 
-    path.lineTo(
-      leftBottom,
-      size.height - bottomRadius,
-    );
+    path.lineTo(leftBottom, size.height - bottomRadius);
 
     path.quadraticBezierTo(
       leftBottom,
@@ -287,10 +206,7 @@ class SegmentShapeClipper
       size.height,
     );
 
-    path.lineTo(
-      rightBottom - bottomRadius,
-      size.height,
-    );
+    path.lineTo(rightBottom - bottomRadius, size.height);
 
     path.quadraticBezierTo(
       rightBottom,
@@ -299,17 +215,9 @@ class SegmentShapeClipper
       size.height - bottomRadius,
     );
 
-    path.lineTo(
-      rightTop,
-      topRadius,
-    );
+    path.lineTo(rightTop, topRadius);
 
-    path.quadraticBezierTo(
-      rightTop,
-      0,
-      rightTop - topRadius,
-      0,
-    );
+    path.quadraticBezierTo(rightTop, 0, rightTop - topRadius, 0);
 
     path.close();
 
@@ -317,9 +225,7 @@ class SegmentShapeClipper
   }
 
   @override
-  bool shouldReclip(
-    CustomClipper<Path> oldClipper,
-  ) {
+  bool shouldReclip(CustomClipper<Path> oldClipper) {
     return false;
   }
 }

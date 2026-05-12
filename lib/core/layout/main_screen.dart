@@ -50,14 +50,14 @@ class _MainScreenState extends State<MainScreen> {
         children: [
           // SCREEN CONTENT
           Padding(
-            padding: const EdgeInsets.only(top: 16, left: 8, right: 8),
+            padding: const EdgeInsets.only(top: 16, left: 16, right: 16),
             child: IndexedStack(index: currentIndex, children: pages),
           ),
 
           // FLOATING NAVBAR
           Positioned(
-            left: 8,
-            right: 8,
+            left: 16,
+            right: 16,
             bottom: 0,
 
             child: SafeArea(

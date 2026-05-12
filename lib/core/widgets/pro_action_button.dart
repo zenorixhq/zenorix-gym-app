@@ -32,7 +32,7 @@ class ProActionButton extends StatelessWidget {
 
         child: Container(
           decoration: BoxDecoration(
-            color: backgroundColor,
+            color: backgroundColor.withValues(alpha: 0.7),
 
             borderRadius: BorderRadius.circular(12),
 
@@ -73,12 +73,12 @@ class ProActionButton extends StatelessWidget {
                   children: [
                     HugeIcon(
                       icon: icon,
-                      size: 18,
+                      size: 16,
                       color: AppColors.white,
-                      strokeWidth: 1.5,
+                      strokeWidth: 2.0,
                     ),
 
-                    const SizedBox(width: 8),
+                    const SizedBox(width: 4),
 
                     Flexible(
                       child: Text(
