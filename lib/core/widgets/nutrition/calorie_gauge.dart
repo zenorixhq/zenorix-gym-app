@@ -24,10 +24,10 @@ class CalorieGauge extends StatelessWidget {
       builder: (context, constraints) {
         final scale = constraints.maxWidth / 360;
 
-        final radius = 128 * scale;
+        final radius = 145 * scale;
 
         return SizedBox(
-          height: 185 * scale,
+          height: 200 * scale,
 
           child: Stack(
             alignment: Alignment.center,
@@ -43,7 +43,7 @@ class CalorieGauge extends StatelessWidget {
 
                     final centerX = 180 * scale;
 
-                    final centerY = 180 * scale;
+                    final centerY = 190 * scale;
 
                     final x = centerX + radius * cos(angle);
 
@@ -54,7 +54,7 @@ class CalorieGauge extends StatelessWidget {
                     return Positioned(
                       left: x - (9 * scale),
 
-                      top: y - (36 * scale),
+                      top: y - (30 * scale),
 
                       child: Transform.rotate(
                         angle: angle + pi / 2,
@@ -63,9 +63,9 @@ class CalorieGauge extends StatelessWidget {
                           clipper: SegmentShapeClipper(),
 
                           child: Container(
-                            width: 18 * scale,
+                            width: 20 * scale,
 
-                            height: 50 * scale,
+                            height: 60 * scale,
 
                             decoration: BoxDecoration(
                               color: isActive
@@ -88,7 +88,7 @@ class CalorieGauge extends StatelessWidget {
               ),
 
               Positioned(
-                bottom: 35 * scale,
+                bottom: 30 * scale,
 
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
@@ -178,8 +178,8 @@ class SegmentShapeClipper extends CustomClipper<Path> {
   Path getClip(Size size) {
     final path = Path();
 
-    const topRadius = 8.0;
-    const bottomRadius = 5.0;
+    const topRadius = 9.0;
+    const bottomRadius = 6.0;
 
     final topWidth = size.width;
 
