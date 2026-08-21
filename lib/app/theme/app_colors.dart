@@ -24,6 +24,7 @@ class AppColors {
   //  Purple
   static const purpleDark = Color(0xFF581C87);
   static const purple = Color(0xFF7E22CE);
+  static const purpleBright = Color(0xFF9333EA);
 
   //  Blue
   static const blue = Color(0xFF1D4ED8);
