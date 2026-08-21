@@ -1,4 +1,4 @@
-import 'package:fitnessapp/core/theme/app_colors.dart';
+import 'package:fitnessapp/app/theme/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
 
@@ -32,7 +32,7 @@ class NotificationIcon extends StatelessWidget {
               width: 10,
               height: 10,
               decoration: const BoxDecoration(
-                color: Color(0xFFF59E0B),
+                color: AppColors.notificationDot,
                 shape: BoxShape.circle,
               ),
             ),

@@ -1,5 +1,7 @@
+import 'package:fitnessapp/app/theme/app_colors.dart';
+import 'package:fitnessapp/app/theme/app_radii.dart';
+import 'package:fitnessapp/app/theme/app_spacing.dart';
 import 'package:flutter/material.dart';
-import 'package:fitnessapp/core/theme/app_colors.dart';
 
 class WeeklyCalendarSection extends StatefulWidget {
   final List<double> progress; // 7 values (Sun → Sat)
@@ -51,10 +53,10 @@ class _WeeklyCalendarSectionState extends State<WeeklyCalendarSection> {
             children: [
               // ACTIVE BOX (covers letter + date)
               Container(
-                padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 5),
+                padding: const EdgeInsets.symmetric(vertical: AppSpacing.smd, horizontal: 5),
                 decoration: BoxDecoration(
                   color: isToday ? Colors.grey[200] : Colors.transparent,
-                  borderRadius: BorderRadius.circular(40),
+                  borderRadius: BorderRadius.circular(AppRadii.full),
                 ),
                 child: Column(
                   children: [
@@ -68,7 +70,7 @@ class _WeeklyCalendarSectionState extends State<WeeklyCalendarSection> {
                       ),
                     ),
 
-                    const SizedBox(height: 4),
+                    const SizedBox(height: AppSpacing.xs),
 
                     // DATE + PROGRESS
                     Stack(

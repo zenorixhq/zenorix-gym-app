@@ -1,4 +1,5 @@
-import 'package:fitnessapp/core/widgets/app_background.dart';
+import 'package:fitnessapp/shared/widgets/app_background.dart';
+import 'package:fitnessapp/app/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'routes.dart';
 
@@ -10,12 +11,7 @@ class MyApp extends StatelessWidget {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'Fitness App',
-      theme: ThemeData(
-        fontFamily: 'Satoshi',
-        textTheme: ThemeData.light().textTheme
-            .apply(bodyColor: Colors.black, displayColor: Colors.black)
-            .copyWith(bodyMedium: const TextStyle(fontWeight: FontWeight.w500)),
-      ),
+      theme: AppTheme.lightTheme,
       builder: (context, child) {
         return AppBackground(child: child!);
       },

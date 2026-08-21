@@ -1,4 +1,4 @@
-import 'package:fitnessapp/core/layout/main_screen.dart';
+import 'package:fitnessapp/shared/layout/main_screen.dart';
 import 'package:flutter/material.dart';
 // import '../features/home/presentation/screens/home_screen.dart';
 

@@ -1,8 +1,9 @@
-import 'package:fitnessapp/core/theme/app_colors.dart';
-import 'package:fitnessapp/core/theme/app_text_styles.dart';
-import 'package:fitnessapp/core/widgets/icon_text_badge.dart';
-import 'package:fitnessapp/core/widgets/nutrition/nutrition_stat_card.dart';
-import 'package:fitnessapp/core/widgets/pro_action_button.dart';
+import 'package:fitnessapp/app/theme/app_colors.dart';
+import 'package:fitnessapp/app/theme/app_spacing.dart';
+import 'package:fitnessapp/app/theme/app_typography.dart';
+import 'package:fitnessapp/shared/widgets/icon_text_badge.dart';
+import 'package:fitnessapp/shared/widgets/nutrition/nutrition_stat_card.dart';
+import 'package:fitnessapp/shared/widgets/pro_action_button.dart';
 import 'package:fitnessapp/features/nutrition/presentation/widgets/meal/meal_section.dart';
 import 'package:fitnessapp/features/nutrition/presentation/widgets/weekly_calendar_section.dart';
 import 'package:flutter/material.dart';
@@ -18,7 +19,7 @@ class NutritionScreen extends StatelessWidget {
 
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.only(bottom: 16),
+          padding: const EdgeInsets.only(bottom: AppSpacing.xl),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -34,22 +35,22 @@ class NutritionScreen extends StatelessWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: AppSpacing.xl),
 
               WeeklyCalendarSection(
                 progress: [0.7, 0.8, 0.8, 0.7, 0.9, 0.5, 0.0],
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: AppSpacing.xl),
 
               Text(
                 "Nutrition analysis".toUpperCase(),
-                style: AppTextStyles.sectionLabel,
+                style: AppTypography.sectionLabel,
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpacing.md),
               NutritionStatCard(showMacros: true),
-              const SizedBox(height: 20),
+              const SizedBox(height: AppSpacing.xl),
               MealSection(),
-              const SizedBox(height: 20),
+              const SizedBox(height: AppSpacing.xl),
               Row(
                 children: [
                   const Spacer(),
@@ -58,7 +59,7 @@ class NutritionScreen extends StatelessWidget {
                     icon: HugeIcons.strokeRoundedCameraAi,
                     text: "Snap",
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
+                      horizontal: AppSpacing.lg,
                       vertical: 10,
                     ),
                     onTap: () {},

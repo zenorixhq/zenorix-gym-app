@@ -1,3 +1,4 @@
+import 'package:fitnessapp/app/theme/app_spacing.dart';
 import 'package:fitnessapp/features/home/data/mock_user.dart';
 import 'package:fitnessapp/features/home/presentation/widgets/home_header.dart';
 import 'package:fitnessapp/features/home/presentation/widgets/inbody/inbody_section.dart';
@@ -29,7 +30,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.only(bottom: 16),
+          padding: const EdgeInsets.only(bottom: AppSpacing.xl),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -38,15 +39,15 @@ class _HomeScreenState extends State<HomeScreen> {
                 userName: mockUser.userName,
                 profileImage: mockUser.profileImage,
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: AppSpacing.xl),
               InbodySection(onNavigateToInbody: widget.onNavigateToInbody),
-              const SizedBox(height: 20),
+              const SizedBox(height: AppSpacing.xl),
               TodaysWorkoutSection(),
-              const SizedBox(height: 20),
+              const SizedBox(height: AppSpacing.xl),
               NutritionOverviewSection(
                 onNavigateToNutrition: widget.onNavigateToNutrition,
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: AppSpacing.xl),
               UpgradeProCard(),
               const SizedBox(height: 80),
             ],

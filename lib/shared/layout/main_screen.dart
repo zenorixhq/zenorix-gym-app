@@ -1,6 +1,7 @@
 import 'package:fitnessapp/features/inbody/presentation/screens/inbody_screen.dart';
 import 'package:fitnessapp/features/nutrition/presentation/screens/nutrition_screen.dart';
 import 'package:fitnessapp/features/workout/presentation/screens/workout_screen.dart';
+import 'package:fitnessapp/app/theme/app_spacing.dart';
 import 'package:flutter/material.dart';
 import '../../features/home/presentation/screens/home_screen.dart';
 import '../widgets/app_bottom_navbar.dart';
@@ -50,18 +51,22 @@ class _MainScreenState extends State<MainScreen> {
         children: [
           // SCREEN CONTENT
           Padding(
-            padding: const EdgeInsets.only(top: 16, left: 16, right: 16),
+            padding: const EdgeInsets.only(
+              top: AppSpacing.xl,
+              left: AppSpacing.xl,
+              right: AppSpacing.xl,
+            ),
             child: IndexedStack(index: currentIndex, children: pages),
           ),
 
           // FLOATING NAVBAR
           Positioned(
-            left: 16,
-            right: 16,
+            left: AppSpacing.xl,
+            right: AppSpacing.xl,
             bottom: 0,
 
             child: SafeArea(
-              minimum: const EdgeInsets.only(bottom: 16),
+              minimum: const EdgeInsets.only(bottom: AppSpacing.xl),
 
               child: AppBottomNavbar(
                 currentIndex: currentIndex,

@@ -1,4 +1,6 @@
-import 'package:fitnessapp/core/theme/app_colors.dart';
+import 'package:fitnessapp/app/theme/app_colors.dart';
+import 'package:fitnessapp/app/theme/app_radii.dart';
+import 'package:fitnessapp/app/theme/app_spacing.dart';
 import 'package:fitnessapp/features/nutrition/data/meal_type_config.dart';
 import 'package:fitnessapp/features/nutrition/models/meal_food.dart';
 import 'package:fitnessapp/features/nutrition/models/meal_type.dart';
@@ -26,11 +28,11 @@ class MealCard extends StatelessWidget {
     final config = mealTypeConfigs[type]!;
 
     return Container(
-      padding: EdgeInsets.all(16),
+      padding: EdgeInsets.all(AppSpacing.lg),
 
       decoration: BoxDecoration(
         color: AppColors.white,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(AppRadii.xl),
       ),
       child: Column(
         children: [
@@ -42,7 +44,7 @@ class MealCard extends StatelessWidget {
                 color: AppColors.blue,
                 strokeWidth: 1.5,
               ),
-              SizedBox(width: 6),
+              SizedBox(width: AppSpacing.sm),
               Text(config.title, style: TextStyle()),
               const Spacer(),
 

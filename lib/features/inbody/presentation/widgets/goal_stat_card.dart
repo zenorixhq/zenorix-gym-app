@@ -1,6 +1,8 @@
-import 'package:fitnessapp/core/theme/app_colors.dart';
-import 'package:fitnessapp/core/widgets/app_progress_bar.dart';
-import 'package:fitnessapp/core/widgets/icon_text_badge.dart';
+import 'package:fitnessapp/app/theme/app_colors.dart';
+import 'package:fitnessapp/app/theme/app_spacing.dart';
+import 'package:fitnessapp/app/theme/app_typography.dart';
+import 'package:fitnessapp/shared/widgets/app_progress_bar.dart';
+import 'package:fitnessapp/shared/widgets/icon_text_badge.dart';
 import 'package:flutter/material.dart';
 
 class GoalStatCard extends StatelessWidget {
@@ -30,7 +32,7 @@ class GoalStatCard extends StatelessWidget {
     return Container(
       width: double.infinity,
 
-      padding: const EdgeInsets.symmetric(horizontal: 0, vertical: 16),
+      padding: const EdgeInsets.symmetric(horizontal: 0, vertical: AppSpacing.lg),
       decoration: BoxDecoration(color: AppColors.white),
 
       child: Column(
@@ -38,13 +40,10 @@ class GoalStatCard extends StatelessWidget {
         children: [
           Text(
             title.toUpperCase(),
-            style: const TextStyle(
-              fontSize: 12,
-              color: AppColors.textDarkMuted,
-            ),
+            style: AppTypography.captionDark,
           ),
 
-          const SizedBox(height: 4),
+          const SizedBox(height: AppSpacing.xs),
 
           Row(
             crossAxisAlignment: CrossAxisAlignment.center,
@@ -52,11 +51,7 @@ class GoalStatCard extends StatelessWidget {
               RichText(
                 text: TextSpan(
                   text: value,
-                  style: const TextStyle(
-                    fontSize: 24,
-                    color: AppColors.textPrimary,
-                    fontFamily: 'ClashDisplay',
-                  ),
+                  style: AppTypography.displayValue,
 
                   children: [
                     TextSpan(
@@ -83,9 +78,9 @@ class GoalStatCard extends StatelessWidget {
             ],
           ),
 
-          const SizedBox(height: 4),
-          AppProgressBar(progress: progress, progressColor: Color(0xFF93C5FD)),
-          const SizedBox(height: 4),
+          const SizedBox(height: AppSpacing.xs),
+          AppProgressBar(progress: progress, progressColor: AppColors.progressBlue),
+          const SizedBox(height: AppSpacing.xs),
 
           Text(
             footerText,

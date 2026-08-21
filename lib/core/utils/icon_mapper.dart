@@ -1,4 +1,4 @@
-import 'package:fitnessapp/core/theme/app_colors.dart';
+import 'package:fitnessapp/app/theme/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
 

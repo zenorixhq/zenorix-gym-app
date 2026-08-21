@@ -1,5 +1,6 @@
-import 'package:fitnessapp/core/theme/app_text_styles.dart';
-import 'package:fitnessapp/core/widgets/nutrition/nutrition_stat_card.dart';
+import 'package:fitnessapp/app/theme/app_spacing.dart';
+import 'package:fitnessapp/app/theme/app_typography.dart';
+import 'package:fitnessapp/shared/widgets/nutrition/nutrition_stat_card.dart';
 import 'package:flutter/material.dart';
 
 class NutritionOverviewSection extends StatelessWidget {
@@ -15,8 +16,8 @@ class NutritionOverviewSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('NUTRITION OVERVIEW', style: AppTextStyles.sectionLabel),
-        const SizedBox(height: 12),
+        Text('NUTRITION OVERVIEW', style: AppTypography.sectionLabel),
+        const SizedBox(height: AppSpacing.md),
         GestureDetector(
           onTap: onNavigateToNutrition,
           child: NutritionStatCard(),

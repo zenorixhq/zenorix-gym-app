@@ -1,6 +1,7 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
-import 'package:fitnessapp/core/theme/app_colors.dart';
+import 'package:fitnessapp/app/theme/app_colors.dart';
+import 'package:fitnessapp/app/theme/app_spacing.dart';
 
 class CalorieGauge extends StatelessWidget {
   final int consumedCalories;
@@ -70,14 +71,14 @@ class CalorieGauge extends StatelessWidget {
                             decoration: BoxDecoration(
                               color: isActive
                                   ? Color.lerp(
-                                      const Color(0xFF60A5FA),
+                                      AppColors.gaugeStart,
 
-                                      const Color(0xFF22D3EE),
+                                      AppColors.gaugeEnd,
 
                                       /// GLOBAL GRADIENT
                                       x / (360 * scale),
                                     )
-                                  : const Color(0xFFF5F5F5),
+                                  : AppColors.surfaceLight,
                             ),
                           ),
                         ),
@@ -124,7 +125,7 @@ class CalorieGauge extends StatelessWidget {
                         ),
 
                         Padding(
-                          padding: EdgeInsets.only(bottom: 6 * scale),
+                          padding: EdgeInsets.only(bottom: AppSpacing.sm * scale),
 
                           child: RichText(
                             text: TextSpan(

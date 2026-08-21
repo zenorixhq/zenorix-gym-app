@@ -1,7 +1,10 @@
 import 'dart:ui';
 
-import 'package:fitnessapp/core/theme/app_colors.dart';
-import 'package:fitnessapp/core/widgets/pro_action_button.dart';
+import 'package:fitnessapp/app/theme/app_colors.dart';
+import 'package:fitnessapp/app/theme/app_radii.dart';
+import 'package:fitnessapp/app/theme/app_spacing.dart';
+import 'package:fitnessapp/app/theme/app_typography.dart';
+import 'package:fitnessapp/shared/widgets/pro_action_button.dart';
 import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
 
@@ -12,7 +15,7 @@ class UpgradeProCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(AppRadii.xl),
 
         // outer shadow
         boxShadow: const [
@@ -25,16 +28,19 @@ class UpgradeProCard extends StatelessWidget {
       ),
 
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(AppRadii.xl),
 
         child: BackdropFilter(
           filter: ImageFilter.blur(sigmaX: 1, sigmaY: 1),
 
           child: Container(
-            padding: const EdgeInsets.only(left: 12, bottom: 12),
+            padding: const EdgeInsets.only(
+              left: AppSpacing.md,
+              bottom: AppSpacing.md,
+            ),
 
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: BorderRadius.circular(AppRadii.xl),
 
               // main figma gradient
               gradient: const LinearGradient(
@@ -88,19 +94,16 @@ class UpgradeProCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
 
                     children: [
-                      const SizedBox(height: 12),
+                      const SizedBox(height: AppSpacing.md),
 
                       Text(
                         'Become a PRO Member',
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
-                          fontFamily: 'ClashDisplay',
+                        style: AppTypography.titleSmall.copyWith(
                           color: AppColors.purpleDark,
                         ),
                       ),
 
-                      const SizedBox(height: 6),
+                      const SizedBox(height: AppSpacing.sm),
 
                       Text(
                         'All features unlocked!'.toUpperCase(),
@@ -112,7 +115,7 @@ class UpgradeProCard extends StatelessWidget {
                         ),
                       ),
 
-                      const SizedBox(height: 16),
+                      const SizedBox(height: AppSpacing.lg),
 
                       ProActionButton(
                         icon: HugeIcons.strokeRoundedCircleArrowUpDouble,

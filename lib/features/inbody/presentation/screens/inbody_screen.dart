@@ -1,3 +1,4 @@
+import 'package:fitnessapp/app/theme/app_spacing.dart';
 import 'package:fitnessapp/features/inbody/presentation/widgets/goal_physique_section.dart';
 import 'package:flutter/material.dart';
 import 'package:fitnessapp/features/inbody/presentation/widgets/inbody_analysis_section.dart';
@@ -12,12 +13,12 @@ class InbodyScreen extends StatelessWidget {
 
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.only(bottom: 16),
+          padding: const EdgeInsets.only(bottom: AppSpacing.xl),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               InbodyAnalysisSection(),
-              const SizedBox(height: 20),
+              const SizedBox(height: AppSpacing.xl),
               GoalPhysiqueSection(),
               const SizedBox(height: 80),
             ],

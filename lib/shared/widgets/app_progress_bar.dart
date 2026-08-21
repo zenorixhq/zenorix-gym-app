@@ -1,3 +1,4 @@
+import 'package:fitnessapp/app/theme/app_colors.dart';
 import 'package:flutter/material.dart';
 
 class AppProgressBar extends StatelessWidget {
@@ -12,8 +13,8 @@ class AppProgressBar extends StatelessWidget {
   const AppProgressBar({
     super.key,
     required this.progress,
-    this.progressColor = const Color(0xFF4ADE80),
-    this.backgroundColor = const Color(0xFFFAFAFA),
+    this.progressColor = AppColors.progressGreen,
+    this.backgroundColor = AppColors.surfaceLighter,
     this.height = 14,
     this.radius = 4,
   });

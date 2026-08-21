@@ -1,5 +1,6 @@
-import 'package:fitnessapp/core/theme/app_colors.dart';
-import 'package:fitnessapp/core/widgets/app_progress_bar.dart';
+import 'package:fitnessapp/app/theme/app_colors.dart';
+import 'package:fitnessapp/app/theme/app_spacing.dart';
+import 'package:fitnessapp/shared/widgets/app_progress_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
 
@@ -29,7 +30,7 @@ class MacroNutrientCard extends StatelessWidget {
         Row(
           children: [
             icon,
-            SizedBox(width: 4),
+            SizedBox(width: AppSpacing.xs),
             Text(
               title,
               style: TextStyle(
@@ -41,10 +42,10 @@ class MacroNutrientCard extends StatelessWidget {
           ],
         ),
 
-        const SizedBox(height: 4),
+        const SizedBox(height: AppSpacing.xs),
 
         AppProgressBar(progress: progress, progressColor: color),
-        const SizedBox(height: 4),
+        const SizedBox(height: AppSpacing.xs),
 
         RichText(
           text: TextSpan(

@@ -1,4 +1,5 @@
-import 'package:fitnessapp/core/theme/app_text_styles.dart';
+import 'package:fitnessapp/app/theme/app_spacing.dart';
+import 'package:fitnessapp/app/theme/app_typography.dart';
 import 'package:fitnessapp/features/nutrition/models/meal_food.dart';
 import 'package:fitnessapp/features/nutrition/models/meal_type.dart';
 import 'package:fitnessapp/features/nutrition/presentation/widgets/meal/meal_card.dart';
@@ -12,8 +13,8 @@ class MealSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Eaten'.toUpperCase(), style: AppTextStyles.sectionLabel),
-        SizedBox(height: 20),
+        Text('Eaten'.toUpperCase(), style: AppTypography.sectionLabel),
+        SizedBox(height: AppSpacing.xl),
         MealCard(
           type: MealType.breakfast,
           consumedCalories: '308',
@@ -31,7 +32,7 @@ class MealSection extends StatelessWidget {
           ],
         ),
 
-        const SizedBox(height: 16),
+        const SizedBox(height: AppSpacing.lg),
 
         MealCard(
           type: MealType.lunch,
@@ -46,7 +47,7 @@ class MealSection extends StatelessWidget {
           ],
         ),
 
-        const SizedBox(height: 16),
+        const SizedBox(height: AppSpacing.lg),
 
         MealCard(
           type: MealType.dinner,
@@ -61,7 +62,7 @@ class MealSection extends StatelessWidget {
           ],
         ),
 
-        const SizedBox(height: 16),
+        const SizedBox(height: AppSpacing.lg),
 
         MealCard(
           type: MealType.snacks,

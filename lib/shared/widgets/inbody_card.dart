@@ -1,5 +1,8 @@
-import 'package:fitnessapp/core/theme/app_colors.dart';
-import 'package:fitnessapp/core/widgets/app_progress_bar.dart';
+import 'package:fitnessapp/app/theme/app_colors.dart';
+import 'package:fitnessapp/app/theme/app_radii.dart';
+import 'package:fitnessapp/app/theme/app_spacing.dart';
+import 'package:fitnessapp/app/theme/app_typography.dart';
+import 'package:fitnessapp/shared/widgets/app_progress_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
 
@@ -30,10 +33,10 @@ class InbodyCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: EdgeInsets.all(12),
+      padding: EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
         color: AppColors.white,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadii.lg),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -43,26 +46,19 @@ class InbodyCard extends StatelessWidget {
             children: [
               // Icon(icon, size: 14, color: AppColors.textMuted),
               iconWidget,
-              const SizedBox(width: 6),
+              const SizedBox(width: AppSpacing.sm),
               Text(
                 title.toUpperCase(),
-                style: const TextStyle(
-                  fontSize: 10,
-                  color: AppColors.textMuted,
-                  // fontWeight: FontWeight.w500
-                ),
+                style: AppTypography.labelSmall,
               ),
             ],
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: AppSpacing.lg),
           RichText(
             text: TextSpan(
               text: value,
-              style: const TextStyle(
-                fontSize: 24,
+              style: AppTypography.displayValue.copyWith(
                 fontWeight: FontWeight.w500,
-                color: AppColors.textPrimary,
-                fontFamily: 'ClashDisplay',
               ),
               children: [
                 TextSpan(
@@ -78,14 +74,14 @@ class InbodyCard extends StatelessWidget {
           ),
 
           if (changeValue != null) ...[
-            const SizedBox(height: 6),
+            const SizedBox(height: AppSpacing.sm),
 
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.smd, vertical: AppSpacing.xs),
               decoration: BoxDecoration(
                 color: AppColors.greenLight,
                 border: Border.all(color: AppColors.greenBorder),
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(AppRadii.md),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
@@ -100,7 +96,7 @@ class InbodyCard extends StatelessWidget {
                         : Colors.red,
                     strokeWidth: 1.5,
                   ),
-                  const SizedBox(width: 4),
+                  const SizedBox(width: AppSpacing.xs),
                   Text(
                     "$changeValue${unit.toUpperCase()}",
                     style: TextStyle(
@@ -116,18 +112,15 @@ class InbodyCard extends StatelessWidget {
           ],
 
           if (progress != null) ...[
-            const SizedBox(height: 16),
+            const SizedBox(height: AppSpacing.lg),
             AppProgressBar(progress: progress!),
           ],
 
           if (footerText != null) ...[
-            const SizedBox(height: 4),
+            const SizedBox(height: AppSpacing.xs),
             Text(
               'Started at $footerText${unit.toUpperCase()}',
-              style: const TextStyle(
-                fontSize: 12,
-                color: AppColors.textSecondary,
-              ),
+              style: AppTypography.caption,
             ),
           ],
         ],

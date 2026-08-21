@@ -1,6 +1,9 @@
-import 'package:fitnessapp/core/theme/app_colors.dart';
-import 'package:fitnessapp/core/widgets/nutrition/macro_nutrient_card.dart';
-import 'package:fitnessapp/core/widgets/nutrition/nutrition_stat_item.dart';
+import 'package:fitnessapp/app/theme/app_colors.dart';
+import 'package:fitnessapp/app/theme/app_radii.dart';
+import 'package:fitnessapp/app/theme/app_spacing.dart';
+import 'package:fitnessapp/app/theme/app_typography.dart';
+import 'package:fitnessapp/shared/widgets/nutrition/macro_nutrient_card.dart';
+import 'package:fitnessapp/shared/widgets/nutrition/nutrition_stat_item.dart';
 import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
 import 'calorie_gauge.dart';
@@ -13,11 +16,11 @@ class NutritionStatCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(AppSpacing.lg),
 
       decoration: BoxDecoration(
         color: AppColors.white,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(AppRadii.xl),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -32,11 +35,11 @@ class NutritionStatCard extends StatelessWidget {
               ),
               Text(
                 ' Calorie Intake'.toUpperCase(),
-                style: TextStyle(fontSize: 10, color: AppColors.textMuted),
+                style: AppTypography.labelSmall,
               ),
             ],
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: AppSpacing.lg),
 
           Row(
             children: const [
@@ -84,10 +87,10 @@ class NutritionStatCard extends StatelessWidget {
           CalorieGauge(consumedCalories: 750,totalCalories: 1600,),
 
           if (showMacros) ...[
-            const SizedBox(height: 16),
+            const SizedBox(height: AppSpacing.lg),
 
             Divider(color: AppColors.divider),
-            const SizedBox(height: 16),
+            const SizedBox(height: AppSpacing.lg),
             Row(
               children: const [
                 Expanded(
@@ -106,7 +109,7 @@ class NutritionStatCard extends StatelessWidget {
                   ),
                 ),
 
-                SizedBox(width: 32),
+                SizedBox(width: AppSpacing.xxxl),
 
                 Expanded(
                   child: MacroNutrientCard(
@@ -124,7 +127,7 @@ class NutritionStatCard extends StatelessWidget {
                   ),
                 ),
 
-                SizedBox(width: 32),
+                SizedBox(width: AppSpacing.xxxl),
 
                 Expanded(
                   child: MacroNutrientCard(
@@ -143,7 +146,7 @@ class NutritionStatCard extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: AppSpacing.lg),
           ],
         ],
       ),

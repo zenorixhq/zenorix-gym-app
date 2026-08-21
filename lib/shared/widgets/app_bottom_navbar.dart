@@ -1,4 +1,5 @@
 import 'dart:ui';
+import 'package:fitnessapp/app/theme/app_radii.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter/material.dart';
 
@@ -41,7 +42,7 @@ class AppBottomNavbar extends StatelessWidget {
     return Container(
       // margin: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(AppRadii.xl),
 
         // OUTER GLOW / SHADOWS
         boxShadow: [
@@ -60,14 +61,14 @@ class AppBottomNavbar extends StatelessWidget {
       ),
 
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(AppRadii.xl),
 
         child: BackdropFilter(
           filter: ImageFilter.blur(sigmaX: 28.5, sigmaY: 28.5),
 
           child: Container(
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: BorderRadius.circular(AppRadii.xl),
 
               // BORDER
               border: Border.all(
@@ -90,7 +91,7 @@ class AppBottomNavbar extends StatelessWidget {
             child: Container(
               // padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(20),
+                borderRadius: BorderRadius.circular(AppRadii.xl),
 
                 // INNER LIGHTING
                 gradient: LinearGradient(

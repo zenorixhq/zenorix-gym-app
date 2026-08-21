@@ -1,5 +1,8 @@
-import 'package:fitnessapp/core/theme/app_colors.dart';
-import 'package:fitnessapp/core/widgets/icon_text_badge.dart';
+import 'package:fitnessapp/app/theme/app_colors.dart';
+import 'package:fitnessapp/app/theme/app_radii.dart';
+import 'package:fitnessapp/app/theme/app_spacing.dart';
+import 'package:fitnessapp/app/theme/app_typography.dart';
+import 'package:fitnessapp/shared/widgets/icon_text_badge.dart';
 import 'package:fitnessapp/features/inbody/presentation/widgets/goal_stat_card.dart';
 import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
@@ -10,10 +13,10 @@ class GoalPhysiqueSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: EdgeInsets.all(12),
+      padding: EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadii.lg),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -33,7 +36,7 @@ class GoalPhysiqueSection extends StatelessWidget {
               // ),
               Text(
                 ' goal physique'.toUpperCase(),
-                style: TextStyle(fontSize: 10, color: AppColors.textMuted),
+                style: AppTypography.labelSmall,
               ),
               const Spacer(),
               IconTextBadge(text: '12 week'),
@@ -48,7 +51,7 @@ class GoalPhysiqueSection extends StatelessWidget {
 
             badgeText: '75kg',
           ),
-          const Divider(height: 24, thickness: 1, color: AppColors.divider),
+          const Divider(height: AppSpacing.xxl, thickness: 1, color: AppColors.divider),
           GoalStatCard(
             title: 'target body fat',
             value: '22.6',
@@ -58,7 +61,7 @@ class GoalPhysiqueSection extends StatelessWidget {
 
             badgeText: '18%',
           ),
-          const Divider(height: 24, thickness: 1, color: AppColors.divider),
+          const Divider(height: AppSpacing.xxl, thickness: 1, color: AppColors.divider),
           GoalStatCard(
             title: 'muscle to gain',
             value: '36.1',

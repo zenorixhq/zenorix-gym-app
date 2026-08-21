@@ -1,4 +1,5 @@
-import 'package:fitnessapp/core/theme/app_colors.dart';
+import 'package:fitnessapp/app/theme/app_spacing.dart';
+import 'package:fitnessapp/app/theme/app_typography.dart';
 import 'package:fitnessapp/features/home/presentation/widgets/notification_icon.dart';
 import 'package:flutter/material.dart';
 
@@ -22,21 +23,17 @@ class HomeHeader extends StatelessWidget {
           children: [
             CircleAvatar(radius: 25, backgroundImage: AssetImage(profileImage)),
 
-            const SizedBox(width: 12),
+            const SizedBox(width: AppSpacing.md),
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   'Good Morning,',
-                  style: TextStyle(fontSize: 16, color: AppColors.textPrimary),
+                  style: AppTypography.bodyMedium,
                 ),
                 Text(
                   '$userName 👋',
-                  style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.textPrimary,
-                  ),
+                  style: AppTypography.titleMedium,
                 ),
               ],
             ),

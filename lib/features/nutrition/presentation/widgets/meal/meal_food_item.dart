@@ -1,4 +1,6 @@
-import 'package:fitnessapp/core/theme/app_colors.dart';
+import 'package:fitnessapp/app/theme/app_colors.dart';
+import 'package:fitnessapp/app/theme/app_spacing.dart';
+import 'package:fitnessapp/app/theme/app_typography.dart';
 import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
 
@@ -16,7 +18,7 @@ class MealFoodItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 16),
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
       child: Row(
         children: [
           Expanded(
@@ -26,9 +28,9 @@ class MealFoodItem extends StatelessWidget {
               children: [
                 Text(
                   foodName,
-                  style: TextStyle(fontSize: 16, color: AppColors.textPrimary),
+                  style: AppTypography.bodyMedium,
                 ),
-                SizedBox(height: 4),
+                SizedBox(height: AppSpacing.xs),
                 Text(
                   '$calories Cal, $servings Serving',
                   style: TextStyle(

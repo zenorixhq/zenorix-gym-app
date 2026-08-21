@@ -1,4 +1,5 @@
-import 'package:fitnessapp/core/theme/app_colors.dart';
+import 'package:fitnessapp/app/theme/app_spacing.dart';
+import 'package:fitnessapp/app/theme/app_typography.dart';
 import 'package:flutter/material.dart';
 
 class NutritionStatItem extends StatelessWidget {
@@ -25,16 +26,16 @@ class NutritionStatItem extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               icon,
-              const SizedBox(width: 4),
+              const SizedBox(width: AppSpacing.xs),
 
               Text(
                 title,
-                style: TextStyle(fontSize: 14, color: AppColors.textDarkMuted),
+                style: AppTypography.bodySmall,
               ),
             ],
           ),
 
-          const SizedBox(height: 6),
+          const SizedBox(height: AppSpacing.sm),
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             crossAxisAlignment: CrossAxisAlignment.baseline,
@@ -43,20 +44,12 @@ class NutritionStatItem extends StatelessWidget {
             children: [
               Text(
                 value,
-                style: TextStyle(
-                  fontSize: 24,
-                  fontFamily: 'ClashDisplay',
-                  color: AppColors.textPrimary,
-                ),
+                style: AppTypography.displayValue,
               ),
-              const SizedBox(width: 4),
+              const SizedBox(width: AppSpacing.xs),
               Text(
                 unit,
-                style: TextStyle(
-                  fontSize: 14,
-                  fontFamily: 'ClashDisplay',
-                  color: AppColors.textSecondary,
-                ),
+                style: AppTypography.unitLabel,
               ),
             ],
           ),

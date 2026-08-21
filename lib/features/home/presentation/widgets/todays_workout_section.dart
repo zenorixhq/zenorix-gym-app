@@ -1,5 +1,8 @@
 import 'dart:ui';
-import 'package:fitnessapp/core/theme/app_colors.dart';
+import 'package:fitnessapp/app/theme/app_colors.dart';
+import 'package:fitnessapp/app/theme/app_radii.dart';
+import 'package:fitnessapp/app/theme/app_spacing.dart';
+import 'package:fitnessapp/app/theme/app_typography.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
@@ -9,12 +12,12 @@ class TodaysWorkoutSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ClipRRect(
-      borderRadius: BorderRadius.circular(20),
+      borderRadius: BorderRadius.circular(AppRadii.xl),
       child: BackdropFilter(
         filter: ImageFilter.blur(sigmaX: 1, sigmaY: 1),
         child: Container(
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(AppRadii.xl),
 
             gradient: LinearGradient(
               begin: Alignment.topLeft,
@@ -42,9 +45,9 @@ class TodaysWorkoutSection extends StatelessWidget {
 
               Padding(
                 padding: const EdgeInsets.only(
-                  left: 12,
+                  left: AppSpacing.md,
                   // right: 12,
-                  bottom: 12,
+                  bottom: AppSpacing.md,
                 ),
 
                 child: Row(
@@ -53,29 +56,23 @@ class TodaysWorkoutSection extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const SizedBox(height: 12),
+                          const SizedBox(height: AppSpacing.md),
 
                           Text(
-                            'today’s workout plan'.toUpperCase(),
-                            style: TextStyle(
-                              color: AppColors.textMuted,
-                              fontSize: 10,
-                            ),
+                            "today's workout plan".toUpperCase(),
+                            style: AppTypography.labelSmall,
                           ),
 
-                          const SizedBox(height: 8),
+                          const SizedBox(height: AppSpacing.smd),
 
                           Text(
                             'Start your Upper Body Workout',
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w600,
-                              fontFamily: 'ClashDisplay',
+                            style: AppTypography.titleSmall.copyWith(
                               color: AppColors.pinkDark,
                             ),
                           ),
 
-                          const SizedBox(height: 12),
+                          const SizedBox(height: AppSpacing.md),
 
                           ElevatedButton.icon(
                             onPressed: () {},
@@ -99,7 +96,7 @@ class TodaysWorkoutSection extends StatelessWidget {
                               backgroundColor: AppColors.pinkDark,
 
                               padding: const EdgeInsets.symmetric(
-                                horizontal: 16,
+                                horizontal: AppSpacing.lg,
                                 vertical: 10,
                               ),
 

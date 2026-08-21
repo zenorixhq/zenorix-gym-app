@@ -1,7 +1,9 @@
 import 'dart:ui';
+import 'package:fitnessapp/app/theme/app_colors.dart';
+import 'package:fitnessapp/app/theme/app_radii.dart';
+import 'package:fitnessapp/app/theme/app_spacing.dart';
 import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
-import 'package:fitnessapp/core/theme/app_colors.dart';
 
 class ProActionButton extends StatelessWidget {
   final List<List<dynamic>> icon;
@@ -19,13 +21,13 @@ class ProActionButton extends StatelessWidget {
     required this.onTap,
     this.backgroundColor = const Color(0xFF371154),
     this.borderColor = const Color(0xFFC084FC),
-    this.padding = const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+    this.padding = const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.smd),
   });
 
   @override
   Widget build(BuildContext context) {
     return ClipRRect(
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(AppRadii.md),
 
       child: BackdropFilter(
         filter: ImageFilter.blur(sigmaX: 28.5, sigmaY: 28.5),
@@ -34,7 +36,7 @@ class ProActionButton extends StatelessWidget {
           decoration: BoxDecoration(
             color: backgroundColor.withValues(alpha: 0.7),
 
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(AppRadii.md),
 
             border: Border.all(color: borderColor, width: 2),
 
@@ -62,7 +64,7 @@ class ProActionButton extends StatelessWidget {
 
             child: InkWell(
               onTap: onTap,
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(AppRadii.md),
 
               child: Padding(
                 padding: padding,
@@ -78,7 +80,7 @@ class ProActionButton extends StatelessWidget {
                       strokeWidth: 2.0,
                     ),
 
-                    const SizedBox(width: 4),
+                    const SizedBox(width: AppSpacing.xs),
 
                     Flexible(
                       child: Text(

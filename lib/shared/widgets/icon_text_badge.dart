@@ -1,3 +1,6 @@
+import 'package:fitnessapp/app/theme/app_colors.dart';
+import 'package:fitnessapp/app/theme/app_radii.dart';
+import 'package:fitnessapp/app/theme/app_spacing.dart';
 import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
 
@@ -15,7 +18,7 @@ class IconTextBadge extends StatelessWidget {
     required this.text,
 
     this.icon,
-    this.backgroundColor = const Color(0xFFF5F5F5),
+    this.backgroundColor = AppColors.surfaceLight,
     this.borderColor = const Color.fromRGBO(239, 239, 244, 1),
     this.textColor = Colors.black87,
     this.iconColor = Colors.black87,
@@ -25,14 +28,14 @@ class IconTextBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final finalIcon = icon ?? HugeIcons.strokeRoundedTarget02;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.smd, vertical: AppSpacing.xs),
 
       decoration: BoxDecoration(
         color: backgroundColor,
 
         border: Border.all(color: borderColor, width: 1),
 
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(AppRadii.sm),
       ),
 
       child: Row(
@@ -45,7 +48,7 @@ class IconTextBadge extends StatelessWidget {
             color: iconColor,
             strokeWidth: 2.0,
           ),
-          const SizedBox(width: 4),
+          const SizedBox(width: AppSpacing.xs),
 
           Text(
             text.toUpperCase(),

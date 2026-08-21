@@ -1,6 +1,7 @@
-import 'package:fitnessapp/core/widgets/inbody_card.dart';
+import 'package:fitnessapp/app/theme/app_spacing.dart';
+import 'package:fitnessapp/app/theme/app_typography.dart';
+import 'package:fitnessapp/shared/widgets/inbody_card.dart';
 import 'package:flutter/material.dart';
-import 'package:fitnessapp/core/theme/app_text_styles.dart';
 import 'package:fitnessapp/core/utils/icon_mapper.dart';
 import 'package:fitnessapp/features/home/data/inbody_mock_data.dart';
 
@@ -11,18 +12,18 @@ class InbodyAnalysisSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('INBODY ANALYSIS', style: AppTextStyles.sectionLabel),
-        const SizedBox(height: 12),
+        Text('INBODY ANALYSIS', style: AppTypography.sectionLabel),
+        const SizedBox(height: AppSpacing.md),
 
         LayoutBuilder(
           builder: (context, constraints) {
-            final itemWidth = ((constraints.maxWidth - 12) / 2).clamp(
+            final itemWidth = ((constraints.maxWidth - AppSpacing.md) / 2).clamp(
               0.0,
               double.infinity,
             );
             return Wrap(
-              spacing: 12,
-              runSpacing: 12,
+              spacing: AppSpacing.md,
+              runSpacing: AppSpacing.md,
               children: List.generate(inbodyMockData.length, (index) {
                 final item = inbodyMockData[index];
 
