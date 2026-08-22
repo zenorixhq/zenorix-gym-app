@@ -1,6 +1,7 @@
 import 'package:fitnessapp/app/theme/app_colors.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
 import 'package:fitnessapp/app/theme/app_radii.dart';
+import 'package:fitnessapp/features/workout/presentation/screens/workout_session_screen.dart';
 import 'package:fitnessapp/features/workout/presentation/widgets/workout_list_section.dart';
 import 'package:fitnessapp/shared/widgets/pro_action_button.dart';
 import 'package:flutter/material.dart';
@@ -137,7 +138,12 @@ class WorkoutDetailsScreen extends StatelessWidget {
                 fontSize: 16,
                 radius: AppRadii.lg,
                 onTap: () {
-                  // Navigate to workout execution
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => const WorkoutSessionScreen(),
+                    ),
+                  );
                 },
               ),
             ),
