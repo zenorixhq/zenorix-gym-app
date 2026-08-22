@@ -23,6 +23,7 @@ class WorkoutReportCard extends StatelessWidget {
               const HugeIcon(
                 icon: HugeIcons.strokeRoundedTapeMeasure,
                 size: 20,
+                color: AppColors.textMuted,
               ),
 
               const SizedBox(width: AppSpacing.sm),
@@ -64,6 +65,7 @@ class WorkoutReportCard extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
+                          color: AppColors.textMuted,
                         ),
                       ),
                     ),
@@ -74,6 +76,7 @@ class WorkoutReportCard extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
+                          color: AppColors.textMuted,
                         ),
                       ),
                     ),

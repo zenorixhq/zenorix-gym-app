@@ -3,6 +3,7 @@ import 'package:fitnessapp/app/theme/app_colors.dart';
 import 'package:fitnessapp/app/theme/app_radii.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
 import 'package:fitnessapp/app/theme/app_typography.dart';
+import 'package:fitnessapp/features/workout/presentation/screens/workout_details_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
@@ -75,7 +76,15 @@ class TodaysWorkoutSection extends StatelessWidget {
                           const SizedBox(height: AppSpacing.md),
 
                           ElevatedButton.icon(
-                            onPressed: () {},
+                            onPressed: () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) =>
+                                      const WorkoutDetailsScreen(),
+                                ),
+                              );
+                            },
 
                             icon: const Icon(
                               Icons.play_circle_fill_outlined,
