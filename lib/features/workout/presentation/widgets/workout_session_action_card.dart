@@ -1,29 +1,28 @@
 import 'package:fitnessapp/app/theme/app_colors.dart';
 import 'package:fitnessapp/app/theme/app_radii.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
+import 'package:fitnessapp/features/workout/viewmodels/workout_session_view_model.dart';
+import 'package:fitnessapp/shared/widgets/pro_action_button.dart';
 import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
-
-enum WorkoutSessionCardType { exercise, exerciseWithProgress, rest }
 
 class WorkoutSessionActionCard extends StatelessWidget {
   final WorkoutSessionCardType type;
 
-  // Exercise
   final String? setText;
   final String? repsText;
   final String? recommendedText;
 
-  // Rest
   final String? restTime;
+  final String? exerciseTime;
 
-  // Progress
   final double? progress;
 
-  // Actions
   final VoidCallback? onPrevious;
+  final VoidCallback? onPlay;
   final VoidCallback? onPause;
   final VoidCallback? onNext;
+
   final VoidCallback? onAddTime;
   final VoidCallback? onSkip;
 
@@ -34,8 +33,10 @@ class WorkoutSessionActionCard extends StatelessWidget {
     this.repsText,
     this.recommendedText,
     this.restTime,
+    this.exerciseTime,
     this.progress,
     this.onPrevious,
+    this.onPlay,
     this.onPause,
     this.onNext,
     this.onAddTime,
@@ -57,18 +58,19 @@ class WorkoutSessionActionCard extends StatelessWidget {
 
   Widget _buildContent() {
     switch (type) {
-      case WorkoutSessionCardType.exercise:
+      case WorkoutSessionCardType.start:
         return _buildExercise();
 
-      case WorkoutSessionCardType.exerciseWithProgress:
-        return _buildExercise(showProgress: true);
+      case WorkoutSessionCardType.ongoing:
+        return _buildExercise(showProgress: true, pause: true);
 
       case WorkoutSessionCardType.rest:
         return _buildRest();
     }
   }
 
-  Widget _buildExercise({bool showProgress = false}) {
+  // EXERCISE
+  Widget _buildExercise({bool showProgress = false, bool pause = false}) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
@@ -84,7 +86,7 @@ class WorkoutSessionActionCard extends StatelessWidget {
         const SizedBox(height: AppSpacing.lg),
 
         Text(
-          repsText ?? '',
+          showProgress ? exerciseTime ?? '00:00' : repsText ?? '',
           style: const TextStyle(
             fontSize: 40,
             fontWeight: FontWeight.w500,
@@ -95,53 +97,56 @@ class WorkoutSessionActionCard extends StatelessWidget {
 
         const SizedBox(height: AppSpacing.lg),
 
-        Container(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(AppRadii.full),
-            color: Color(0xFF591D87),
-          ),
-          padding: EdgeInsets.symmetric(
-            vertical: AppSpacing.smd,
-            horizontal: AppRadii.lg,
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const HugeIcon(
-                icon: HugeIcons.strokeRoundedDumbbell01,
-                size: 22,
-                color: AppColors.white,
-              ),
-              const SizedBox(width: 8),
-              Text(
-                recommendedText ?? '',
-                style: const TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w400,
-                  color: Color(0xFFE5E2E1),
-                  fontFamily: "ClashDisplay"
-                ),
-              ),
-            ],
-          ),
-        ),
-
-        if (showProgress) ...[
-          const SizedBox(height: AppSpacing.lg),
+        if (!showProgress)
+          _buildRecommendation()
+        else
           _ProgressBar(progress: progress ?? 0),
-        ],
 
         const SizedBox(height: AppSpacing.xxxl),
 
-        _exerciseActions(),
+        _exerciseActions(pause: pause),
       ],
     );
   }
 
+  Widget _buildRecommendation() {
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(AppRadii.full),
+        color: const Color(0xFF591D87),
+      ),
+      padding: const EdgeInsets.symmetric(
+        vertical: AppSpacing.smd,
+        horizontal: AppSpacing.lg,
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          const HugeIcon(
+            icon: HugeIcons.strokeRoundedDumbbell01,
+            size: 22,
+            color: AppColors.white,
+          ),
+          const SizedBox(width: 8),
+          Text(
+            recommendedText ?? '',
+            style: const TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w400,
+              color: Color(0xFFE5E2E1),
+              fontFamily: 'ClashDisplay',
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // REST
   Widget _buildRest() {
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         const Text(
           'Rest',
@@ -155,7 +160,7 @@ class WorkoutSessionActionCard extends StatelessWidget {
         const SizedBox(height: AppSpacing.sm),
 
         Text(
-          restTime ?? '00:30',
+          restTime ?? '00:00',
           style: const TextStyle(
             fontSize: 32,
             fontWeight: FontWeight.w600,
@@ -171,13 +176,21 @@ class WorkoutSessionActionCard extends StatelessWidget {
         const SizedBox(height: AppSpacing.xxl),
 
         Row(
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Expanded(
-              child: _ActionButton(text: '+20s', onTap: onAddTime),
-            ),
+            _ActionButton(text: '+20s', onTap: onAddTime),
+
             const SizedBox(width: AppSpacing.md),
-            Expanded(
-              child: _ActionButton(text: 'Skip', onTap: onSkip),
+
+            ProActionButton(
+              text: 'Skip',
+              onTap: onSkip ?? () {},
+              fontSize: 16,
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.xxl,
+                vertical: AppSpacing.smd,
+              ),
+              radius: AppRadii.sm,
             ),
           ],
         ),
@@ -185,15 +198,15 @@ class WorkoutSessionActionCard extends StatelessWidget {
     );
   }
 
-  Widget _exerciseActions() {
+  // ACTIONS
+  Widget _exerciseActions({required bool pause}) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
-      // mainAxisSize: MainAxisSize.min,
       spacing: AppSpacing.lg,
       children: [
         _TextActionButton(text: 'Prv', onTap: onPrevious),
 
-        _PauseButton(onTap: onPause),
+        _PauseButton(onTap: pause ? onPause : onPlay, pause: pause),
 
         _TextActionButton(text: 'Next', onTap: onNext),
       ],
@@ -210,10 +223,10 @@ class _ProgressBar extends StatelessWidget {
   Widget build(BuildContext context) {
     return LinearProgressIndicator(
       value: progress.clamp(0.0, 1.0),
-      minHeight: 6,
+      minHeight: 2,
       borderRadius: BorderRadius.circular(AppRadii.full),
-      backgroundColor: const Color(0x33000000),
-      valueColor: const AlwaysStoppedAnimation(AppColors.pinkDark),
+      backgroundColor: const Color(0xFFD9D9D9),
+      valueColor: const AlwaysStoppedAnimation(Color(0xFF303030)),
     );
   }
 }
@@ -226,7 +239,29 @@ class _ActionButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return OutlinedButton(onPressed: onTap, child: Text(text));
+    return OutlinedButton(
+      onPressed: onTap,
+      style: OutlinedButton.styleFrom(
+        padding: const EdgeInsets.symmetric(
+          vertical: AppSpacing.smd,
+          horizontal: AppSpacing.xxl,
+        ),
+        minimumSize: Size.zero,
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        side: const BorderSide(color: Color(0xFF8E5BBF), width: 1),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadii.sm),
+        ),
+      ),
+      child: Text(
+        text,
+        style: const TextStyle(
+          fontSize: 16,
+          fontWeight: FontWeight.w700,
+          color: Color(0xFF371154),
+        ),
+      ),
+    );
   }
 }
 
@@ -260,8 +295,9 @@ class _TextActionButton extends StatelessWidget {
 
 class _PauseButton extends StatelessWidget {
   final VoidCallback? onTap;
+  final bool pause;
 
-  const _PauseButton({required this.onTap});
+  const _PauseButton({required this.onTap, required this.pause});
 
   @override
   Widget build(BuildContext context) {
@@ -271,13 +307,14 @@ class _PauseButton extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(AppRadii.sm),
-        child: const SizedBox(
+        child: SizedBox(
           width: 56,
           height: 56,
-
           child: Center(
             child: HugeIcon(
-              icon: HugeIcons.strokeRoundedPause,
+              icon: pause
+                  ? HugeIcons.strokeRoundedPause
+                  : HugeIcons.strokeRoundedPlay,
               size: 22,
               color: AppColors.white,
             ),

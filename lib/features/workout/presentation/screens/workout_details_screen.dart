@@ -1,6 +1,7 @@
 import 'package:fitnessapp/app/theme/app_colors.dart';
-import 'package:fitnessapp/app/theme/app_spacing.dart';
 import 'package:fitnessapp/app/theme/app_radii.dart';
+import 'package:fitnessapp/app/theme/app_spacing.dart';
+import 'package:fitnessapp/features/workout/data/workout_dummy_data.dart';
 import 'package:fitnessapp/features/workout/presentation/screens/workout_session_screen.dart';
 import 'package:fitnessapp/features/workout/presentation/widgets/workout_list_section.dart';
 import 'package:fitnessapp/shared/widgets/pro_action_button.dart';
@@ -60,6 +61,7 @@ class WorkoutDetailsScreen extends StatelessWidget {
                             ),
                           ),
                         ),
+
                         Padding(
                           padding: const EdgeInsets.symmetric(
                             vertical: AppSpacing.lg,
@@ -70,7 +72,7 @@ class WorkoutDetailsScreen extends StatelessWidget {
                             children: [
                               const Spacer(),
 
-                              Text(
+                              const Text(
                                 'Chest Workout',
                                 style: TextStyle(
                                   color: AppColors.white,
@@ -85,7 +87,7 @@ class WorkoutDetailsScreen extends StatelessWidget {
                               Row(
                                 mainAxisAlignment:
                                     MainAxisAlignment.spaceBetween,
-                                children: [
+                                children: const [
                                   Expanded(
                                     child: _WorkoutStat(
                                       icon: HugeIcons.strokeRoundedDumbbell01,
@@ -118,11 +120,15 @@ class WorkoutDetailsScreen extends StatelessWidget {
                       ],
                     ),
                   ),
-                  WorkoutListSection(),
+
+                  const WorkoutListSection(
+                    exercises: WorkoutDummyData.chestWorkout,
+                  ),
                 ],
               ),
             ),
           ),
+
           Positioned(
             left: AppSpacing.xxl,
             right: AppSpacing.xxl,
@@ -141,7 +147,7 @@ class WorkoutDetailsScreen extends StatelessWidget {
                   Navigator.push(
                     context,
                     MaterialPageRoute(
-                      builder: (context) => const WorkoutSessionScreen(),
+                      builder: (_) => const WorkoutSessionScreen(),
                     ),
                   );
                 },
