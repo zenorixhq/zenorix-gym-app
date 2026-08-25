@@ -6,29 +6,29 @@ import 'package:flutter/material.dart';
 
 class WorkoutListSection extends StatelessWidget {
   final List<WorkoutExercise> exercises;
+  final String title;
 
-  const WorkoutListSection({super.key, required this.exercises});
+  const WorkoutListSection({
+    super.key,
+    required this.exercises,
+    this.title = "WORKOUT FLOW",
+  });
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.all(AppSpacing.xxl),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: AppSpacing.lg,
-        children: [
-          Text('WORKOUT FLOW', style: AppTypography.sectionLabel),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: AppSpacing.lg,
+      children: [
+        Text(title.toUpperCase(), style: AppTypography.sectionLabel),
 
-          ...exercises.map(
-            (exercise) => WorkoutExerciseCard(
-              title: exercise.title,
-              image: exercise.image,
-            ),
-          ),
+        ...exercises.map(
+          (exercise) =>
+              WorkoutExerciseCard(title: exercise.title, image: exercise.image),
+        ),
 
-          const SizedBox(height: 80),
-        ],
-      ),
+        const SizedBox(height: 80),
+      ],
     );
   }
 }

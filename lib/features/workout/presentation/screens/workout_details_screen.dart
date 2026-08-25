@@ -121,8 +121,15 @@ class WorkoutDetailsScreen extends StatelessWidget {
                     ),
                   ),
 
-                  const WorkoutListSection(
-                    exercises: WorkoutDummyData.chestWorkout,
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      vertical: AppSpacing.lg,
+                      horizontal: AppSpacing.xxl,
+                    ),
+                    child: const WorkoutListSection(
+                      exercises: WorkoutDummyData.chestWorkout,
+                      title: "WORKOUT FLOW",
+                    ),
                   ),
                 ],
               ),

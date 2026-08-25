@@ -1,9 +1,8 @@
 import 'package:fitnessapp/app/theme/app_radii.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
-import 'package:fitnessapp/app/theme/app_typography.dart';
 import 'package:fitnessapp/features/workout/presentation/screens/workout_completed_screen.dart';
 import 'package:fitnessapp/features/workout/presentation/widgets/leave_workout_dialog.dart';
-import 'package:fitnessapp/features/workout/presentation/widgets/workout_exercise_card.dart';
+import 'package:fitnessapp/features/workout/presentation/widgets/workout_list_section.dart';
 import 'package:fitnessapp/features/workout/presentation/widgets/workout_session_action_card.dart';
 import 'package:fitnessapp/features/workout/presentation/widgets/workout_session_progress_card.dart';
 import 'package:fitnessapp/features/workout/viewmodels/workout_session_view_model.dart';
@@ -149,19 +148,9 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen> {
                 onSkip: _viewModel.skipRest,
               ),
 
-              Column(
-                spacing: AppSpacing.md,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('WORKOUT FLOW', style: AppTypography.sectionLabel),
-
-                  ..._viewModel.exercises.map(
-                    (exercise) => WorkoutExerciseCard(
-                      title: exercise.title,
-                      image: exercise.image,
-                    ),
-                  ),
-                ],
+              WorkoutListSection(
+                exercises: _viewModel.exercises,
+                title: "WORKOUT FLOW",
               ),
             ],
           ),

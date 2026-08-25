@@ -7,20 +7,22 @@ import '../../features/home/presentation/screens/home_screen.dart';
 import '../widgets/app_bottom_navbar.dart';
 
 class MainScreen extends StatefulWidget {
-  const MainScreen({super.key});
+  final int initialIndex;
+
+  const MainScreen({super.key, this.initialIndex = 0});
 
   @override
   State<MainScreen> createState() => _MainScreenState();
 }
 
 class _MainScreenState extends State<MainScreen> {
-  int currentIndex = 0;
+  late int currentIndex;
 
   late final List<Widget> pages;
   @override
   void initState() {
     super.initState();
-
+    currentIndex = widget.initialIndex;
     pages = [
       HomeScreen(
         onNavigateToInbody: () {

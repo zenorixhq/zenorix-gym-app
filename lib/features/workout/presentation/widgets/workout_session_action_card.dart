@@ -124,6 +124,7 @@ class WorkoutSessionActionCard extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           const HugeIcon(
+            //Todo:icon fix
             icon: HugeIcons.strokeRoundedDumbbell01,
             size: 22,
             color: AppColors.white,
