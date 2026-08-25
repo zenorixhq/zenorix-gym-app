@@ -37,9 +37,7 @@ class NutritionScreen extends StatelessWidget {
               ),
               const SizedBox(height: AppSpacing.xl),
 
-              WeeklyCalendarSection(
-                progress: [0.7, 0.8, 0.8, 0.7, 0.9, 0.5, 0.0],
-              ),
+              WeeklyCalendarSection(),
               const SizedBox(height: AppSpacing.xl),
 
               Text(
