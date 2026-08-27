@@ -170,6 +170,7 @@ class WorkoutCompletedScreen extends StatelessWidget {
                       ],
                     ),
                   ),
+                  const SizedBox(height: 80),
                 ],
               ),
             ),

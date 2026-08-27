@@ -1,25 +1,18 @@
 import 'package:fitnessapp/app/theme/app_colors.dart';
+import 'package:fitnessapp/shared/data/weekly_calendar_dummy_data.dart';
 import 'package:flutter/material.dart';
 
-class WeeklyCalendarSection extends StatefulWidget {
-  const WeeklyCalendarSection({super.key});
+class WeeklyCalendar extends StatefulWidget {
+  const WeeklyCalendar({super.key});
 
   @override
-  State<WeeklyCalendarSection> createState() => _WeeklyCalendarSectionState();
+  State<WeeklyCalendar> createState() => _WeeklyCalendarState();
 }
 
-class _WeeklyCalendarSectionState extends State<WeeklyCalendarSection> {
+class _WeeklyCalendarState extends State<WeeklyCalendar> {
   int selectedIndex = 3;
 
-  final List<WeeklyDayData> week = [
-    WeeklyDayData(dayName: 'Sun', date: 27, progress: 1.0),
-    WeeklyDayData(dayName: 'Mon', date: 28, progress: 0.65),
-    WeeklyDayData(dayName: 'Tue', date: 29, progress: 1.0),
-    WeeklyDayData(dayName: 'Wed', date: 30, progress: 0.0),
-    WeeklyDayData(dayName: 'Thu', date: 31, progress: 0.0),
-    WeeklyDayData(dayName: 'Fri', date: 1, progress: 0.0),
-    WeeklyDayData(dayName: 'Sat', date: 2, progress: 0.0),
-  ];
+  final List<WeeklyDayData> week = WeeklyCalendarDummyData.week;
 
   @override
   Widget build(BuildContext context) {

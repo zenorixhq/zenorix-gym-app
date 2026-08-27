@@ -26,8 +26,6 @@ class WorkoutListSection extends StatelessWidget {
           (exercise) =>
               WorkoutExerciseCard(title: exercise.title, image: exercise.image),
         ),
-
-        const SizedBox(height: 80),
       ],
     );
   }

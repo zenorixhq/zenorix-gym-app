@@ -5,7 +5,7 @@ import 'package:fitnessapp/shared/widgets/icon_text_badge.dart';
 import 'package:fitnessapp/shared/widgets/nutrition/nutrition_stat_card.dart';
 import 'package:fitnessapp/shared/widgets/pro_action_button.dart';
 import 'package:fitnessapp/features/nutrition/presentation/widgets/meal/meal_section.dart';
-import 'package:fitnessapp/features/nutrition/presentation/widgets/weekly_calendar_section.dart';
+import 'package:fitnessapp/shared/widgets/weekly_calendar.dart';
 import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
 
@@ -37,7 +37,7 @@ class NutritionScreen extends StatelessWidget {
               ),
               const SizedBox(height: AppSpacing.xl),
 
-              WeeklyCalendarSection(),
+              WeeklyCalendar(),
               const SizedBox(height: AppSpacing.xl),
 
               Text(

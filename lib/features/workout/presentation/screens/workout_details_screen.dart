@@ -131,6 +131,7 @@ class WorkoutDetailsScreen extends StatelessWidget {
                       title: "WORKOUT FLOW",
                     ),
                   ),
+                  const SizedBox(height: 80),
                 ],
               ),
             ),
