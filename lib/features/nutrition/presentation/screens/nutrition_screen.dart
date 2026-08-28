@@ -24,8 +24,16 @@ class NutritionScreen extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: const [
-                  Spacer(),
+                  Text(
+                    "May",
+                    style: TextStyle(
+                      fontSize: 24,
+                      fontWeight: FontWeight.w600,
+                      fontFamily: "ClashDisplay",
+                    ),
+                  ),
                   IconTextBadge(
                     text: '12 week',
                     backgroundColor: AppColors.white,
@@ -35,7 +43,7 @@ class NutritionScreen extends StatelessWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: AppSpacing.xl),
+              const SizedBox(height: AppSpacing.lg),
 
               WeeklyCalendar(),
               const SizedBox(height: AppSpacing.xl),

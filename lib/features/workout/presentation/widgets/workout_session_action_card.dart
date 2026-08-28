@@ -51,6 +51,7 @@ class WorkoutSessionActionCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.white,
         borderRadius: BorderRadius.circular(AppRadii.xl),
+        border: Border.all(width: 1,color: Color(0x1A000000)),
       ),
       child: _buildContent(),
     );

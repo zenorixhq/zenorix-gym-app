@@ -154,11 +154,10 @@ class WorkoutCompletedScreen extends StatelessWidget {
                         ),
 
                         WorkoutAchievementTile(
-                          icon: const HugeIcon(
-                            icon: HugeIcons.strokeRoundedChampion,
+                          icon: Icon(
+                            Icons.emoji_events,
                             size: 22,
                             color: AppColors.white,
-                            strokeWidth: 1.5,
                           ),
                           title: "New Personal Best",
                           description: "Bench Press · 45 kg x 15 reps",

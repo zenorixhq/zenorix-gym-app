@@ -84,8 +84,8 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen> {
 
           leading: IconButton(
             onPressed: _handleBack,
-            icon: const HugeIcon(
-              icon: HugeIcons.strokeRoundedArrowLeft01,
+            icon: const Icon(
+              Icons.arrow_back_ios,
               color: Colors.black,
               size: 24,
             ),

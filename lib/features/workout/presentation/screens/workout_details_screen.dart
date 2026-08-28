@@ -22,8 +22,8 @@ class WorkoutDetailsScreen extends StatelessWidget {
         scrolledUnderElevation: 0,
         leading: IconButton(
           onPressed: () => Navigator.pop(context),
-          icon: const HugeIcon(
-            icon: HugeIcons.strokeRoundedArrowLeft01,
+          icon: const Icon(
+            Icons.arrow_back_ios,
             color: AppColors.white,
             size: 24,
           ),
