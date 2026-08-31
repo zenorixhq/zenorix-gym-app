@@ -1,6 +1,7 @@
 import 'package:fitnessapp/app/theme/app_colors.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
 import 'package:fitnessapp/app/theme/app_typography.dart';
+import 'package:fitnessapp/features/nutrition/presentation/widgets/water_intake_card.dart';
 import 'package:fitnessapp/shared/widgets/icon_text_badge.dart';
 import 'package:fitnessapp/shared/widgets/nutrition/nutrition_stat_card.dart';
 import 'package:fitnessapp/shared/widgets/pro_action_button.dart';
@@ -52,8 +53,12 @@ class NutritionScreen extends StatelessWidget {
                 "Nutrition analysis".toUpperCase(),
                 style: AppTypography.sectionLabel,
               ),
-              const SizedBox(height: AppSpacing.md),
+              const SizedBox(height: AppSpacing.lg),
               NutritionStatCard(showMacros: true),
+              const SizedBox(height: AppSpacing.xl),
+              Text("Water".toUpperCase(), style: AppTypography.sectionLabel),
+              const SizedBox(height: AppSpacing.lg),
+              WaterIntakeCard(),
               const SizedBox(height: AppSpacing.xl),
               MealSection(),
               const SizedBox(height: AppSpacing.xl),
