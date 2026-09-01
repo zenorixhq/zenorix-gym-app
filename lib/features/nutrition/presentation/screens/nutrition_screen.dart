@@ -1,6 +1,7 @@
 import 'package:fitnessapp/app/theme/app_colors.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
 import 'package:fitnessapp/app/theme/app_typography.dart';
+import 'package:fitnessapp/features/nutrition/presentation/screens/food_scanner_screen.dart';
 import 'package:fitnessapp/features/nutrition/presentation/widgets/water_intake_card.dart';
 import 'package:fitnessapp/shared/widgets/icon_text_badge.dart';
 import 'package:fitnessapp/shared/widgets/nutrition/nutrition_stat_card.dart';
@@ -73,7 +74,13 @@ class NutritionScreen extends StatelessWidget {
                       horizontal: AppSpacing.lg,
                       vertical: 10,
                     ),
-                    onTap: () {},
+                    onTap: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => const FoodScannerScreen(),
+                        ),
+                      );
+                    },
                   ),
                 ],
               ),

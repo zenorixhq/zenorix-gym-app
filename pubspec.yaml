@@ -37,6 +37,10 @@ dependencies:
   syncfusion_flutter_gauges: ^33.2.5
   hugeicons: ^1.1.6
   flutter_svg: ^2.3.0
+  camera: ^0.12.0+2
+  mobile_scanner: ^7.4.0
+  image_picker: ^1.2.3
+  flutter_riverpod: ^3.4.2
 
 dev_dependencies:
   flutter_test:
