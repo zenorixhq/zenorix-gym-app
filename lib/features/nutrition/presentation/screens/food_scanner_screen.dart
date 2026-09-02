@@ -133,7 +133,7 @@ class _FoodScannerScreenState extends ConsumerState<FoodScannerScreen>
               width: double.infinity,
               padding: const EdgeInsets.symmetric(
                 vertical: AppSpacing.xxl,
-                horizontal: AppSpacing.lg,
+                horizontal: AppSpacing.xl,
               ),
               decoration: BoxDecoration(
                 color: const Color(0xFF121212),

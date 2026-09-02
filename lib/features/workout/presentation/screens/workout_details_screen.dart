@@ -123,9 +123,8 @@ class WorkoutDetailsScreen extends StatelessWidget {
                   ),
 
                   Padding(
-                    padding: const EdgeInsets.symmetric(
-                      vertical: AppSpacing.lg,
-                      horizontal: AppSpacing.xxl,
+                    padding: const EdgeInsets.all(
+                       AppSpacing.xl,
                     ),
                     child: const WorkoutListSection(
                       exercises: WorkoutDummyData.chestWorkout,
@@ -139,9 +138,9 @@ class WorkoutDetailsScreen extends StatelessWidget {
           ),
 
           Positioned(
-            left: AppSpacing.xxl,
-            right: AppSpacing.xxl,
-            bottom: AppSpacing.xxl,
+            left: 30,
+            right: 30,
+            bottom: 30,
             child: SafeArea(
               top: false,
               child: ProActionButton(

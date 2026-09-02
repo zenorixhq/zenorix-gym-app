@@ -78,7 +78,7 @@ class WorkoutCompletedScreen extends StatelessWidget {
                   Padding(
                     padding: const EdgeInsets.symmetric(
                       vertical: AppSpacing.lg,
-                      horizontal: AppSpacing.xxl,
+                      horizontal: AppSpacing.xl,
                     ),
                     child: Column(
                       spacing: 24,
@@ -176,9 +176,9 @@ class WorkoutCompletedScreen extends StatelessWidget {
             ),
           ),
           Positioned(
-            left: AppSpacing.xxl,
-            right: AppSpacing.xxl,
-            bottom: AppSpacing.xxl,
+            left: 30,
+            right: 30,
+            bottom: 30,
             child: SafeArea(
               top: false,
               child: ProActionButton(

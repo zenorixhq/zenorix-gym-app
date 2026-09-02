@@ -5,6 +5,7 @@ import 'package:fitnessapp/app/theme/app_radii.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
 import 'package:fitnessapp/shared/widgets/pro_action_button.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 class LeaveWorkoutDialog extends StatelessWidget {
   final VoidCallback onContinue;
@@ -28,9 +29,9 @@ class LeaveWorkoutDialog extends StatelessWidget {
       transitionDuration: const Duration(milliseconds: 200),
       pageBuilder: (context, animation, secondaryAnimation) {
         return LeaveWorkoutDialog(
-          onContinue: () => Navigator.of(context).pop(),
+          onContinue: () => context.pop(),
           onLeave: () {
-            Navigator.of(context).pop();
+            context.pop();
             onLeave();
           },
         );
@@ -58,7 +59,7 @@ class LeaveWorkoutDialog extends StatelessWidget {
           // Dialog
           Center(
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xxl),
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
               child: Stack(
                 clipBehavior: Clip.none,
                 alignment: Alignment.topCenter,

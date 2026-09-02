@@ -4,6 +4,7 @@ import 'package:fitnessapp/app/theme/app_colors.dart';
 import 'package:fitnessapp/app/theme/app_radii.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 class ProgressLoggedToast extends StatelessWidget {
   const ProgressLoggedToast({super.key});
@@ -18,7 +19,7 @@ class ProgressLoggedToast extends StatelessWidget {
       pageBuilder: (context, animation, secondaryAnimation) {
         Future.delayed(const Duration(seconds: 1), () {
           if (context.mounted) {
-            Navigator.of(context).pop();
+            context.pop();
           }
         });
         return const ProgressLoggedToast();
@@ -46,7 +47,7 @@ class ProgressLoggedToast extends StatelessWidget {
           // Card
           Center(
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xxl),
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
               child: Stack(
                 clipBehavior: Clip.none,
                 alignment: Alignment.topCenter,

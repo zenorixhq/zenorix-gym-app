@@ -102,11 +102,7 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen> {
         ),
 
         body: SingleChildScrollView(
-          padding: const EdgeInsets.only(
-            left: AppSpacing.xxl,
-            right: AppSpacing.xxl,
-            bottom: AppSpacing.xxl,
-          ),
+          padding: const EdgeInsets.all(AppSpacing.xl),
           child: Column(
             spacing: AppSpacing.xxl,
             children: [
