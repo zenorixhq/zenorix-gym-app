@@ -1,13 +1,13 @@
 import 'package:fitnessapp/app/theme/app_radii.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
-import 'package:fitnessapp/features/workout/presentation/screens/workout_completed_screen.dart';
+import 'package:fitnessapp/app/routes.dart';
 import 'package:fitnessapp/features/workout/presentation/widgets/leave_workout_dialog.dart';
+import 'package:go_router/go_router.dart';
 import 'package:fitnessapp/features/workout/presentation/widgets/workout_list_section.dart';
 import 'package:fitnessapp/features/workout/presentation/widgets/workout_session_action_card.dart';
 import 'package:fitnessapp/features/workout/presentation/widgets/workout_session_progress_card.dart';
 import 'package:fitnessapp/features/workout/viewmodels/workout_session_view_model.dart';
 import 'package:flutter/material.dart';
-import 'package:hugeicons/hugeicons.dart';
 
 class WorkoutSessionScreen extends StatefulWidget {
   const WorkoutSessionScreen({super.key});
@@ -46,11 +46,9 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen> {
     final hasNext = _viewModel.goToNextExercise();
 
     if (!hasNext) {
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(
-          builder: (_) =>
-              WorkoutCompletedScreen(exercises: _viewModel.exercises),
-        ),
+      context.pushReplacement(
+        AppRoutes.workoutCompleted,
+        extra: _viewModel.exercises,
       );
     }
   }
@@ -60,7 +58,7 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen> {
     LeaveWorkoutDialog.show(
       context: context,
       onLeave: () {
-        Navigator.of(context).pop();
+        context.pop();
       },
     );
   }

@@ -2,10 +2,11 @@ import 'package:fitnessapp/app/theme/app_colors.dart';
 import 'package:fitnessapp/app/theme/app_radii.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
 import 'package:fitnessapp/features/workout/data/workout_dummy_data.dart';
-import 'package:fitnessapp/features/workout/presentation/screens/workout_session_screen.dart';
+import 'package:fitnessapp/app/routes.dart';
 import 'package:fitnessapp/features/workout/presentation/widgets/workout_list_section.dart';
 import 'package:fitnessapp/shared/widgets/pro_action_button.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:hugeicons/hugeicons.dart';
 
 class WorkoutDetailsScreen extends StatelessWidget {
@@ -21,7 +22,7 @@ class WorkoutDetailsScreen extends StatelessWidget {
         elevation: 0,
         scrolledUnderElevation: 0,
         leading: IconButton(
-          onPressed: () => Navigator.pop(context),
+          onPressed: () => context.pop(),
           icon: const Icon(
             Icons.arrow_back_ios,
             color: AppColors.white,
@@ -152,12 +153,7 @@ class WorkoutDetailsScreen extends StatelessWidget {
                 fontSize: 16,
                 radius: AppRadii.lg,
                 onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => const WorkoutSessionScreen(),
-                    ),
-                  );
+                  context.push(AppRoutes.workoutSession);
                 },
               ),
             ),

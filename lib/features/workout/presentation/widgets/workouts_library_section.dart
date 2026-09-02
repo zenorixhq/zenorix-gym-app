@@ -1,6 +1,7 @@
-import 'package:fitnessapp/features/workout/presentation/screens/workout_details_screen.dart';
+import 'package:fitnessapp/app/routes.dart';
 import 'package:fitnessapp/features/workout/presentation/widgets/workout_library_card.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:fitnessapp/app/theme/app_typography.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
 
@@ -23,12 +24,7 @@ class WorkoutsLibrarySection extends StatelessWidget {
             itemBuilder: (context, index) {
               return WorkoutLibraryCard(
                 onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => const WorkoutDetailsScreen(),
-                    ),
-                  );
+                  context.push(AppRoutes.workoutDetails);
                 },
               );
             },

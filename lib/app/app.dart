@@ -7,12 +7,11 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
+    return MaterialApp.router(
       debugShowCheckedModeBanner: false,
       title: 'Fitness App',
       theme: AppTheme.lightTheme,
-      initialRoute: '/',
-      routes: AppRoutes.routes,
+      routerConfig: AppRoutes.router,
     );
   }
 }

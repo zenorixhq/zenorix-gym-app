@@ -5,11 +5,12 @@ import 'package:fitnessapp/features/workout/data/workout_dummy_data.dart';
 import 'package:fitnessapp/features/workout/models/workout_exercise.dart';
 import 'package:fitnessapp/features/workout/presentation/widgets/progress_logged_toast.dart';
 import 'package:fitnessapp/features/workout/presentation/widgets/workout_achievement_tile.dart';
+import 'package:fitnessapp/app/routes.dart';
 import 'package:fitnessapp/features/workout/presentation/widgets/workout_list_section.dart';
-import 'package:fitnessapp/shared/layout/main_screen.dart';
 import 'package:fitnessapp/shared/widgets/inbody_card.dart';
 import 'package:fitnessapp/shared/widgets/pro_action_button.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:hugeicons/hugeicons.dart';
 
 class WorkoutCompletedScreen extends StatelessWidget {
@@ -191,13 +192,7 @@ class WorkoutCompletedScreen extends StatelessWidget {
                 onTap: () async {
                   await ProgressLoggedToast.show(context: context);
                   if (!context.mounted) return;
-                  Navigator.pushAndRemoveUntil(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => const MainScreen(initialIndex: 2),
-                    ),
-                    (route) => false,
-                  );
+                  context.go(AppRoutes.home, extra: 2);
                 },
               ),
             ),
