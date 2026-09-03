@@ -101,6 +101,7 @@ class ProActionButton extends StatelessWidget {
                           fontSize: fontSize,
                           fontWeight: FontWeight.w600,
                           fontFamily: 'ClashDisplay',
+                          height: 1.0,
                         ),
                       ),
                     ),

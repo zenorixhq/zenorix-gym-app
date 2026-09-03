@@ -173,7 +173,7 @@ class LeaveWorkoutDialog extends StatelessWidget {
                   Positioned(
                     top: 0,
                     child: Image.asset(
-                      'assets/images/workout/leave_workout.png',
+                      'assets/images/toast/leave_workout.png',
                       width: 100,
                       height: 102,
                       fit: BoxFit.cover,

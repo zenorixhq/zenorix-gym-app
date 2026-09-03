@@ -1,3 +1,4 @@
+import 'package:fitnessapp/app/theme/app_colors.dart';
 import 'package:fitnessapp/features/nutrition/models/scanner_source.dart';
 import 'package:flutter/material.dart';
 import 'package:fitnessapp/app/theme/app_radii.dart';
@@ -29,11 +30,11 @@ class ScannerSourceSelector extends StatelessWidget {
           ),
         ),
 
-        const SizedBox(width: AppSpacing.sm),
+        const SizedBox(width: AppSpacing.md),
 
         Expanded(
           child: _ScannerSourceButton(
-            icon: HugeIcons.strokeRoundedCamera01,
+            icon: HugeIcons.strokeRoundedBarCode01,
             label: 'Bar Code',
             selected: selectedSource == ScannerSource.barcode,
             onTap: () {
@@ -42,11 +43,11 @@ class ScannerSourceSelector extends StatelessWidget {
           ),
         ),
 
-        const SizedBox(width: AppSpacing.sm),
+        const SizedBox(width: AppSpacing.md),
 
         Expanded(
           child: _ScannerSourceButton(
-            icon: HugeIcons.strokeRoundedImage01,
+            icon: HugeIcons.strokeRoundedImage03,
             label: 'Gallery',
             selected: selectedSource == ScannerSource.gallery,
             onTap: () {
@@ -75,11 +76,11 @@ class _ScannerSourceButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: selected ? Colors.white : const Color(0xFF929292),
-      borderRadius: BorderRadius.circular(AppRadii.lg),
+      color: selected ? AppColors.white : const Color(0x80FFFFFF),
+      borderRadius: BorderRadius.circular(AppRadii.xl),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(AppRadii.lg),
+        borderRadius: BorderRadius.circular(AppRadii.xl),
         child: SizedBox(
           height: 78,
           child: Column(
@@ -89,8 +90,8 @@ class _ScannerSourceButton extends StatelessWidget {
                 icon: icon,
                 size: 20,
                 color: selected
-                    ? const Color(0xFF7C3AED)
-                    : const Color(0xFF555555),
+                    ? const Color(0xFF9132DB)
+                    : const Color(0x80000000),
               ),
 
               const SizedBox(height: AppSpacing.xs),
@@ -98,12 +99,12 @@ class _ScannerSourceButton extends StatelessWidget {
               Text(
                 label,
                 style: TextStyle(
-                  fontSize: 14,
+                  fontSize: 16,
                   fontWeight: FontWeight.w500,
                   fontFamily: 'ClashDisplay',
                   color: selected
-                      ? const Color(0xFF252525)
-                      : const Color(0xFF555555),
+                      ? const Color(0xFF121212)
+                      : const Color(0x80000000),
                 ),
               ),
             ],

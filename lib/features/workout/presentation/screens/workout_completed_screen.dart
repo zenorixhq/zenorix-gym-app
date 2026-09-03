@@ -3,7 +3,7 @@ import 'package:fitnessapp/app/theme/app_radii.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
 import 'package:fitnessapp/features/workout/data/workout_dummy_data.dart';
 import 'package:fitnessapp/features/workout/models/workout_exercise.dart';
-import 'package:fitnessapp/features/workout/presentation/widgets/progress_logged_toast.dart';
+import 'package:fitnessapp/shared/widgets/action_success_toast.dart';
 import 'package:fitnessapp/features/workout/presentation/widgets/workout_achievement_tile.dart';
 import 'package:fitnessapp/app/routes.dart';
 import 'package:fitnessapp/features/workout/presentation/widgets/workout_list_section.dart';
@@ -190,7 +190,14 @@ class WorkoutCompletedScreen extends StatelessWidget {
                 fontSize: 16,
                 radius: AppRadii.lg,
                 onTap: () async {
-                  await ProgressLoggedToast.show(context: context);
+                  await ActionSuccessToast.show(
+                    context: context,
+                    imageAsset: 'assets/images/toast/success_star_button.png',
+                    title: "Progress Logged",
+                    message:
+                        "Your workout progress has been saved successfully.",
+                    badgeText: "Chest Workout • 42min",
+                  );
                   if (!context.mounted) return;
                   context.go(AppRoutes.home, extra: 2);
                 },

@@ -6,10 +6,26 @@ import 'package:fitnessapp/app/theme/app_spacing.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-class ProgressLoggedToast extends StatelessWidget {
-  const ProgressLoggedToast({super.key});
+class ActionSuccessToast extends StatelessWidget {
+  final String imageAsset;
+  final String title;
+  final String message;
+  final String badgeText;
+  const ActionSuccessToast({
+    super.key,
+    required this.imageAsset,
+    required this.title,
+    required this.message,
+    required this.badgeText,
+  });
 
-  static Future<void> show({required BuildContext context}) {
+  static Future<void> show({
+    required BuildContext context,
+    required String imageAsset,
+    required String title,
+    required String message,
+    required String badgeText,
+  }) {
     return showGeneralDialog(
       context: context,
       barrierDismissible: false,
@@ -22,7 +38,12 @@ class ProgressLoggedToast extends StatelessWidget {
             context.pop();
           }
         });
-        return const ProgressLoggedToast();
+        return ActionSuccessToast(
+          imageAsset: imageAsset,
+          title: title,
+          message: message,
+          badgeText: badgeText,
+        );
       },
       transitionBuilder: (context, animation, secondaryAnimation, child) {
         return FadeTransition(opacity: animation, child: child);
@@ -66,8 +87,8 @@ class ProgressLoggedToast extends StatelessWidget {
                         // Space for overlapping image
                         const SizedBox(height: 50),
 
-                        const Text(
-                          'Progress Logged',
+                        Text(
+                          title,
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             fontSize: 20,
@@ -79,8 +100,8 @@ class ProgressLoggedToast extends StatelessWidget {
 
                         const SizedBox(height: AppSpacing.sm),
 
-                        const Text(
-                          "Your workout progress has been saved successfully.",
+                        Text(
+                          message,
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             fontSize: 14,
@@ -104,8 +125,8 @@ class ProgressLoggedToast extends StatelessWidget {
                             ),
                             borderRadius: BorderRadius.circular(AppRadii.xl),
                           ),
-                          child: const Text(
-                            'Chest Workout  .  42min',
+                          child: Text(
+                            badgeText,
                             style: TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.w500,
@@ -121,8 +142,8 @@ class ProgressLoggedToast extends StatelessWidget {
                   Positioned(
                     top: 0,
                     child: Image.asset(
-                      'assets/images/workout/star_button.png',
-                      width: 92,
+                      imageAsset,
+                      width: 123,
                       height: 100,
                       fit: BoxFit.contain,
                     ),

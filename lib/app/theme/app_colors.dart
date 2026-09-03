@@ -9,6 +9,7 @@ class AppColors {
 
   //  Base
   static const white = Color(0xFFFFFFFF);
+  static const black = Color(0xFF000000);
 
   //  Surfaces
   static const surfaceLight = Color(0xFFF5F5F5);

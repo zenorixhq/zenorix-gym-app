@@ -10,6 +10,7 @@ import 'package:fitnessapp/features/nutrition/presentation/widgets/camera_scanne
 import 'package:fitnessapp/features/nutrition/presentation/widgets/scanner_capture_button.dart';
 import 'package:fitnessapp/features/nutrition/presentation/widgets/scanner_overlay.dart';
 import 'package:fitnessapp/features/nutrition/presentation/widgets/scanner_source_selector.dart';
+import 'package:fitnessapp/features/nutrition/presentation/widgets/food_result_bottom_sheet.dart';
 
 class FoodScannerScreen extends ConsumerStatefulWidget {
   const FoodScannerScreen({super.key});
@@ -20,6 +21,8 @@ class FoodScannerScreen extends ConsumerStatefulWidget {
 
 class _FoodScannerScreenState extends ConsumerState<FoodScannerScreen>
     with WidgetsBindingObserver {
+  bool _isShowingBarcodeResult = false;
+
   @override
   void initState() {
     super.initState();
@@ -46,10 +49,33 @@ class _FoodScannerScreenState extends ConsumerState<FoodScannerScreen>
     }
 
     debugPrint('Captured image: ${image.path}');
+
+    await _showFoodResultSheet();
   }
 
-  void _onBarcodeDetected(String barcode) {
-    debugPrint('Barcode detected: $barcode');
+  Future<void> _onBarcodeDetected(String barcode) async {
+    if (_isShowingBarcodeResult || !mounted) {
+      return;
+    }
+
+    _isShowingBarcodeResult = true;
+
+    try {
+      debugPrint('Barcode detected: $barcode');
+
+      await showModalBottomSheet(
+        context: context,
+        isScrollControlled: true,
+        backgroundColor: Colors.transparent,
+        barrierColor: Colors.black.withValues(alpha: 0.45),
+        enableDrag: true,
+        builder: (context) {
+          return const FoodResultBottomSheet();
+        },
+      );
+    } finally {
+      _isShowingBarcodeResult = false;
+    }
   }
 
   Future<void> _openGallery() async {
@@ -63,8 +89,12 @@ class _FoodScannerScreenState extends ConsumerState<FoodScannerScreen>
 
     debugPrint('Gallery image: ${image.path}');
 
-    // Return to camera after
-    // gallery selection.
+    await _showFoodResultSheet();
+
+    if (!mounted) {
+      return;
+    }
+
     await ref
         .read(foodScannerViewModelProvider.notifier)
         .selectSource(ScannerSource.camera);
@@ -77,6 +107,19 @@ class _FoodScannerScreenState extends ConsumerState<FoodScannerScreen>
     }
 
     await ref.read(foodScannerViewModelProvider.notifier).selectSource(source);
+  }
+
+  Future<void> _showFoodResultSheet() async {
+    await showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      barrierColor: Colors.black.withValues(alpha: 0.45),
+      enableDrag: true,
+      builder: (context) {
+        return FoodResultBottomSheet();
+      },
+    );
   }
 
   Widget _buildScannerContent(FoodScannerViewModel viewModel) {
