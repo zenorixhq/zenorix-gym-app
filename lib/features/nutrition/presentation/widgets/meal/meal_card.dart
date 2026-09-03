@@ -1,15 +1,16 @@
+import 'package:fitnessapp/app/routes.dart';
 import 'package:fitnessapp/app/theme/app_colors.dart';
 import 'package:fitnessapp/app/theme/app_radii.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
 import 'package:fitnessapp/features/nutrition/data/meal_type_config.dart';
 import 'package:fitnessapp/features/nutrition/models/meal_food.dart';
 import 'package:fitnessapp/features/nutrition/models/meal_type.dart';
-import 'package:fitnessapp/features/nutrition/presentation/widgets/dotted_divider.dart';
 import 'package:fitnessapp/features/nutrition/presentation/widgets/meal/meal_food_item.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:hugeicons/hugeicons.dart';
 
-class MealCard extends StatelessWidget {
+class MealCard extends StatefulWidget {
   final MealType type;
   final String consumedCalories;
   final String totalCalories;
@@ -24,9 +25,18 @@ class MealCard extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
-    final config = mealTypeConfigs[type]!;
+  State<MealCard> createState() => _MealCardState();
+}
 
+class _MealCardState extends State<MealCard> {
+  bool _isExpanded = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final config = mealTypeConfigs[widget.type]!;
+    final visibleFoods = _isExpanded
+        ? widget.foods
+        : widget.foods.take(2).toList();
     return Container(
       decoration: BoxDecoration(
         color: AppColors.white,
@@ -67,7 +77,7 @@ class MealCard extends StatelessWidget {
                       text: TextSpan(
                         children: [
                           TextSpan(
-                            text: '$consumedCalories/',
+                            text: '${widget.consumedCalories}/',
                             style: TextStyle(
                               fontSize: 18,
                               fontWeight: FontWeight.w600,
@@ -76,7 +86,7 @@ class MealCard extends StatelessWidget {
                             ),
                           ),
                           TextSpan(
-                            text: totalCalories,
+                            text: widget.totalCalories,
                             style: TextStyle(
                               fontSize: 18,
                               fontWeight: FontWeight.w500,
@@ -101,7 +111,9 @@ class MealCard extends StatelessWidget {
 
                 const Spacer(),
                 OutlinedButton.icon(
-                  onPressed: () {},
+                  onPressed: () {
+                    context.push(AppRoutes.addFood);
+                  },
                   icon: HugeIcon(
                     icon: HugeIcons.strokeRoundedPlusSign,
                     size: 13,
@@ -127,7 +139,6 @@ class MealCard extends StatelessWidget {
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(AppRadii.sm),
                     ),
-                    // bordercolor=#DBEAFE
                   ),
                 ),
               ],
@@ -137,21 +148,52 @@ class MealCard extends StatelessWidget {
             decoration: BoxDecoration(color: AppColors.surfaceLighter),
             padding: EdgeInsets.all(AppSpacing.lg),
             child: Column(
-              children: List.generate(foods.length, (index) {
-                final food = foods[index];
+              children: [
+                ...visibleFoods.asMap().entries.map((entry) {
+                  final food = entry.value;
+                  return Column(
+                    children: [
+                      MealFoodItem(
+                        foodName: food.foodName,
+                        calories: food.calories,
+                        servings: food.servings,
+                      ),
+                    ],
+                  );
+                }),
 
-                return Column(
-                  children: [
-                    MealFoodItem(
-                      foodName: food.foodName,
-                      calories: food.calories,
-                      servings: food.servings,
+                if (widget.foods.length > 2) ...[
+                  const Divider(
+                    height: 1,
+                    thickness: 1,
+                    color: AppColors.divider,
+                  ),
+                  InkWell(
+                    onTap: () {
+                      setState(() {
+                        _isExpanded = !_isExpanded;
+                      });
+                    },
+                    child: Padding(
+                      padding: const EdgeInsets.all(AppSpacing.lg),
+                      child: Row(
+                        children: [
+                          Text(
+                            _isExpanded
+                                ? 'Show less'
+                                : '+${widget.foods.length - 2} more',
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w500,
+                              color: AppColors.black.withValues(alpha: 0.6),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-
-                    if (index != foods.length - 1) DottedDivider(),
-                  ],
-                );
-              }),
+                  ),
+                ],
+              ],
             ),
           ),
         ],

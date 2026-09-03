@@ -1,3 +1,5 @@
+import 'package:fitnessapp/features/nutrition/presentation/screens/add_food_screen.dart';
+import 'package:fitnessapp/features/nutrition/presentation/screens/food_details_screen.dart';
 import 'package:fitnessapp/features/nutrition/presentation/screens/food_scanner_screen.dart';
 import 'package:fitnessapp/features/workout/models/workout_exercise.dart';
 import 'package:fitnessapp/features/workout/presentation/screens/workout_completed_screen.dart';
@@ -13,6 +15,8 @@ class AppRoutes {
   static const String workoutSession = '/workout-session';
   static const String workoutCompleted = '/workout-completed';
   static const String foodScanner = '/food-scanner';
+  static const String addFood = '/add-food';
+  static const String foddDetails = '/food-details';
 
   static final GoRouter router = GoRouter(
     initialLocation: '/',
@@ -28,23 +32,31 @@ class AppRoutes {
         },
       ),
       GoRoute(
-        path: '/workout-details',
+        path: workoutDetails,
         builder: (context, state) => const WorkoutDetailsScreen(),
       ),
       GoRoute(
-        path: '/workout-session',
+        path: workoutSession,
         builder: (context, state) => const WorkoutSessionScreen(),
       ),
       GoRoute(
-        path: '/workout-completed',
+        path: workoutCompleted,
         builder: (context, state) {
           final exercises = state.extra as List<WorkoutExercise>;
           return WorkoutCompletedScreen(exercises: exercises);
         },
       ),
       GoRoute(
-        path: '/food-scanner',
+        path: foodScanner,
         builder: (context, state) => const FoodScannerScreen(),
+      ),
+      GoRoute(
+        path: addFood,
+        builder: (context, state) => const AddFoodScreen(),
+      ),
+      GoRoute(
+        path: foddDetails,
+        builder: (context, state) => const FoodDetailsScreen(),
       ),
     ],
   );
