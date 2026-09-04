@@ -1,6 +1,9 @@
 import 'package:fitnessapp/app/routes.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
 import 'package:fitnessapp/app/theme/app_typography.dart';
+import 'package:fitnessapp/features/nutrition/data/nutrition_dummy_data.dart';
+import 'package:fitnessapp/features/nutrition/models/food_details_args.dart';
+import 'package:fitnessapp/features/nutrition/presentation/screens/food_details_screen.dart';
 import 'package:fitnessapp/features/nutrition/presentation/widgets/suggested_food_card.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -10,33 +13,7 @@ class SuggestedFoodSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final suggestedFoods = [
-      {
-        'foodName': 'Low-Carb Fat Burner',
-        'calories': '320 kcal',
-        'protein': '28g',
-        'carbs': '18g',
-        'fat': '14g',
-        'image':
-            'https://foodish-api.com/images/butter-chicken/butter-chicken18.jpg',
-      },
-      {
-        'foodName': 'Protein Power Bowl',
-        'calories': '450 kcal',
-        'protein': '35g',
-        'carbs': '42g',
-        'fat': '12g',
-        'image': "https://foodish-api.com/images/pizza/pizza32.jpg",
-      },
-      {
-        'foodName': 'Protein Power Bowl',
-        'calories': '450 kcal',
-        'protein': '35g',
-        'carbs': '42g',
-        'fat': '12g',
-        'image': "https://foodish-api.com/images/dessert/dessert27.jpg",
-      },
-    ];
+    final suggestedFoods = NutritionDummyData.foods;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -52,14 +29,17 @@ class SuggestedFoodSection extends StatelessWidget {
             final food = suggestedFoods[index];
 
             return SuggestedFoodCard(
-              image: food['image']!,
-              foodName: food['foodName']!,
-              calories: food['calories']!,
-              protein: food['protein']!,
-              carbs: food['carbs']!,
-              fat: food['fat']!,
+              image: food.image,
+              foodName: food.name,
+              calories: "${food.calories}",
+              protein: "${food.protein}",
+              carbs: "${food.carbs}",
+              fat: "${food.fat}",
               onTap: () {
-                context.push(AppRoutes.foddDetails);
+                context.push(
+                  AppRoutes.foodDetails,
+                  extra: FoodDetailsArgs(food: food, mode: FoodDetailsMode.add),
+                );
               },
             );
           },

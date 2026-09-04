@@ -61,13 +61,13 @@ class SuggestedFoodCard extends StatelessWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                _NutritionItem(value: calories),
+                _NutritionItem(value: "$calories Kcal"),
                 _Divider(),
-                _NutritionItem(value: 'Protein: $protein'),
+                _NutritionItem(value: 'Protein: $protein g'),
                 _Divider(),
-                _NutritionItem(value: 'Carbs: $carbs'),
+                _NutritionItem(value: 'Carbs: $carbs g'),
                 _Divider(),
-                _NutritionItem(value: 'Fat: $fat'),
+                _NutritionItem(value: 'Fat: $fat g'),
               ],
             ),
           ],

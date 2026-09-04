@@ -2,12 +2,26 @@ import 'package:fitnessapp/app/theme/app_colors.dart';
 import 'package:fitnessapp/app/theme/app_radii.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
 import 'package:fitnessapp/app/theme/app_typography.dart';
+import 'package:fitnessapp/features/nutrition/models/food_model.dart';
+import 'package:fitnessapp/shared/widgets/app_network_image.dart';
+import 'package:fitnessapp/shared/widgets/pro_action_button.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hugeicons/hugeicons.dart';
 
+enum FoodDetailsMode { view, add }
+
 class FoodDetailsScreen extends StatelessWidget {
-  const FoodDetailsScreen({super.key});
+  final FoodDetailsMode mode;
+  final FoodModel food;
+  final String? dateText;
+
+  const FoodDetailsScreen({
+    super.key,
+    this.mode = FoodDetailsMode.view,
+    required this.food,
+    this.dateText,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -21,7 +35,7 @@ class FoodDetailsScreen extends StatelessWidget {
           icon: const Icon(Icons.arrow_back_ios, color: Colors.black),
         ),
         title: Text(
-          'Log Food',
+          mode == FoodDetailsMode.add ? 'Log Food' : 'Food Details',
           style: TextStyle(
             fontSize: 16,
             fontWeight: FontWeight.w700,
@@ -31,23 +45,22 @@ class FoodDetailsScreen extends StatelessWidget {
         centerTitle: true,
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(AppSpacing.xl),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            ClipRRect(
+            AppNetworkImage(
+              imageUrl: food.image,
+              width: double.infinity,
+              height: 265,
+              fit: BoxFit.cover,
               borderRadius: BorderRadius.circular(AppRadii.xl),
-              child: Image.network(
-                'https://placehold.co/600x400/png?text=No+Image',
-                width: double.infinity,
-                height: 265,
-                fit: BoxFit.cover,
-              ),
             ),
+
             const SizedBox(height: AppSpacing.xxl),
 
-            const Text(
-              'Oats',
+            Text(
+              food.name,
               style: TextStyle(
                 fontSize: 24,
                 fontWeight: FontWeight.w600,
@@ -57,16 +70,17 @@ class FoodDetailsScreen extends StatelessWidget {
               ),
             ),
 
-            const SizedBox(height: AppSpacing.xs),
-
-            Text(
-              '12 May 2025 • Breakfast',
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w500,
-                color: AppColors.black.withValues(alpha: 0.7),
+            if (dateText != null) ...[
+              const SizedBox(height: AppSpacing.xs),
+              Text(
+                dateText!,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w500,
+                  color: AppColors.black.withValues(alpha: 0.7),
+                ),
               ),
-            ),
+            ],
 
             const SizedBox(height: AppSpacing.md),
 
@@ -91,7 +105,7 @@ class FoodDetailsScreen extends StatelessWidget {
                   ),
                   const SizedBox(width: AppSpacing.md),
                   Text(
-                    '1010g',
+                    '${food.servingSize}${food.servingUnit}',
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w500,
@@ -111,33 +125,55 @@ class FoodDetailsScreen extends StatelessWidget {
               crossAxisSpacing: 12,
               mainAxisSpacing: 12,
               childAspectRatio: 2,
-              children: const [
+              children: [
                 _NutritionCard(
                   title: 'Calories',
-                  value: '181',
+                  value: "${food.calories}",
                   unit: "Cal",
                   icon: HugeIcons.strokeRoundedFire,
                 ),
                 _NutritionCard(
                   title: 'Carbs',
-                  value: '38',
+                  value: '${food.carbs}',
                   unit: "g",
                   icon: HugeIcons.strokeRoundedBread01,
                 ),
                 _NutritionCard(
                   title: 'Protein',
-                  value: '48',
+                  value: '${food.protein}',
                   unit: "g",
                   icon: HugeIcons.strokeRoundedChickenThighs,
                 ),
                 _NutritionCard(
                   title: 'Fat',
-                  value: '50',
+                  value: '${food.fat}',
                   unit: "g",
                   icon: HugeIcons.strokeRoundedMilkBottle,
                 ),
               ],
             ),
+
+            if (mode == FoodDetailsMode.add) ...[
+              const SizedBox(height: AppSpacing.xxl),
+
+              SizedBox(
+                width: double.infinity,
+                child: ProActionButton(
+                  text: 'Log',
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.xxl,
+                    vertical: AppSpacing.lg,
+                  ),
+                  fontSize: 16,
+                  radius: AppRadii.lg,
+                  onTap: () async {
+                    // add food logic
+                  },
+                ),
+              ),
+            ],
+
+            const SizedBox(height: AppSpacing.xl),
           ],
         ),
       ),
@@ -175,7 +211,7 @@ class _NutritionCard extends StatelessWidget {
               HugeIcon(
                 icon: icon,
                 size: 14.0,
-                color: Color(0xFF000000),
+                color: const Color(0xFF000000),
                 strokeWidth: 2.5,
               ),
               Text(
@@ -188,7 +224,9 @@ class _NutritionCard extends StatelessWidget {
               ),
             ],
           ),
+
           const SizedBox(height: AppSpacing.md),
+
           RichText(
             text: TextSpan(
               children: [

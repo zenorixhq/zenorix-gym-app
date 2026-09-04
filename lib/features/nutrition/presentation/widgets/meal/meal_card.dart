@@ -3,7 +3,7 @@ import 'package:fitnessapp/app/theme/app_colors.dart';
 import 'package:fitnessapp/app/theme/app_radii.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
 import 'package:fitnessapp/features/nutrition/data/meal_type_config.dart';
-import 'package:fitnessapp/features/nutrition/models/meal_food.dart';
+import 'package:fitnessapp/features/nutrition/models/food_model.dart';
 import 'package:fitnessapp/features/nutrition/models/meal_type.dart';
 import 'package:fitnessapp/features/nutrition/presentation/widgets/meal/meal_food_item.dart';
 import 'package:flutter/material.dart';
@@ -14,7 +14,7 @@ class MealCard extends StatefulWidget {
   final MealType type;
   final String consumedCalories;
   final String totalCalories;
-  final List<MealFood> foods;
+  final List<FoodModel> foods;
 
   const MealCard({
     super.key,
@@ -154,9 +154,7 @@ class _MealCardState extends State<MealCard> {
                   return Column(
                     children: [
                       MealFoodItem(
-                        foodName: food.foodName,
-                        calories: food.calories,
-                        servings: food.servings,
+                      food: food,
                       ),
                     ],
                   );
