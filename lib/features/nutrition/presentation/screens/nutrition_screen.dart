@@ -2,6 +2,7 @@ import 'package:fitnessapp/app/theme/app_colors.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
 import 'package:fitnessapp/app/theme/app_typography.dart';
 import 'package:fitnessapp/app/routes.dart';
+import 'package:fitnessapp/features/nutrition/presentation/widgets/suggested_food_section.dart';
 import 'package:fitnessapp/features/nutrition/presentation/widgets/water_intake_card.dart';
 import 'package:fitnessapp/shared/widgets/icon_text_badge.dart';
 import 'package:fitnessapp/shared/widgets/nutrition/nutrition_stat_card.dart';
@@ -47,7 +48,7 @@ class NutritionScreen extends StatelessWidget {
               const SizedBox(height: AppSpacing.lg),
 
               WeeklyCalendar(),
-              const SizedBox(height: AppSpacing.xl),
+              const SizedBox(height: AppSpacing.xxl),
 
               Text(
                 "Nutrition analysis".toUpperCase(),
@@ -55,13 +56,15 @@ class NutritionScreen extends StatelessWidget {
               ),
               const SizedBox(height: AppSpacing.lg),
               NutritionStatCard(showMacros: true),
-              const SizedBox(height: AppSpacing.xl),
+              const SizedBox(height: AppSpacing.xxl),
               Text("Water".toUpperCase(), style: AppTypography.sectionLabel),
               const SizedBox(height: AppSpacing.lg),
               WaterIntakeCard(),
-              const SizedBox(height: AppSpacing.xl),
+              const SizedBox(height: AppSpacing.xxl),
+              SuggestedFoodSection(),
+              const SizedBox(height: AppSpacing.xxl),
               MealSection(),
-              const SizedBox(height: AppSpacing.xl),
+              const SizedBox(height: AppSpacing.xxl),
               Row(
                 children: [
                   const Spacer(),
