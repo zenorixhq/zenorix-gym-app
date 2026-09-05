@@ -3,12 +3,19 @@ import 'package:fitnessapp/app/theme/app_colors.dart';
 import 'package:fitnessapp/app/theme/app_radii.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
 import 'package:fitnessapp/app/theme/app_typography.dart';
+import 'package:fitnessapp/features/nutrition/data/nutrition_dummy_data.dart';
+import 'package:fitnessapp/features/nutrition/models/food_details_args.dart';
+import 'package:fitnessapp/features/nutrition/models/food_model.dart';
+import 'package:fitnessapp/features/nutrition/models/meal_type.dart';
+import 'package:fitnessapp/features/nutrition/presentation/screens/food_details_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hugeicons/hugeicons.dart';
 
 class AddFoodScreen extends StatelessWidget {
-  const AddFoodScreen({super.key});
+  final MealType mealType;
+
+  const AddFoodScreen({super.key, required this.mealType});
 
   @override
   Widget build(BuildContext context) {
@@ -89,15 +96,13 @@ class AddFoodScreen extends StatelessWidget {
               ListView.separated(
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
-                itemCount: 5,
+                itemCount: NutritionDummyData.foods.length,
                 separatorBuilder: (_, _) =>
                     const SizedBox(height: AppSpacing.md),
                 itemBuilder: (context, index) {
-                  return _MealCard(
-                    calories: "150",
-                    foodName: "Oats",
-                    servings: "1/2",
-                  );
+                  final food = NutritionDummyData.foods[index];
+
+                  return _MealCard(food: food, mealType: mealType);
                 },
               ),
 
@@ -111,15 +116,13 @@ class AddFoodScreen extends StatelessWidget {
 }
 
 class _MealCard extends StatelessWidget {
-  final String foodName;
-  final String calories;
-  final String servings;
-
-  const _MealCard({
-    required this.foodName,
-    required this.calories,
-    required this.servings,
-  });
+  //todo: if detail page get large no of data split this in to small
+  // final String foodName;
+  // final String calories;
+  // final String servings;
+  final FoodModel food;
+  final MealType mealType;
+  const _MealCard({required this.food, required this.mealType});
 
   @override
   Widget build(BuildContext context) {
@@ -139,7 +142,7 @@ class _MealCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  foodName,
+                  food.name,
                   style: const TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w500,
@@ -149,7 +152,7 @@ class _MealCard extends StatelessWidget {
                 ),
                 const SizedBox(height: AppSpacing.xs),
                 Text(
-                  "$calories kcal • $servings cup",
+                  "${food.calories} kcal • ${food.servingSize} ${food.servingUnit}",
                   style: const TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w500,
@@ -160,7 +163,16 @@ class _MealCard extends StatelessWidget {
             ),
           ),
           IconButton(
-            onPressed: () {},
+            onPressed: () {
+              context.push(
+                AppRoutes.foodDetails,
+                extra: FoodDetailsArgs(
+                  food: food,
+                  mode: FoodDetailsMode.add,
+                  mealType: mealType,
+                ),
+              );
+            },
             icon: const HugeIcon(
               icon: HugeIcons.strokeRoundedPlusSign,
               size: 16,

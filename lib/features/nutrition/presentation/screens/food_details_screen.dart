@@ -1,8 +1,13 @@
+import 'package:fitnessapp/app/routes.dart';
 import 'package:fitnessapp/app/theme/app_colors.dart';
 import 'package:fitnessapp/app/theme/app_radii.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
 import 'package:fitnessapp/app/theme/app_typography.dart';
+import 'package:fitnessapp/features/nutrition/data/meal_type_config.dart';
 import 'package:fitnessapp/features/nutrition/models/food_model.dart';
+import 'package:fitnessapp/features/nutrition/models/meal_type.dart';
+import 'package:fitnessapp/features/nutrition/presentation/widgets/meal_selection_dialog.dart';
+import 'package:fitnessapp/shared/widgets/action_success_toast.dart';
 import 'package:fitnessapp/shared/widgets/app_network_image.dart';
 import 'package:fitnessapp/shared/widgets/pro_action_button.dart';
 import 'package:flutter/material.dart';
@@ -15,12 +20,14 @@ class FoodDetailsScreen extends StatelessWidget {
   final FoodDetailsMode mode;
   final FoodModel food;
   final String? dateText;
+  final MealType? mealType;
 
   const FoodDetailsScreen({
     super.key,
     this.mode = FoodDetailsMode.view,
     required this.food,
     this.dateText,
+    this.mealType,
   });
 
   @override
@@ -159,7 +166,9 @@ class FoodDetailsScreen extends StatelessWidget {
               SizedBox(
                 width: double.infinity,
                 child: ProActionButton(
-                  text: 'Log',
+                  text: mealType != null
+                      ? "Add ${mealTypeConfigs[mealType]!.title}"
+                      : 'Log',
                   padding: const EdgeInsets.symmetric(
                     horizontal: AppSpacing.xxl,
                     vertical: AppSpacing.lg,
@@ -167,7 +176,36 @@ class FoodDetailsScreen extends StatelessWidget {
                   fontSize: 16,
                   radius: AppRadii.lg,
                   onTap: () async {
-                    // add food logic
+                    if (mealType != null) {
+                      await ActionSuccessToast.show(
+                        context: context,
+                        imageAsset:
+                            'assets/images/toast/success_food_image.png',
+                        title: "Food Logged",
+                        message: "Your food is logged",
+                        badgeText:
+                            "${food.name} • ${food.servingSize}${food.servingUnit}",
+                      );
+                      if (!context.mounted) return;
+                      context.go(AppRoutes.home, extra: 3);
+                    } else {
+                      await MealSelectionDialog.show(
+                        context: context,
+                        onLog: (selectedMeal) async {
+                          await ActionSuccessToast.show(
+                            context: context,
+                            imageAsset:
+                                'assets/images/toast/success_food_image.png',
+                            title: "Food Logged",
+                            message: "Your food is logged",
+                            badgeText:
+                                "${food.name} • ${food.servingSize}${food.servingUnit}",
+                          );
+                          if (!context.mounted) return;
+                          context.go(AppRoutes.home, extra: 3);
+                        },
+                      );
+                    }
                   },
                 ),
               ),

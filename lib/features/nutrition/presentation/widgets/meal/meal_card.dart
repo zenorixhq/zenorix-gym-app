@@ -63,7 +63,7 @@ class _MealCardState extends State<MealCard> {
                         ),
                         SizedBox(width: AppSpacing.sm),
                         Text(
-                          config.title,
+                          config.title.toUpperCase(),
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w500,
@@ -112,7 +112,7 @@ class _MealCardState extends State<MealCard> {
                 const Spacer(),
                 OutlinedButton.icon(
                   onPressed: () {
-                    context.push(AppRoutes.addFood);
+                    context.push(AppRoutes.addFood,extra: widget.type);
                   },
                   icon: HugeIcon(
                     icon: HugeIcons.strokeRoundedPlusSign,

@@ -11,22 +11,22 @@ class MealTypeConfig {
 
 final Map<MealType, MealTypeConfig> mealTypeConfigs = {
   MealType.breakfast: MealTypeConfig(
-    title: 'BREAKFAST',
+    title: 'Breakfast',
     icon: HugeIcons.strokeRoundedCoffee03,
   ),
 
   MealType.lunch: MealTypeConfig(
-    title: 'LUNCH',
+    title: 'Lunch',
     icon: HugeIcons.strokeRoundedRiceBowl01,
   ),
 
   MealType.dinner: MealTypeConfig(
-    title: 'DINNER',
+    title: 'Dinner',
     icon: HugeIcons.strokeRoundedDish01,
   ),
 
   MealType.snacks: MealTypeConfig(
-    title: 'SNACKS',
+    title: 'Snacks',
     icon: HugeIcons.strokeRoundedApple01,
   ),
 };

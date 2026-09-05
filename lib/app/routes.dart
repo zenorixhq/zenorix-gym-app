@@ -1,4 +1,5 @@
 import 'package:fitnessapp/features/nutrition/models/food_details_args.dart';
+import 'package:fitnessapp/features/nutrition/models/meal_type.dart';
 import 'package:fitnessapp/features/nutrition/presentation/screens/add_food_screen.dart';
 import 'package:fitnessapp/features/nutrition/presentation/screens/food_details_screen.dart';
 import 'package:fitnessapp/features/nutrition/presentation/screens/food_scanner_screen.dart';
@@ -53,7 +54,10 @@ class AppRoutes {
       ),
       GoRoute(
         path: addFood,
-        builder: (context, state) => const AddFoodScreen(),
+        builder: (context, state) {
+          final mealType = state.extra as MealType;
+          return AddFoodScreen(mealType: mealType);
+        },
       ),
       GoRoute(
         path: foodDetails,
@@ -64,6 +68,7 @@ class AppRoutes {
             food: args.food,
             mode: args.mode,
             dateText: args.dateText,
+            mealType: args.mealType,
           );
         },
       ),
