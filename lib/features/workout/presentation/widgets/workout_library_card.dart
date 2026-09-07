@@ -2,6 +2,7 @@ import 'package:fitnessapp/app/theme/app_colors.dart';
 import 'package:fitnessapp/app/theme/app_radii.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:hugeicons/hugeicons.dart';
 
 class WorkoutLibraryCard extends StatelessWidget {
@@ -101,33 +102,21 @@ class WorkoutLibraryCard extends StatelessWidget {
                     children: [
                       Expanded(
                         child: _WorkoutStat(
-                          icon: HugeIcon(
-                            icon: HugeIcons.strokeRoundedClock01,
-                            size: 16,
-                            color: AppColors.white,
-                          ),
+                          icon: "assets/icons/squat.svg",
+                          value: "14",
+                          label: "Workouts",
+                        ),
+                      ),
+                      Expanded(
+                        child: _WorkoutStat(
+                          icon: "assets/icons/clock.svg",
                           value: "45",
                           label: "min",
                         ),
                       ),
                       Expanded(
                         child: _WorkoutStat(
-                          icon: HugeIcon(
-                            icon: HugeIcons.strokeRoundedStar,
-                            size: 16,
-                            color: Color(0xFFF59E0B),
-                          ),
-                          value: "4.2",
-                          label: "rating",
-                        ),
-                      ),
-                      Expanded(
-                        child: _WorkoutStat(
-                          icon: HugeIcon(
-                            icon: HugeIcons.strokeRoundedFire,
-                            size: 16,
-                            color: Color(0xFFF97316),
-                          ),
+                          icon: "assets/icons/fire.svg",
                           value: "235",
                           label: "Kcal",
                         ),
@@ -151,7 +140,7 @@ class _WorkoutStat extends StatelessWidget {
     required this.label,
   });
 
-  final Widget icon;
+  final String icon;
   final String value;
   final String label;
 
@@ -162,7 +151,7 @@ class _WorkoutStat extends StatelessWidget {
       children: [
         Row(
           children: [
-            icon,
+            SvgPicture.asset(icon,width: 16,height: 16,),
             const SizedBox(width: 4),
             Text(
               value,

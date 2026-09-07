@@ -4,6 +4,7 @@ import 'package:fitnessapp/app/theme/app_spacing.dart';
 import 'package:fitnessapp/features/workout/viewmodels/workout_session_view_model.dart';
 import 'package:fitnessapp/shared/widgets/pro_action_button.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:hugeicons/hugeicons.dart';
 
 class WorkoutSessionActionCard extends StatelessWidget {
@@ -51,7 +52,7 @@ class WorkoutSessionActionCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.white,
         borderRadius: BorderRadius.circular(AppRadii.xl),
-        border: Border.all(width: 1,color: Color(0x1A000000)),
+        border: Border.all(width: 1, color: Color(0x1A000000)),
       ),
       child: _buildContent(),
     );
@@ -124,12 +125,7 @@ class WorkoutSessionActionCard extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const HugeIcon(
-            //Todo:icon fix
-            icon: HugeIcons.strokeRoundedDumbbell01,
-            size: 22,
-            color: AppColors.white,
-          ),
+          SvgPicture.asset("assets/icons/dumbbell_medium.svg"),
           const SizedBox(width: 8),
           Text(
             recommendedText ?? '',

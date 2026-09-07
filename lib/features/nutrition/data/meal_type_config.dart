@@ -1,10 +1,8 @@
 import 'package:fitnessapp/features/nutrition/models/meal_type.dart';
-import 'package:hugeicons/hugeicons.dart';
 
 class MealTypeConfig {
   final String title;
-
-  final List<List<dynamic>> icon;
+  final String icon;
 
   const MealTypeConfig({required this.title, required this.icon});
 }
@@ -12,21 +10,21 @@ class MealTypeConfig {
 final Map<MealType, MealTypeConfig> mealTypeConfigs = {
   MealType.breakfast: MealTypeConfig(
     title: 'Breakfast',
-    icon: HugeIcons.strokeRoundedCoffee03,
+    icon: "assets/icons/coffee.svg",
   ),
 
   MealType.lunch: MealTypeConfig(
     title: 'Lunch',
-    icon: HugeIcons.strokeRoundedRiceBowl01,
+    icon: "assets/icons/rice_bowl.svg",
   ),
 
   MealType.dinner: MealTypeConfig(
     title: 'Dinner',
-    icon: HugeIcons.strokeRoundedDish01,
+    icon: "assets/icons/dish.svg",
   ),
 
   MealType.snacks: MealTypeConfig(
     title: 'Snacks',
-    icon: HugeIcons.strokeRoundedApple01,
+    icon: "assets/icons/apple.svg",
   ),
 };

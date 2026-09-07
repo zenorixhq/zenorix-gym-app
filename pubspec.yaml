@@ -66,6 +66,7 @@ flutter:
     - assets/images/nav/
     - assets/images/workout/
     - assets/images/toast/
+    - assets/icons/
   fonts:
     - family: ClashDisplay
       fonts:

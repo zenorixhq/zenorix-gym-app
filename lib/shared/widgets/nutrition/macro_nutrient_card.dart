@@ -2,7 +2,7 @@ import 'package:fitnessapp/app/theme/app_colors.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
 import 'package:fitnessapp/shared/widgets/app_progress_bar.dart';
 import 'package:flutter/material.dart';
-import 'package:hugeicons/hugeicons.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 class MacroNutrientCard extends StatelessWidget {
   final String title;
@@ -10,7 +10,7 @@ class MacroNutrientCard extends StatelessWidget {
   final String totalValue;
   final double progress;
   final Color color;
-  final HugeIcon icon;
+  final String icon;
 
   const MacroNutrientCard({
     super.key,
@@ -29,7 +29,7 @@ class MacroNutrientCard extends StatelessWidget {
       children: [
         Row(
           children: [
-            icon,
+            SvgPicture.asset(icon, width: 12, height: 12),
             SizedBox(width: AppSpacing.xs),
             Text(
               title,

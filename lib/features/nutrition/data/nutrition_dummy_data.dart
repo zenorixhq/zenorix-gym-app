@@ -12,7 +12,7 @@ class NutritionDummyData {
       servingSize: 100,
       servingUnit: 'g',
       image:
-          'https://foodish-api.com/images/butter-chicken/butter-chicken18.jpg',
+          'https://images.pexels.com/photos/4715674/pexels-photo-4715674.jpeg',
     ),
     FoodModel(
       id: 'food_2',
@@ -23,7 +23,7 @@ class NutritionDummyData {
       fat: 12,
       servingSize: 100,
       servingUnit: 'g',
-      image: 'https://foodish-api.com/images/pizza/pizza32.jpg',
+      image: 'https://images.pexels.com/photos/12263087/pexels-photo-12263087.jpeg',
     ),
     FoodModel(
       id: 'food_3',
@@ -34,7 +34,7 @@ class NutritionDummyData {
       fat: 12,
       servingSize: 100,
       servingUnit: 'g',
-      image: 'https://foodish-api.com/images/dessert/dessert27.jpg',
+      image: 'https://images.pexels.com/photos/34035529/pexels-photo-34035529.jpeg',
     ),
   ];
 }

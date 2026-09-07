@@ -160,7 +160,7 @@ class AppBottomNavbar extends StatelessWidget {
                     BottomNavigationBarItem(
                       icon: buildNavIcon(
                         isSelected: currentIndex == 2,
-                        activeIcon: 'assets/images/nav/dumbbell.svg',
+                        activeIcon: 'assets/images/nav/dumbbell_fill.svg',
 
                         inactiveIcon: 'assets/images/nav/dumbbell.svg',
                       ),

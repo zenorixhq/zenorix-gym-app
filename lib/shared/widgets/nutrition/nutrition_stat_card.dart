@@ -5,6 +5,7 @@ import 'package:fitnessapp/app/theme/app_typography.dart';
 import 'package:fitnessapp/shared/widgets/nutrition/macro_nutrient_card.dart';
 import 'package:fitnessapp/shared/widgets/nutrition/nutrition_stat_item.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:hugeicons/hugeicons.dart';
 import 'calorie_gauge.dart';
 
@@ -42,7 +43,7 @@ class NutritionStatCard extends StatelessWidget {
           const SizedBox(height: AppSpacing.lg),
 
           Row(
-            children: const [
+            children: [
               NutritionStatItem(
                 icon: HugeIcon(
                   icon: HugeIcons.strokeRoundedRestaurant01,
@@ -51,7 +52,6 @@ class NutritionStatCard extends StatelessWidget {
                   strokeWidth: 1.8,
                 ),
 
-                // iconColor: AppColors.blue,
                 title: 'Eaten',
                 value: '456',
                 unit: 'Cal',
@@ -71,11 +71,10 @@ class NutritionStatCard extends StatelessWidget {
               ),
 
               NutritionStatItem(
-                icon: HugeIcon(
-                  icon: HugeIcons.strokeRoundedFire,
-                  size: 16.0,
-                  color: AppColors.pink,
-                  strokeWidth: 1.8,
+                icon: SvgPicture.asset(
+                  'assets/icons/fire.svg',
+                  width: 16,
+                  height: 16,
                 ),
 
                 title: 'Burned',
@@ -84,7 +83,7 @@ class NutritionStatCard extends StatelessWidget {
               ),
             ],
           ),
-          CalorieGauge(consumedCalories: 750,totalCalories: 1600,),
+          CalorieGauge(consumedCalories: 750, totalCalories: 1600),
 
           if (showMacros) ...[
             const SizedBox(height: AppSpacing.lg),
@@ -100,12 +99,7 @@ class NutritionStatCard extends StatelessWidget {
                     totalValue: '249',
                     progress: 0.3,
                     color: AppColors.amberLight,
-                    icon: HugeIcon(
-                      icon: HugeIcons.strokeRoundedBread01,
-                      size: 12,
-                      color: AppColors.amberDark,
-                      strokeWidth: 2.8,
-                    ),
+                    icon: "assets/icons/bread.svg",
                   ),
                 ),
 
@@ -118,12 +112,7 @@ class NutritionStatCard extends StatelessWidget {
                     totalValue: '249',
                     progress: 0.6,
                     color: AppColors.limeLight,
-                    icon: HugeIcon(
-                      icon: HugeIcons.strokeRoundedChickenThighs,
-                      size: 12,
-                      color: AppColors.limeDark,
-                      strokeWidth: 2.8,
-                    ),
+                    icon: "assets/icons/chicken_leg.svg",
                   ),
                 ),
 
@@ -136,12 +125,7 @@ class NutritionStatCard extends StatelessWidget {
                     totalValue: '249',
                     progress: 0.3,
                     color: AppColors.orangeLight,
-                    icon: HugeIcon(
-                      icon: HugeIcons.strokeRoundedMilkBottle,
-                      size: 12,
-                      color: AppColors.orangeDark,
-                      strokeWidth: 2.8,
-                    ),
+                    icon: "assets/icons/milk_bottle.svg",
                   ),
                 ),
               ],

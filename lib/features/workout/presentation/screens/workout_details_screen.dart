@@ -6,8 +6,8 @@ import 'package:fitnessapp/app/routes.dart';
 import 'package:fitnessapp/features/workout/presentation/widgets/workout_list_section.dart';
 import 'package:fitnessapp/shared/widgets/pro_action_button.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
-import 'package:hugeicons/hugeicons.dart';
 
 class WorkoutDetailsScreen extends StatelessWidget {
   const WorkoutDetailsScreen({super.key});
@@ -91,24 +91,21 @@ class WorkoutDetailsScreen extends StatelessWidget {
                                 children: const [
                                   Expanded(
                                     child: _WorkoutStat(
-                                      icon: HugeIcons.strokeRoundedDumbbell01,
-                                      color: AppColors.pinkDark,
+                                      icon: "assets/icons/squat.svg",
                                       value: '14',
                                       label: 'Workouts',
                                     ),
                                   ),
                                   Expanded(
                                     child: _WorkoutStat(
-                                      icon: HugeIcons.strokeRoundedClock01,
-                                      color: AppColors.white,
+                                      icon: "assets/icons/clock.svg",
                                       value: '50',
                                       label: 'min',
                                     ),
                                   ),
                                   Expanded(
                                     child: _WorkoutStat(
-                                      icon: HugeIcons.strokeRoundedFire,
-                                      color: Color(0xFFF97316),
+                                      icon: "assets/icons/fire.svg",
                                       value: '241',
                                       label: 'kcal',
                                     ),
@@ -123,9 +120,7 @@ class WorkoutDetailsScreen extends StatelessWidget {
                   ),
 
                   Padding(
-                    padding: const EdgeInsets.all(
-                       AppSpacing.xl,
-                    ),
+                    padding: const EdgeInsets.all(AppSpacing.xl),
                     child: const WorkoutListSection(
                       exercises: WorkoutDummyData.chestWorkout,
                       title: "WORKOUT FLOW",
@@ -164,14 +159,12 @@ class WorkoutDetailsScreen extends StatelessWidget {
 }
 
 class _WorkoutStat extends StatelessWidget {
-  final dynamic icon;
-  final Color color;
+  final String icon;
   final String value;
   final String label;
 
   const _WorkoutStat({
     required this.icon,
-    required this.color,
     required this.value,
     required this.label,
   });
@@ -183,7 +176,7 @@ class _WorkoutStat extends StatelessWidget {
       children: [
         Row(
           children: [
-            HugeIcon(icon: icon, color: color, size: 24),
+            SvgPicture.asset(icon, width: 16, height: 16),
             const SizedBox(width: 4),
             Text(
               value,

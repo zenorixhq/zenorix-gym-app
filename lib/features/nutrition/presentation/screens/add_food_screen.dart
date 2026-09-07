@@ -9,6 +9,7 @@ import 'package:fitnessapp/features/nutrition/models/food_model.dart';
 import 'package:fitnessapp/features/nutrition/models/meal_type.dart';
 import 'package:fitnessapp/features/nutrition/presentation/screens/food_details_screen.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hugeicons/hugeicons.dart';
 
@@ -67,10 +68,10 @@ class AddFoodScreen extends StatelessWidget {
                       onPressed: () {
                         context.push(AppRoutes.foodScanner);
                       },
-                      icon: const HugeIcon(
-                        icon: HugeIcons.strokeRoundedCamera01,
-                        size: 20,
-                        color: Color(0xFF9132DB),
+                      icon: SvgPicture.asset(
+                        "assets/icons/camera.svg",
+                        height: 18,
+                        width: 20,
                       ),
                       padding: EdgeInsets.zero,
                       constraints: const BoxConstraints(

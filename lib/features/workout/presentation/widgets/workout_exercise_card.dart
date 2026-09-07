@@ -2,7 +2,7 @@ import 'package:fitnessapp/app/theme/app_colors.dart';
 import 'package:fitnessapp/app/theme/app_radii.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
 import 'package:flutter/material.dart';
-import 'package:hugeicons/hugeicons.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 class WorkoutExerciseCard extends StatelessWidget {
   final String title;
@@ -47,8 +47,7 @@ class WorkoutExerciseCard extends StatelessWidget {
                     children: [
                       Expanded(
                         child: _WorkoutStat(
-                          icon: HugeIcons.strokeRoundedDumbbell01,
-                          iconColor: AppColors.pink,
+                          icon: "assets/icons/dumbbell_small.svg",
                           label: 'Reps/Set',
                           value: '15/',
                           suffix: '13',
@@ -57,8 +56,7 @@ class WorkoutExerciseCard extends StatelessWidget {
                       SizedBox(width: AppSpacing.lg),
                       Expanded(
                         child: _WorkoutStat(
-                          icon: HugeIcons.strokeRoundedFire,
-                          iconColor: Color(0xFFF97316),
+                          icon: "assets/icons/fire.svg",
                           label: 'Burned',
                           value: '80',
                           suffix: 'cal',
@@ -92,8 +90,7 @@ class WorkoutExerciseCard extends StatelessWidget {
 }
 
 class _WorkoutStat extends StatelessWidget {
-  final dynamic icon;
-  final Color iconColor;
+  final String icon;
   final String label;
   final String value;
   final String? suffix;
@@ -102,7 +99,6 @@ class _WorkoutStat extends StatelessWidget {
     required this.icon,
     required this.label,
     required this.value,
-    required this.iconColor,
     this.suffix,
   });
 
@@ -113,7 +109,7 @@ class _WorkoutStat extends StatelessWidget {
       children: [
         Row(
           children: [
-            HugeIcon(icon: icon, size: 16,color: iconColor,),
+            SvgPicture.asset(icon, width: 16, height: 16),
             const SizedBox(width: AppSpacing.xs),
             Text(
               label,

@@ -7,7 +7,7 @@ import 'package:fitnessapp/features/nutrition/data/meal_type_config.dart';
 import 'package:fitnessapp/features/nutrition/models/meal_type.dart';
 import 'package:fitnessapp/shared/widgets/pro_action_button.dart';
 import 'package:flutter/material.dart';
-import 'package:hugeicons/hugeicons.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 class MealSelectionDialog extends StatefulWidget {
   final Future<void> Function(MealType) onLog;
@@ -38,7 +38,7 @@ class MealSelectionDialog extends StatefulWidget {
 }
 
 class _MealSelectionDialogState extends State<MealSelectionDialog> {
-  MealType? selectedMeal=MealType.breakfast;
+  MealType? selectedMeal = MealType.breakfast;
 
   @override
   Widget build(BuildContext context) {
@@ -129,14 +129,18 @@ class _MealSelectionDialogState extends State<MealSelectionDialog> {
                                         : Colors.transparent,
                                   ),
                                   child: Center(
-                                    child: HugeIcon(
-                                      icon: config.icon,
-                                      size: 16,
-                                      color: isSelected
-                                          ? AppColors.white
-                                          : AppColors.black.withValues(
-                                              alpha: 0.6,
-                                            ),
+                                    child: SvgPicture.asset(
+                                      config.icon,
+                                      width: 16,
+                                      height: 16,
+                                      colorFilter: ColorFilter.mode(
+                                        isSelected
+                                            ? AppColors.white
+                                            : AppColors.black.withValues(
+                                                alpha: 0.6,
+                                              ),
+                                        BlendMode.srcIn,
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -200,7 +204,7 @@ class _MealSelectionDialogState extends State<MealSelectionDialog> {
                       width: double.infinity,
                       child: ProActionButton(
                         text: 'Log',
-                        onTap: () async{
+                        onTap: () async {
                           if (selectedMeal == null) return;
 
                           final meal = selectedMeal!;

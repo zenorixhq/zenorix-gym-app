@@ -3,7 +3,7 @@ import 'package:fitnessapp/features/nutrition/models/scanner_source.dart';
 import 'package:flutter/material.dart';
 import 'package:fitnessapp/app/theme/app_radii.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
-import 'package:hugeicons/hugeicons.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 class ScannerSourceSelector extends StatelessWidget {
   final ScannerSource selectedSource;
@@ -21,7 +21,7 @@ class ScannerSourceSelector extends StatelessWidget {
       children: [
         Expanded(
           child: _ScannerSourceButton(
-            icon: HugeIcons.strokeRoundedCamera01,
+            icon: "assets/icons/camera.svg",
             label: 'Camera',
             selected: selectedSource == ScannerSource.camera,
             onTap: () {
@@ -34,7 +34,7 @@ class ScannerSourceSelector extends StatelessWidget {
 
         Expanded(
           child: _ScannerSourceButton(
-            icon: HugeIcons.strokeRoundedBarCode01,
+            icon: "assets/icons/barcode.svg",
             label: 'Bar Code',
             selected: selectedSource == ScannerSource.barcode,
             onTap: () {
@@ -47,7 +47,7 @@ class ScannerSourceSelector extends StatelessWidget {
 
         Expanded(
           child: _ScannerSourceButton(
-            icon: HugeIcons.strokeRoundedImage03,
+            icon: "assets/icons/gallery.svg",
             label: 'Gallery',
             selected: selectedSource == ScannerSource.gallery,
             onTap: () {
@@ -61,7 +61,7 @@ class ScannerSourceSelector extends StatelessWidget {
 }
 
 class _ScannerSourceButton extends StatelessWidget {
-  final dynamic icon;
+  final String icon;
   final String label;
   final bool selected;
   final VoidCallback onTap;
@@ -86,12 +86,16 @@ class _ScannerSourceButton extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              HugeIcon(
-                icon: icon,
-                size: 20,
-                color: selected
-                    ? const Color(0xFF9132DB)
-                    : const Color(0x80000000),
+              SvgPicture.asset(
+                icon,
+                width: 20,
+                height: 18,
+                colorFilter: ColorFilter.mode(
+                  selected
+                      ? const Color(0xFF9132DB)
+                      : const Color(0x80000000),
+                  BlendMode.srcIn,
+                ),
               ),
 
               const SizedBox(height: AppSpacing.xs),

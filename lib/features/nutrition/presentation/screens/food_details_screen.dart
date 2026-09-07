@@ -11,6 +11,7 @@ import 'package:fitnessapp/shared/widgets/action_success_toast.dart';
 import 'package:fitnessapp/shared/widgets/app_network_image.dart';
 import 'package:fitnessapp/shared/widgets/pro_action_button.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hugeicons/hugeicons.dart';
 
@@ -137,25 +138,25 @@ class FoodDetailsScreen extends StatelessWidget {
                   title: 'Calories',
                   value: "${food.calories}",
                   unit: "Cal",
-                  icon: HugeIcons.strokeRoundedFire,
+                  icon: "assets/icons/fire.svg",
                 ),
                 _NutritionCard(
                   title: 'Carbs',
                   value: '${food.carbs}',
                   unit: "g",
-                  icon: HugeIcons.strokeRoundedBread01,
+                  icon: "assets/icons/bread.svg",
                 ),
                 _NutritionCard(
                   title: 'Protein',
                   value: '${food.protein}',
                   unit: "g",
-                  icon: HugeIcons.strokeRoundedChickenThighs,
+                  icon: "assets/icons/chicken_leg.svg",
                 ),
                 _NutritionCard(
                   title: 'Fat',
                   value: '${food.fat}',
                   unit: "g",
-                  icon: HugeIcons.strokeRoundedMilkBottle,
+                  icon: "assets/icons/milk_bottle.svg",
                 ),
               ],
             ),
@@ -223,7 +224,7 @@ class _NutritionCard extends StatelessWidget {
   final String title;
   final String value;
   final String unit;
-  final dynamic icon;
+  final String icon;
 
   const _NutritionCard({
     required this.title,
@@ -246,12 +247,7 @@ class _NutritionCard extends StatelessWidget {
           Row(
             spacing: AppSpacing.xs,
             children: [
-              HugeIcon(
-                icon: icon,
-                size: 14.0,
-                color: const Color(0xFF000000),
-                strokeWidth: 2.5,
-              ),
+              SvgPicture.asset(icon, width: 12, height: 12),
               Text(
                 title,
                 style: TextStyle(

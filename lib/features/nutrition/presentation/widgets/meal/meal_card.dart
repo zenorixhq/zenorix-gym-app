@@ -7,6 +7,7 @@ import 'package:fitnessapp/features/nutrition/models/food_model.dart';
 import 'package:fitnessapp/features/nutrition/models/meal_type.dart';
 import 'package:fitnessapp/features/nutrition/presentation/widgets/meal/meal_food_item.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hugeicons/hugeicons.dart';
 
@@ -55,11 +56,14 @@ class _MealCardState extends State<MealCard> {
                   children: [
                     Row(
                       children: [
-                        HugeIcon(
-                          icon: config.icon,
-                          size: 20,
-                          color: AppColors.blue,
-                          strokeWidth: 1.5,
+                        SvgPicture.asset(
+                          config.icon,
+                          width: 16,
+                          height: 16,
+                          colorFilter: ColorFilter.mode(
+                            AppColors.black.withValues(alpha: 0.6),
+                            BlendMode.srcIn,
+                          ),
                         ),
                         SizedBox(width: AppSpacing.sm),
                         Text(
@@ -112,7 +116,7 @@ class _MealCardState extends State<MealCard> {
                 const Spacer(),
                 OutlinedButton.icon(
                   onPressed: () {
-                    context.push(AppRoutes.addFood,extra: widget.type);
+                    context.push(AppRoutes.addFood, extra: widget.type);
                   },
                   icon: HugeIcon(
                     icon: HugeIcons.strokeRoundedPlusSign,
@@ -151,13 +155,7 @@ class _MealCardState extends State<MealCard> {
               children: [
                 ...visibleFoods.asMap().entries.map((entry) {
                   final food = entry.value;
-                  return Column(
-                    children: [
-                      MealFoodItem(
-                      food: food,
-                      ),
-                    ],
-                  );
+                  return Column(children: [MealFoodItem(food: food)]);
                 }),
 
                 if (widget.foods.length > 2) ...[
