@@ -1,7 +1,9 @@
+import 'package:fitnessapp/app/routes.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
 import 'package:fitnessapp/app/theme/app_typography.dart';
 import 'package:fitnessapp/features/home/presentation/widgets/notification_icon.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 class HomeHeader extends StatelessWidget {
   final String userName;
@@ -19,25 +21,27 @@ class HomeHeader extends StatelessWidget {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Row(
-          children: [
-            CircleAvatar(radius: 25, backgroundImage: AssetImage(profileImage)),
+        GestureDetector(
+          onTap: () {
+            context.push(AppRoutes.profile);
+          },
+          child: Row(
+            children: [
+              CircleAvatar(
+                radius: 25,
+                backgroundImage: AssetImage(profileImage),
+              ),
 
-            const SizedBox(width: AppSpacing.md),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Good Morning,',
-                  style: AppTypography.bodyMedium,
-                ),
-                Text(
-                  '$userName 👋',
-                  style: AppTypography.titleMedium,
-                ),
-              ],
-            ),
-          ],
+              const SizedBox(width: AppSpacing.md),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Good Morning,', style: AppTypography.bodyMedium),
+                  Text('$userName 👋', style: AppTypography.titleMedium),
+                ],
+              ),
+            ],
+          ),
         ),
         GestureDetector(
           onTap: () {},
