@@ -1,15 +1,22 @@
+import 'package:fitnessapp/app/routes.dart';
 import 'package:fitnessapp/app/theme/app_colors.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
 import 'package:fitnessapp/features/profile/presentation/widgets/membership_card.dart';
 import 'package:fitnessapp/features/profile/presentation/widgets/profile_header.dart';
-import 'package:fitnessapp/features/profile/presentation/widgets/profile_menu_section.dart';
 import 'package:fitnessapp/features/profile/presentation/widgets/profile_menu_tile.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hugeicons/hugeicons.dart';
 
-class ProfileScreen extends StatelessWidget {
+class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
+
+  @override
+  State<ProfileScreen> createState() => _ProfileScreenState();
+}
+
+class _ProfileScreenState extends State<ProfileScreen> {
+  bool notificationsEnabled = true;
 
   @override
   Widget build(BuildContext context) {
@@ -51,68 +58,49 @@ class ProfileScreen extends StatelessWidget {
                 phone: '+91 8888888888',
               ),
               MembershipCard(),
-              ProfileMenuSection(
-                title: 'MY FITNESS',
-                items: [
+              Column(
+                spacing: AppSpacing.sm,
+                children: [
                   ProfileMenuTile(
                     icon: HugeIcons.strokeRoundedActivity03,
+                    iconColor: const Color(0xFF1D4ED8),
+                    iconBg: const Color(0xFFEEF2FF),
                     title: 'Body Analysis',
                     subtitle: 'View your body composition',
-                    onTap: () {},
+                    onTap: () => context.push(AppRoutes.home, extra: 1),
                   ),
-                ],
-              ),
-              ProfileMenuSection(
-                title: 'APP',
-                items: [
                   ProfileMenuTile(
-                    icon: HugeIcons.strokeRoundedActivity03,
+                    icon: HugeIcons.strokeRoundedSmartWatch03,
+                    iconColor: Color(0xFF9132DB),
+                    iconBg: Color(0xFFF5E8FF),
                     title: 'Connected Devices',
-                    subtitle: 'Apple Watch, heart rate monitors',
+                    subtitle: 'Add Smart Watches',
                     onTap: () {},
                   ),
                   ProfileMenuTile(
-                    icon: HugeIcons.strokeRoundedActivity03,
+                    icon: HugeIcons.strokeRoundedNotification01,
+                    iconColor: Color(0xFFF59E0B),
+                    iconBg: Color(0xFFEEF2FF),
                     title: 'Notifications',
                     subtitle: 'Manage your notification preferences',
-                    onTap: () {},
+                    switchValue: notificationsEnabled,
+                    onSwitchChanged: (value) {
+                      setState(() {
+                        notificationsEnabled = value;
+                      });
+                    },
+                    onTap: () {
+                      setState(() {
+                        notificationsEnabled = !notificationsEnabled;
+                      });
+                    },
                   ),
                   ProfileMenuTile(
-                    icon: HugeIcons.strokeRoundedActivity03,
-                    title: 'Preferences',
-                    subtitle: 'Units, theme & language',
-                    onTap: () {},
-                  ),
-                ],
-              ),
-              ProfileMenuSection(
-                title: 'SUPPORT',
-                items: [
-                  ProfileMenuTile(
-                    icon: HugeIcons.strokeRoundedActivity03,
-                    title: 'Help & Support',
-                    subtitle: 'FAQs and gym support team',
-                    onTap: () {},
-                  ),
-                  ProfileMenuTile(
-                    icon: HugeIcons.strokeRoundedActivity03,
-                    title: 'Privacy & Security',
-                    subtitle: 'Data permissions & terms',
-                    onTap: () {},
-                  ),
-                ],
-              ),
-              ProfileMenuSection(
-                title: 'ACCOUNT',
-                items: [
-                  ProfileMenuTile(
-                    icon: HugeIcons.strokeRoundedActivity03,
+                    icon: HugeIcons.strokeRoundedLogoutSquare01,
+                    iconColor: Color(0xFFC10000),
+                    iconBg: Color(0xFFFFEFEF),
                     title: 'Logout',
-                    onTap: () {},
-                  ),
-                  ProfileMenuTile(
-                    icon: HugeIcons.strokeRoundedActivity03,
-                    title: 'Deactivate Membership',
+                    showChevron: false,
                     onTap: () {},
                   ),
                 ],

@@ -6,16 +6,27 @@ import 'package:hugeicons/hugeicons.dart';
 
 class ProfileMenuTile extends StatelessWidget {
   final dynamic icon;
+  final Color iconColor;
+  final Color iconBg;
   final String title;
   final String? subtitle;
   final VoidCallback? onTap;
 
+  final bool showChevron;
+
+  final bool? switchValue;
+  final ValueChanged<bool>? onSwitchChanged;
   const ProfileMenuTile({
     super.key,
     required this.icon,
+    required this.iconColor,
+    required this.iconBg,
     required this.title,
     this.subtitle,
     this.onTap,
+    this.showChevron = true,
+    this.switchValue,
+    this.onSwitchChanged,
   });
 
   @override
@@ -39,18 +50,14 @@ class ProfileMenuTile extends StatelessWidget {
                 width: 36,
                 height: 36,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFEEF2FF),
+                  color: iconBg,
                   borderRadius: BorderRadius.circular(AppRadii.md),
                 ),
                 child: Center(
                   child: SizedBox(
                     width: 24,
                     height: 24,
-                    child: HugeIcon(
-                      icon: icon,
-                      size: 24,
-                      color: const Color(0xFF1D4ED8),
-                    ),
+                    child: HugeIcon(icon: icon, size: 24, color: iconColor),
                   ),
                 ),
               ),
@@ -85,11 +92,28 @@ class ProfileMenuTile extends StatelessWidget {
                 ),
               ),
 
-              Icon(
-                Icons.chevron_right,
-                size: 18,
-                color: AppColors.black.withValues(alpha: 0.8),
-              ),
+              if (switchValue != null && onSwitchChanged != null)
+                SizedBox(
+                  width: 40,
+                  height: 15,
+                  child: Transform.scale(
+                    scale: 0.6,
+                    alignment: Alignment.centerRight,
+                    child: Switch(
+                      value: switchValue!,
+                      onChanged: onSwitchChanged,
+                      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      activeTrackColor: const Color(0xFF9E42E6),
+                      inactiveTrackColor: AppColors.white,
+                    ),
+                  ),
+                )
+              else if (showChevron)
+                Icon(
+                  Icons.chevron_right,
+                  size: 18,
+                  color: AppColors.black.withValues(alpha: 0.8),
+                ),
             ],
           ),
         ),
