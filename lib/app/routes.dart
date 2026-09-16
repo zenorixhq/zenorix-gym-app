@@ -1,3 +1,4 @@
+import 'package:fitnessapp/features/membership/presentation/screens/membership_screen.dart';
 import 'package:fitnessapp/features/nutrition/models/food_details_args.dart';
 import 'package:fitnessapp/features/nutrition/models/meal_type.dart';
 import 'package:fitnessapp/features/nutrition/presentation/screens/add_food_screen.dart';
@@ -23,6 +24,7 @@ class AppRoutes {
   static const String foodDetails = '/food-details';
   static const String profile = '/profile';
   static const trainerDetails = '/trainer-details';
+  static const membership = '/membership';
 
   static final GoRouter router = GoRouter(
     initialLocation: '/',
@@ -82,9 +84,11 @@ class AppRoutes {
       ),
       GoRoute(
         path: AppRoutes.trainerDetails,
-        builder: (context, state) {
-          return const TrainerDetailsScreen();
-        },
+        builder: (context, state) => const TrainerDetailsScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.membership,
+        builder: (context, state) => const MembershipScreen(),
       ),
     ],
   );

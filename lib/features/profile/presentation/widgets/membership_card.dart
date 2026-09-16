@@ -4,7 +4,9 @@ import 'package:fitnessapp/app/theme/app_spacing.dart';
 import 'package:flutter/material.dart';
 
 class MembershipCard extends StatelessWidget {
-  const MembershipCard({super.key});
+  final VoidCallback? onUpgrade;
+
+  const MembershipCard({super.key, this.onUpgrade});
 
   @override
   Widget build(BuildContext context) {
@@ -66,7 +68,7 @@ class MembershipCard extends StatelessWidget {
               const SizedBox(width: AppSpacing.md),
 
               ElevatedButton(
-                onPressed: () {},
+                onPressed: onUpgrade,
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.white,
                   foregroundColor: Color(0xFF6D28D9),

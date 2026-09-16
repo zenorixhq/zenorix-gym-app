@@ -58,7 +58,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 email: 'alex.morgan@unit45.com',
                 phone: '+91 8888888888',
               ),
-              MembershipCard(),
+              MembershipCard(
+                onUpgrade: () {
+                  context.push(AppRoutes.membership);
+                },
+              ),
               Column(
                 spacing: AppSpacing.sm,
                 children: [
@@ -112,7 +116,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     onTap: () {
                       ConfirmationDialog.show(
                         context: context,
-                        imagePath: 'assets/images/logout.png',
+                        imagePath: 'assets/images/toast/logout.png',
                         title: 'Logout?',
                         description:
                             'Are you sure you want to log out of your account?',
