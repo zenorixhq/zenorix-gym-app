@@ -1,16 +1,18 @@
 import 'package:fitnessapp/app/theme/app_colors.dart';
 import 'package:fitnessapp/app/theme/app_radii.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
+import 'package:fitnessapp/shared/widgets/app_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
 
 class ProfileMenuTile extends StatelessWidget {
   final dynamic icon;
-  final Color iconColor;
-  final Color iconBg;
+  final Color? iconColor;
+  final Color? iconBg;
   final String title;
   final String? subtitle;
   final VoidCallback? onTap;
+  final String? imageUrl;
 
   final bool showChevron;
 
@@ -18,15 +20,16 @@ class ProfileMenuTile extends StatelessWidget {
   final ValueChanged<bool>? onSwitchChanged;
   const ProfileMenuTile({
     super.key,
-    required this.icon,
-    required this.iconColor,
-    required this.iconBg,
+    this.icon,
+    this.iconColor,
+    this.iconBg,
     required this.title,
     this.subtitle,
     this.onTap,
     this.showChevron = true,
     this.switchValue,
     this.onSwitchChanged,
+    this.imageUrl,
   });
 
   @override
@@ -46,21 +49,31 @@ class ProfileMenuTile extends StatelessWidget {
           ),
           child: Row(
             children: [
-              Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  color: iconBg,
-                  borderRadius: BorderRadius.circular(AppRadii.md),
-                ),
-                child: Center(
-                  child: SizedBox(
-                    width: 24,
-                    height: 24,
-                    child: HugeIcon(icon: icon, size: 24, color: iconColor),
+              if (imageUrl != null)
+                ClipOval(
+                  child: AppNetworkImage(
+                    imageUrl: imageUrl!,
+                    width: 40,
+                    height: 40,
+                    fit: BoxFit.cover,
+                  ),
+                )
+              else
+                Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    color: iconBg,
+                    borderRadius: BorderRadius.circular(AppRadii.md),
+                  ),
+                  child: Center(
+                    child: SizedBox(
+                      width: 24,
+                      height: 24,
+                      child: HugeIcon(icon: icon, size: 24, color: iconColor),
+                    ),
                   ),
                 ),
-              ),
 
               const SizedBox(width: AppSpacing.lg),
 

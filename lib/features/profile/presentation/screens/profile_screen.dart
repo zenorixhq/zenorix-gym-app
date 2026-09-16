@@ -62,6 +62,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
               Column(
                 spacing: AppSpacing.sm,
                 children: [
+                  //if has meber ship of trainer
+                  ProfileMenuTile(
+                    imageUrl: 'https://i.pravatar.cc/300',
+                    title: 'Georgia',
+                    subtitle: 'Strength & Conditioning',
+                    onTap: () => context.push(AppRoutes.trainerDetails),
+                  ),
                   ProfileMenuTile(
                     icon: HugeIcons.strokeRoundedActivity03,
                     iconColor: const Color(0xFF1D4ED8),

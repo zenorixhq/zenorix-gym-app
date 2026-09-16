@@ -4,6 +4,7 @@ import 'package:fitnessapp/features/nutrition/presentation/screens/add_food_scre
 import 'package:fitnessapp/features/nutrition/presentation/screens/food_details_screen.dart';
 import 'package:fitnessapp/features/nutrition/presentation/screens/food_scanner_screen.dart';
 import 'package:fitnessapp/features/profile/presentation/screens/profile_screen.dart';
+import 'package:fitnessapp/features/trainer/presentation/screens/trainer_details_screen.dart';
 import 'package:fitnessapp/features/workout/models/workout_exercise.dart';
 import 'package:fitnessapp/features/workout/presentation/screens/workout_completed_screen.dart';
 import 'package:fitnessapp/features/workout/presentation/screens/workout_details_screen.dart';
@@ -21,6 +22,7 @@ class AppRoutes {
   static const String addFood = '/add-food';
   static const String foodDetails = '/food-details';
   static const String profile = '/profile';
+  static const trainerDetails = '/trainer-details';
 
   static final GoRouter router = GoRouter(
     initialLocation: '/',
@@ -77,6 +79,12 @@ class AppRoutes {
       GoRoute(
         path: profile,
         builder: (context, state) => const ProfileScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.trainerDetails,
+        builder: (context, state) {
+          return const TrainerDetailsScreen();
+        },
       ),
     ],
   );

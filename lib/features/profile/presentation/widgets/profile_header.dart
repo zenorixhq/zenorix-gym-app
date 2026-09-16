@@ -10,19 +10,29 @@ class ProfileHeader extends StatelessWidget {
   final String email;
   final String phone;
 
+  final bool showEditButton;
+  final String badgeText;
+  final IconData badgeIcon;
   const ProfileHeader({
     super.key,
     this.imageUrl,
     required this.name,
     required this.email,
     required this.phone,
+    this.showEditButton = true,
+    this.badgeText = 'Active Member',
+    this.badgeIcon = Icons.circle,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: AppSpacing.xxl),
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.xxl),
+      decoration: BoxDecoration(
+        color: AppColors.white,
+        borderRadius: BorderRadius.circular(AppRadii.xl),
+      ),
+      child: Center(
         child: Column(
           children: [
             Stack(
@@ -36,25 +46,25 @@ class ProfileHeader extends StatelessWidget {
                     fit: BoxFit.cover,
                   ),
                 ),
-
-                Positioned(
-                  right: -2,
-                  bottom: -2,
-                  child: Container(
-                    width: 30,
-                    height: 30,
-                    decoration: BoxDecoration(
-                      color: Color(0xFF7C3AED),
-                      shape: BoxShape.circle,
-                      border: Border.all(color: AppColors.white, width: 2),
-                    ),
-                    child: const Icon(
-                      Icons.edit,
-                      size: 14,
-                      color: Colors.white,
+                if (showEditButton)
+                  Positioned(
+                    right: -2,
+                    bottom: -2,
+                    child: Container(
+                      width: 30,
+                      height: 30,
+                      decoration: BoxDecoration(
+                        color: Color(0xFF7C3AED),
+                        shape: BoxShape.circle,
+                        border: Border.all(color: AppColors.white, width: 2),
+                      ),
+                      child: const Icon(
+                        Icons.edit,
+                        size: 14,
+                        color: Colors.white,
+                      ),
                     ),
                   ),
-                ),
               ],
             ),
 
@@ -96,9 +106,9 @@ class ProfileHeader extends StatelessWidget {
                 spacing: AppSpacing.sm,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.circle, size: 8, color: Color(0xFF9132DB)),
-                  const Text(
-                    'Active Member',
+                  Icon(badgeIcon, size: 12, color: Color(0xFF9132DB)),
+                  Text(
+                    badgeText,
                     style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
