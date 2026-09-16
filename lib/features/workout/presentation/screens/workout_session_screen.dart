@@ -1,7 +1,8 @@
 import 'package:fitnessapp/app/theme/app_radii.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
 import 'package:fitnessapp/app/routes.dart';
-import 'package:fitnessapp/features/workout/presentation/widgets/leave_workout_dialog.dart';
+import 'package:fitnessapp/features/workout/presentation/widgets/leave_workout_progress.dart';
+import 'package:fitnessapp/shared/widgets/confirmation_dialog.dart';
 import 'package:go_router/go_router.dart';
 import 'package:fitnessapp/features/workout/presentation/widgets/workout_list_section.dart';
 import 'package:fitnessapp/features/workout/presentation/widgets/workout_session_action_card.dart';
@@ -55,9 +56,20 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen> {
 
   // BACK
   void _handleBack() {
-    LeaveWorkoutDialog.show(
+    ConfirmationDialog.show(
       context: context,
-      onLeave: () {
+      imagePath: 'assets/images/toast/leave_workout.png',
+      title: 'Leave Workout?',
+      description:
+          'Your current workout is still in progress. Are you sure you want to leave?',
+      primaryButtonText: 'Continue Workout',
+      secondaryButtonText: 'Leave Workout',
+      content: LeaveWorkoutProgress(
+        total: _viewModel.totalExercises,
+        current: _viewModel.currentExerciseIndex + 1,
+      ),
+      onPrimary: () {},
+      onSecondary: () {
         context.pop();
       },
     );

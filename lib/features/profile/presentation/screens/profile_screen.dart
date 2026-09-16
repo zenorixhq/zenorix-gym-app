@@ -4,6 +4,7 @@ import 'package:fitnessapp/app/theme/app_spacing.dart';
 import 'package:fitnessapp/features/profile/presentation/widgets/membership_card.dart';
 import 'package:fitnessapp/features/profile/presentation/widgets/profile_header.dart';
 import 'package:fitnessapp/features/profile/presentation/widgets/profile_menu_tile.dart';
+import 'package:fitnessapp/shared/widgets/confirmation_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hugeicons/hugeicons.dart';
@@ -101,7 +102,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     iconBg: Color(0xFFFFEFEF),
                     title: 'Logout',
                     showChevron: false,
-                    onTap: () {},
+                    onTap: () {
+                      ConfirmationDialog.show(
+                        context: context,
+                        imagePath: 'assets/images/logout.png',
+                        title: 'Logout?',
+                        description:
+                            'Are you sure you want to log out of your account?',
+                        primaryButtonText: 'Stay Logged In',
+                        secondaryButtonText: 'Logout',
+                        onPrimary: () {},
+                        onSecondary: () {
+                          // Logout functionality will be added later.
+                        },
+                      );
+                    },
                   ),
                 ],
               ),

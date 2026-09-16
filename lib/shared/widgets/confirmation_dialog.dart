@@ -7,32 +7,60 @@ import 'package:fitnessapp/shared/widgets/pro_action_button.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-class LeaveWorkoutDialog extends StatelessWidget {
-  final VoidCallback onContinue;
-  final VoidCallback onLeave;
+class ConfirmationDialog extends StatelessWidget {
+  final String imagePath;
+  final String title;
+  final String description;
+  final String primaryButtonText;
+  final String secondaryButtonText;
+  final VoidCallback onPrimary;
+  final VoidCallback onSecondary;
+  final Widget? content;
 
-  const LeaveWorkoutDialog({
+  const ConfirmationDialog({
     super.key,
-    required this.onContinue,
-    required this.onLeave,
+    required this.imagePath,
+    required this.title,
+    required this.description,
+    required this.primaryButtonText,
+    required this.secondaryButtonText,
+    required this.onPrimary,
+    required this.onSecondary,
+    this.content,
   });
 
   static Future<void> show({
     required BuildContext context,
-    required VoidCallback onLeave,
+    required String imagePath,
+    required String title,
+    required String description,
+    required String primaryButtonText,
+    required String secondaryButtonText,
+    required VoidCallback onPrimary,
+    required VoidCallback onSecondary,
+    Widget? content,
   }) {
     return showGeneralDialog(
       context: context,
       barrierDismissible: false,
-      barrierLabel: 'Leave workout',
+      barrierLabel: title,
       barrierColor: Colors.transparent,
       transitionDuration: const Duration(milliseconds: 200),
       pageBuilder: (context, animation, secondaryAnimation) {
-        return LeaveWorkoutDialog(
-          onContinue: () => context.pop(),
-          onLeave: () {
+        return ConfirmationDialog(
+          imagePath: imagePath,
+          title: title,
+          description: description,
+          primaryButtonText: primaryButtonText,
+          secondaryButtonText: secondaryButtonText,
+          content: content,
+          onPrimary: () {
             context.pop();
-            onLeave();
+            onPrimary();
+          },
+          onSecondary: () {
+            context.pop();
+            onSecondary();
           },
         );
       },
@@ -48,7 +76,6 @@ class LeaveWorkoutDialog extends StatelessWidget {
       color: Colors.transparent,
       child: Stack(
         children: [
-          // Background blur + overlay
           Positioned.fill(
             child: BackdropFilter(
               filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
@@ -56,7 +83,6 @@ class LeaveWorkoutDialog extends StatelessWidget {
             ),
           ),
 
-          // Dialog
           Center(
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
@@ -64,7 +90,6 @@ class LeaveWorkoutDialog extends StatelessWidget {
                 clipBehavior: Clip.none,
                 alignment: Alignment.topCenter,
                 children: [
-                  // Dialog card
                   Container(
                     width: double.infinity,
                     margin: const EdgeInsets.only(top: 45),
@@ -75,16 +100,13 @@ class LeaveWorkoutDialog extends StatelessWidget {
                     ),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
-                        // Space reserved for overlapping image
                         const SizedBox(height: 45),
 
-                        // Title
-                        const Text(
-                          'Leave Workout?',
+                        Text(
+                          title,
                           textAlign: TextAlign.center,
-                          style: TextStyle(
+                          style: const TextStyle(
                             fontSize: 20,
                             fontWeight: FontWeight.w700,
                             fontFamily: 'ClashDisplay',
@@ -94,12 +116,10 @@ class LeaveWorkoutDialog extends StatelessWidget {
 
                         const SizedBox(height: AppSpacing.sm),
 
-                        // Description
-                        const Text(
-                          'Your current workout is still in progress. '
-                          'Are you sure you want to leave?',
+                        Text(
+                          description,
                           textAlign: TextAlign.center,
-                          style: TextStyle(
+                          style: const TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w400,
                             height: 1.0,
@@ -108,34 +128,31 @@ class LeaveWorkoutDialog extends StatelessWidget {
                         ),
 
                         const SizedBox(height: AppSpacing.xxl),
+                        if (content != null) ...[
+                          content!,
+                          const SizedBox(height: AppSpacing.xxl),
+                        ],
 
-                        // Progress
-                        _LeaveWorkoutProgress(total: 14, current: 1),
-
-                        const SizedBox(height: AppSpacing.xxl),
-
-                        // Continue
                         SizedBox(
                           width: double.infinity,
                           child: ProActionButton(
-                            text: 'Continue Workout',
+                            text: primaryButtonText,
                             fontSize: 16,
                             radius: AppRadii.lg,
                             padding: const EdgeInsets.symmetric(
                               vertical: AppSpacing.md,
                               horizontal: AppSpacing.xxl,
                             ),
-                            onTap: onContinue,
+                            onTap: onPrimary,
                           ),
                         ),
 
                         const SizedBox(height: AppSpacing.md),
 
-                        // Leave
                         SizedBox(
                           width: double.infinity,
                           child: OutlinedButton(
-                            onPressed: onLeave,
+                            onPressed: onSecondary,
                             style: OutlinedButton.styleFrom(
                               backgroundColor: const Color(0xFFFFEFEF),
                               foregroundColor: const Color(0xFF541111),
@@ -156,9 +173,9 @@ class LeaveWorkoutDialog extends StatelessWidget {
                                 ),
                               ),
                             ),
-                            child: const Text(
-                              'Leave Workout',
-                              style: TextStyle(
+                            child: Text(
+                              secondaryButtonText,
+                              style: const TextStyle(
                                 fontSize: 15,
                                 fontWeight: FontWeight.w600,
                               ),
@@ -169,11 +186,10 @@ class LeaveWorkoutDialog extends StatelessWidget {
                     ),
                   ),
 
-                  // Overlapping image
                   Positioned(
                     top: 0,
                     child: Image.asset(
-                      'assets/images/toast/leave_workout.png',
+                      imagePath,
                       width: 100,
                       height: 102,
                       fit: BoxFit.cover,
@@ -182,76 +198,6 @@ class LeaveWorkoutDialog extends StatelessWidget {
                 ],
               ),
             ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _LeaveWorkoutProgress extends StatelessWidget {
-  final int total;
-  final int current;
-
-  const _LeaveWorkoutProgress({required this.total, required this.current});
-
-  @override
-  Widget build(BuildContext context) {
-    final progress = current / total;
-
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      decoration: BoxDecoration(
-        color: const Color(0xFFF2F4F6),
-        borderRadius: BorderRadius.circular(AppRadii.md),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'PROGRESS',
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-              color: Color(0xFF4C444F),
-            ),
-          ),
-
-          const SizedBox(height: AppSpacing.xs),
-
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                'Exercise $current of $total',
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w500,
-                  fontFamily: 'ClashDisplay',
-                  color: Color(0xFF191C1E),
-                ),
-              ),
-              Text(
-                '${(progress * 100).toStringAsFixed(0)}%',
-                style: const TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w600,
-                  fontFamily: 'ClashDisplay',
-                  color: Color(0xFF8A56AC),
-                ),
-              ),
-            ],
-          ),
-
-          const SizedBox(height: AppSpacing.smd),
-
-          LinearProgressIndicator(
-            value: progress,
-            minHeight: 8,
-            borderRadius: BorderRadius.circular(AppRadii.full),
-            backgroundColor: const Color(0xFFE1E2E4),
-            valueColor: const AlwaysStoppedAnimation(Color(0xFF8A56AC)),
           ),
         ],
       ),
