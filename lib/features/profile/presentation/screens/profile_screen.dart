@@ -1,6 +1,7 @@
 import 'package:fitnessapp/app/routes.dart';
 import 'package:fitnessapp/app/theme/app_colors.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
+import 'package:fitnessapp/features/auth/services/auth_service.dart';
 import 'package:fitnessapp/features/profile/presentation/widgets/membership_card.dart';
 import 'package:fitnessapp/features/profile/presentation/widgets/profile_header.dart';
 import 'package:fitnessapp/features/profile/presentation/widgets/profile_menu_tile.dart';
@@ -123,8 +124,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         primaryButtonText: 'Stay Logged In',
                         secondaryButtonText: 'Logout',
                         onPrimary: () {},
-                        onSecondary: () {
-                          // Logout functionality will be added later.
+                        onSecondary: () async {
+                          await AuthService.signOut();
+                          if (context.mounted) {
+                            context.go(AppRoutes.login);
+                          }
                         },
                       );
                     },

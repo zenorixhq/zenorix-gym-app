@@ -1,3 +1,6 @@
+import 'package:fitnessapp/features/auth/presentation/screens/login_screen.dart';
+import 'package:fitnessapp/features/auth/presentation/screens/signup_screen.dart';
+import 'package:fitnessapp/features/auth/services/auth_service.dart';
 import 'package:fitnessapp/features/membership/presentation/screens/membership_screen.dart';
 import 'package:fitnessapp/features/nutrition/models/food_details_args.dart';
 import 'package:fitnessapp/features/nutrition/models/meal_type.dart';
@@ -15,6 +18,8 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 class AppRoutes {
+  static const String login = '/login';
+  static const String signup = '/signup';
   static const String home = '/';
   static const String workoutDetails = '/workout-details';
   static const String workoutSession = '/workout-session';
@@ -27,8 +32,16 @@ class AppRoutes {
   static const membership = '/membership';
 
   static final GoRouter router = GoRouter(
-    initialLocation: '/',
+    initialLocation: AuthService.isAuthenticated ? '/' : '/login',
     routes: [
+      GoRoute(
+        path: login,
+        builder: (context, state) => const LoginScreen(),
+      ),
+      GoRoute(
+        path: signup,
+        builder: (context, state) => const SignUpScreen(),
+      ),
       GoRoute(
         path: '/',
         builder: (context, state) {
