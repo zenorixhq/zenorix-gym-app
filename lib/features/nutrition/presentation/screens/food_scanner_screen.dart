@@ -335,8 +335,8 @@ class _FoodScannerScreenState extends ConsumerState<FoodScannerScreen>
                   ),
                   TextButton.icon(
                     onPressed: _showManualBarcodeDialog,
-                    icon: const HugeIcon(
-                      icon: HugeIcons.strokeRoundedBarcodeSquare,
+                    icon: const Icon(
+                      Icons.qr_code_scanner,
                       size: 16,
                       color: Color(0xFFC084FC),
                     ),
