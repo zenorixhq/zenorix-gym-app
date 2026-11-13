@@ -3,6 +3,8 @@ import 'package:fitnessapp/app/theme/app_colors.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
 import 'package:fitnessapp/features/auth/services/auth_service.dart';
 import 'package:fitnessapp/features/membership/services/membership_service.dart';
+import 'package:fitnessapp/features/trainer/models/booking_model.dart';
+import 'package:fitnessapp/features/trainer/services/booking_service.dart';
 import 'package:fitnessapp/features/profile/presentation/widgets/membership_card.dart';
 import 'package:fitnessapp/features/profile/presentation/widgets/profile_header.dart';
 import 'package:fitnessapp/features/profile/presentation/widgets/profile_menu_tile.dart';
@@ -20,6 +22,12 @@ class ProfileScreen extends StatefulWidget {
 
 class _ProfileScreenState extends State<ProfileScreen> {
   bool notificationsEnabled = true;
+
+  @override
+  void initState() {
+    super.initState();
+    BookingService.fetchMyBookings();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -76,12 +84,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
               Column(
                 spacing: AppSpacing.sm,
                 children: [
-                  //if has meber ship of trainer
-                  ProfileMenuTile(
-                    imageUrl: 'https://i.pravatar.cc/300',
-                    title: 'Georgia',
-                    subtitle: 'Strength & Conditioning',
-                    onTap: () => context.push(AppRoutes.trainerDetails),
+                  ValueListenableBuilder<List<BookingModel>>(
+                    valueListenable: BookingService.myBookingsNotifier,
+                    builder: (context, bookings, _) {
+                      final activeCount =
+                          bookings.where((b) => b.isConfirmed).length;
+                      final subtitle = activeCount > 0
+                          ? '$activeCount Active Booking${activeCount > 1 ? 's' : ''} • Strength & Conditioning'
+                          : 'Book 1-on-1 PT or Gym Classes';
+
+                      return ProfileMenuTile(
+                        imageUrl: 'https://i.pravatar.cc/300?img=12',
+                        title: 'Georgia & Classes',
+                        subtitle: subtitle,
+                        onTap: () => context.push(AppRoutes.trainerDetails),
+                      );
+                    },
                   ),
                   ProfileMenuTile(
                     icon: HugeIcons.strokeRoundedActivity03,
