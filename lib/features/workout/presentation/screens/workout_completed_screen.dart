@@ -9,14 +9,22 @@ import 'package:fitnessapp/app/routes.dart';
 import 'package:fitnessapp/features/workout/presentation/widgets/workout_list_section.dart';
 import 'package:fitnessapp/shared/widgets/inbody_card.dart';
 import 'package:fitnessapp/shared/widgets/pro_action_button.dart';
+import 'package:fitnessapp/features/workout/services/workout_service.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hugeicons/hugeicons.dart';
 
-class WorkoutCompletedScreen extends StatelessWidget {
+class WorkoutCompletedScreen extends StatefulWidget {
   final List<WorkoutExercise> exercises;
 
   const WorkoutCompletedScreen({super.key, required this.exercises});
+
+  @override
+  State<WorkoutCompletedScreen> createState() => _WorkoutCompletedScreenState();
+}
+
+class _WorkoutCompletedScreenState extends State<WorkoutCompletedScreen> {
+  bool _isSaving = false;
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -182,25 +190,53 @@ class WorkoutCompletedScreen extends StatelessWidget {
             child: SafeArea(
               top: false,
               child: ProActionButton(
-                text: 'Log Progress',
+                text: _isSaving ? 'Saving to Cloud...' : 'Log Progress',
                 padding: const EdgeInsets.symmetric(
                   horizontal: AppSpacing.xxl,
                   vertical: AppSpacing.lg,
                 ),
                 fontSize: 16,
                 radius: AppRadii.lg,
-                onTap: () async {
-                  await ActionSuccessToast.show(
-                    context: context,
-                    imageAsset: 'assets/images/toast/success_star_button.png',
-                    title: "Progress Logged",
-                    message:
-                        "Your workout progress has been saved successfully.",
-                    badgeText: "Chest Workout • 42min",
-                  );
-                  if (!context.mounted) return;
-                  context.go(AppRoutes.home, extra: 2);
-                },
+                onTap: _isSaving
+                    ? () {}
+                    : () async {
+                        setState(() => _isSaving = true);
+
+                        // Save real workout log to Supabase cloud
+                        final success = await WorkoutService.saveWorkoutLog(
+                          title: "Chest Workout",
+                          caloriesBurnt: 420,
+                          durationMinutes: 42,
+                          exercisesCompleted: widget.exercises.length,
+                          personalRecord: "Bench Press · 45 kg x 15 reps",
+                        );
+
+                        if (!mounted) return;
+
+                        if (success) {
+                          await ActionSuccessToast.show(
+                            context: context,
+                            imageAsset:
+                                'assets/images/toast/success_star_button.png',
+                            title: "Progress Logged",
+                            message:
+                                "Your workout progress has been saved to the cloud.",
+                            badgeText: "Chest Workout • 42min",
+                          );
+                          if (!mounted) return;
+                          context.go(AppRoutes.home, extra: 2);
+                        } else {
+                          setState(() => _isSaving = false);
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text(
+                                'Could not save workout. Please ensure the workout_logs table is created in Supabase.',
+                              ),
+                              backgroundColor: Colors.redAccent,
+                            ),
+                          );
+                        }
+                      },
               ),
             ),
           ),

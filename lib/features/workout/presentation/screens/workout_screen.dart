@@ -1,5 +1,6 @@
 import 'package:fitnessapp/app/theme/app_colors.dart';
 import 'package:fitnessapp/features/workout/data/workout_dummy_data.dart';
+import 'package:fitnessapp/features/workout/presentation/widgets/recent_workouts_section.dart';
 import 'package:fitnessapp/features/workout/presentation/widgets/workout_list_section.dart';
 import 'package:fitnessapp/features/workout/presentation/widgets/workout_report_section.dart';
 import 'package:fitnessapp/features/workout/presentation/widgets/workouts_library_section.dart';
@@ -44,6 +45,8 @@ class WorkoutScreen extends StatelessWidget {
               WeeklyCalendar(),
               const SizedBox(height: AppSpacing.xxl),
               WorkoutReportSection(),
+              const SizedBox(height: AppSpacing.xxl),
+              const RecentWorkoutsSection(),
               const SizedBox(height: AppSpacing.xxl),
               WorkoutListSection(
                 title: "Upcoming workouts",
