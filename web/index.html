@@ -41,6 +41,49 @@
     For more details:
     * https://docs.flutter.dev/platform-integration/web/initialization
   -->
+  <!-- Razorpay Checkout Script for Web -->
+  <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+  <script>
+    window.razorpayCheckout = function(options) {
+      try {
+        var rzpOptions = {
+          key: options.key,
+          amount: options.amount,
+          currency: options.currency || 'INR',
+          name: options.name || 'Unit 45 Gym',
+          description: options.description || 'Membership Subscription',
+          image: options.image || '',
+          prefill: {
+            name: options.name_prefill || '',
+            email: options.email_prefill || '',
+            contact: options.contact_prefill || ''
+          },
+          theme: {
+            color: options.theme_color || '#7C3AED'
+          },
+          handler: function(response) {
+            var pid = response.razorpay_payment_id || ('pay_test_' + Date.now());
+            window.dispatchEvent(new CustomEvent('rzp_payment_success', { detail: pid }));
+          },
+          modal: {
+            ondismiss: function() {
+              window.dispatchEvent(new CustomEvent('rzp_payment_dismissed'));
+            }
+          }
+        };
+        var rzp = new Razorpay(rzpOptions);
+        rzp.on('payment.failed', function(resp) {
+          var desc = (resp && resp.error && resp.error.description) ? resp.error.description : 'Payment cancelled or failed';
+          window.dispatchEvent(new CustomEvent('rzp_payment_error', { detail: desc }));
+        });
+        rzp.open();
+      } catch (err) {
+        console.error('Razorpay open error:', err);
+        window.dispatchEvent(new CustomEvent('rzp_payment_error', { detail: err.message || 'Could not launch Razorpay' }));
+      }
+    };
+  </script>
+
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>

@@ -8,6 +8,8 @@ import 'package:fitnessapp/shared/widgets/action_success_toast.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:fitnessapp/features/membership/services/payment_service.dart';
+
 class MembershipScreen extends StatefulWidget {
   const MembershipScreen({super.key});
 
@@ -42,23 +44,45 @@ class _MembershipScreenState extends State<MembershipScreen> {
         ? 'yearly'
         : (selectedPeriod == BillingPeriod.quarterly ? 'quarterly' : 'monthly');
 
-    await MembershipService.upgradeMembership(
-      tier: targetTier,
+    final result = await PaymentService.startMembershipCheckout(
+      targetTier: targetTier,
       billingPeriod: periodStr,
     );
 
-    if (mounted) {
-      setState(() {
-        _upgradingTier = null;
-      });
+    if (!mounted) return;
 
+    setState(() {
+      _upgradingTier = null;
+    });
+
+    if (result.isSuccess) {
       final tierName = MembershipService.tierDisplayName(targetTier);
+      final paymentMsg = result.amountInRupees != null && result.amountInRupees! > 0
+          ? 'Payment of ₹${result.amountInRupees} verified (ID: ${result.paymentId}). You are now an active $tierName!'
+          : 'You are now an active $tierName.';
+
       await ActionSuccessToast.show(
         context: context,
         imageAsset: 'assets/images/proIcon.png',
-        title: 'Plan Updated!',
-        message: 'You are now an active $tierName',
-        badgeText: 'MEMBERSHIP',
+        title: targetTier == 'basic' ? 'Plan Updated!' : 'Payment Successful!',
+        message: paymentMsg,
+        badgeText:
+            targetTier == 'basic' ? 'PLAN SWITCH' : 'RAZORPAY TEST • VERIFIED',
+        buttonText: 'Awesome!',
+      );
+    } else if (result.isDismissed) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Payment checkout cancelled.'),
+          duration: Duration(seconds: 2),
+        ),
+      );
+    } else if (result.errorMessage != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Payment error: ${result.errorMessage}'),
+          backgroundColor: Colors.redAccent,
+        ),
       );
     }
   }
