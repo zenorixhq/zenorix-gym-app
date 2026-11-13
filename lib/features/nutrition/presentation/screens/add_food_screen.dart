@@ -4,7 +4,7 @@ import 'package:fitnessapp/app/theme/app_colors.dart';
 import 'package:fitnessapp/app/theme/app_radii.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
 import 'package:fitnessapp/app/theme/app_typography.dart';
-import 'package:fitnessapp/features/nutrition/data/nutrition_dummy_data.dart';
+import 'package:fitnessapp/features/nutrition/data/fitness_food_database.dart';
 import 'package:fitnessapp/features/nutrition/models/food_details_args.dart';
 import 'package:fitnessapp/features/nutrition/models/food_model.dart';
 import 'package:fitnessapp/features/nutrition/models/meal_type.dart';
@@ -82,7 +82,7 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
   Widget build(BuildContext context) {
     final bool hasSearchQuery = _lastQuery.isNotEmpty;
     final List<FoodModel> displayFoods =
-        hasSearchQuery ? _searchResults : NutritionDummyData.foods;
+        hasSearchQuery ? _searchResults : FitnessFoodDatabase.stapleFoods;
 
     return Scaffold(
       appBar: AppBar(
@@ -189,8 +189,8 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
                 children: [
                   Text(
                     hasSearchQuery
-                        ? 'OPEN FOOD FACTS RESULTS'
-                        : 'SUGGESTED / RECENT MEALS',
+                        ? 'FOOD SEARCH RESULTS'
+                        : 'POPULAR FITNESS STAPLES',
                     style: AppTypography.sectionLabel,
                   ),
                   if (_isSearching)

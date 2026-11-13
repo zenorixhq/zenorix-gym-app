@@ -1,7 +1,7 @@
 import 'package:fitnessapp/app/routes.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
 import 'package:fitnessapp/app/theme/app_typography.dart';
-import 'package:fitnessapp/features/nutrition/data/nutrition_dummy_data.dart';
+import 'package:fitnessapp/features/nutrition/data/fitness_food_database.dart';
 import 'package:fitnessapp/features/nutrition/models/food_details_args.dart';
 import 'package:fitnessapp/features/nutrition/presentation/screens/food_details_screen.dart';
 import 'package:fitnessapp/features/nutrition/presentation/widgets/suggested_food_card.dart';
@@ -13,7 +13,7 @@ class SuggestedFoodSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final suggestedFoods = NutritionDummyData.foods;
+    final suggestedFoods = FitnessFoodDatabase.stapleFoods.take(4).toList();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
