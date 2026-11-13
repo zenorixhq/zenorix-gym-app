@@ -1,4 +1,5 @@
 import 'package:fitnessapp/app/theme/app_spacing.dart';
+import 'package:fitnessapp/features/auth/services/auth_service.dart';
 import 'package:fitnessapp/features/home/data/mock_user.dart';
 import 'package:fitnessapp/features/home/presentation/widgets/home_header.dart';
 import 'package:fitnessapp/features/home/presentation/widgets/inbody/inbody_section.dart';
@@ -34,7 +35,7 @@ class _HomeScreenState extends State<HomeScreen> {
             children: [
               HomeHeader(
                 hasNotification: hasNotification,
-                userName: mockUser.userName,
+                userName: AuthService.displayName,
                 profileImage: mockUser.profileImage,
               ),
               const SizedBox(height: AppSpacing.xl),

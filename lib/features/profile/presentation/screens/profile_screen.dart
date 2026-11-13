@@ -55,8 +55,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
             children: [
               ProfileHeader(
                 imageUrl: 'https://i.pravatar.cc/300',
-                name: 'Bhaavan',
-                email: 'alex.morgan@unit45.com',
+                name: AuthService.displayName,
+                email: AuthService.displayEmail,
                 phone: '+91 8888888888',
               ),
               MembershipCard(

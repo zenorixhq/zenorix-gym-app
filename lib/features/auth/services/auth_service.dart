@@ -9,6 +9,25 @@ class AuthService {
 
   static Stream<AuthState> get authStateChanges => _client.auth.onAuthStateChange;
 
+  /// Returns the user's name or fallback
+  static String get displayName {
+    final user = currentUser;
+    if (user == null) return 'Member';
+    final fullName = user.userMetadata?['full_name'] as String?;
+    if (fullName != null && fullName.trim().isNotEmpty) {
+      return fullName.trim();
+    }
+    if (user.email != null && user.email!.contains('@')) {
+      return user.email!.split('@').first;
+    }
+    return 'Member';
+  }
+
+  /// Returns the user's email or fallback
+  static String get displayEmail {
+    return currentUser?.email ?? 'member@unit45.com';
+  }
+
   /// Sign Up with Email, Password and metadata
   static Future<AuthResponse> signUp({
     required String email,
