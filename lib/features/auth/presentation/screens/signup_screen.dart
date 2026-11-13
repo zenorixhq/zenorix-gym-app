@@ -147,8 +147,8 @@ class _SignUpScreenState extends State<SignUpScreen> {
                       decoration: const InputDecoration(
                         hintText: 'Alex Morgan',
                         hintStyle: TextStyle(color: Colors.black26),
-                        prefixIcon: Icon(
-                          HugeIcons.strokeRoundedUser,
+                        prefixIcon: HugeIcon(
+                          icon: HugeIcons.strokeRoundedUser,
                           size: 20,
                           color: AppColors.textMuted,
                         ),
@@ -185,8 +185,8 @@ class _SignUpScreenState extends State<SignUpScreen> {
                       decoration: const InputDecoration(
                         hintText: 'alex.morgan@unit45.com',
                         hintStyle: TextStyle(color: Colors.black26),
-                        prefixIcon: Icon(
-                          HugeIcons.strokeRoundedMail01,
+                        prefixIcon: HugeIcon(
+                          icon: HugeIcons.strokeRoundedMail01,
                           size: 20,
                           color: AppColors.textMuted,
                         ),
@@ -226,14 +226,14 @@ class _SignUpScreenState extends State<SignUpScreen> {
                       decoration: InputDecoration(
                         hintText: '••••••••',
                         hintStyle: const TextStyle(color: Colors.black26),
-                        prefixIcon: const Icon(
-                          HugeIcons.strokeRoundedLockPassword,
+                        prefixIcon: const HugeIcon(
+                          icon: HugeIcons.strokeRoundedLockPassword,
                           size: 20,
                           color: AppColors.textMuted,
                         ),
                         suffixIcon: IconButton(
-                          icon: Icon(
-                            _obscurePassword
+                          icon: HugeIcon(
+                            icon: _obscurePassword
                                 ? HugeIcons.strokeRoundedViewOffSlash
                                 : HugeIcons.strokeRoundedView,
                             size: 18,
@@ -281,8 +281,8 @@ class _SignUpScreenState extends State<SignUpScreen> {
                       decoration: const InputDecoration(
                         hintText: '••••••••',
                         hintStyle: TextStyle(color: Colors.black26),
-                        prefixIcon: Icon(
-                          HugeIcons.strokeRoundedLockPassword,
+                        prefixIcon: HugeIcon(
+                          icon: HugeIcons.strokeRoundedLockPassword,
                           size: 20,
                           color: AppColors.textMuted,
                         ),

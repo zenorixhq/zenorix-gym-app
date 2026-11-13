@@ -163,8 +163,8 @@ class _LoginScreenState extends State<LoginScreen> {
                       decoration: const InputDecoration(
                         hintText: 'alex.morgan@unit45.com',
                         hintStyle: TextStyle(color: Colors.black26),
-                        prefixIcon: Icon(
-                          HugeIcons.strokeRoundedMail01,
+                        prefixIcon: HugeIcon(
+                          icon: HugeIcons.strokeRoundedMail01,
                           size: 20,
                           color: AppColors.textMuted,
                         ),
@@ -204,14 +204,14 @@ class _LoginScreenState extends State<LoginScreen> {
                       decoration: InputDecoration(
                         hintText: '••••••••',
                         hintStyle: const TextStyle(color: Colors.black26),
-                        prefixIcon: const Icon(
-                          HugeIcons.strokeRoundedLockPassword,
+                        prefixIcon: const HugeIcon(
+                          icon: HugeIcons.strokeRoundedLockPassword,
                           size: 20,
                           color: AppColors.textMuted,
                         ),
                         suffixIcon: IconButton(
-                          icon: Icon(
-                            _obscurePassword
+                          icon: HugeIcon(
+                            icon: _obscurePassword
                                 ? HugeIcons.strokeRoundedViewOffSlash
                                 : HugeIcons.strokeRoundedView,
                             size: 18,
