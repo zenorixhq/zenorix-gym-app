@@ -1,4 +1,3 @@
-import 'dart:ui';
 import 'package:fitnessapp/app/routes.dart';
 import 'package:fitnessapp/app/theme/app_colors.dart';
 import 'package:fitnessapp/app/theme/app_radii.dart';
@@ -51,9 +50,7 @@ class UpgradeProCard extends StatelessWidget {
           ),
           child: ClipRRect(
             borderRadius: BorderRadius.circular(AppRadii.xl),
-            child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 1, sigmaY: 1),
-              child: Container(
+            child: Container(
                 padding: const EdgeInsets.only(
                   left: AppSpacing.md,
                   bottom: AppSpacing.md,
@@ -132,8 +129,7 @@ class UpgradeProCard extends StatelessWidget {
                 ),
               ),
             ),
-          ),
-        );
+          );
       },
     );
   }

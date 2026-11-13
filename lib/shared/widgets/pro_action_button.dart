@@ -1,4 +1,3 @@
-import 'dart:ui';
 import 'package:fitnessapp/app/theme/app_colors.dart';
 import 'package:fitnessapp/app/theme/app_radii.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
@@ -35,12 +34,8 @@ class ProActionButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return ClipRRect(
       borderRadius: BorderRadius.circular(radius),
-
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 28.5, sigmaY: 28.5),
-
-        child: Container(
-          decoration: BoxDecoration(
+      child: Container(
+        decoration: BoxDecoration(
             color: backgroundColor.withValues(alpha: 0.7),
 
             borderRadius: BorderRadius.circular(radius),
@@ -111,7 +106,6 @@ class ProActionButton extends StatelessWidget {
             ),
           ),
         ),
-      ),
-    );
+      );
   }
 }

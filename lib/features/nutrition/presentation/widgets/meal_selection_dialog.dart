@@ -1,5 +1,3 @@
-import 'dart:ui';
-
 import 'package:fitnessapp/app/theme/app_colors.dart';
 import 'package:fitnessapp/app/theme/app_radii.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
@@ -46,12 +44,9 @@ class _MealSelectionDialogState extends State<MealSelectionDialog> {
       color: Colors.transparent,
       child: Stack(
         children: [
-          // Background blur
+          // Background dim overlay
           Positioned.fill(
-            child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
-              child: Container(color: Colors.black.withValues(alpha: 0.35)),
-            ),
+            child: Container(color: Colors.black.withValues(alpha: 0.5)),
           ),
 
           // Dialog

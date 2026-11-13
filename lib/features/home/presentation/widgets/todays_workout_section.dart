@@ -1,4 +1,3 @@
-import 'dart:ui';
 import 'package:fitnessapp/app/theme/app_colors.dart';
 import 'package:fitnessapp/app/theme/app_radii.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
@@ -15,10 +14,8 @@ class TodaysWorkoutSection extends StatelessWidget {
   Widget build(BuildContext context) {
     return ClipRRect(
       borderRadius: BorderRadius.circular(AppRadii.xl),
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 1, sigmaY: 1),
-        child: Container(
-          decoration: BoxDecoration(
+      child: Container(
+        decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(AppRadii.xl),
 
             gradient: LinearGradient(
@@ -127,7 +124,6 @@ class TodaysWorkoutSection extends StatelessWidget {
             ],
           ),
         ),
-      ),
-    );
+      );
   }
 }
