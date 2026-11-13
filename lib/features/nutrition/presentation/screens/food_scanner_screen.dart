@@ -14,7 +14,6 @@ import 'package:fitnessapp/features/nutrition/presentation/widgets/scanner_sourc
 import 'package:fitnessapp/features/nutrition/presentation/widgets/food_result_bottom_sheet.dart';
 import 'package:fitnessapp/features/nutrition/services/open_food_facts_service.dart';
 import 'package:go_router/go_router.dart';
-import 'package:hugeicons/hugeicons.dart';
 
 class FoodScannerScreen extends ConsumerStatefulWidget {
   const FoodScannerScreen({super.key});

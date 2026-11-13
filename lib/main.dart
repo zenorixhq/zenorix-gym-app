@@ -1,4 +1,5 @@
 import 'package:fitnessapp/core/constants/supabase_constants.dart';
+import 'package:fitnessapp/features/membership/services/membership_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -11,6 +12,8 @@ Future<void> main() async {
     url: SupabaseConstants.supabaseUrl,
     anonKey: SupabaseConstants.supabaseAnonKey,
   );
+
+  await MembershipService.initialize();
 
   runApp(const ProviderScope(child: MyApp()));
 }

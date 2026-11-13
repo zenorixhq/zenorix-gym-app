@@ -13,6 +13,10 @@ class ProfileHeader extends StatelessWidget {
   final bool showEditButton;
   final String badgeText;
   final IconData badgeIcon;
+  final Color? badgeBgColor;
+  final Color? badgeTextColor;
+  final Color? badgeIconColor;
+
   const ProfileHeader({
     super.key,
     this.imageUrl,
@@ -22,6 +26,9 @@ class ProfileHeader extends StatelessWidget {
     this.showEditButton = true,
     this.badgeText = 'Active Member',
     this.badgeIcon = Icons.circle,
+    this.badgeBgColor,
+    this.badgeTextColor,
+    this.badgeIconColor,
   });
 
   @override
@@ -99,20 +106,24 @@ class ProfileHeader extends StatelessWidget {
                 vertical: AppSpacing.xs,
               ),
               decoration: BoxDecoration(
-                color: const Color(0xFFF5E8FF),
+                color: badgeBgColor ?? const Color(0xFFF5E8FF),
                 borderRadius: BorderRadius.circular(AppRadii.full),
               ),
               child: Row(
                 spacing: AppSpacing.sm,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(badgeIcon, size: 12, color: Color(0xFF9132DB)),
+                  Icon(
+                    badgeIcon,
+                    size: 12,
+                    color: badgeIconColor ?? (badgeTextColor ?? const Color(0xFF9132DB)),
+                  ),
                   Text(
                     badgeText,
                     style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
-                      color: Color(0xFF6D28D9),
+                      color: badgeTextColor ?? const Color(0xFF6D28D9),
                       fontFamily: "ClashDisplay",
                     ),
                   ),

@@ -2,6 +2,7 @@ import 'package:fitnessapp/app/routes.dart';
 import 'package:fitnessapp/app/theme/app_colors.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
 import 'package:fitnessapp/features/auth/services/auth_service.dart';
+import 'package:fitnessapp/features/membership/services/membership_service.dart';
 import 'package:fitnessapp/features/profile/presentation/widgets/membership_card.dart';
 import 'package:fitnessapp/features/profile/presentation/widgets/profile_header.dart';
 import 'package:fitnessapp/features/profile/presentation/widgets/profile_menu_tile.dart';
@@ -48,22 +49,30 @@ class _ProfileScreenState extends State<ProfileScreen> {
       ),
       body: SafeArea(
         top: false,
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(AppSpacing.xl),
-          child: Column(
-            spacing: AppSpacing.xxl,
-            children: [
-              ProfileHeader(
-                imageUrl: 'https://i.pravatar.cc/300',
-                name: AuthService.displayName,
-                email: AuthService.displayEmail,
-                phone: '+91 8888888888',
-              ),
-              MembershipCard(
-                onUpgrade: () {
-                  context.push(AppRoutes.membership);
-                },
-              ),
+        child: ValueListenableBuilder<String>(
+          valueListenable: MembershipService.currentTierNotifier,
+          builder: (context, activeTier, _) {
+            return SingleChildScrollView(
+              padding: const EdgeInsets.all(AppSpacing.xl),
+              child: Column(
+                spacing: AppSpacing.xxl,
+                children: [
+                  ProfileHeader(
+                    imageUrl: 'https://i.pravatar.cc/300',
+                    name: AuthService.displayName,
+                    email: AuthService.displayEmail,
+                    phone: '+91 8888888888',
+                    badgeText: MembershipService.tierBadgeText(activeTier),
+                    badgeIcon: MembershipService.tierBadgeIcon(activeTier),
+                    badgeBgColor: MembershipService.tierBadgeBgColor(activeTier),
+                    badgeTextColor: MembershipService.tierBadgeTextColor(activeTier),
+                  ),
+                  MembershipCard(
+                    tier: activeTier,
+                    onUpgrade: () {
+                      context.push(AppRoutes.membership);
+                    },
+                  ),
               Column(
                 spacing: AppSpacing.sm,
                 children: [
@@ -137,8 +146,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
             ],
           ),
-        ),
-      ),
-    );
-  }
+        );
+      },
+    ),
+  ),
+);
+}
 }

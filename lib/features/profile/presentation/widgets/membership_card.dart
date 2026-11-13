@@ -5,38 +5,103 @@ import 'package:flutter/material.dart';
 
 class MembershipCard extends StatelessWidget {
   final VoidCallback? onUpgrade;
+  final String tier;
 
-  const MembershipCard({super.key, this.onUpgrade});
+  const MembershipCard({
+    super.key,
+    this.onUpgrade,
+    this.tier = 'basic',
+  });
 
   @override
   Widget build(BuildContext context) {
+    final cleanTier = tier.toLowerCase();
+    final isPro = cleanTier == 'pro';
+    final isElite = cleanTier == 'elite';
+
+    final String title = isElite
+        ? 'Elite VIP Membership'
+        : (isPro ? 'Pro Membership' : 'Basic Membership');
+
+    final String subtitle = isElite
+        ? '#U45-98241 • VIP Gym & Spa • 1-on-1 Coaching Active'
+        : (isPro
+            ? '#U45-98241 • Pro Features Unlocked • AI Guidance Active'
+            : '#U45-98241 • Standard Gym Access • Renews Monthly');
+
+    final String perks = isElite
+        ? 'VIP All-Access Pass • Personal Trainer & Nutritionist'
+        : (isPro
+            ? 'AI Guidance & Smart Watch Active • Advanced Analytics'
+            : 'Get Access to Trainer, AI and more');
+
+    final String buttonLabel = isPro || isElite ? 'Manage' : 'Upgrade';
+
+    final List<Color> gradientColors = isElite
+        ? const [Color(0xFF3B0764), Color(0xFF6B21A8), Color(0xFF9333EA)]
+        : const [Color(0xFF6000F0), Color(0xFF973DFA)];
+
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(AppSpacing.lg),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
+        gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Color(0xFF6000F0), Color(0xFF973DFA)],
+          colors: gradientColors,
         ),
         borderRadius: BorderRadius.circular(AppRadii.xl),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Basic Membership',
-            style: TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.w600,
-              fontFamily: 'ClashDisplay',
-              color: AppColors.white,
-            ),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  title,
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w600,
+                    fontFamily: 'ClashDisplay',
+                    color: AppColors.white,
+                  ),
+                ),
+              ),
+              if (isElite || isPro)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.sm,
+                    vertical: 2,
+                  ),
+                  decoration: BoxDecoration(
+                    color: isElite
+                        ? const Color(0xFFFBBF24).withValues(alpha: 0.25)
+                        : AppColors.white.withValues(alpha: 0.25),
+                    borderRadius: BorderRadius.circular(AppRadii.full),
+                    border: Border.all(
+                      color: isElite
+                          ? const Color(0xFFFBBF24)
+                          : AppColors.white.withValues(alpha: 0.6),
+                      width: 1,
+                    ),
+                  ),
+                  child: Text(
+                    isElite ? 'VIP ACTIVE' : 'PRO ACTIVE',
+                    style: TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w700,
+                      fontFamily: 'ClashDisplay',
+                      color: isElite ? const Color(0xFFFDE68A) : AppColors.white,
+                    ),
+                  ),
+                ),
+            ],
           ),
 
           const SizedBox(height: AppSpacing.xs),
           Text(
-            '#U45-98241 • Valid until 24 Oct 2026 • Standard Gym Access',
+            subtitle,
             style: TextStyle(
               fontSize: 10,
               fontWeight: FontWeight.w500,
@@ -55,7 +120,7 @@ class MembershipCard extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  'Get Access to Trainer, AI and more',
+                  perks,
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
@@ -71,7 +136,7 @@ class MembershipCard extends StatelessWidget {
                 onPressed: onUpgrade,
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.white,
-                  foregroundColor: Color(0xFF6D28D9),
+                  foregroundColor: const Color(0xFF6D28D9),
                   elevation: 0,
                   minimumSize: Size.zero,
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -83,12 +148,12 @@ class MembershipCard extends StatelessWidget {
                     borderRadius: BorderRadius.circular(AppRadii.full),
                   ),
                 ),
-                child: const Text(
-                  'Upgrade',
-                  style: TextStyle(
+                child: Text(
+                  buttonLabel,
+                  style: const TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
-                    fontFamily: "ClahDisplay",
+                    fontFamily: "ClashDisplay",
                     color: Color(0xFF6D28D9),
                   ),
                 ),

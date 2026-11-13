@@ -15,6 +15,8 @@ class MembershipPlanCard extends StatelessWidget {
   final String buttonText;
   final VoidCallback? onPressed;
   final MembershipPlanVariant variant;
+  final bool? isCurrent;
+  final bool isLoading;
 
   const MembershipPlanCard({
     super.key,
@@ -25,9 +27,11 @@ class MembershipPlanCard extends StatelessWidget {
     required this.buttonText,
     this.onPressed,
     this.variant = MembershipPlanVariant.standard,
+    this.isCurrent,
+    this.isLoading = false,
   });
 
-  bool get isCurrentPlan => variant == MembershipPlanVariant.current;
+  bool get isCurrentPlan => isCurrent ?? (variant == MembershipPlanVariant.current);
 
   bool get isMostPopular => variant == MembershipPlanVariant.mostPopular;
 
@@ -137,9 +141,9 @@ class MembershipPlanCard extends StatelessWidget {
           ),
         ),
 
-        if (isCurrentPlan) _PlanBadge(text: 'Current Plan', isPopular: false),
+        if (isCurrentPlan) _PlanBadge(text: 'Current Plan', isPopular: isMostPopular),
 
-        if (isMostPopular)
+        if (isMostPopular && !isCurrentPlan)
           const _PlanBadge(
             text: 'Most Popular',
             icon: HugeIcons.strokeRoundedCrown03,
@@ -152,7 +156,7 @@ class MembershipPlanCard extends StatelessWidget {
   Widget _buildButton() {
     if (isMostPopular) {
       return ElevatedButton(
-        onPressed: onPressed,
+        onPressed: isLoading ? null : onPressed,
         style: ElevatedButton.styleFrom(
           backgroundColor: AppColors.white,
           foregroundColor: const Color(0xFF7628B3),
@@ -165,12 +169,36 @@ class MembershipPlanCard extends StatelessWidget {
             borderRadius: BorderRadius.circular(AppRadii.lg),
           ),
         ),
-        child: Text(
-          buttonText,
-          style: const TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w600,
-            fontFamily: 'ClashDisplay',
+        child: isLoading
+            ? const SizedBox(
+                height: 18,
+                width: 18,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: Color(0xFF7628B3),
+                ),
+              )
+            : Text(
+                buttonText,
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  fontFamily: 'ClashDisplay',
+                ),
+              ),
+      );
+    }
+
+    if (isLoading) {
+      return Container(
+        height: 48,
+        alignment: Alignment.center,
+        child: const SizedBox(
+          height: 20,
+          width: 20,
+          child: CircularProgressIndicator(
+            strokeWidth: 2,
+            color: AppColors.purple,
           ),
         ),
       );
