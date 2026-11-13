@@ -1,11 +1,67 @@
-import 'package:flutter/material.dart';
 import 'package:fitnessapp/app/theme/app_colors.dart';
 import 'package:fitnessapp/app/theme/app_radii.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
+import 'package:fitnessapp/features/nutrition/services/water_service.dart';
+import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
 
-class WaterIntakeCard extends StatelessWidget {
+class WaterIntakeCard extends StatefulWidget {
   const WaterIntakeCard({super.key});
+
+  @override
+  State<WaterIntakeCard> createState() => _WaterIntakeCardState();
+}
+
+class _WaterIntakeCardState extends State<WaterIntakeCard> {
+  final TextEditingController _customAmountController = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    WaterService.fetchTodayWater();
+  }
+
+  @override
+  void dispose() {
+    _customAmountController.dispose();
+    super.dispose();
+  }
+
+  void _addCustomAmount() {
+    final text = _customAmountController.text.trim();
+    final amount = int.tryParse(text.replaceAll(RegExp(r'[^0-9]'), ''));
+    if (amount != null && amount > 0) {
+      WaterService.addWater(amount);
+      _customAmountController.clear();
+      FocusScope.of(context).unfocus();
+      _showAddedSnack('$amount ml added!');
+    }
+  }
+
+  void _showAddedSnack(String message) {
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Row(
+          children: [
+            const Icon(Icons.water_drop, color: Color(0xFF67E8F9), size: 18),
+            const SizedBox(width: 8),
+            Text(
+              message,
+              style: const TextStyle(
+                fontFamily: 'ClashDisplay',
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
+        backgroundColor: const Color(0xFF1E1B4B),
+        behavior: SnackBarBehavior.floating,
+        duration: const Duration(seconds: 2),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -24,148 +80,178 @@ class WaterIntakeCard extends StatelessWidget {
           ),
         ],
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: AppSpacing.lg,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      child: ValueListenableBuilder<int>(
+        valueListenable: WaterService.todayWaterMlNotifier,
+        builder: (context, todayMl, _) {
+          final targetMl = WaterService.dailyTargetMl;
+          final currentLiters = (todayMl / 1000).toStringAsFixed(1);
+          final targetLiters = (targetMl / 1000).toStringAsFixed(0);
+          final widthFactor = (targetMl > 0 ? todayMl / targetMl : 0.0).clamp(0.0, 1.0);
+
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              RichText(
-                text: const TextSpan(
-                  children: [
-                    TextSpan(
-                      text: '1.8',
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w600,
-                        fontFamily: 'ClashDisplay',
-                        color: Color(0xCC000000),
-                      ),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  RichText(
+                    text: TextSpan(
+                      children: [
+                        TextSpan(
+                          text: currentLiters,
+                          style: const TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w600,
+                            fontFamily: 'ClashDisplay',
+                            color: Color(0xCC000000),
+                          ),
+                        ),
+                        TextSpan(
+                          text: ' /${targetLiters}L',
+                          style: const TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w500,
+                            fontFamily: 'ClashDisplay',
+                            color: Color(0x80000000),
+                          ),
+                        ),
+                      ],
                     ),
-                    TextSpan(
-                      text: ' /4L',
-                      style: TextStyle(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w500,
-                        fontFamily: 'ClashDisplay',
-                        color: Color(0x80000000),
+                  ),
+                  const HugeIcon(
+                    icon: HugeIcons.strokeRoundedDroplet,
+                    size: 19.0,
+                    color: Color(0x99000000),
+                    strokeWidth: 2,
+                  ),
+                ],
+              ),
+
+              const SizedBox(height: AppSpacing.lg),
+
+              ClipRRect(
+                borderRadius: BorderRadius.circular(AppRadii.full),
+                child: SizedBox(
+                  height: 12,
+                  child: Stack(
+                    children: [
+                      Container(
+                        width: double.infinity,
+                        color: const Color(0xFFEFF4FF),
                       ),
-                    ),
-                  ],
+                      AnimatedFractionallySizedBox(
+                        duration: const Duration(milliseconds: 350),
+                        curve: Curves.easeOutCubic,
+                        widthFactor: widthFactor,
+                        child: Container(
+                          decoration: const BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [Color(0xFF6000F0), Color(0xFF973DFA)],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
-              HugeIcon(
-                icon: HugeIcons.strokeRoundedDroplet,
-                size: 19.0,
-                color: Color(0x99000000),
-                strokeWidth: 2,
-              ),
-            ],
-          ),
 
-          ClipRRect(
-            borderRadius: BorderRadius.circular(AppRadii.full),
-            child: SizedBox(
-              height: 12,
-              child: Stack(
+              const SizedBox(height: AppSpacing.lg),
+
+              Row(
                 children: [
-                  Container(
-                    width: double.infinity,
-                    color: const Color(0xFFEFF4FF),
+                  Expanded(
+                    child: _WaterQuickAddButton(
+                      amount: 250,
+                      onPressed: () {
+                        WaterService.addWater(250);
+                        _showAddedSnack('+250ml added!');
+                      },
+                    ),
                   ),
+                  const SizedBox(width: AppSpacing.smd),
+                  Expanded(
+                    child: _WaterQuickAddButton(
+                      amount: 500,
+                      onPressed: () {
+                        WaterService.addWater(500);
+                        _showAddedSnack('+500ml added!');
+                      },
+                    ),
+                  ),
+                ],
+              ),
 
-                  FractionallySizedBox(
-                    widthFactor: 0.45,
-                    child: Container(
-                      decoration: const BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [Color(0xFF6000F0), Color(0xFF973DFA)],
+              const SizedBox(height: AppSpacing.lg),
+
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _customAmountController,
+                      textAlign: TextAlign.center,
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: false,
+                      ),
+                      onSubmitted: (_) => _addCustomAmount(),
+                      decoration: InputDecoration(
+                        hintText: 'e.g. 350ml',
+                        hintStyle: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w500,
+                          fontFamily: "ClashDisplay",
                         ),
+                        filled: true,
+                        fillColor: const Color(0xFFFCF8FF),
+                        contentPadding: const EdgeInsets.symmetric(
+                          vertical: AppSpacing.md,
+                        ),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(AppRadii.sm),
+                          borderSide: BorderSide.none,
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(AppRadii.sm),
+                          borderSide: BorderSide.none,
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(AppRadii.sm),
+                          borderSide: const BorderSide(
+                            color: Color(0xFF7C3AED),
+                            width: 1.5,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.smd),
+                  SizedBox(
+                    width: 48,
+                    height: 48,
+                    child: TextButton(
+                      onPressed: _addCustomAmount,
+                      style: TextButton.styleFrom(
+                        backgroundColor: const Color(0xFF630ED4),
+                        padding: EdgeInsets.zero,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(AppRadii.sm),
+                        ),
+                      ),
+                      child: const HugeIcon(
+                        icon: HugeIcons.strokeRoundedPlusSign,
+                        size: 16,
+                        strokeWidth: 3,
+                        color: AppColors.white,
                       ),
                     ),
                   ),
                 ],
               ),
-            ),
-          ),
-
-          Row(
-            children: [
-              Expanded(
-                child: _WaterQuickAddButton(amount: 250, onPressed: () {}),
-              ),
-              const SizedBox(width: AppSpacing.smd),
-              Expanded(
-                child: _WaterQuickAddButton(amount: 500, onPressed: () {}),
-              ),
             ],
-          ),
-
-          Row(
-            children: [
-              //Todo:need to verify is it a input feild
-              Expanded(
-                child: TextField(
-                  textAlign: TextAlign.center,
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
-                  ),
-                  decoration: InputDecoration(
-                    hintText: '500ml',
-                    hintStyle: const TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w500,
-                      fontFamily: "ClashDisplay",
-                    ),
-                    filled: true,
-                    fillColor: const Color(0xFFFCF8FF),
-                    contentPadding: const EdgeInsets.symmetric(
-                      vertical: AppSpacing.md,
-                    ),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(AppRadii.sm),
-                      borderSide: BorderSide.none,
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(AppRadii.sm),
-                      borderSide: BorderSide.none,
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(AppRadii.sm),
-                      borderSide: BorderSide.none,
-                    ),
-                  ),
-                ),
-              ),
-
-              const SizedBox(width: AppSpacing.smd),
-
-              SizedBox(
-                width: 48,
-                height: 44,
-                child: TextButton(
-                  onPressed: () {},
-                  style: TextButton.styleFrom(
-                    backgroundColor: const Color(0xFF630ED4),
-                    padding: EdgeInsets.zero,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(AppRadii.sm),
-                    ),
-                  ),
-                  child: const HugeIcon(
-                    icon: HugeIcons.strokeRoundedPlusSign,
-                    size: 14,
-                    strokeWidth: 3,
-                    color: AppColors.white,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ],
+          );
+        },
       ),
     );
   }
@@ -175,6 +261,7 @@ class _WaterQuickAddButton extends StatelessWidget {
   final int amount;
   final VoidCallback? onPressed;
   const _WaterQuickAddButton({required this.amount, this.onPressed});
+
   @override
   Widget build(BuildContext context) {
     return TextButton(
@@ -189,16 +276,16 @@ class _WaterQuickAddButton extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          HugeIcon(
+          const HugeIcon(
             icon: HugeIcons.strokeRoundedPlusSign,
             size: 9,
             strokeWidth: 3,
             color: Color(0xFF121C2A),
           ),
-          SizedBox(width: AppSpacing.xs),
+          const SizedBox(width: AppSpacing.xs),
           Text(
             '${amount}ml',
-            style: TextStyle(
+            style: const TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w500,
               fontFamily: "ClashDisplay",

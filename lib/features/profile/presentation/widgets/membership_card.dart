@@ -1,7 +1,9 @@
 import 'package:fitnessapp/app/theme/app_colors.dart';
 import 'package:fitnessapp/app/theme/app_radii.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
+import 'package:fitnessapp/features/profile/presentation/widgets/member_qr_pass_modal.dart';
 import 'package:flutter/material.dart';
+import 'package:hugeicons/hugeicons.dart';
 
 class MembershipCard extends StatelessWidget {
   final VoidCallback? onUpgrade;
@@ -130,7 +132,42 @@ class MembershipCard extends StatelessWidget {
                 ),
               ),
 
-              const SizedBox(width: AppSpacing.md),
+              const SizedBox(width: AppSpacing.sm),
+
+              OutlinedButton.icon(
+                onPressed: () => MemberQrPassModal.show(context),
+                icon: const HugeIcon(
+                  icon: HugeIcons.strokeRoundedQrCode,
+                  size: 14,
+                  color: AppColors.white,
+                ),
+                label: const Text(
+                  'Gate Pass',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    fontFamily: 'ClashDisplay',
+                    color: AppColors.white,
+                  ),
+                ),
+                style: OutlinedButton.styleFrom(
+                  side: BorderSide(
+                    color: AppColors.white.withValues(alpha: 0.6),
+                    width: 1.2,
+                  ),
+                  minimumSize: Size.zero,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.sm,
+                    vertical: AppSpacing.sm,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(AppRadii.full),
+                  ),
+                ),
+              ),
+
+              const SizedBox(width: AppSpacing.xs),
 
               ElevatedButton(
                 onPressed: onUpgrade,

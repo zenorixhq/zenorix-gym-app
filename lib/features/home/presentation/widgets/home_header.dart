@@ -1,9 +1,13 @@
 import 'package:fitnessapp/app/routes.dart';
+import 'package:fitnessapp/app/theme/app_colors.dart';
+import 'package:fitnessapp/app/theme/app_radii.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
 import 'package:fitnessapp/app/theme/app_typography.dart';
 import 'package:fitnessapp/features/home/presentation/widgets/notification_icon.dart';
+import 'package:fitnessapp/features/profile/presentation/widgets/member_qr_pass_modal.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:hugeicons/hugeicons.dart';
 
 class HomeHeader extends StatelessWidget {
   final String userName;
@@ -43,9 +47,41 @@ class HomeHeader extends StatelessWidget {
             ],
           ),
         ),
-        GestureDetector(
-          onTap: () {},
-          child: NotificationIcon(hasNotification: hasNotification),
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            GestureDetector(
+              onTap: () => MemberQrPassModal.show(context),
+              child: Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: AppColors.white,
+                  borderRadius: BorderRadius.circular(AppRadii.full),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0x0F000000),
+                      blurRadius: 8,
+                      offset: Offset(0, 2),
+                    ),
+                  ],
+                  border: Border.all(color: const Color(0xFFEDE9FE), width: 1.5),
+                ),
+                child: const Center(
+                  child: HugeIcon(
+                    icon: HugeIcons.strokeRoundedQrCode,
+                    size: 20.0,
+                    color: Color(0xFF7C3AED),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: AppSpacing.sm),
+            GestureDetector(
+              onTap: () {},
+              child: NotificationIcon(hasNotification: hasNotification),
+            ),
+          ],
         ),
       ],
     );
