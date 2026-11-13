@@ -1,24 +1,66 @@
 import 'package:fitnessapp/app/routes.dart';
-import 'package:fitnessapp/shared/widgets/action_success_toast.dart';
-import 'package:fitnessapp/shared/widgets/pro_action_button.dart';
-import 'package:flutter/material.dart';
+import 'package:fitnessapp/app/theme/app_colors.dart';
 import 'package:fitnessapp/app/theme/app_radii.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
-import 'package:fitnessapp/app/theme/app_colors.dart';
+import 'package:fitnessapp/features/nutrition/data/meal_type_config.dart';
+import 'package:fitnessapp/features/nutrition/models/food_model.dart';
+import 'package:fitnessapp/features/nutrition/models/meal_type.dart';
+import 'package:fitnessapp/features/nutrition/services/nutrition_service.dart';
+import 'package:fitnessapp/shared/widgets/action_success_toast.dart';
+import 'package:fitnessapp/shared/widgets/app_network_image.dart';
+import 'package:fitnessapp/shared/widgets/pro_action_button.dart';
+import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hugeicons/hugeicons.dart';
 
-class FoodResultBottomSheet extends StatelessWidget {
-  final String imagePath;
+class FoodResultBottomSheet extends StatefulWidget {
+  final FoodModel? food;
+  final MealType defaultMealType;
 
   const FoodResultBottomSheet({
     super.key,
-    this.imagePath = 'https://placehold.co/600x400/png?text=No+Image',
+    this.food,
+    this.defaultMealType = MealType.snacks,
   });
 
   @override
+  State<FoodResultBottomSheet> createState() => _FoodResultBottomSheetState();
+}
+
+class _FoodResultBottomSheetState extends State<FoodResultBottomSheet> {
+  int _servings = 1;
+  late MealType _selectedMeal;
+  bool _isSaving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _selectedMeal = widget.defaultMealType;
+  }
+
+  FoodModel get _food {
+    return widget.food ??
+        const FoodModel(
+          id: 'sample-lays',
+          name: "Lay's® Classic Potato Chips",
+          image: 'https://images.openfoodfacts.org/images/products/002/840/004/0044/front_en.13.400.jpg',
+          servingSize: 100,
+          servingUnit: 'g',
+          calories: 536,
+          carbs: 53,
+          protein: 7,
+          fat: 35,
+        );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final food = _food;
+    final int totalCalories = (food.calories * _servings).round();
+    final String totalProtein = (food.protein * _servings).toStringAsFixed(1);
+    final String totalCarbs = (food.carbs * _servings).toStringAsFixed(1);
+    final String totalFat = (food.fat * _servings).toStringAsFixed(1);
+
     return Container(
       decoration: BoxDecoration(
         color: const Color(0xFF121212),
@@ -36,7 +78,6 @@ class FoodResultBottomSheet extends StatelessWidget {
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: AppSpacing.xxl,
               children: [
                 Center(
                   child: Container(
@@ -48,47 +89,53 @@ class FoodResultBottomSheet extends StatelessWidget {
                     ),
                   ),
                 ),
+                const SizedBox(height: AppSpacing.lg),
 
+                // Food Header (Image & Title)
                 Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     ClipRRect(
                       borderRadius: BorderRadius.circular(AppRadii.md),
-                      child: Image.network(
-                        imagePath,
-                        width: 64,
-                        height: 64,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, _, _) {
-                          return Container(
-                            width: 64,
-                            height: 64,
-                            color: Colors.grey.shade800,
-                          );
-                        },
-                      ),
+                      child: food.image != null && food.image!.isNotEmpty
+                          ? AppNetworkImage(
+                              imageUrl: food.image,
+                              width: 64,
+                              height: 64,
+                              fit: BoxFit.cover,
+                            )
+                          : Container(
+                              width: 64,
+                              height: 64,
+                              color: Colors.grey.shade800,
+                              child: const Icon(
+                                Icons.fastfood,
+                                color: Colors.white54,
+                              ),
+                            ),
                     ),
-
                     const SizedBox(width: AppSpacing.lg),
-
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
-                        spacing: AppSpacing.xs,
                         children: [
-                          const Text(
-                            "Lay's® Classic Potato Chips",
-                            style: TextStyle(
+                          Text(
+                            food.name,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
                               color: AppColors.white,
-                              fontSize: 20,
+                              fontSize: 18,
                               fontWeight: FontWeight.w600,
                               fontFamily: "ClashDisplay",
                             ),
                           ),
+                          const SizedBox(height: AppSpacing.xs),
                           Text(
-                            "FreshMart • 170 g container",
+                            "Serving: ${food.servingSize}${food.servingUnit} (per serving)",
                             style: TextStyle(
                               color: AppColors.white.withValues(alpha: 0.8),
-                              fontSize: 14,
+                              fontSize: 13,
                               fontWeight: FontWeight.w500,
                             ),
                           ),
@@ -97,19 +144,59 @@ class FoodResultBottomSheet extends StatelessWidget {
                     ),
                   ],
                 ),
+                const SizedBox(height: AppSpacing.xl),
 
+                // Meal Destination Selector
+                Text(
+                  "DESTINATION MEAL",
+                  style: TextStyle(
+                    color: Colors.white.withValues(alpha: 0.6),
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 1.0,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                Wrap(
+                  spacing: 8,
+                  children: MealType.values.map((type) {
+                    final isSelected = type == _selectedMeal;
+                    final config = mealTypeConfigs[type]!;
+                    return ChoiceChip(
+                      label: Text(config.title),
+                      selected: isSelected,
+                      selectedColor: const Color(0xFF9132DB),
+                      backgroundColor: Colors.white.withValues(alpha: 0.1),
+                      labelStyle: TextStyle(
+                        color: isSelected ? Colors.white : Colors.white70,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                      onSelected: (selected) {
+                        if (selected) {
+                          setState(() => _selectedMeal = type);
+                        }
+                      },
+                    );
+                  }).toList(),
+                ),
+                const SizedBox(height: AppSpacing.xl),
+
+                // Macros Overview
                 Row(
                   children: [
-                    _NutritionItem(value: '90', label: 'KCAL'),
+                    _NutritionItem(value: '$totalCalories', label: 'KCAL'),
                     const SizedBox(width: AppSpacing.md),
-                    _NutritionItem(value: '16g', label: 'PROTEIN'),
+                    _NutritionItem(value: '${totalProtein}g', label: 'PROTEIN'),
                     const SizedBox(width: AppSpacing.md),
-                    _NutritionItem(value: '6g', label: 'CARBS'),
+                    _NutritionItem(value: '${totalCarbs}g', label: 'CARBS'),
                     const SizedBox(width: AppSpacing.md),
-                    _NutritionItem(value: '0g', label: 'FAT'),
+                    _NutritionItem(value: '${totalFat}g', label: 'FAT'),
                   ],
                 ),
+                const SizedBox(height: AppSpacing.xl),
 
+                // Servings Adjuster
                 Container(
                   height: 64,
                   padding: const EdgeInsets.all(AppSpacing.lg),
@@ -118,7 +205,6 @@ class FoodResultBottomSheet extends StatelessWidget {
                     borderRadius: BorderRadius.circular(AppRadii.lg),
                   ),
                   child: Row(
-                    spacing: AppSpacing.lg,
                     children: [
                       const Expanded(
                         child: Text(
@@ -131,50 +217,86 @@ class FoodResultBottomSheet extends StatelessWidget {
                           ),
                         ),
                       ),
-
                       _CircleButton(
                         icon: HugeIcons.strokeRoundedMinusSign,
-                        onPressed: () {},
+                        onPressed: () {
+                          if (_servings > 1) {
+                            setState(() => _servings--);
+                          }
+                        },
                       ),
-
-                      const Text(
-                        '1',
-                        style: TextStyle(
-                          color: AppColors.white,
-                          fontSize: 20,
-                          fontWeight: FontWeight.w600,
-                          fontFamily: "ClashDisplay",
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: Text(
+                          '$_servings',
+                          style: const TextStyle(
+                            color: AppColors.white,
+                            fontSize: 20,
+                            fontWeight: FontWeight.w600,
+                            fontFamily: "ClashDisplay",
+                          ),
                         ),
                       ),
-
                       _CircleButton(
                         icon: HugeIcons.strokeRoundedPlusSign,
-                        onPressed: () {},
+                        onPressed: () {
+                          setState(() => _servings++);
+                        },
                       ),
                     ],
                   ),
                 ),
+                const SizedBox(height: AppSpacing.xxl),
 
+                // Log Button
                 SizedBox(
                   width: double.infinity,
                   child: ProActionButton(
-                    text: "Add to Snack",
-                    onTap: () async {
-                      await ActionSuccessToast.show(
-                        context: context,
-                        imageAsset: 'assets/images/toast/success_food_image.png',
-                        title: "Food Logged",
-                        message: "Your food is logged",
-                        badgeText: "Chicken Breast • 100g",
-                      );
-                      if (!context.mounted) return;
-                      context.go(AppRoutes.home, extra: 3);
-                    },
+                    text: _isSaving
+                        ? 'Saving to Cloud...'
+                        : "Add to ${mealTypeConfigs[_selectedMeal]!.title}",
                     fontSize: 16,
                     padding: const EdgeInsets.symmetric(
                       horizontal: AppSpacing.xxl,
                       vertical: AppSpacing.xl,
                     ),
+                    onTap: _isSaving
+                        ? () {}
+                        : () async {
+                            setState(() => _isSaving = true);
+                            final success = await NutritionService.logMeal(
+                              mealType: _selectedMeal,
+                              food: food,
+                              servings: _servings,
+                            );
+
+                            if (!mounted) return;
+
+                            if (success) {
+                              Navigator.pop(context);
+                              await ActionSuccessToast.show(
+                                context: context,
+                                imageAsset:
+                                    'assets/images/toast/success_food_image.png',
+                                title: "Food Logged",
+                                message: "Logged to Supabase cloud successfully",
+                                badgeText:
+                                    "${food.name} • ${food.servingSize * _servings}${food.servingUnit}",
+                              );
+                              if (!context.mounted) return;
+                              context.go(AppRoutes.home, extra: 3);
+                            } else {
+                              setState(() => _isSaving = false);
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text(
+                                    'Could not log food. Please verify meal_logs table in Supabase.',
+                                  ),
+                                  backgroundColor: Colors.redAccent,
+                                ),
+                              );
+                            }
+                          },
                   ),
                 ),
               ],

@@ -7,6 +7,7 @@ import 'package:fitnessapp/features/nutrition/data/meal_type_config.dart';
 import 'package:fitnessapp/features/nutrition/models/food_model.dart';
 import 'package:fitnessapp/features/nutrition/models/meal_type.dart';
 import 'package:fitnessapp/features/nutrition/presentation/widgets/meal_selection_dialog.dart';
+import 'package:fitnessapp/features/nutrition/services/nutrition_service.dart';
 import 'package:fitnessapp/shared/widgets/action_success_toast.dart';
 import 'package:fitnessapp/shared/widgets/app_network_image.dart';
 import 'package:fitnessapp/shared/widgets/pro_action_button.dart';
@@ -17,7 +18,7 @@ import 'package:hugeicons/hugeicons.dart';
 
 enum FoodDetailsMode { view, add }
 
-class FoodDetailsScreen extends StatelessWidget {
+class FoodDetailsScreen extends StatefulWidget {
   final FoodDetailsMode mode;
   final FoodModel food;
   final String? dateText;
@@ -32,6 +33,13 @@ class FoodDetailsScreen extends StatelessWidget {
   });
 
   @override
+  State<FoodDetailsScreen> createState() => _FoodDetailsScreenState();
+}
+
+class _FoodDetailsScreenState extends State<FoodDetailsScreen> {
+  bool _isLogging = false;
+
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
@@ -43,7 +51,7 @@ class FoodDetailsScreen extends StatelessWidget {
           icon: const Icon(Icons.arrow_back_ios, color: Colors.black),
         ),
         title: Text(
-          mode == FoodDetailsMode.add ? 'Log Food' : 'Food Details',
+          widget.mode == FoodDetailsMode.add ? 'Log Food' : 'Food Details',
           style: TextStyle(
             fontSize: 16,
             fontWeight: FontWeight.w700,
@@ -58,7 +66,7 @@ class FoodDetailsScreen extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             AppNetworkImage(
-              imageUrl: food.image,
+              imageUrl: widget.food.image,
               width: double.infinity,
               height: 265,
               fit: BoxFit.cover,
@@ -68,7 +76,7 @@ class FoodDetailsScreen extends StatelessWidget {
             const SizedBox(height: AppSpacing.xxl),
 
             Text(
-              food.name,
+              widget.food.name,
               style: TextStyle(
                 fontSize: 24,
                 fontWeight: FontWeight.w600,
@@ -78,10 +86,10 @@ class FoodDetailsScreen extends StatelessWidget {
               ),
             ),
 
-            if (dateText != null) ...[
+            if (widget.dateText != null) ...[
               const SizedBox(height: AppSpacing.xs),
               Text(
-                dateText!,
+                widget.dateText!,
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w500,
@@ -113,7 +121,7 @@ class FoodDetailsScreen extends StatelessWidget {
                   ),
                   const SizedBox(width: AppSpacing.md),
                   Text(
-                    '${food.servingSize}${food.servingUnit}',
+                    '${widget.food.servingSize}${widget.food.servingUnit}',
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w500,
@@ -136,78 +144,122 @@ class FoodDetailsScreen extends StatelessWidget {
               children: [
                 _NutritionCard(
                   title: 'Calories',
-                  value: "${food.calories}",
+                  value: "${widget.food.calories}",
                   unit: "Cal",
                   icon: "assets/icons/fire.svg",
                 ),
                 _NutritionCard(
                   title: 'Carbs',
-                  value: '${food.carbs}',
+                  value: '${widget.food.carbs}',
                   unit: "g",
                   icon: "assets/icons/bread.svg",
                 ),
                 _NutritionCard(
                   title: 'Protein',
-                  value: '${food.protein}',
+                  value: '${widget.food.protein}',
                   unit: "g",
                   icon: "assets/icons/chicken_leg.svg",
                 ),
                 _NutritionCard(
                   title: 'Fat',
-                  value: '${food.fat}',
+                  value: '${widget.food.fat}',
                   unit: "g",
                   icon: "assets/icons/milk_bottle.svg",
                 ),
               ],
             ),
 
-            if (mode == FoodDetailsMode.add) ...[
+            if (widget.mode == FoodDetailsMode.add) ...[
               const SizedBox(height: AppSpacing.xxl),
 
               SizedBox(
                 width: double.infinity,
                 child: ProActionButton(
-                  text: mealType != null
-                      ? "Add ${mealTypeConfigs[mealType]!.title}"
-                      : 'Log',
+                  text: _isLogging
+                      ? 'Saving to Cloud...'
+                      : (widget.mealType != null
+                          ? "Add ${mealTypeConfigs[widget.mealType]!.title}"
+                          : 'Log'),
                   padding: const EdgeInsets.symmetric(
                     horizontal: AppSpacing.xxl,
                     vertical: AppSpacing.lg,
                   ),
                   fontSize: 16,
                   radius: AppRadii.lg,
-                  onTap: () async {
-                    if (mealType != null) {
-                      await ActionSuccessToast.show(
-                        context: context,
-                        imageAsset:
-                            'assets/images/toast/success_food_image.png',
-                        title: "Food Logged",
-                        message: "Your food is logged",
-                        badgeText:
-                            "${food.name} • ${food.servingSize}${food.servingUnit}",
-                      );
-                      if (!context.mounted) return;
-                      context.go(AppRoutes.home, extra: 3);
-                    } else {
-                      await MealSelectionDialog.show(
-                        context: context,
-                        onLog: (selectedMeal) async {
-                          await ActionSuccessToast.show(
-                            context: context,
-                            imageAsset:
-                                'assets/images/toast/success_food_image.png',
-                            title: "Food Logged",
-                            message: "Your food is logged",
-                            badgeText:
-                                "${food.name} • ${food.servingSize}${food.servingUnit}",
-                          );
-                          if (!context.mounted) return;
-                          context.go(AppRoutes.home, extra: 3);
+                  onTap: _isLogging
+                      ? () {}
+                      : () async {
+                          if (widget.mealType != null) {
+                            setState(() => _isLogging = true);
+                            final success = await NutritionService.logMeal(
+                              mealType: widget.mealType!,
+                              food: widget.food,
+                            );
+
+                            if (!mounted) return;
+
+                            if (success) {
+                              await ActionSuccessToast.show(
+                                context: context,
+                                imageAsset:
+                                    'assets/images/toast/success_food_image.png',
+                                title: "Food Logged",
+                                message: "Your food was saved to Supabase",
+                                badgeText:
+                                    "${widget.food.name} • ${widget.food.servingSize}${widget.food.servingUnit}",
+                              );
+                              if (!mounted) return;
+                              context.go(AppRoutes.home, extra: 3);
+                            } else {
+                              setState(() => _isLogging = false);
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text(
+                                    'Could not log food. Please verify meal_logs table in Supabase.',
+                                  ),
+                                  backgroundColor: Colors.redAccent,
+                                ),
+                              );
+                            }
+                          } else {
+                            await MealSelectionDialog.show(
+                              context: context,
+                              onLog: (selectedMeal) async {
+                                setState(() => _isLogging = true);
+                                final success = await NutritionService.logMeal(
+                                  mealType: selectedMeal,
+                                  food: widget.food,
+                                );
+
+                                if (!mounted) return;
+
+                                if (success) {
+                                  await ActionSuccessToast.show(
+                                    context: context,
+                                    imageAsset:
+                                        'assets/images/toast/success_food_image.png',
+                                    title: "Food Logged",
+                                    message: "Your food was saved to Supabase",
+                                    badgeText:
+                                        "${widget.food.name} • ${widget.food.servingSize}${widget.food.servingUnit}",
+                                  );
+                                  if (!mounted) return;
+                                  context.go(AppRoutes.home, extra: 3);
+                                } else {
+                                  setState(() => _isLogging = false);
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(
+                                      content: Text(
+                                        'Could not log food. Please verify meal_logs table in Supabase.',
+                                      ),
+                                      backgroundColor: Colors.redAccent,
+                                    ),
+                                  );
+                                }
+                              },
+                            );
+                          }
                         },
-                      );
-                    }
-                  },
                 ),
               ),
             ],

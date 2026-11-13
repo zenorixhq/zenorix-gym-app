@@ -1,52 +1,123 @@
+import 'package:fitnessapp/app/theme/app_colors.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
 import 'package:fitnessapp/app/theme/app_typography.dart';
-import 'package:fitnessapp/features/nutrition/data/nutrition_dummy_data.dart';
+import 'package:fitnessapp/features/nutrition/models/food_model.dart';
 import 'package:fitnessapp/features/nutrition/models/meal_type.dart';
 import 'package:fitnessapp/features/nutrition/presentation/widgets/meal/meal_card.dart';
+import 'package:fitnessapp/features/nutrition/services/nutrition_service.dart';
 import 'package:flutter/material.dart';
+import 'package:hugeicons/hugeicons.dart';
 
-class MealSection extends StatelessWidget {
+class MealSection extends StatefulWidget {
   const MealSection({super.key});
+
+  @override
+  State<MealSection> createState() => _MealSectionState();
+}
+
+class _MealSectionState extends State<MealSection> {
+  late Future<List<Map<String, dynamic>>> _mealsFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadMeals();
+  }
+
+  void _loadMeals() {
+    setState(() {
+      _mealsFuture = NutritionService.fetchTodayMealLogs();
+    });
+  }
+
+  List<FoodModel> _extractFoods(List<Map<String, dynamic>> logs, MealType type) {
+    return logs
+        .where((log) => log['meal_type'] == type.name)
+        .map((log) {
+          return FoodModel(
+            id: log['id']?.toString() ?? '',
+            name: log['food_name'] ?? 'Logged Food',
+            calories: (log['calories'] as num?)?.toDouble() ?? 0.0,
+            carbs: (log['carbs'] as num?)?.toDouble() ?? 0.0,
+            protein: (log['protein'] as num?)?.toDouble() ?? 0.0,
+            fat: (log['fat'] as num?)?.toDouble() ?? 0.0,
+            servingSize: (log['serving_size'] as num?)?.toDouble() ?? 100.0,
+            servingUnit: log['serving_unit'] ?? 'g',
+            image: log['image_url'],
+          );
+        })
+        .toList();
+  }
+
+  int _calculateCalories(List<FoodModel> foods) {
+    return foods.fold<int>(0, (sum, food) => sum + food.calories.round());
+  }
 
   @override
   Widget build(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Eaten'.toUpperCase(), style: AppTypography.sectionLabel),
-        SizedBox(height: AppSpacing.xl),
-        MealCard(
-          type: MealType.breakfast,
-          consumedCalories: '308',
-          totalCalories: '426',
-          foods: NutritionDummyData.foods,
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text('Eaten'.toUpperCase(), style: AppTypography.sectionLabel),
+            IconButton(
+              icon: const HugeIcon(
+                icon: HugeIcons.strokeRoundedReload,
+                size: 16,
+                color: AppColors.textMuted,
+              ),
+              onPressed: _loadMeals,
+              tooltip: 'Refresh logged meals',
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints(),
+            ),
+          ],
         ),
+        const SizedBox(height: AppSpacing.xl),
+        FutureBuilder<List<Map<String, dynamic>>>(
+          future: _mealsFuture,
+          builder: (context, snapshot) {
+            final logs = snapshot.data ?? [];
 
-        const SizedBox(height: AppSpacing.lg),
+            final breakfastFoods = _extractFoods(logs, MealType.breakfast);
+            final lunchFoods = _extractFoods(logs, MealType.lunch);
+            final dinnerFoods = _extractFoods(logs, MealType.dinner);
+            final snackFoods = _extractFoods(logs, MealType.snacks);
 
-        MealCard(
-          type: MealType.lunch,
-          consumedCalories: '520',
-          totalCalories: '700',
-          foods: NutritionDummyData.foods,
-        ),
-
-        const SizedBox(height: AppSpacing.lg),
-
-        MealCard(
-          type: MealType.dinner,
-          consumedCalories: '430',
-          totalCalories: '650',
-          foods: NutritionDummyData.foods,
-        ),
-
-        const SizedBox(height: AppSpacing.lg),
-
-        MealCard(
-          type: MealType.snacks,
-          consumedCalories: '140',
-          totalCalories: '200',
-          foods: NutritionDummyData.foods,
+            return Column(
+              children: [
+                MealCard(
+                  type: MealType.breakfast,
+                  consumedCalories: '${_calculateCalories(breakfastFoods)}',
+                  totalCalories: '450',
+                  foods: breakfastFoods,
+                ),
+                const SizedBox(height: AppSpacing.lg),
+                MealCard(
+                  type: MealType.lunch,
+                  consumedCalories: '${_calculateCalories(lunchFoods)}',
+                  totalCalories: '700',
+                  foods: lunchFoods,
+                ),
+                const SizedBox(height: AppSpacing.lg),
+                MealCard(
+                  type: MealType.dinner,
+                  consumedCalories: '${_calculateCalories(dinnerFoods)}',
+                  totalCalories: '650',
+                  foods: dinnerFoods,
+                ),
+                const SizedBox(height: AppSpacing.lg),
+                MealCard(
+                  type: MealType.snacks,
+                  consumedCalories: '${_calculateCalories(snackFoods)}',
+                  totalCalories: '250',
+                  foods: snackFoods,
+                ),
+              ],
+            );
+          },
         ),
       ],
     );

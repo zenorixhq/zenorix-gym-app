@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fitnessapp/app/theme/app_radii.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
+import 'package:fitnessapp/features/nutrition/models/food_model.dart';
 import 'package:fitnessapp/features/nutrition/models/scanner_source.dart';
 import 'package:fitnessapp/features/nutrition/presentation/viewmodels/food_scanner_providers.dart';
 import 'package:fitnessapp/features/nutrition/presentation/viewmodels/food_scanner_viewmodel.dart';
@@ -11,6 +12,9 @@ import 'package:fitnessapp/features/nutrition/presentation/widgets/scanner_captu
 import 'package:fitnessapp/features/nutrition/presentation/widgets/scanner_overlay.dart';
 import 'package:fitnessapp/features/nutrition/presentation/widgets/scanner_source_selector.dart';
 import 'package:fitnessapp/features/nutrition/presentation/widgets/food_result_bottom_sheet.dart';
+import 'package:fitnessapp/features/nutrition/services/open_food_facts_service.dart';
+import 'package:go_router/go_router.dart';
+import 'package:hugeicons/hugeicons.dart';
 
 class FoodScannerScreen extends ConsumerStatefulWidget {
   const FoodScannerScreen({super.key});
@@ -63,19 +67,173 @@ class _FoodScannerScreenState extends ConsumerState<FoodScannerScreen>
     try {
       debugPrint('Barcode detected: $barcode');
 
-      await showModalBottomSheet(
+      // Show looking up dialog
+      showDialog(
         context: context,
-        isScrollControlled: true,
-        backgroundColor: Colors.transparent,
-        barrierColor: Colors.black.withValues(alpha: 0.45),
-        enableDrag: true,
-        builder: (context) {
-          return const FoodResultBottomSheet();
-        },
+        barrierDismissible: false,
+        builder: (_) => Center(
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+            decoration: BoxDecoration(
+              color: const Color(0xFF1E293B),
+              borderRadius: BorderRadius.circular(AppRadii.lg),
+            ),
+            child: const Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                CircularProgressIndicator(
+                  color: Color(0xFFC084FC),
+                  strokeWidth: 3,
+                ),
+                SizedBox(height: 16),
+                Text(
+                  'Querying Open Food Facts...',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 14,
+                    decoration: TextDecoration.none,
+                    fontFamily: "ClashDisplay",
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
       );
+
+      final FoodModel? food =
+          await OpenFoodFactsService.fetchProductByBarcode(barcode);
+
+      if (!mounted) return;
+      Navigator.of(context, rootNavigator: true).pop(); // dismiss loading dialog
+
+      if (food != null) {
+        await showModalBottomSheet(
+          context: context,
+          isScrollControlled: true,
+          backgroundColor: Colors.transparent,
+          barrierColor: Colors.black.withValues(alpha: 0.45),
+          enableDrag: true,
+          builder: (context) {
+            return FoodResultBottomSheet(food: food);
+          },
+        );
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'No product found for barcode "$barcode" in Open Food Facts.',
+            ),
+            backgroundColor: Colors.orangeAccent.shade700,
+          ),
+        );
+      }
     } finally {
       _isShowingBarcodeResult = false;
     }
+  }
+
+  Future<void> _showManualBarcodeDialog() async {
+    final textController = TextEditingController();
+
+    await showDialog(
+      context: context,
+      builder: (dialogCtx) => AlertDialog(
+        backgroundColor: const Color(0xFF1E293B),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadii.xl),
+        ),
+        title: const Text(
+          'Enter or Test Barcode',
+          style: TextStyle(
+            color: Colors.white,
+            fontSize: 18,
+            fontFamily: "ClashDisplay",
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Type any product barcode or tap a sample to test real lookup in Open Food Facts:',
+              style: TextStyle(color: Colors.white70, fontSize: 13),
+            ),
+            const SizedBox(height: 14),
+            TextField(
+              controller: textController,
+              keyboardType: TextInputType.number,
+              style: const TextStyle(color: Colors.white),
+              decoration: InputDecoration(
+                hintText: 'e.g. 3017620422003',
+                hintStyle: const TextStyle(color: Colors.white38),
+                filled: true,
+                fillColor: Colors.black26,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(AppRadii.md),
+                  borderSide: const BorderSide(color: Colors.white24),
+                ),
+              ),
+            ),
+            const SizedBox(height: 14),
+            const Text(
+              'QUICK SAMPLES (Tap to test):',
+              style: TextStyle(
+                color: Color(0xFFC084FC),
+                fontSize: 10,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 1.0,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                _sampleChip(dialogCtx, 'Nutella', '3017620422003'),
+                _sampleChip(dialogCtx, 'Coca-Cola', '5449000000996'),
+                _sampleChip(dialogCtx, 'Oreo', '7622210449283'),
+                _sampleChip(dialogCtx, "Lay's", '028400040044'),
+              ],
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogCtx),
+            child: const Text('Cancel', style: TextStyle(color: Colors.white54)),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFF9132DB),
+            ),
+            onPressed: () {
+              final barcode = textController.text.trim();
+              if (barcode.isNotEmpty) {
+                Navigator.pop(dialogCtx);
+                _onBarcodeDetected(barcode);
+              }
+            },
+            child: const Text(
+              'Look Up',
+              style: TextStyle(color: Colors.white),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _sampleChip(BuildContext dialogCtx, String label, String barcode) {
+    return ActionChip(
+      backgroundColor: const Color(0xFF334155),
+      label: Text(label, style: const TextStyle(color: Colors.white, fontSize: 11)),
+      onPressed: () {
+        Navigator.pop(dialogCtx);
+        _onBarcodeDetected(barcode);
+      },
+    );
   }
 
   Future<void> _openGallery() async {
@@ -117,7 +275,7 @@ class _FoodScannerScreenState extends ConsumerState<FoodScannerScreen>
       barrierColor: Colors.black.withValues(alpha: 0.45),
       enableDrag: true,
       builder: (context) {
-        return FoodResultBottomSheet();
+        return const FoodResultBottomSheet();
       },
     );
   }
@@ -146,7 +304,6 @@ class _FoodScannerScreenState extends ConsumerState<FoodScannerScreen>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-
     super.dispose();
   }
 
@@ -159,6 +316,50 @@ class _FoodScannerScreenState extends ConsumerState<FoodScannerScreen>
       body: SafeArea(
         child: Column(
           children: [
+            // Top Controls Bar (Back & Manual Barcode)
+            Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.md,
+                vertical: AppSpacing.xs,
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  IconButton(
+                    onPressed: () => context.pop(),
+                    icon: const Icon(
+                      Icons.arrow_back_ios,
+                      color: Colors.white,
+                      size: 20,
+                    ),
+                  ),
+                  TextButton.icon(
+                    onPressed: _showManualBarcodeDialog,
+                    icon: const HugeIcon(
+                      icon: HugeIcons.strokeRoundedBarcodeSquare,
+                      size: 16,
+                      color: Color(0xFFC084FC),
+                    ),
+                    label: const Text(
+                      'Enter Barcode',
+                      style: TextStyle(
+                        color: Color(0xFFC084FC),
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    style: TextButton.styleFrom(
+                      backgroundColor: Colors.white10,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 6,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
             Expanded(
               child: Stack(
                 fit: StackFit.expand,
