@@ -31,8 +31,13 @@ class _MealSectionState extends State<MealSection> {
   }
 
   List<FoodModel> _extractFoods(List<Map<String, dynamic>> logs, MealType type) {
+    final target = type.name.toLowerCase().trim();
     return logs
-        .where((log) => log['meal_type'] == type.name)
+        .where((log) {
+          final actual = (log['meal_type'] ?? '').toString().toLowerCase().trim();
+          return actual == target ||
+              actual.replaceAll('s', '') == target.replaceAll('s', '');
+        })
         .map((log) {
           return FoodModel(
             id: log['id']?.toString() ?? '',

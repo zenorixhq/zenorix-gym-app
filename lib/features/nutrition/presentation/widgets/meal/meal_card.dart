@@ -153,10 +153,27 @@ class _MealCardState extends State<MealCard> {
             padding: EdgeInsets.all(AppSpacing.lg),
             child: Column(
               children: [
-                ...visibleFoods.asMap().entries.map((entry) {
-                  final food = entry.value;
-                  return Column(children: [MealFoodItem(food: food)]);
-                }),
+                if (widget.foods.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+                    child: Row(
+                      children: [
+                        Text(
+                          'No ${config.title.toLowerCase()} logged yet',
+                          style: const TextStyle(
+                            fontSize: 13,
+                            color: AppColors.textMuted,
+                            fontStyle: FontStyle.italic,
+                          ),
+                        ),
+                      ],
+                    ),
+                  )
+                else
+                  ...visibleFoods.asMap().entries.map((entry) {
+                    final food = entry.value;
+                    return Column(children: [MealFoodItem(food: food)]);
+                  }),
 
                 if (widget.foods.length > 2) ...[
                   const Divider(

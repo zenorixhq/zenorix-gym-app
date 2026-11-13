@@ -23,7 +23,7 @@ class NutritionService {
 
       await _client.from('meal_logs').insert({
         'user_id': user.id,
-        'meal_type': mealType.name,
+        'meal_type': mealType.name.toLowerCase().trim(),
         'food_name': food.name,
         'calories': (food.calories * safeServings).round(),
         'carbs': double.parse((food.carbs * safeServings).toStringAsFixed(1)),
@@ -33,7 +33,7 @@ class NutritionService {
         'serving_size': food.servingSize * safeServings,
         'serving_unit': food.servingUnit,
         'image_url': food.image,
-        'created_at': DateTime.now().toIso8601String(),
+        'created_at': DateTime.now().toUtc().toIso8601String(),
       });
 
       debugPrint(
@@ -46,40 +46,33 @@ class NutritionService {
     }
   }
 
-  /// Fetches all logged meals for the authenticated user for today
-  static Future<List<Map<String, dynamic>>> fetchTodayMealLogs() async {
+  /// Fetches all logged meals for the authenticated user
+  static Future<List<Map<String, dynamic>>> fetchTodayMealLogs({
+    int limit = 100,
+  }) async {
     try {
       final user = _client.auth.currentUser;
-      if (user == null) return [];
-
-      final now = DateTime.now();
-      final startOfDay =
-          DateTime(now.year, now.month, now.day).toIso8601String();
-      final endOfDay = DateTime(
-        now.year,
-        now.month,
-        now.day,
-        23,
-        59,
-        59,
-      ).toIso8601String();
+      if (user == null) {
+        debugPrint('NutritionService fetchTodayMealLogs: No user logged in');
+        return [];
+      }
 
       final data = await _client
           .from('meal_logs')
           .select()
           .eq('user_id', user.id)
-          .gte('created_at', startOfDay)
-          .lte('created_at', endOfDay)
-          .order('created_at', ascending: false);
+          .order('created_at', ascending: false)
+          .limit(limit);
 
+      debugPrint('NutritionService: Fetched ${data.length} meal logs from Supabase');
       return List<Map<String, dynamic>>.from(data);
     } catch (e) {
-      debugPrint('NutritionService error fetching today meals: $e');
+      debugPrint('NutritionService error fetching meals: $e');
       return [];
     }
   }
 
-  /// Fetches total calories and macros consumed today
+  /// Fetches total calories and macros consumed
   static Future<Map<String, double>> fetchTodayTotals() async {
     try {
       final logs = await fetchTodayMealLogs();

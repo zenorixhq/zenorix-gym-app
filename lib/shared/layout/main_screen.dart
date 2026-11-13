@@ -18,30 +18,20 @@ class MainScreen extends StatefulWidget {
 class _MainScreenState extends State<MainScreen> {
   late int currentIndex;
 
-  late final List<Widget> pages;
   @override
   void initState() {
     super.initState();
     currentIndex = widget.initialIndex;
-    pages = [
-      HomeScreen(
-        onNavigateToInbody: () {
-          setState(() {
-            currentIndex = 1;
-          });
-        },
-        onNavigateToNutrition: () {
-          setState(() {
-            currentIndex = 3;
-          });
-        },
-      ),
+  }
 
-      const InbodyScreen(),
-
-      const WorkoutScreen(),
-      const NutritionScreen(),
-    ];
+  @override
+  void didUpdateWidget(MainScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.initialIndex != oldWidget.initialIndex) {
+      setState(() {
+        currentIndex = widget.initialIndex;
+      });
+    }
   }
 
   @override
@@ -50,7 +40,26 @@ class _MainScreenState extends State<MainScreen> {
       body: Stack(
         children: [
           // SCREEN CONTENT
-          IndexedStack(index: currentIndex, children: pages),
+          IndexedStack(
+            index: currentIndex,
+            children: [
+              HomeScreen(
+                onNavigateToInbody: () {
+                  setState(() {
+                    currentIndex = 1;
+                  });
+                },
+                onNavigateToNutrition: () {
+                  setState(() {
+                    currentIndex = 3;
+                  });
+                },
+              ),
+              const InbodyScreen(),
+              const WorkoutScreen(),
+              NutritionScreen(key: ValueKey('nutrition-$currentIndex')),
+            ],
+          ),
 
           // FLOATING NAVBAR
           Positioned(
