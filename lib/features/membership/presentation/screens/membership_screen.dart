@@ -56,6 +56,9 @@ class _MembershipScreenState extends State<MembershipScreen> {
     });
 
     if (result.isSuccess) {
+      MembershipService.currentTierNotifier.value = targetTier.toLowerCase();
+      setState(() {});
+
       final tierName = MembershipService.tierDisplayName(targetTier);
       final paymentMsg = result.amountInRupees != null && result.amountInRupees! > 0
           ? 'Payment of ₹${result.amountInRupees} verified (ID: ${result.paymentId}). You are now an active $tierName!'

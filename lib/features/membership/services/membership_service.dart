@@ -12,6 +12,9 @@ class MembershipService {
   static final ValueNotifier<String> currentBillingPeriodNotifier =
       ValueNotifier<String>('monthly');
 
+  /// Concurrency lock to prevent onAuthStateChange from overwriting active upgrades
+  static bool _isUpdatingLocally = false;
+
   static String get currentTier => currentTierNotifier.value;
   static String get currentBillingPeriod => currentBillingPeriodNotifier.value;
 
@@ -91,6 +94,8 @@ class MembershipService {
 
     // Listen to auth changes so membership stays in sync on login/logout
     _client.auth.onAuthStateChange.listen((data) {
+      if (_isUpdatingLocally) return; // Prevent overwriting during active upgrade
+
       if (data.session != null) {
         _loadFromLocalSession();
         fetchRemoteMembership();
@@ -105,6 +110,8 @@ class MembershipService {
 
   /// Quick load from local user metadata
   static void _loadFromLocalSession() {
+    if (_isUpdatingLocally) return;
+
     final user = _client.auth.currentUser;
     if (user != null) {
       final metadataTier = user.userMetadata?['membership_tier'] as String?;
@@ -118,11 +125,43 @@ class MembershipService {
     }
   }
 
-  /// Fetch latest membership from Supabase `user_memberships` table
+  /// Fetch latest membership from Supabase:
+  /// 1. Check most recent verified payment from `payments` table
+  /// 2. Check `user_memberships` table
+  /// 3. Fallback to auth user metadata
   static Future<void> fetchRemoteMembership() async {
+    if (_isUpdatingLocally) return;
+
     final user = _client.auth.currentUser;
     if (user == null) return;
 
+    // 1. Check latest verified payment from payments table
+    try {
+      final latestPayment = await _client
+          .from('payments')
+          .select('tier, billing_period')
+          .eq('user_id', user.id)
+          .eq('status', 'success')
+          .order('created_at', ascending: false)
+          .limit(1)
+          .maybeSingle();
+
+      if (latestPayment != null) {
+        final paymentTier = latestPayment['tier'] as String?;
+        final paymentPeriod = latestPayment['billing_period'] as String?;
+        if (paymentTier != null && paymentTier.isNotEmpty) {
+          currentTierNotifier.value = paymentTier.toLowerCase();
+        }
+        if (paymentPeriod != null && paymentPeriod.isNotEmpty) {
+          currentBillingPeriodNotifier.value = paymentPeriod.toLowerCase();
+        }
+        return; // Most recent verified payment is the single source of truth
+      }
+    } catch (e) {
+      debugPrint('Notice: payments check in fetchRemoteMembership: $e');
+    }
+
+    // 2. Fallback to user_memberships table
     try {
       final data = await _client
           .from('user_memberships')
@@ -153,39 +192,58 @@ class MembershipService {
     final cleanTier = tier.toLowerCase();
     final cleanPeriod = billingPeriod.toLowerCase();
 
+    // Lock out race conditions from auth events
+    _isUpdatingLocally = true;
+
     // Optimistically update local state immediately
     currentTierNotifier.value = cleanTier;
     currentBillingPeriodNotifier.value = cleanPeriod;
 
     final user = _client.auth.currentUser;
-    if (user == null) return true;
-
-    // 1. Persist to Auth User Metadata
-    try {
-      await _client.auth.updateUser(
-        UserAttributes(data: {
-          'membership_tier': cleanTier,
+    if (user != null) {
+      // 1. Persist to Supabase Database Table `user_memberships`
+      try {
+        await _client.from('user_memberships').upsert({
+          'user_id': user.id,
+          'tier': cleanTier,
           'billing_period': cleanPeriod,
-        }),
-      );
-    } catch (e) {
-      debugPrint('Failed to update auth metadata: $e');
+          'is_active': true,
+          'updated_at': DateTime.now().toIso8601String(),
+        }, onConflict: 'user_id');
+      } catch (e) {
+        debugPrint('user_memberships upsert failed, trying direct update: $e');
+        try {
+          await _client.from('user_memberships').update({
+            'tier': cleanTier,
+            'billing_period': cleanPeriod,
+            'is_active': true,
+            'updated_at': DateTime.now().toIso8601String(),
+          }).eq('user_id', user.id);
+        } catch (_) {}
+      }
+
+      // 2. Persist to Auth User Metadata
+      try {
+        await _client.auth.updateUser(
+          UserAttributes(data: {
+            'membership_tier': cleanTier,
+            'billing_period': cleanPeriod,
+          }),
+        );
+      } catch (e) {
+        debugPrint('Failed to update auth metadata: $e');
+      }
     }
 
-    // 2. Persist to Supabase Database Table `user_memberships`
-    try {
-      await _client.from('user_memberships').upsert({
-        'user_id': user.id,
-        'tier': cleanTier,
-        'billing_period': cleanPeriod,
-        'is_active': true,
-        'updated_at': DateTime.now().toIso8601String(),
-      }, onConflict: 'user_id');
-      return true;
-    } catch (e) {
-      debugPrint('Failed to upsert user_memberships: $e');
-      // Even if table doesn't exist yet, metadata is saved
-      return true;
-    }
+    // Re-assert in case any background listener fired
+    currentTierNotifier.value = cleanTier;
+    currentBillingPeriodNotifier.value = cleanPeriod;
+
+    // Release lock after delay
+    Future.delayed(const Duration(seconds: 4), () {
+      _isUpdatingLocally = false;
+    });
+
+    return true;
   }
 }
