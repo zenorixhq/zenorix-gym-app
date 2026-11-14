@@ -14,6 +14,7 @@ class InbodyCard extends StatelessWidget {
 
   final String? changeValue;
   final bool? isPositive;
+  final bool? isTrendingUp; // true = increasing arrow (TradeUp), false = depreciating arrow (TradeDown)
   final double? progress; // 0 to 1
   final String? footerText;
 
@@ -23,17 +24,33 @@ class InbodyCard extends StatelessWidget {
     required this.iconWidget,
     required this.value,
     required this.unit,
-
     this.changeValue,
     this.isPositive,
+    this.isTrendingUp,
     this.progress,
     this.footerText,
   });
 
+  String _formatFooter(String text, String u) {
+    final cleanText = text.trim();
+    final cleanUnit = u.trim().toUpperCase();
+    if (cleanText.toUpperCase().endsWith(cleanUnit) || cleanText.endsWith('%')) {
+      return cleanText;
+    }
+    return '$cleanText$cleanUnit';
+  }
+
   @override
   Widget build(BuildContext context) {
+    final isGood = isPositive ?? true;
+    final trendingUp = isTrendingUp ?? isGood;
+
+    final badgeBg = isGood ? AppColors.greenLight : const Color(0xFFFEF2F2);
+    final badgeBorder = isGood ? AppColors.greenBorder : const Color(0xFFFECACA);
+    final badgeColor = isGood ? AppColors.successGreen : const Color(0xFFDC2626);
+
     return Container(
-      padding: EdgeInsets.all(AppSpacing.md),
+      padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
         color: AppColors.white,
         borderRadius: BorderRadius.circular(AppRadii.lg),
@@ -44,7 +61,6 @@ class InbodyCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              // Icon(icon, size: 14, color: AppColors.textMuted),
               iconWidget,
               const SizedBox(width: AppSpacing.sm),
               Text(
@@ -77,23 +93,24 @@ class InbodyCard extends StatelessWidget {
             const SizedBox(height: AppSpacing.sm),
 
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.smd, vertical: AppSpacing.xs),
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.smd,
+                vertical: AppSpacing.xs,
+              ),
               decoration: BoxDecoration(
-                color: AppColors.greenLight,
-                border: Border.all(color: AppColors.greenBorder),
+                color: badgeBg,
+                border: Border.all(color: badgeBorder),
                 borderRadius: BorderRadius.circular(AppRadii.md),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   HugeIcon(
-                    icon: (isPositive ?? true)
+                    icon: trendingUp
                         ? HugeIcons.strokeRoundedTradeUp
                         : HugeIcons.strokeRoundedTradeDown,
                     size: 14,
-                    color: (isPositive ?? true)
-                        ? AppColors.successGreen
-                        : Colors.red,
+                    color: badgeColor,
                     strokeWidth: 1.5,
                   ),
                   const SizedBox(width: AppSpacing.xs),
@@ -101,9 +118,8 @@ class InbodyCard extends StatelessWidget {
                     "$changeValue${unit.toUpperCase()}",
                     style: TextStyle(
                       fontSize: 12,
-                      color: (isPositive ?? true)
-                          ? AppColors.successGreen
-                          : Colors.red,
+                      fontWeight: FontWeight.w600,
+                      color: badgeColor,
                     ),
                   ),
                 ],
@@ -119,7 +135,7 @@ class InbodyCard extends StatelessWidget {
           if (footerText != null) ...[
             const SizedBox(height: AppSpacing.xs),
             Text(
-              'Started at $footerText${unit.toUpperCase()}',
+              'Started at ${_formatFooter(footerText!, unit)}',
               style: AppTypography.caption,
             ),
           ],
