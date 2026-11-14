@@ -1,6 +1,7 @@
 import 'package:fitnessapp/app/theme/app_colors.dart';
 import 'package:fitnessapp/app/theme/app_radii.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
+import 'package:fitnessapp/app/theme/app_typography.dart';
 import 'package:fitnessapp/features/membership/services/membership_service.dart';
 import 'package:flutter/material.dart';
 
@@ -21,23 +22,41 @@ class FreezeMembershipModal extends StatefulWidget {
 }
 
 class _FreezeMembershipModalState extends State<FreezeMembershipModal> {
-  int _selectedDays = 30;
-  String _selectedReason = '🏖️ Travel / Holiday';
+  int? _selectedPreset = 30; // 7, 14, 30, or null if custom
+  bool _isCustom = false;
+  late final TextEditingController _customController;
+  String _selectedReason = 'Travel';
   bool _isLoading = false;
 
-  final List<int> _durations = [7, 14, 30, 60];
-  final List<String> _reasons = [
-    '🏖️ Travel / Holiday',
-    '🩹 Injury / Recovery',
-    '💼 Work / Exams',
-    '🧘 Personal Break',
-  ];
+  final List<int> _presets = [7, 14, 30];
+  final List<String> _reasons = ['Travel', 'Medical', 'Work', 'Personal'];
+
+  @override
+  void initState() {
+    super.initState();
+    _customController = TextEditingController(text: '45');
+  }
+
+  @override
+  void dispose() {
+    _customController.dispose();
+    super.dispose();
+  }
+
+  int get _effectiveDays {
+    if (_isCustom) {
+      final parsed = int.tryParse(_customController.text.trim());
+      return (parsed != null && parsed > 0) ? parsed : 1;
+    }
+    return _selectedPreset ?? 30;
+  }
 
   Future<void> _confirmFreeze() async {
+    final days = _effectiveDays;
     setState(() => _isLoading = true);
 
     await MembershipService.freezeMembership(
-      days: _selectedDays,
+      days: days,
       reason: _selectedReason,
     );
 
@@ -49,10 +68,10 @@ class _FreezeMembershipModalState extends State<FreezeMembershipModal> {
       SnackBar(
         content: Row(
           children: [
-            const Icon(Icons.pause_circle_filled, color: Color(0xFFFBBF24), size: 20),
+            const Icon(Icons.pause_circle_filled, color: Color(0xFFFBBF24), size: 18),
             const SizedBox(width: 8),
             Text(
-              'Membership paused for $_selectedDays days',
+              'Membership paused for $days days',
               style: const TextStyle(
                 fontFamily: 'ClashDisplay',
                 fontWeight: FontWeight.w600,
@@ -69,9 +88,11 @@ class _FreezeMembershipModalState extends State<FreezeMembershipModal> {
 
   @override
   Widget build(BuildContext context) {
+    final days = _effectiveDays;
     final projectedRenewal =
-        MembershipService.renewalDate.add(Duration(days: _selectedDays));
+        MembershipService.renewalDate.add(Duration(days: days));
     final formattedRenewal = MembershipService.formatMonthDay(projectedRenewal);
+    final bottomInset = MediaQuery.of(context).viewInsets.bottom;
 
     return Container(
       decoration: const BoxDecoration(
@@ -81,264 +102,279 @@ class _FreezeMembershipModalState extends State<FreezeMembershipModal> {
           topRight: Radius.circular(AppRadii.xxl),
         ),
       ),
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.xl,
-        vertical: AppSpacing.lg,
+      padding: EdgeInsets.fromLTRB(
+        AppSpacing.xl,
+        AppSpacing.lg,
+        AppSpacing.xl,
+        AppSpacing.xl + bottomInset,
       ),
       child: SafeArea(
         top: false,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Drag handle
-            Center(
-              child: Container(
-                width: 44,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: Colors.grey.shade300,
-                  borderRadius: BorderRadius.circular(AppRadii.full),
-                ),
-              ),
-            ),
-            const SizedBox(height: AppSpacing.lg),
-
-            // Header
-            Row(
-              children: [
-                Container(
-                  width: 40,
-                  height: 40,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Drag handle
+              Center(
+                child: Container(
+                  width: 44,
+                  height: 4,
                   decoration: BoxDecoration(
-                    color: const Color(0xFFFEF3C7),
-                    borderRadius: BorderRadius.circular(AppRadii.md),
-                  ),
-                  child: const Center(
-                    child: Icon(
-                      Icons.pause_circle_outline,
-                      color: Color(0xFFB45309),
-                      size: 24,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.md),
-                const Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'PAUSE MEMBERSHIP',
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                          fontFamily: 'ClashDisplay',
-                          letterSpacing: 0.5,
-                        ),
-                      ),
-                      Text(
-                        'Keep your days saved while you are away',
-                        style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
-                      ),
-                    ],
-                  ),
-                ),
-                IconButton(
-                  onPressed: () => Navigator.of(context).pop(),
-                  icon: const Icon(Icons.close, size: 22, color: Colors.grey),
-                ),
-              ],
-            ),
-
-            const SizedBox(height: AppSpacing.lg),
-
-            // Duration selector
-            const Text(
-              'Select Pause Duration',
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-                color: Color(0xFF1E293B),
-              ),
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            Wrap(
-              spacing: AppSpacing.sm,
-              runSpacing: AppSpacing.xs,
-              children: _durations.map((days) {
-                final isSelected = _selectedDays == days;
-                return ChoiceChip(
-                  label: Text(
-                    days == 30 ? '30 Days (Recommended)' : '$days Days',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontFamily: 'ClashDisplay',
-                      fontWeight: FontWeight.w600,
-                      color: isSelected ? AppColors.white : const Color(0xFF334155),
-                    ),
-                  ),
-                  selected: isSelected,
-                  selectedColor: const Color(0xFF7C3AED),
-                  backgroundColor: const Color(0xFFF1F5F9),
-                  checkmarkColor: AppColors.white,
-                  shape: RoundedRectangleBorder(
+                    color: Colors.grey.shade300,
                     borderRadius: BorderRadius.circular(AppRadii.full),
                   ),
-                  side: BorderSide(
-                    color: isSelected ? const Color(0xFF7C3AED) : const Color(0xFFE2E8F0),
-                  ),
-                  onSelected: (_) => setState(() => _selectedDays = days),
-                );
-              }).toList(),
-            ),
-
-            const SizedBox(height: AppSpacing.lg),
-
-            // Reason selector
-            const Text(
-              'Reason for Pause',
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-                color: Color(0xFF1E293B),
+                ),
               ),
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            Wrap(
-              spacing: AppSpacing.sm,
-              runSpacing: AppSpacing.xs,
-              children: _reasons.map((reason) {
-                final isSelected = _selectedReason == reason;
-                return ChoiceChip(
-                  label: Text(
-                    reason,
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: isSelected ? const Color(0xFF7C3AED) : const Color(0xFF334155),
-                      fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-                    ),
-                  ),
-                  selected: isSelected,
-                  selectedColor: const Color(0xFFEDE9FE),
-                  backgroundColor: const Color(0xFFF8FAFC),
-                  checkmarkColor: const Color(0xFF7C3AED),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(AppRadii.full),
-                  ),
-                  side: BorderSide(
-                    color: isSelected ? const Color(0xFF7C3AED) : const Color(0xFFE2E8F0),
-                  ),
-                  onSelected: (_) => setState(() => _selectedReason = reason),
-                );
-              }).toList(),
-            ),
+              const SizedBox(height: AppSpacing.md),
 
-            const SizedBox(height: AppSpacing.lg),
-
-            // Summary Card
-            Container(
-              padding: const EdgeInsets.all(AppSpacing.md),
-              decoration: BoxDecoration(
-                color: const Color(0xFFF8FAFC),
-                borderRadius: BorderRadius.circular(AppRadii.lg),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
-              ),
-              child: Column(
+              // Minimal Header
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const Text(
-                        'Next Renewal Date:',
-                        style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
-                      ),
-                      Text(
-                        formattedRenewal,
-                        style: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
-                          color: Color(0xFF0F172A),
-                          fontFamily: 'ClashDisplay',
-                        ),
-                      ),
-                    ],
+                  const Text(
+                    'PAUSE MEMBERSHIP',
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                      fontFamily: 'ClashDisplay',
+                      letterSpacing: 0.5,
+                    ),
                   ),
-                  const SizedBox(height: 6),
-                  const Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        'Days Saved:',
-                        style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
-                      ),
-                      Text(
-                        '100% Guaranteed',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: Color(0xFF059669),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 6),
-                  const Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        'Unfreeze Policy:',
-                        style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
-                      ),
-                      Text(
-                        'Resume anytime with 1-tap',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w500,
-                          color: Color(0xFF64748B),
-                        ),
-                      ),
-                    ],
+                  IconButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    icon: const Icon(Icons.close, size: 20, color: Colors.grey),
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(),
                   ),
                 ],
               ),
-            ),
 
-            const SizedBox(height: AppSpacing.xl),
+              const SizedBox(height: AppSpacing.lg),
 
-            // Confirm Button
-            SizedBox(
-              width: double.infinity,
-              height: 50,
-              child: ElevatedButton(
-                onPressed: _isLoading ? null : _confirmFreeze,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF7C3AED),
-                  foregroundColor: AppColors.white,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(AppRadii.lg),
-                  ),
-                  elevation: 0,
-                ),
-                child: _isLoading
-                    ? const SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(
-                          color: Colors.white,
-                          strokeWidth: 2,
-                        ),
-                      )
-                    : Text(
-                        'Confirm Pause ($_selectedDays Days)',
-                        style: const TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.bold,
-                          fontFamily: 'ClashDisplay',
+              // Duration Label
+              const Text('DURATION', style: AppTypography.sectionLabel),
+              const SizedBox(height: AppSpacing.sm),
+
+              // Duration Pills (7D, 14D, 30D, Custom)
+              Row(
+                children: [
+                  ..._presets.map((d) {
+                    final isSelected = !_isCustom && _selectedPreset == d;
+                    return Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.only(right: AppSpacing.xs),
+                        child: _buildChoiceChip(
+                          label: '$d Days',
+                          isSelected: isSelected,
+                          onTap: () {
+                            setState(() {
+                              _isCustom = false;
+                              _selectedPreset = d;
+                            });
+                          },
                         ),
                       ),
+                    );
+                  }),
+                  Expanded(
+                    child: _buildChoiceChip(
+                      label: 'Custom',
+                      isSelected: _isCustom,
+                      onTap: () {
+                        setState(() {
+                          _isCustom = true;
+                          _selectedPreset = null;
+                        });
+                      },
+                    ),
+                  ),
+                ],
               ),
-            ),
-          ],
+
+              // Custom Days Input (shown when Custom is active)
+              if (_isCustom) ...[
+                const SizedBox(height: AppSpacing.sm),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: _customController,
+                        keyboardType: TextInputType.number,
+                        autofocus: true,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                          fontFamily: 'ClashDisplay',
+                          color: Color(0xFF7C3AED),
+                        ),
+                        decoration: InputDecoration(
+                          hintText: 'Enter days',
+                          suffixText: 'days',
+                          suffixStyle: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: Color(0xFF64748B),
+                          ),
+                          filled: true,
+                          fillColor: const Color(0xFFF8FAFC),
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: AppSpacing.md,
+                            vertical: AppSpacing.sm,
+                          ),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(AppRadii.md),
+                            borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                          ),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(AppRadii.md),
+                            borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                          ),
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(AppRadii.md),
+                            borderSide: const BorderSide(
+                              color: Color(0xFF7C3AED),
+                              width: 1.5,
+                            ),
+                          ),
+                        ),
+                        onChanged: (_) => setState(() {}),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+
+              const SizedBox(height: AppSpacing.lg),
+
+              // Reason Label
+              const Text('REASON', style: AppTypography.sectionLabel),
+              const SizedBox(height: AppSpacing.sm),
+
+              // Reason Pills
+              Row(
+                children: _reasons.map((r) {
+                  final isSelected = _selectedReason == r;
+                  return Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.only(right: AppSpacing.xs),
+                      child: _buildChoiceChip(
+                        label: r,
+                        isSelected: isSelected,
+                        onTap: () => setState(() => _selectedReason = r),
+                      ),
+                    ),
+                  );
+                }).toList(),
+              ),
+
+              const SizedBox(height: AppSpacing.lg),
+
+              // Minimal Single-Line Summary
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.md,
+                  vertical: 10,
+                ),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF8FAFC),
+                  borderRadius: BorderRadius.circular(AppRadii.md),
+                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text(
+                      'Next Renewal:',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: Color(0xFF64748B),
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                    Text(
+                      '$formattedRenewal (pushed by $days days)',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                        color: Color(0xFF7C3AED),
+                        fontFamily: 'ClashDisplay',
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              const SizedBox(height: AppSpacing.lg),
+
+              // Minimal Action Button
+              SizedBox(
+                width: double.infinity,
+                height: 48,
+                child: ElevatedButton(
+                  onPressed: _isLoading || days <= 0 ? null : _confirmFreeze,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF7C3AED),
+                    foregroundColor: AppColors.white,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(AppRadii.lg),
+                    ),
+                    elevation: 0,
+                  ),
+                  child: _isLoading
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(
+                            color: Colors.white,
+                            strokeWidth: 2,
+                          ),
+                        )
+                      : Text(
+                          'Pause for $days Days',
+                          style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.bold,
+                            fontFamily: 'ClashDisplay',
+                          ),
+                        ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildChoiceChip({
+    required String label,
+    required bool isSelected,
+    required VoidCallback onTap,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        alignment: Alignment.center,
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        decoration: BoxDecoration(
+          color: isSelected ? const Color(0xFF7C3AED) : const Color(0xFFF8FAFC),
+          borderRadius: BorderRadius.circular(AppRadii.md),
+          border: Border.all(
+            color: isSelected ? const Color(0xFF7C3AED) : const Color(0xFFE2E8F0),
+          ),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 12,
+            fontFamily: 'ClashDisplay',
+            fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+            color: isSelected ? AppColors.white : const Color(0xFF334155),
+          ),
         ),
       ),
     );
