@@ -59,18 +59,25 @@ class _MemberQrPassModalState extends State<MemberQrPassModal> {
     final activeTier = MembershipService.currentTier;
     final isElite = activeTier == 'elite';
     final isPro = activeTier == 'pro';
+    final isFrozen = MembershipService.isFrozen;
 
-    final tierTitle = isElite
-        ? 'VIP ALL-ACCESS'
-        : (isPro ? 'PRO ACCESS' : 'STANDARD ACCESS');
+    final tierTitle = isFrozen
+        ? 'PASS ON HOLD'
+        : (isElite
+            ? 'VIP ALL-ACCESS'
+            : (isPro ? 'PRO ACCESS' : 'STANDARD ACCESS'));
 
-    final tierColor = isElite
+    final tierColor = isFrozen
         ? const Color(0xFFB45309)
-        : (isPro ? const Color(0xFF7C3AED) : const Color(0xFF2563EB));
+        : (isElite
+            ? const Color(0xFFB45309)
+            : (isPro ? const Color(0xFF7C3AED) : const Color(0xFF2563EB)));
 
-    final tierBgColor = isElite
+    final tierBgColor = isFrozen
         ? const Color(0xFFFEF3C7)
-        : (isPro ? const Color(0xFFEDE9FE) : const Color(0xFFDBEAFE));
+        : (isElite
+            ? const Color(0xFFFEF3C7)
+            : (isPro ? const Color(0xFFEDE9FE) : const Color(0xFFDBEAFE)));
 
     return Container(
       decoration: const BoxDecoration(
@@ -260,18 +267,24 @@ class _MemberQrPassModalState extends State<MemberQrPassModal> {
                       Container(
                         width: 8,
                         height: 8,
-                        decoration: const BoxDecoration(
-                          color: Color(0xFF10B981),
+                        decoration: BoxDecoration(
+                          color: isFrozen
+                              ? const Color(0xFFF59E0B)
+                              : const Color(0xFF10B981),
                           shape: BoxShape.circle,
                         ),
                       ),
                       const SizedBox(width: AppSpacing.xs),
-                      const Text(
-                        'ACCESS GRANTED • ACTIVE',
+                      Text(
+                        isFrozen
+                            ? 'PASS ON HOLD • PAUSED'
+                            : 'ACCESS GRANTED • ACTIVE',
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.bold,
-                          color: Color(0xFF059669),
+                          color: isFrozen
+                              ? const Color(0xFFD97706)
+                              : const Color(0xFF059669),
                           letterSpacing: 0.5,
                         ),
                       ),

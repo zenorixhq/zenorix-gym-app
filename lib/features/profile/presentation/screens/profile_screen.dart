@@ -2,6 +2,7 @@ import 'package:fitnessapp/app/routes.dart';
 import 'package:fitnessapp/app/theme/app_colors.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
 import 'package:fitnessapp/features/auth/services/auth_service.dart';
+import 'package:fitnessapp/features/membership/presentation/widgets/freeze_membership_modal.dart';
 import 'package:fitnessapp/features/membership/services/membership_service.dart';
 import 'package:fitnessapp/features/trainer/models/booking_model.dart';
 import 'package:fitnessapp/features/trainer/services/booking_service.dart';
@@ -111,11 +112,69 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ),
                   ProfileMenuTile(
                     icon: HugeIcons.strokeRoundedSmartWatch03,
-                    iconColor: Color(0xFF9132DB),
-                    iconBg: Color(0xFFF5E8FF),
+                    iconColor: const Color(0xFF9132DB),
+                    iconBg: const Color(0xFFF5E8FF),
                     title: 'Connected Devices',
                     subtitle: 'Add Smart Watches',
                     onTap: () {},
+                  ),
+                  ValueListenableBuilder<bool>(
+                    valueListenable: MembershipService.isFrozenNotifier,
+                    builder: (context, isFrozen, _) {
+                      return ProfileMenuTile(
+                        icon: isFrozen
+                            ? Icons.pause_circle_filled
+                            : Icons.pause_circle_outline,
+                        iconColor: isFrozen
+                            ? const Color(0xFFD97706)
+                            : const Color(0xFF7C3AED),
+                        iconBg: isFrozen
+                            ? const Color(0xFFFEF3C7)
+                            : const Color(0xFFF3E8FF),
+                        title: isFrozen
+                            ? 'Membership Paused'
+                            : 'Pause / Freeze Pass',
+                        subtitle: isFrozen
+                            ? 'Paused for ${MembershipService.freezeReason ?? "Break"} • Tap to resume'
+                            : 'Temporarily put your membership on hold',
+                        onTap: () {
+                          if (isFrozen) {
+                            ConfirmationDialog.show(
+                              context: context,
+                              imagePath: 'assets/images/toast/logout.png',
+                              title: 'Resume Membership?',
+                              description:
+                                  'Your gym pass and turnstile gate access will be reactivated immediately.',
+                              primaryButtonText: 'Keep Paused',
+                              secondaryButtonText: 'Resume Now',
+                              onPrimary: () {},
+                              onSecondary: () async {
+                                await MembershipService.unfreezeMembership();
+                                if (context.mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(
+                                      content: Row(
+                                        children: [
+                                          Icon(Icons.check_circle,
+                                              color: Color(0xFF10B981),
+                                              size: 18),
+                                          SizedBox(width: 8),
+                                          Text('Membership resumed!'),
+                                        ],
+                                      ),
+                                      backgroundColor: Color(0xFF0F172A),
+                                      behavior: SnackBarBehavior.floating,
+                                    ),
+                                  );
+                                }
+                              },
+                            );
+                          } else {
+                            FreezeMembershipModal.show(context);
+                          }
+                        },
+                      );
+                    },
                   ),
                   ProfileMenuTile(
                     icon: HugeIcons.strokeRoundedNotification01,
