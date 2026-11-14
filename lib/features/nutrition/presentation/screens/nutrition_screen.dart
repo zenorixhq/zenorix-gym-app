@@ -21,6 +21,9 @@ class NutritionScreen extends StatelessWidget {
     return Scaffold(
       body: SafeArea(
         child: SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(
+            parent: BouncingScrollPhysics(),
+          ),
           padding: const EdgeInsets.all(AppSpacing.xl),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -82,7 +85,7 @@ class NutritionScreen extends StatelessWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: 80),
+              const SizedBox(height: 140),
             ],
           ),
         ),

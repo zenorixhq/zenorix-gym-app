@@ -5,6 +5,7 @@ import 'package:fitnessapp/features/inbody/presentation/widgets/goal_physique_se
 import 'package:fitnessapp/features/inbody/presentation/widgets/inbody_analysis_section.dart';
 import 'package:fitnessapp/features/inbody/presentation/widgets/log_inbody_dialog.dart';
 import 'package:fitnessapp/features/inbody/services/inbody_service.dart';
+import 'package:fitnessapp/shared/widgets/pro_action_button.dart';
 import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
 
@@ -16,6 +17,8 @@ class InbodyScreen extends StatefulWidget {
 }
 
 class _InbodyScreenState extends State<InbodyScreen> {
+  final ScrollController _scrollController = ScrollController();
+
   @override
   void initState() {
     super.initState();
@@ -23,41 +26,96 @@ class _InbodyScreenState extends State<InbodyScreen> {
   }
 
   @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => LogInbodyDialog.show(context),
-        backgroundColor: const Color(0xFF7C3AED),
-        foregroundColor: AppColors.white,
-        elevation: 4,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadii.full),
-        ),
-        icon: const HugeIcon(
-          icon: HugeIcons.strokeRoundedActivity03,
-          size: 18,
-          color: AppColors.white,
-        ),
-        label: const Text(
-          'Log Scan',
-          style: TextStyle(
-            fontSize: 13,
-            fontWeight: FontWeight.bold,
-            fontFamily: 'ClashDisplay',
-            color: AppColors.white,
-          ),
-        ),
-      ),
-      body: const SafeArea(
+      body: SafeArea(
         child: SingleChildScrollView(
-          padding: EdgeInsets.all(AppSpacing.xl),
+          controller: _scrollController,
+          physics: const AlwaysScrollableScrollPhysics(
+            parent: BouncingScrollPhysics(),
+          ),
+          padding: const EdgeInsets.all(AppSpacing.xl),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              InbodyAnalysisSection(),
-              SizedBox(height: AppSpacing.xl),
-              GoalPhysiqueSection(),
-              SizedBox(height: 80),
+              // Header with title and quick log button
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'InBody',
+                        style: TextStyle(
+                          fontSize: 24,
+                          fontWeight: FontWeight.w600,
+                          fontFamily: 'ClashDisplay',
+                        ),
+                      ),
+                      Text(
+                        'Composition & Physique Goals',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: AppColors.textMuted,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ],
+                  ),
+                  ProActionButton(
+                    icon: HugeIcons.strokeRoundedActivity03,
+                    text: 'Log Scan',
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.md,
+                      vertical: 8,
+                    ),
+                    onTap: () => LogInbodyDialog.show(context),
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.xl),
+              const InbodyAnalysisSection(),
+              const SizedBox(height: AppSpacing.xl),
+              const GoalPhysiqueSection(),
+              const SizedBox(height: AppSpacing.xl),
+
+              // Bottom secondary action button
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  onPressed: () => LogInbodyDialog.show(context),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: const Color(0xFF7C3AED),
+                    side: const BorderSide(color: Color(0xFFDDD6FE)),
+                    padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(AppRadii.lg),
+                    ),
+                  ),
+                  icon: const HugeIcon(
+                    icon: HugeIcons.strokeRoundedActivity03,
+                    size: 18,
+                    color: Color(0xFF7C3AED),
+                  ),
+                  label: const Text(
+                    'Record New Machine Scan',
+                    style: TextStyle(
+                      fontFamily: 'ClashDisplay',
+                      fontWeight: FontWeight.w600,
+                      fontSize: 14,
+                    ),
+                  ),
+                ),
+              ),
+
+              const SizedBox(height: 140),
             ],
           ),
         ),

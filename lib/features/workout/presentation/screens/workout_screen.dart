@@ -18,6 +18,9 @@ class WorkoutScreen extends StatelessWidget {
     return Scaffold(
       body: SafeArea(
         child: SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(
+            parent: BouncingScrollPhysics(),
+          ),
           padding: const EdgeInsets.all(AppSpacing.xl),
           child: Column(
             children: [
@@ -54,7 +57,7 @@ class WorkoutScreen extends StatelessWidget {
               ),
               const SizedBox(height: AppSpacing.xxl),
               WorkoutsLibrarySection(),
-              const SizedBox(height: 80),
+              const SizedBox(height: 140),
             ],
           ),
         ),
