@@ -36,20 +36,33 @@ class _InbodyScreenState extends State<InbodyScreen> {
 
   void _checkInbodyMilestones(BuildContext context) {
     if (!mounted) return;
-    AchievementNotificationService.notifyInbodyPioneer(context);
-
+    final targetContext =
+        AppRoutes.rootNavigatorKey.currentContext ?? context;
     final cur = InbodyService.current;
+
+    // 1. Always celebrate logging the machine scan (+350 XP)
+    AchievementNotificationService.notifyInbodyScan(
+      targetContext,
+      weight: cur.weight,
+      bodyFat: cur.bodyFatPercent,
+    );
+
+    // 2. Also register Pioneer badge
+    AchievementNotificationService.notifyInbodyPioneer(targetContext);
+
+    // 3. If target body fat is achieved / beaten (+500 XP)
     if (cur.bodyFatPercent <= cur.targetBodyFat) {
       AchievementNotificationService.notifyBodyFatGoal(
-        context,
+        targetContext,
         targetFat: cur.targetBodyFat,
         actualFat: cur.bodyFatPercent,
       );
     }
 
+    // 4. If target weight is achieved (+400 XP)
     if ((cur.weight - cur.targetWeight).abs() <= 0.5) {
       AchievementNotificationService.notifyPhysiqueGoal(
-        context,
+        targetContext,
         message:
             'Goal Achieved! You reached your target weight of ${cur.weight.toStringAsFixed(1)}kg!',
       );

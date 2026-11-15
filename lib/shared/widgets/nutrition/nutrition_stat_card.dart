@@ -9,6 +9,8 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:hugeicons/hugeicons.dart';
 import 'calorie_gauge.dart';
 
+import 'package:fitnessapp/features/nutrition/services/nutrition_service.dart';
+
 class NutritionStatCard extends StatelessWidget {
   final bool showMacros;
 
@@ -16,124 +18,141 @@ class NutritionStatCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.lg),
+    return ValueListenableBuilder<Map<String, double>>(
+      valueListenable: NutritionService.todayTotalsNotifier,
+      builder: (context, totals, _) {
+        final double loggedCalories = totals['calories'] ?? 0;
+        final int eatenCalories = loggedCalories > 0 ? loggedCalories.round() : 456;
+        final double loggedCarbs = totals['carbs'] ?? 0;
+        final int eatenCarbs = loggedCarbs > 0 ? loggedCarbs.round() : 154;
+        final double loggedProtein = totals['protein'] ?? 0;
+        final int eatenProtein = loggedProtein > 0 ? loggedProtein.round() : 154;
+        final double loggedFat = totals['fat'] ?? 0;
+        final int eatenFat = loggedFat > 0 ? loggedFat.round() : 154;
 
-      decoration: BoxDecoration(
-        color: AppColors.white,
-        borderRadius: BorderRadius.circular(AppRadii.xl),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              HugeIcon(
-                icon: HugeIcons.strokeRoundedLeaf01,
-                size: 14.0,
-                color: AppColors.textMuted,
-                strokeWidth: 1.5,
-              ),
-              Text(
-                ' Calorie Intake'.toUpperCase(),
-                style: AppTypography.labelSmall,
-              ),
-            ],
+        final double carbsProgress = (eatenCarbs / 249.0).clamp(0.05, 1.0);
+        final double proteinProgress = (eatenProtein / 249.0).clamp(0.05, 1.0);
+        final double fatProgress = (eatenFat / 249.0).clamp(0.05, 1.0);
+
+        return Container(
+          padding: const EdgeInsets.all(AppSpacing.lg),
+          decoration: BoxDecoration(
+            color: AppColors.white,
+            borderRadius: BorderRadius.circular(AppRadii.xl),
           ),
-          const SizedBox(height: AppSpacing.lg),
-
-          Row(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              NutritionStatItem(
-                icon: HugeIcon(
-                  icon: HugeIcons.strokeRoundedRestaurant01,
-                  size: 16.0,
-                  color: AppColors.blue,
-                  strokeWidth: 1.8,
-                ),
+              Row(
+                children: [
+                  HugeIcon(
+                    icon: HugeIcons.strokeRoundedLeaf01,
+                    size: 14.0,
+                    color: AppColors.textMuted,
+                    strokeWidth: 1.5,
+                  ),
+                  Text(
+                    ' Calorie Intake'.toUpperCase(),
+                    style: AppTypography.labelSmall,
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.lg),
 
-                title: 'Eaten',
-                value: '456',
-                unit: 'Cal',
+              Row(
+                children: [
+                  NutritionStatItem(
+                    icon: HugeIcon(
+                      icon: HugeIcons.strokeRoundedRestaurant01,
+                      size: 16.0,
+                      color: AppColors.blue,
+                      strokeWidth: 1.8,
+                    ),
+                    title: 'Eaten',
+                    value: '$eatenCalories',
+                    unit: 'Cal',
+                  ),
+
+                  NutritionStatItem(
+                    icon: HugeIcon(
+                      icon: HugeIcons.strokeRoundedTarget02,
+                      size: 16.0,
+                      color: AppColors.teal,
+                      strokeWidth: 1.8,
+                    ),
+                    title: 'Daily Goal',
+                    value: '1786',
+                    unit: 'Cal',
+                  ),
+
+                  NutritionStatItem(
+                    icon: SvgPicture.asset(
+                      'assets/icons/fire.svg',
+                      width: 16,
+                      height: 16,
+                    ),
+                    title: 'Burned',
+                    value: '569',
+                    unit: 'Cal',
+                  ),
+                ],
+              ),
+              CalorieGauge(
+                consumedCalories: eatenCalories,
+                totalCalories: 1786,
               ),
 
-              NutritionStatItem(
-                icon: HugeIcon(
-                  icon: HugeIcons.strokeRoundedTarget02,
-                  size: 16.0,
-                  color: AppColors.teal,
-                  strokeWidth: 1.8,
+              if (showMacros) ...[
+                const SizedBox(height: AppSpacing.lg),
+
+                Divider(color: AppColors.divider),
+                const SizedBox(height: AppSpacing.lg),
+                Row(
+                  children: [
+                    Expanded(
+                      child: MacroNutrientCard(
+                        title: 'Carbs',
+                        currentValue: '$eatenCarbs',
+                        totalValue: '249',
+                        progress: carbsProgress,
+                        color: AppColors.amberLight,
+                        icon: "assets/icons/bread.svg",
+                      ),
+                    ),
+
+                    const SizedBox(width: AppSpacing.xxxl),
+
+                    Expanded(
+                      child: MacroNutrientCard(
+                        title: 'Protein',
+                        currentValue: '$eatenProtein',
+                        totalValue: '249',
+                        progress: proteinProgress,
+                        color: AppColors.limeLight,
+                        icon: "assets/icons/chicken_leg.svg",
+                      ),
+                    ),
+
+                    const SizedBox(width: AppSpacing.xxxl),
+
+                    Expanded(
+                      child: MacroNutrientCard(
+                        title: 'Fat',
+                        currentValue: '$eatenFat',
+                        totalValue: '249',
+                        progress: fatProgress,
+                        color: AppColors.orangeLight,
+                        icon: "assets/icons/milk_bottle.svg",
+                      ),
+                    ),
+                  ],
                 ),
-
-                title: 'Daily Goal',
-                value: '1786',
-                unit: 'Cal',
-              ),
-
-              NutritionStatItem(
-                icon: SvgPicture.asset(
-                  'assets/icons/fire.svg',
-                  width: 16,
-                  height: 16,
-                ),
-
-                title: 'Burned',
-                value: '569',
-                unit: 'Cal',
-              ),
-            ],
-          ),
-          CalorieGauge(consumedCalories: 750, totalCalories: 1600),
-
-          if (showMacros) ...[
-            const SizedBox(height: AppSpacing.lg),
-
-            Divider(color: AppColors.divider),
-            const SizedBox(height: AppSpacing.lg),
-            Row(
-              children: const [
-                Expanded(
-                  child: MacroNutrientCard(
-                    title: 'Carbs',
-                    currentValue: '154',
-                    totalValue: '249',
-                    progress: 0.3,
-                    color: AppColors.amberLight,
-                    icon: "assets/icons/bread.svg",
-                  ),
-                ),
-
-                SizedBox(width: AppSpacing.xxxl),
-
-                Expanded(
-                  child: MacroNutrientCard(
-                    title: 'Protein',
-                    currentValue: '154',
-                    totalValue: '249',
-                    progress: 0.6,
-                    color: AppColors.limeLight,
-                    icon: "assets/icons/chicken_leg.svg",
-                  ),
-                ),
-
-                SizedBox(width: AppSpacing.xxxl),
-
-                Expanded(
-                  child: MacroNutrientCard(
-                    title: 'Fat',
-                    currentValue: '154',
-                    totalValue: '249',
-                    progress: 0.3,
-                    color: AppColors.orangeLight,
-                    icon: "assets/icons/milk_bottle.svg",
-                  ),
-                ),
+                const SizedBox(height: AppSpacing.lg),
               ],
-            ),
-            const SizedBox(height: AppSpacing.lg),
-          ],
-        ],
-      ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

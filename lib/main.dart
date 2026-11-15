@@ -4,6 +4,7 @@ import 'package:fitnessapp/features/badges/services/badges_service.dart';
 import 'package:fitnessapp/features/inbody/services/inbody_service.dart';
 import 'package:fitnessapp/features/inbody/services/progress_photo_service.dart';
 import 'package:fitnessapp/features/membership/services/membership_service.dart';
+import 'package:fitnessapp/features/nutrition/services/nutrition_service.dart';
 import 'package:fitnessapp/features/nutrition/services/water_service.dart';
 import 'package:fitnessapp/features/profile/services/profile_image_service.dart';
 import 'package:fitnessapp/features/workout/services/progressive_overload_service.dart';
@@ -25,6 +26,7 @@ Future<void> main() async {
   await MembershipService.initialize();
   await InbodyService.initialize();
   await ProgressPhotoService.initialize();
+  await NutritionService.initialize();
   await WaterService.initialize();
   await ProfileImageService.initialize();
   await RecoveryScheduleService.initialize();

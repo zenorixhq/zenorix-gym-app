@@ -16,8 +16,6 @@ class MealSection extends StatefulWidget {
 }
 
 class _MealSectionState extends State<MealSection> {
-  late Future<List<Map<String, dynamic>>> _mealsFuture;
-
   @override
   void initState() {
     super.initState();
@@ -25,9 +23,7 @@ class _MealSectionState extends State<MealSection> {
   }
 
   void _loadMeals() {
-    setState(() {
-      _mealsFuture = NutritionService.fetchTodayMealLogs();
-    });
+    NutritionService.fetchTodayMealLogs();
   }
 
   List<FoodModel> _extractFoods(List<Map<String, dynamic>> logs, MealType type) {
@@ -81,11 +77,9 @@ class _MealSectionState extends State<MealSection> {
           ],
         ),
         const SizedBox(height: AppSpacing.xl),
-        FutureBuilder<List<Map<String, dynamic>>>(
-          future: _mealsFuture,
-          builder: (context, snapshot) {
-            final logs = snapshot.data ?? [];
-
+        ValueListenableBuilder<List<Map<String, dynamic>>>(
+          valueListenable: NutritionService.mealLogsNotifier,
+          builder: (context, logs, _) {
             final breakfastFoods = _extractFoods(logs, MealType.breakfast);
             final lunchFoods = _extractFoods(logs, MealType.lunch);
             final dinnerFoods = _extractFoods(logs, MealType.dinner);

@@ -100,23 +100,34 @@ class AchievementNotificationService {
     // Give any previous pop navigation a brief moment to finish its transition
     await Future.delayed(const Duration(milliseconds: 220));
 
-    BuildContext? activeContext;
-    if (item.context != null && item.context!.mounted) {
-      activeContext = item.context;
-    } else {
-      activeContext = AppRoutes.rootNavigatorKey.currentContext;
+    // Prefer root navigator context so celebration is always presented top-level above all sheets/pages
+    BuildContext? activeContext = AppRoutes.rootNavigatorKey.currentContext;
+    if (activeContext == null || !activeContext.mounted) {
+      if (item.context != null && item.context!.mounted) {
+        activeContext = item.context;
+      }
     }
 
     if (activeContext == null || !activeContext.mounted) {
-      debugPrint('AchievementNotificationService: No valid mounted context available, re-queuing.');
-      _queue.insert(0, item);
-      _isDisplaying = false;
-      return;
+      debugPrint(
+        'AchievementNotificationService: Waiting for mounted root context...',
+      );
+      await Future.delayed(const Duration(milliseconds: 200));
+      activeContext = AppRoutes.rootNavigatorKey.currentContext;
+      if (activeContext == null || !activeContext.mounted) {
+        debugPrint(
+          'AchievementNotificationService: No valid mounted context available, re-queuing.',
+        );
+        _queue.insert(0, item);
+        _isDisplaying = false;
+        return;
+      }
     }
 
     final hasNext = _queue.isNotEmpty;
     final buttonText = hasNext ? 'Next Milestone →' : 'Awesome!';
-    final displayTag = hasNext ? '${item.tag} • 1 of ${_queue.length + 1}' : item.tag;
+    final displayTag =
+        hasNext ? '${item.tag} • 1 of ${_queue.length + 1}' : item.tag;
 
     try {
       await AchievementCelebrationModal.show(
@@ -148,7 +159,8 @@ class AchievementNotificationService {
       context: context,
       achievementKey: 'water_master',
       title: 'Water Master',
-      subtitle: 'You drank 2,000ml of water today! Hit your daily hydration milestone.',
+      subtitle:
+          'You drank 2,000ml of water today! Hit your daily hydration milestone.',
       xpReward: 200,
       icon: Icons.water_drop_rounded,
       accentColor: const Color(0xFF06B6D4),
@@ -156,12 +168,16 @@ class AchievementNotificationService {
   }
 
   /// 🎯 Full Daily Hydration Goal Completed
-  static Future<void> notifyDailyHydrationGoal(BuildContext context, int targetMl) {
+  static Future<void> notifyDailyHydrationGoal(
+    BuildContext context,
+    int targetMl,
+  ) {
     return notify(
       context: context,
       achievementKey: 'hydration_target_met',
       title: 'Hydration Champion',
-      subtitle: 'Congratulations! You reached your full daily target of ${targetMl}ml.',
+      subtitle:
+          'Congratulations! You reached your full daily target of ${targetMl}ml.',
       xpReward: 300,
       icon: Icons.local_drink_rounded,
       accentColor: const Color(0xFF38BDF8),
@@ -170,7 +186,7 @@ class AchievementNotificationService {
     );
   }
 
-  /// 📊 InBody Pioneer Achievement
+  /// 📊 InBody Pioneer Achievement Badge
   static Future<void> notifyInbodyPioneer(BuildContext context) {
     return notify(
       context: context,
@@ -183,6 +199,47 @@ class AchievementNotificationService {
     );
   }
 
+  /// 📊 InBody Scan Logged Celebration (Always fires when user logs a machine scan)
+  static Future<void> notifyInbodyScan(
+    BuildContext context, {
+    required double weight,
+    required double bodyFat,
+  }) {
+    return notify(
+      context: context,
+      achievementKey: 'inbody_scan_${DateTime.now().millisecondsSinceEpoch}',
+      title: 'InBody Scan Logged!',
+      subtitle:
+          'Recorded ${weight.toStringAsFixed(1)}kg • ${bodyFat.toStringAsFixed(1)}% Body Fat to your cloud timeline.',
+      xpReward: 350,
+      icon: Icons.monitor_weight_rounded,
+      accentColor: const Color(0xFF3B82F6),
+      tag: 'SCAN RECORDED',
+      force: true,
+    );
+  }
+
+  /// 🎯 Physique / Body Fat Goal Locked Celebration
+  static Future<void> notifyGoalLocked(
+    BuildContext context, {
+    required double targetFat,
+    required double targetWeight,
+    required int weeks,
+  }) {
+    return notify(
+      context: context,
+      achievementKey: 'goal_locked_${DateTime.now().millisecondsSinceEpoch}',
+      title: 'Physique Goal Locked!',
+      subtitle:
+          'Target: ${targetFat.toStringAsFixed(1)}% Body Fat & ${targetWeight.toStringAsFixed(1)}kg in $weeks weeks. Let\'s crush it!',
+      xpReward: 250,
+      icon: Icons.track_changes_rounded,
+      accentColor: const Color(0xFF8B5CF6),
+      tag: 'GOAL COMMITTED',
+      force: true,
+    );
+  }
+
   /// 🔥 Body Fat Goal Hit Milestone
   static Future<void> notifyBodyFatGoal(
     BuildContext context, {
@@ -191,10 +248,11 @@ class AchievementNotificationService {
   }) {
     return notify(
       context: context,
-      achievementKey: 'body_fat_goal_${targetFat.toStringAsFixed(0)}',
+      achievementKey:
+          'body_fat_goal_${targetFat.toStringAsFixed(1)}_${DateTime.now().millisecondsSinceEpoch}',
       title: 'Body Fat Goal Hit!',
       subtitle:
-          'Incredible discipline! Your body fat dropped to ${actualFat.toStringAsFixed(1)}% (Goal: ${targetFat.toStringAsFixed(1)}%).',
+          'Incredible discipline! Your body fat is ${actualFat.toStringAsFixed(1)}% (Target: ${targetFat.toStringAsFixed(1)}%).',
       xpReward: 500,
       icon: Icons.local_fire_department_rounded,
       accentColor: const Color(0xFFF97316),
@@ -204,7 +262,10 @@ class AchievementNotificationService {
   }
 
   /// 🎯 Physique Goal Milestone
-  static Future<void> notifyPhysiqueGoal(BuildContext context, {required String message}) {
+  static Future<void> notifyPhysiqueGoal(
+    BuildContext context, {
+    required String message,
+  }) {
     return notify(
       context: context,
       achievementKey: 'physique_goal_milestone',

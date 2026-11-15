@@ -1,3 +1,4 @@
+import 'package:fitnessapp/app/routes.dart';
 import 'package:fitnessapp/app/theme/app_colors.dart';
 import 'package:fitnessapp/app/theme/app_radii.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
@@ -75,51 +76,36 @@ class _EditGoalPhysiqueDialogState extends State<EditGoalPhysiqueDialog> {
     setState(() => _isLoading = false);
     Navigator.of(context).pop();
 
+    final targetContext =
+        AppRoutes.rootNavigatorKey.currentContext ?? context;
+
     final cur = InbodyService.current;
     final currentWeight = cur.weight;
     final currentFat = cur.bodyFatPercent;
 
-    bool milestoneHit = false;
+    // 1. Always celebrate locking in a new physique goal (+250 XP)
+    AchievementNotificationService.notifyGoalLocked(
+      targetContext,
+      targetFat: fat,
+      targetWeight: weight,
+      weeks: _selectedWeeks,
+    );
 
+    // 2. If current body fat meets or beats the target fat % (+500 XP)
     if (currentFat <= fat) {
-      milestoneHit = true;
       AchievementNotificationService.notifyBodyFatGoal(
-        context,
+        targetContext,
         targetFat: fat,
         actualFat: currentFat,
       );
     }
 
+    // 3. If target weight is achieved (+400 XP)
     if ((currentWeight - weight).abs() <= 0.5) {
-      milestoneHit = true;
       AchievementNotificationService.notifyPhysiqueGoal(
-        context,
-        message: 'Goal Achieved! You reached your target weight of ${weight.toStringAsFixed(1)}kg!',
-      );
-    }
-
-    if (!milestoneHit) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Row(
-            children: [
-              const Icon(Icons.check_circle, color: Color(0xFF10B981), size: 18),
-              const SizedBox(width: 8),
-              Text(
-                'Physique goals locked for $_selectedWeeks weeks!',
-                style: const TextStyle(
-                  fontFamily: 'ClashDisplay',
-                  fontWeight: FontWeight.w600,
-                  fontSize: 13,
-                ),
-              ),
-            ],
-          ),
-          backgroundColor: const Color(0xFF0F172A),
-          behavior: SnackBarBehavior.floating,
-          duration: const Duration(seconds: 2),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-        ),
+        targetContext,
+        message:
+            'Goal Achieved! You reached your target weight of ${weight.toStringAsFixed(1)}kg!',
       );
     }
   }
