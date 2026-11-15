@@ -282,6 +282,11 @@ class _FoodResultBottomSheetState extends State<FoodResultBottomSheet> {
                                 message: "Logged to Supabase cloud successfully",
                                 badgeText:
                                     "${food.name} • ${food.servingSize * _servings}${food.servingUnit}",
+                                onClose: () {
+                                  if (context.mounted) {
+                                    context.go(AppRoutes.home, extra: 3);
+                                  }
+                                },
                               );
                               if (!context.mounted) return;
                               context.go(AppRoutes.home, extra: 3);

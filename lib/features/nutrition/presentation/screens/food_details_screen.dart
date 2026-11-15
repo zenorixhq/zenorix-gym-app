@@ -197,6 +197,7 @@ class _FoodDetailsScreenState extends State<FoodDetailsScreen> {
                             );
 
                             if (!mounted) return;
+                            setState(() => _isLogging = false);
 
                             if (success) {
                               await ActionSuccessToast.show(
@@ -207,11 +208,15 @@ class _FoodDetailsScreenState extends State<FoodDetailsScreen> {
                                 message: "Your food was saved to Supabase",
                                 badgeText:
                                     "${widget.food.name} • ${widget.food.servingSize}${widget.food.servingUnit}",
+                                onClose: () {
+                                  if (context.mounted) {
+                                    context.go(AppRoutes.home, extra: 3);
+                                  }
+                                },
                               );
                               if (!mounted) return;
                               context.go(AppRoutes.home, extra: 3);
                             } else {
-                              setState(() => _isLogging = false);
                               ScaffoldMessenger.of(context).showSnackBar(
                                 const SnackBar(
                                   content: Text(
@@ -232,6 +237,7 @@ class _FoodDetailsScreenState extends State<FoodDetailsScreen> {
                                 );
 
                                 if (!mounted) return;
+                                setState(() => _isLogging = false);
 
                                 if (success) {
                                   await ActionSuccessToast.show(
@@ -242,11 +248,15 @@ class _FoodDetailsScreenState extends State<FoodDetailsScreen> {
                                     message: "Your food was saved to Supabase",
                                     badgeText:
                                         "${widget.food.name} • ${widget.food.servingSize}${widget.food.servingUnit}",
+                                    onClose: () {
+                                      if (context.mounted) {
+                                        context.go(AppRoutes.home, extra: 3);
+                                      }
+                                    },
                                   );
                                   if (!mounted) return;
                                   context.go(AppRoutes.home, extra: 3);
                                 } else {
-                                  setState(() => _isLogging = false);
                                   ScaffoldMessenger.of(context).showSnackBar(
                                     const SnackBar(
                                       content: Text(
