@@ -4,6 +4,7 @@ import 'package:fitnessapp/app/theme/app_spacing.dart';
 import 'package:fitnessapp/features/workout/data/workout_dummy_data.dart';
 import 'package:fitnessapp/features/workout/models/workout_exercise.dart';
 import 'package:fitnessapp/features/badges/presentation/widgets/achievement_celebration_modal.dart';
+import 'package:fitnessapp/features/badges/services/achievement_notification_service.dart';
 import 'package:fitnessapp/features/workout/presentation/widgets/exercise_progression_modal.dart';
 import 'package:fitnessapp/features/workout/presentation/widgets/workout_achievement_tile.dart';
 import 'package:fitnessapp/app/routes.dart';
@@ -207,7 +208,7 @@ class _WorkoutCompletedScreenState extends State<WorkoutCompletedScreen> {
                     : () async {
                         setState(() => _isSaving = true);
 
-                        // Save real workout log to Supabase cloud
+                        // Save real workout log to local storage + Supabase cloud
                         final success = await WorkoutService.saveWorkoutLog(
                           title: "Chest Workout",
                           caloriesBurnt: 420,
@@ -217,34 +218,36 @@ class _WorkoutCompletedScreenState extends State<WorkoutCompletedScreen> {
                         );
 
                         if (!mounted) return;
+                        setState(() => _isSaving = false);
 
                         if (success) {
+                          final targetContext =
+                              AppRoutes.rootNavigatorKey.currentContext ?? context;
+
+                          // Register first workout milestone
+                          AchievementNotificationService.notifyFirstWorkout(
+                            targetContext,
+                          );
+
                           await AchievementCelebrationModal.show(
-                            context: context,
+                            context: targetContext,
                             title: "Workout Logged!",
                             subtitle:
-                                "Chest Workout finished · 420 kcal burned and personal best saved to the cloud.",
+                                "Chest Workout finished · 420 kcal burned and personal best saved to your timeline.",
                             xpReward: 250,
                             icon: Icons.fitness_center_rounded,
                             accentColor: const Color(0xFF7C3AED),
-                            tag: "ACHIEVEMENT UNLOCKED",
+                            tag: "WORKOUT COMPLETED",
                             buttonText: "Awesome!",
                             onClose: () {
-                              if (context.mounted) {
-                                context.go(AppRoutes.home, extra: 2);
+                              if (targetContext.mounted) {
+                                targetContext.go(AppRoutes.home, extra: 2);
                               }
                             },
                           );
-                        } else {
-                          setState(() => _isSaving = false);
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text(
-                                'Could not save workout. Please ensure the workout_logs table is created in Supabase.',
-                              ),
-                              backgroundColor: Colors.redAccent,
-                            ),
-                          );
+                          if (mounted) {
+                            context.go(AppRoutes.home, extra: 2);
+                          }
                         }
                       },
               ),

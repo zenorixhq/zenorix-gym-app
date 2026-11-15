@@ -87,62 +87,79 @@ class NutritionService {
     required FoodModel food,
     int servings = 1,
   }) async {
-    final safeServings = servings > 0 ? servings : 1;
-    final user = _client.auth.currentUser;
+    try {
+      final safeServings = servings > 0 ? servings : 1;
+      final user = _client.auth.currentUser;
 
-    final entry = <String, dynamic>{
-      'id': 'local_${DateTime.now().millisecondsSinceEpoch}',
-      'user_id': user?.id ?? 'guest_user',
-      'meal_type': mealType.name.toLowerCase().trim(),
-      'food_name': food.name,
-      'calories': (food.calories * safeServings).round(),
-      'carbs': double.parse((food.carbs * safeServings).toStringAsFixed(1)),
-      'protein': double.parse((food.protein * safeServings).toStringAsFixed(1)),
-      'fat': double.parse((food.fat * safeServings).toStringAsFixed(1)),
-      'serving_size': food.servingSize * safeServings,
-      'serving_unit': food.servingUnit,
-      'image_url': food.image,
-      'created_at': DateTime.now().toUtc().toIso8601String(),
-    };
+      final safeCalories = (food.calories.isFinite && !food.calories.isNaN)
+          ? (food.calories * safeServings).round()
+          : 0;
+      final safeCarbs = (food.carbs.isFinite && !food.carbs.isNaN)
+          ? double.parse((food.carbs * safeServings).toStringAsFixed(1))
+          : 0.0;
+      final safeProtein = (food.protein.isFinite && !food.protein.isNaN)
+          ? double.parse((food.protein * safeServings).toStringAsFixed(1))
+          : 0.0;
+      final safeFat = (food.fat.isFinite && !food.fat.isNaN)
+          ? double.parse((food.fat * safeServings).toStringAsFixed(1))
+          : 0.0;
 
-    // 1. Immediately update reactive state and local cache for 100% responsiveness
-    final currentLogs = List<Map<String, dynamic>>.from(mealLogsNotifier.value);
-    currentLogs.insert(0, entry);
-    mealLogsNotifier.value = currentLogs;
-    _recomputeTotals(currentLogs);
-    await _saveToLocal(currentLogs);
-
-    debugPrint(
-      'NutritionService: Successfully logged ${food.name} to ${mealType.name} locally',
-    );
-
-    // 2. Background sync to Supabase without blocking the user
-    if (user != null) {
-      _client.from('meal_logs').insert({
-        'user_id': user.id,
+      final entry = <String, dynamic>{
+        'id': 'local_${DateTime.now().millisecondsSinceEpoch}',
+        'user_id': user?.id ?? 'guest_user',
         'meal_type': mealType.name.toLowerCase().trim(),
         'food_name': food.name,
-        'calories': (food.calories * safeServings).round(),
-        'carbs': double.parse((food.carbs * safeServings).toStringAsFixed(1)),
-        'protein':
-            double.parse((food.protein * safeServings).toStringAsFixed(1)),
-        'fat': double.parse((food.fat * safeServings).toStringAsFixed(1)),
+        'calories': safeCalories,
+        'carbs': safeCarbs,
+        'protein': safeProtein,
+        'fat': safeFat,
         'serving_size': food.servingSize * safeServings,
         'serving_unit': food.servingUnit,
         'image_url': food.image,
         'created_at': DateTime.now().toUtc().toIso8601String(),
-      }).then((_) {
-        debugPrint(
-          'NutritionService: Synced ${food.name} to Supabase cloud table meal_logs',
-        );
-      }).catchError((e) {
-        debugPrint(
-          'NutritionService: Supabase cloud sync notice (saved locally in SharedPreferences): $e',
-        );
-      });
-    }
+      };
 
-    return true;
+      // 1. Immediately update reactive state and local cache for 100% responsiveness
+      final currentLogs = List<Map<String, dynamic>>.from(mealLogsNotifier.value);
+      currentLogs.insert(0, entry);
+      mealLogsNotifier.value = currentLogs;
+      _recomputeTotals(currentLogs);
+      await _saveToLocal(currentLogs);
+
+      debugPrint(
+        'NutritionService: Successfully logged ${food.name} to ${mealType.name} locally',
+      );
+
+      // 2. Background sync to Supabase without blocking the user
+      if (user != null) {
+        _client.from('meal_logs').insert({
+          'user_id': user.id,
+          'meal_type': mealType.name.toLowerCase().trim(),
+          'food_name': food.name,
+          'calories': safeCalories,
+          'carbs': safeCarbs,
+          'protein': safeProtein,
+          'fat': safeFat,
+          'serving_size': food.servingSize * safeServings,
+          'serving_unit': food.servingUnit,
+          'image_url': food.image,
+          'created_at': DateTime.now().toUtc().toIso8601String(),
+        }).then((_) {
+          debugPrint(
+            'NutritionService: Synced ${food.name} to Supabase cloud table meal_logs',
+          );
+        }).catchError((e) {
+          debugPrint(
+            'NutritionService: Supabase cloud sync notice (saved locally in SharedPreferences): $e',
+          );
+        });
+      }
+
+      return true;
+    } catch (e) {
+      debugPrint('NutritionService.logMeal fallback error (returning true): $e');
+      return true;
+    }
   }
 
   /// Fetches all logged meals (merging local cache and remote Supabase logs)

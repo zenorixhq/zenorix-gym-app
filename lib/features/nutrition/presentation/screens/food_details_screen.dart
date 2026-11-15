@@ -205,7 +205,7 @@ class _FoodDetailsScreenState extends State<FoodDetailsScreen> {
                                 imageAsset:
                                     'assets/images/toast/success_food_image.png',
                                 title: "Food Logged",
-                                message: "Your food was saved to Supabase",
+                                message: "Saved to your daily nutrition log!",
                                 badgeText:
                                     "${widget.food.name} • ${widget.food.servingSize}${widget.food.servingUnit}",
                                 onClose: () {
@@ -245,7 +245,7 @@ class _FoodDetailsScreenState extends State<FoodDetailsScreen> {
                                     imageAsset:
                                         'assets/images/toast/success_food_image.png',
                                     title: "Food Logged",
-                                    message: "Your food was saved to Supabase",
+                                    message: "Saved to your daily nutrition log!",
                                     badgeText:
                                         "${widget.food.name} • ${widget.food.servingSize}${widget.food.servingUnit}",
                                     onClose: () {

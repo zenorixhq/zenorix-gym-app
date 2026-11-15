@@ -279,7 +279,7 @@ class _FoodResultBottomSheetState extends State<FoodResultBottomSheet> {
                                 imageAsset:
                                     'assets/images/toast/success_food_image.png',
                                 title: "Food Logged",
-                                message: "Logged to Supabase cloud successfully",
+                                message: "Saved to your daily nutrition log!",
                                 badgeText:
                                     "${food.name} • ${food.servingSize * _servings}${food.servingUnit}",
                                 onClose: () {

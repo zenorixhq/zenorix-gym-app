@@ -14,8 +14,6 @@ class RecentWorkoutsSection extends StatefulWidget {
 }
 
 class _RecentWorkoutsSectionState extends State<RecentWorkoutsSection> {
-  late Future<List<Map<String, dynamic>>> _workoutsFuture;
-
   @override
   void initState() {
     super.initState();
@@ -23,9 +21,7 @@ class _RecentWorkoutsSectionState extends State<RecentWorkoutsSection> {
   }
 
   void _loadWorkouts() {
-    setState(() {
-      _workoutsFuture = WorkoutService.fetchRecentWorkouts();
-    });
+    WorkoutService.fetchRecentWorkouts();
   }
 
   String _formatDate(dynamic createdAt) {
@@ -76,28 +72,9 @@ class _RecentWorkoutsSectionState extends State<RecentWorkoutsSection> {
           ],
         ),
         const SizedBox(height: AppSpacing.md),
-        FutureBuilder<List<Map<String, dynamic>>>(
-          future: _workoutsFuture,
-          builder: (context, snapshot) {
-            if (snapshot.connectionState == ConnectionState.waiting) {
-              return Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(AppSpacing.xl),
-                decoration: BoxDecoration(
-                  color: AppColors.white,
-                  borderRadius: BorderRadius.circular(AppRadii.xl),
-                ),
-                child: const Center(
-                  child: SizedBox(
-                    width: 24,
-                    height: 24,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  ),
-                ),
-              );
-            }
-
-            final workouts = snapshot.data ?? [];
+        ValueListenableBuilder<List<Map<String, dynamic>>>(
+          valueListenable: WorkoutService.recentWorkoutsNotifier,
+          builder: (context, workouts, _) {
 
             if (workouts.isEmpty) {
               return Container(
