@@ -1,9 +1,12 @@
+import 'dart:convert';
 import 'package:fitnessapp/app/routes.dart';
 import 'package:fitnessapp/app/theme/app_colors.dart';
 import 'package:fitnessapp/app/theme/app_radii.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
 import 'package:fitnessapp/app/theme/app_typography.dart';
 import 'package:fitnessapp/features/auth/services/auth_service.dart';
+import 'package:fitnessapp/features/profile/presentation/widgets/avatar_upload_modal.dart';
+import 'package:fitnessapp/features/profile/services/profile_image_service.dart';
 import 'package:fitnessapp/shared/widgets/action_success_toast.dart';
 import 'package:fitnessapp/shared/widgets/pro_action_button.dart';
 import 'package:flutter/material.dart';
@@ -24,9 +27,21 @@ class _SignUpScreenState extends State<SignUpScreen> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
+  final _idNumberController = TextEditingController();
 
+  String _selectedIdType = 'Passport';
+  String? _docFrontBase64;
+  String? _selfieBase64;
+  bool _enableKyc = false;
   bool _obscurePassword = true;
   bool _isLoading = false;
+
+  final List<String> _idTypes = [
+    'Passport',
+    "Driver's License",
+    'National ID',
+    'Gym Member Card',
+  ];
 
   @override
   void dispose() {
@@ -34,7 +49,24 @@ class _SignUpScreenState extends State<SignUpScreen> {
     _emailController.dispose();
     _passwordController.dispose();
     _confirmPasswordController.dispose();
+    _idNumberController.dispose();
     super.dispose();
+  }
+
+  Future<void> _pickKycDoc({bool fromCamera = false}) async {
+    final image =
+        await ProfileImageService.pickKycDocument(fromCamera: fromCamera);
+    if (image != null && mounted) {
+      setState(() => _docFrontBase64 = image);
+    }
+  }
+
+  Future<void> _pickKycSelfie() async {
+    final image =
+        await ProfileImageService.pickKycDocument(fromCamera: true);
+    if (image != null && mounted) {
+      setState(() => _selfieBase64 = image);
+    }
   }
 
   Future<void> _handleSignUp() async {
@@ -52,11 +84,23 @@ class _SignUpScreenState extends State<SignUpScreen> {
       if (!mounted) return;
 
       if (response.user != null) {
+        // Save KYC verification if enabled
+        if (_enableKyc && _idNumberController.text.trim().isNotEmpty) {
+          await ProfileImageService.submitKycVerification(
+            idType: _selectedIdType,
+            idNumber: _idNumberController.text.trim(),
+            docFrontBase64: _docFrontBase64,
+            selfieBase64: _selfieBase64,
+          );
+        }
+
         await ActionSuccessToast.show(
           context: context,
           imageAsset: 'assets/images/toast/success_star_button.png',
           title: 'Account Created',
-          message: 'Welcome to Unit 45! Please sign in.',
+          message: _enableKyc
+              ? 'Welcome to Unit 45! ID Verified for QR Gate Pass.'
+              : 'Welcome to Unit 45! Please sign in.',
           badgeText: _nameController.text.trim(),
         );
 
@@ -84,6 +128,35 @@ class _SignUpScreenState extends State<SignUpScreen> {
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
+  }
+
+  Widget _buildAvatarImage(String source, {double size = 84}) {
+    if (source.startsWith('data:image')) {
+      try {
+        final commaIdx = source.indexOf(',');
+        final base64Str =
+            commaIdx != -1 ? source.substring(commaIdx + 1) : source;
+        return Image.memory(
+          base64Decode(base64Str),
+          width: size,
+          height: size,
+          fit: BoxFit.cover,
+        );
+      } catch (_) {}
+    }
+
+    return Image.network(
+      source,
+      width: size,
+      height: size,
+      fit: BoxFit.cover,
+      errorBuilder: (_, _, _) => Container(
+        width: size,
+        height: size,
+        color: const Color(0xFFF1F5F9),
+        child: const Icon(Icons.person, color: Color(0xFF94A3B8)),
+      ),
+    );
   }
 
   @override
@@ -129,7 +202,69 @@ class _SignUpScreenState extends State<SignUpScreen> {
                     ),
                   ),
 
-                  const SizedBox(height: 32),
+                  const SizedBox(height: 24),
+
+                  // Avatar Picker
+                  Center(
+                    child: GestureDetector(
+                      onTap: () => AvatarUploadModal.show(context),
+                      child: Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          ValueListenableBuilder<String>(
+                            valueListenable: ProfileImageService.avatarNotifier,
+                            builder: (context, activeAvatar, _) {
+                              return Container(
+                                width: 84,
+                                height: 84,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: const Color(0xFF7C3AED),
+                                    width: 2.5,
+                                  ),
+                                ),
+                                child: ClipOval(
+                                  child: _buildAvatarImage(activeAvatar),
+                                ),
+                              );
+                            },
+                          ),
+                          Positioned(
+                            right: -2,
+                            bottom: -2,
+                            child: Container(
+                              width: 28,
+                              height: 28,
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF7C3AED),
+                                shape: BoxShape.circle,
+                                border:
+                                    Border.all(color: Colors.white, width: 2),
+                              ),
+                              child: const Icon(
+                                Icons.camera_alt_rounded,
+                                size: 14,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  const Center(
+                    child: Text(
+                      'Tap to upload member photo',
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: Color(0xFF64748B),
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 24),
 
                   // Full Name
                   const Text('FULL NAME', style: AppTypography.sectionLabel),
@@ -298,6 +433,179 @@ class _SignUpScreenState extends State<SignUpScreen> {
                         }
                         return null;
                       },
+                    ),
+                  ),
+
+                  const SizedBox(height: AppSpacing.lg),
+
+                  // Optional ID & KYC Verification Section
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(AppSpacing.md),
+                    decoration: BoxDecoration(
+                      color: _enableKyc ? const Color(0xFFF5F3FF) : Colors.white,
+                      borderRadius: BorderRadius.circular(AppRadii.lg),
+                      border: Border.all(
+                        color: _enableKyc
+                            ? const Color(0xFFC4B5FD)
+                            : Colors.black12,
+                      ),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Icon(
+                              _enableKyc
+                                  ? Icons.verified_user_rounded
+                                  : Icons.shield_outlined,
+                              color: _enableKyc
+                                  ? const Color(0xFF7C3AED)
+                                  : const Color(0xFF64748B),
+                              size: 20,
+                            ),
+                            const SizedBox(width: 8),
+                            const Expanded(
+                              child: Text(
+                                'Verify Identity for QR Gate Pass',
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.textPrimary,
+                                ),
+                              ),
+                            ),
+                            Switch(
+                              value: _enableKyc,
+                              activeColor: const Color(0xFF7C3AED),
+                              onChanged: (val) =>
+                                  setState(() => _enableKyc = val),
+                            ),
+                          ],
+                        ),
+                        if (_enableKyc) ...[
+                          const SizedBox(height: 12),
+                          const Text(
+                            'DOCUMENT TYPE',
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 0.6,
+                              color: Color(0xFF64748B),
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Wrap(
+                            spacing: 6,
+                            children: _idTypes.map((type) {
+                              final isSelected = _selectedIdType == type;
+                              return ChoiceChip(
+                                label: Text(type),
+                                selected: isSelected,
+                                onSelected: (selected) {
+                                  if (selected) {
+                                    setState(() => _selectedIdType = type);
+                                  }
+                                },
+                                selectedColor: const Color(0xFF7C3AED),
+                                labelStyle: TextStyle(
+                                  color: isSelected
+                                      ? Colors.white
+                                      : const Color(0xFF475569),
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 11,
+                                ),
+                                backgroundColor: const Color(0xFFF1F5F9),
+                              );
+                            }).toList(),
+                          ),
+                          const SizedBox(height: 10),
+                          Container(
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius:
+                                  BorderRadius.circular(AppRadii.sm),
+                              border: Border.all(
+                                  color: const Color(0xFFCBD5E1)),
+                            ),
+                            child: TextField(
+                              controller: _idNumberController,
+                              style: const TextStyle(fontSize: 13),
+                              decoration: const InputDecoration(
+                                hintText: 'ID / Passport Number',
+                                hintStyle: TextStyle(
+                                    color: Colors.black26, fontSize: 12),
+                                prefixIcon: Icon(Icons.numbers,
+                                    size: 16, color: Color(0xFF94A3B8)),
+                                border: InputBorder.none,
+                                contentPadding: EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 10,
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: OutlinedButton.icon(
+                                  onPressed: () => _pickKycDoc(),
+                                  icon: Icon(
+                                    _docFrontBase64 != null
+                                        ? Icons.check_circle
+                                        : Icons.upload_file,
+                                    size: 16,
+                                    color: _docFrontBase64 != null
+                                        ? const Color(0xFF059669)
+                                        : const Color(0xFF7C3AED),
+                                  ),
+                                  label: Text(
+                                    _docFrontBase64 != null
+                                        ? 'ID Attached ✓'
+                                        : 'Upload ID Doc',
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w600,
+                                      color: _docFrontBase64 != null
+                                          ? const Color(0xFF059669)
+                                          : const Color(0xFF7C3AED),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: OutlinedButton.icon(
+                                  onPressed: _pickKycSelfie,
+                                  icon: Icon(
+                                    _selfieBase64 != null
+                                        ? Icons.check_circle
+                                        : Icons.face,
+                                    size: 16,
+                                    color: _selfieBase64 != null
+                                        ? const Color(0xFF059669)
+                                        : const Color(0xFF7C3AED),
+                                  ),
+                                  label: Text(
+                                    _selfieBase64 != null
+                                        ? 'Face Photo ✓'
+                                        : 'Take Selfie',
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w600,
+                                      color: _selfieBase64 != null
+                                          ? const Color(0xFF059669)
+                                          : const Color(0xFF7C3AED),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ],
                     ),
                   ),
 

@@ -1,4 +1,5 @@
 import 'package:fitnessapp/app/theme/app_colors.dart';
+import 'package:fitnessapp/features/workout/services/recovery_schedule_service.dart';
 import 'package:fitnessapp/shared/data/weekly_calendar_dummy_data.dart';
 import 'package:flutter/material.dart';
 
@@ -10,31 +11,51 @@ class WeeklyCalendar extends StatefulWidget {
 }
 
 class _WeeklyCalendarState extends State<WeeklyCalendar> {
-  int selectedIndex = 3;
-
+  late int selectedIndex;
+  late final List<DateTime> weekDates;
   final List<WeeklyDayData> week = WeeklyCalendarDummyData.week;
 
   @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: List.generate(week.length, (index) {
-        final day = week[index];
+  void initState() {
+    super.initState();
+    final now = DateTime.now();
+    // Week starting Sunday
+    final sunday = now.subtract(Duration(days: now.weekday % 7));
+    weekDates = List.generate(7, (i) => sunday.add(Duration(days: i)));
+    selectedIndex = now.weekday % 7;
+    RecoveryScheduleService.selectedDateNotifier.value = now;
+  }
 
-        return Expanded(
-          child: WeeklyDayItem(
-            dayName: day.dayName,
-            date: day.date,
-            progress: day.progress,
-            isSelected: selectedIndex == index,
-            onTap: () {
-              setState(() {
-                selectedIndex = index;
-              });
-            },
-          ),
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<Set<String>>(
+      valueListenable: RecoveryScheduleService.restDatesNotifier,
+      builder: (context, _, _) {
+        return Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: List.generate(week.length, (index) {
+            final day = week[index];
+            final dayDate = weekDates[index];
+            final isRestDay = RecoveryScheduleService.isRestDay(dayDate);
+
+            return Expanded(
+              child: WeeklyDayItem(
+                dayName: day.dayName,
+                date: dayDate.day,
+                progress: day.progress,
+                isRestDay: isRestDay,
+                isSelected: selectedIndex == index,
+                onTap: () {
+                  setState(() {
+                    selectedIndex = index;
+                  });
+                  RecoveryScheduleService.selectedDateNotifier.value = dayDate;
+                },
+              ),
+            );
+          }),
         );
-      }),
+      },
     );
   }
 }
@@ -43,6 +64,7 @@ class WeeklyDayItem extends StatelessWidget {
   final String dayName;
   final int date;
   final double progress;
+  final bool isRestDay;
   final bool isSelected;
   final VoidCallback? onTap;
 
@@ -51,6 +73,7 @@ class WeeklyDayItem extends StatelessWidget {
     required this.dayName,
     required this.date,
     required this.progress,
+    this.isRestDay = false,
     required this.isSelected,
     this.onTap,
   });
@@ -75,6 +98,7 @@ class WeeklyDayItem extends StatelessWidget {
             date: date,
             progress: progress,
             isCompleted: isCompleted,
+            isRestDay: isRestDay,
           ),
         ],
       ),
@@ -121,11 +145,13 @@ class _ProgressDate extends StatelessWidget {
   final int date;
   final double progress;
   final bool isCompleted;
+  final bool isRestDay;
 
   const _ProgressDate({
     required this.date,
     required this.progress,
     required this.isCompleted,
+    this.isRestDay = false,
   });
 
   @override
@@ -137,23 +163,27 @@ class _ProgressDate extends StatelessWidget {
         clipBehavior: Clip.none,
         alignment: Alignment.center,
         children: [
-          _ProgressRing(progress: progress),
+          _ProgressRing(progress: progress, isRestDay: isRestDay),
 
           Text(
             '$date',
             style: TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w600,
-              color: isCompleted
-                  ? Color(0xFF166534)
-                  : hasProgress
-                  ? AppColors.textPrimary
-                  : Color(0xFFBDBDBD),
+              color: isRestDay
+                  ? const Color(0xFF6D28D9)
+                  : isCompleted
+                      ? const Color(0xFF166534)
+                      : hasProgress
+                          ? AppColors.textPrimary
+                          : const Color(0xFFBDBDBD),
               fontFamily: "ClashDisplay",
             ),
           ),
 
-          if (isCompleted)
+          if (isRestDay)
+            const Positioned(bottom: -4, child: _RestBadge())
+          else if (isCompleted)
             const Positioned(bottom: -3, child: _CompletionBadge()),
         ],
       ),
@@ -163,8 +193,9 @@ class _ProgressDate extends StatelessWidget {
 
 class _ProgressRing extends StatelessWidget {
   final double progress;
+  final bool isRestDay;
 
-  const _ProgressRing({required this.progress});
+  const _ProgressRing({required this.progress, this.isRestDay = false});
 
   bool get isCompleted => progress >= 1.0;
 
@@ -172,6 +203,18 @@ class _ProgressRing extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (isRestDay) {
+      return Container(
+        width: 42.5,
+        height: 42.5,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: const Color(0xFFF5F3FF),
+          border: Border.all(color: const Color(0xFFA78BFA), width: 2.5),
+        ),
+      );
+    }
+
     if (isCompleted) {
       return Container(
         width: 42.5,
@@ -205,6 +248,24 @@ class _ProgressRing extends StatelessWidget {
         color: Colors.transparent,
         border: Border.all(color: AppColors.divider, width: 3),
       ),
+    );
+  }
+}
+
+class _RestBadge extends StatelessWidget {
+  const _RestBadge();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 14,
+      height: 14,
+      alignment: Alignment.center,
+      decoration: const BoxDecoration(
+        shape: BoxShape.circle,
+        color: Color(0xFF7C3AED),
+      ),
+      child: const Text('💤', style: TextStyle(fontSize: 7)),
     );
   }
 }

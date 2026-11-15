@@ -1,6 +1,7 @@
 import 'package:fitnessapp/app/theme/app_colors.dart';
 import 'package:fitnessapp/features/workout/data/workout_dummy_data.dart';
 import 'package:fitnessapp/features/workout/presentation/widgets/recent_workouts_section.dart';
+import 'package:fitnessapp/features/workout/presentation/widgets/rest_day_recovery_card.dart';
 import 'package:fitnessapp/features/workout/presentation/widgets/workout_list_section.dart';
 import 'package:fitnessapp/features/workout/presentation/widgets/workout_report_section.dart';
 import 'package:fitnessapp/features/workout/presentation/widgets/workouts_library_section.dart';
@@ -13,8 +14,15 @@ import 'package:hugeicons/hugeicons.dart';
 class WorkoutScreen extends StatelessWidget {
   const WorkoutScreen({super.key});
 
+  static const List<String> _months = [
+    'January', 'February', 'March', 'April', 'May', 'June',
+    'July', 'August', 'September', 'October', 'November', 'December'
+  ];
+
   @override
   Widget build(BuildContext context) {
+    final currentMonth = _months[DateTime.now().month - 1];
+
     return Scaffold(
       body: SafeArea(
         child: SingleChildScrollView(
@@ -28,14 +36,14 @@ class WorkoutScreen extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    "May",
-                    style: TextStyle(
+                    currentMonth,
+                    style: const TextStyle(
                       fontSize: 24,
                       fontWeight: FontWeight.w600,
                       fontFamily: "ClashDisplay",
                     ),
                   ),
-                  IconTextBadge(
+                  const IconTextBadge(
                     text: '12 week',
                     backgroundColor: AppColors.white,
                     borderColor: AppColors.divider,
@@ -45,7 +53,9 @@ class WorkoutScreen extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: AppSpacing.lg),
-              WeeklyCalendar(),
+              const WeeklyCalendar(),
+              const SizedBox(height: AppSpacing.lg),
+              const RestDayRecoveryCard(),
               const SizedBox(height: AppSpacing.xxl),
               WorkoutReportSection(),
               const SizedBox(height: AppSpacing.xxl),

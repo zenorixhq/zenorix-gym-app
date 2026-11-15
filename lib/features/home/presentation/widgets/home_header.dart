@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:fitnessapp/app/routes.dart';
 import 'package:fitnessapp/app/theme/app_colors.dart';
 import 'package:fitnessapp/app/theme/app_radii.dart';
@@ -5,6 +6,7 @@ import 'package:fitnessapp/app/theme/app_spacing.dart';
 import 'package:fitnessapp/app/theme/app_typography.dart';
 import 'package:fitnessapp/features/home/presentation/widgets/notification_icon.dart';
 import 'package:fitnessapp/features/profile/presentation/widgets/member_qr_pass_modal.dart';
+import 'package:fitnessapp/features/profile/services/profile_image_service.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hugeicons/hugeicons.dart';
@@ -20,6 +22,35 @@ class HomeHeader extends StatelessWidget {
     required this.hasNotification,
   });
 
+  Widget _buildAvatar(String source) {
+    if (source.startsWith('data:image')) {
+      try {
+        final commaIdx = source.indexOf(',');
+        final base64Str =
+            commaIdx != -1 ? source.substring(commaIdx + 1) : source;
+        return Image.memory(
+          base64Decode(base64Str),
+          width: 50,
+          height: 50,
+          fit: BoxFit.cover,
+        );
+      } catch (_) {}
+    }
+
+    return Image.network(
+      source,
+      width: 50,
+      height: 50,
+      fit: BoxFit.cover,
+      errorBuilder: (_, _, _) => Image.asset(
+        profileImage,
+        width: 50,
+        height: 50,
+        fit: BoxFit.cover,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Row(
@@ -31,9 +62,24 @@ class HomeHeader extends StatelessWidget {
           },
           child: Row(
             children: [
-              CircleAvatar(
-                radius: 25,
-                backgroundImage: AssetImage(profileImage),
+              ValueListenableBuilder<String>(
+                valueListenable: ProfileImageService.avatarNotifier,
+                builder: (context, activeAvatar, _) {
+                  return Container(
+                    width: 50,
+                    height: 50,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: const Color(0xFF7C3AED),
+                        width: 1.5,
+                      ),
+                    ),
+                    child: ClipOval(
+                      child: _buildAvatar(activeAvatar),
+                    ),
+                  );
+                },
               ),
 
               const SizedBox(width: AppSpacing.md),
