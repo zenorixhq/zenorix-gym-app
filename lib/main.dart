@@ -1,4 +1,5 @@
 import 'package:fitnessapp/core/constants/supabase_constants.dart';
+import 'package:fitnessapp/features/badges/services/achievement_notification_service.dart';
 import 'package:fitnessapp/features/badges/services/badges_service.dart';
 import 'package:fitnessapp/features/inbody/services/inbody_service.dart';
 import 'package:fitnessapp/features/membership/services/membership_service.dart';
@@ -20,6 +21,7 @@ Future<void> main() async {
   await InbodyService.initialize();
   await WaterService.initialize();
   BadgesService.initialize();
+  await AchievementNotificationService.initialize();
 
   runApp(const ProviderScope(child: MyApp()));
 }

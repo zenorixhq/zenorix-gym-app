@@ -3,6 +3,7 @@ import 'package:fitnessapp/app/theme/app_spacing.dart';
 import 'package:fitnessapp/features/membership/presentation/widgets/billing_period_selector.dart';
 import 'package:fitnessapp/features/membership/presentation/widgets/membership_header.dart';
 import 'package:fitnessapp/features/membership/presentation/widgets/membership_plan_card.dart';
+import 'package:fitnessapp/features/badges/services/achievement_notification_service.dart';
 import 'package:fitnessapp/features/membership/services/membership_service.dart';
 import 'package:fitnessapp/shared/widgets/action_success_toast.dart';
 import 'package:flutter/material.dart';
@@ -64,15 +65,19 @@ class _MembershipScreenState extends State<MembershipScreen> {
           ? 'Payment of ₹${result.amountInRupees} verified (ID: ${result.paymentId}). You are now an active $tierName!'
           : 'You are now an active $tierName.';
 
-      await ActionSuccessToast.show(
-        context: context,
-        imageAsset: 'assets/images/proIcon.png',
-        title: targetTier == 'basic' ? 'Plan Updated!' : 'Payment Successful!',
-        message: paymentMsg,
-        badgeText:
-            targetTier == 'basic' ? 'PLAN SWITCH' : 'RAZORPAY TEST • VERIFIED',
-        buttonText: 'Awesome!',
-      );
+      if (targetTier.toLowerCase() == 'elite') {
+        await AchievementNotificationService.notifyEliteTier(context);
+      } else {
+        await ActionSuccessToast.show(
+          context: context,
+          imageAsset: 'assets/images/proIcon.png',
+          title: targetTier == 'basic' ? 'Plan Updated!' : 'Payment Successful!',
+          message: paymentMsg,
+          badgeText:
+              targetTier == 'basic' ? 'PLAN SWITCH' : 'RAZORPAY TEST • VERIFIED',
+          buttonText: 'Awesome!',
+        );
+      }
     } else if (result.isDismissed) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(

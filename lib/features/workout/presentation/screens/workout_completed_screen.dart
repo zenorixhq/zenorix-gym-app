@@ -3,7 +3,7 @@ import 'package:fitnessapp/app/theme/app_radii.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
 import 'package:fitnessapp/features/workout/data/workout_dummy_data.dart';
 import 'package:fitnessapp/features/workout/models/workout_exercise.dart';
-import 'package:fitnessapp/shared/widgets/action_success_toast.dart';
+import 'package:fitnessapp/features/badges/presentation/widgets/achievement_celebration_modal.dart';
 import 'package:fitnessapp/features/workout/presentation/widgets/workout_achievement_tile.dart';
 import 'package:fitnessapp/app/routes.dart';
 import 'package:fitnessapp/features/workout/presentation/widgets/workout_list_section.dart';
@@ -214,17 +214,22 @@ class _WorkoutCompletedScreenState extends State<WorkoutCompletedScreen> {
                         if (!mounted) return;
 
                         if (success) {
-                          await ActionSuccessToast.show(
+                          await AchievementCelebrationModal.show(
                             context: context,
-                            imageAsset:
-                                'assets/images/toast/success_star_button.png',
-                            title: "Progress Logged",
-                            message:
-                                "Your workout progress has been saved to the cloud.",
-                            badgeText: "Chest Workout • 42min",
+                            title: "Workout Logged!",
+                            subtitle:
+                                "Chest Workout finished · 420 kcal burned and personal best saved to the cloud.",
+                            xpReward: 250,
+                            icon: Icons.fitness_center_rounded,
+                            accentColor: const Color(0xFF7C3AED),
+                            tag: "ACHIEVEMENT UNLOCKED",
+                            buttonText: "Awesome!",
+                            onClose: () {
+                              if (context.mounted) {
+                                context.go(AppRoutes.home, extra: 2);
+                              }
+                            },
                           );
-                          if (!mounted) return;
-                          context.go(AppRoutes.home, extra: 2);
                         } else {
                           setState(() => _isSaving = false);
                           ScaffoldMessenger.of(context).showSnackBar(

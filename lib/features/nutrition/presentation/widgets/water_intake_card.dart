@@ -1,6 +1,7 @@
 import 'package:fitnessapp/app/theme/app_colors.dart';
 import 'package:fitnessapp/app/theme/app_radii.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
+import 'package:fitnessapp/features/badges/services/achievement_notification_service.dart';
 import 'package:fitnessapp/features/nutrition/services/water_service.dart';
 import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
@@ -27,14 +28,30 @@ class _WaterIntakeCardState extends State<WaterIntakeCard> {
     super.dispose();
   }
 
-  void _addCustomAmount() {
+  void _addCustomAmount() async {
     final text = _customAmountController.text.trim();
     final amount = int.tryParse(text.replaceAll(RegExp(r'[^0-9]'), ''));
     if (amount != null && amount > 0) {
-      WaterService.addWater(amount);
+      final prev = WaterService.todayWaterMl;
+      await WaterService.addWater(amount);
+      final current = WaterService.todayWaterMl;
+
       _customAmountController.clear();
       FocusScope.of(context).unfocus();
       _showAddedSnack('$amount ml added!');
+
+      _checkWaterMilestones(prev, current);
+    }
+  }
+
+  void _checkWaterMilestones(int prev, int current) {
+    if (!mounted) return;
+    final target = WaterService.dailyTargetMl;
+
+    if (prev < 2000 && current >= 2000) {
+      AchievementNotificationService.notifyWaterMaster(context);
+    } else if (prev < target && current >= target) {
+      AchievementNotificationService.notifyDailyHydrationGoal(context, target);
     }
   }
 
@@ -165,9 +182,12 @@ class _WaterIntakeCardState extends State<WaterIntakeCard> {
                   Expanded(
                     child: _WaterQuickAddButton(
                       amount: 250,
-                      onPressed: () {
-                        WaterService.addWater(250);
+                      onPressed: () async {
+                        final prev = WaterService.todayWaterMl;
+                        await WaterService.addWater(250);
+                        final current = WaterService.todayWaterMl;
                         _showAddedSnack('+250ml added!');
+                        _checkWaterMilestones(prev, current);
                       },
                     ),
                   ),
@@ -175,9 +195,12 @@ class _WaterIntakeCardState extends State<WaterIntakeCard> {
                   Expanded(
                     child: _WaterQuickAddButton(
                       amount: 500,
-                      onPressed: () {
-                        WaterService.addWater(500);
+                      onPressed: () async {
+                        final prev = WaterService.todayWaterMl;
+                        await WaterService.addWater(500);
+                        final current = WaterService.todayWaterMl;
                         _showAddedSnack('+500ml added!');
+                        _checkWaterMilestones(prev, current);
                       },
                     ),
                   ),

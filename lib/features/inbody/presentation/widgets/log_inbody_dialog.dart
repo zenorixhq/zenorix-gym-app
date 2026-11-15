@@ -1,6 +1,7 @@
 import 'package:fitnessapp/app/theme/app_colors.dart';
 import 'package:fitnessapp/app/theme/app_radii.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
+import 'package:fitnessapp/features/badges/services/achievement_notification_service.dart';
 import 'package:fitnessapp/features/inbody/services/inbody_service.dart';
 import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
@@ -76,26 +77,7 @@ class _LogInbodyDialogState extends State<LogInbodyDialog> {
     setState(() => _isLoading = false);
     Navigator.of(context).pop();
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: const Row(
-          children: [
-            Icon(Icons.check_circle, color: Color(0xFF10B981), size: 20),
-            SizedBox(width: 8),
-            Text(
-              'InBody scan synced to cloud!',
-              style: TextStyle(
-                fontFamily: 'ClashDisplay',
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ],
-        ),
-        backgroundColor: const Color(0xFF0F172A),
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-      ),
-    );
+    AchievementNotificationService.notifyInbodyPioneer(context);
   }
 
   @override
