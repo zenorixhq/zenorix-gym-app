@@ -9,7 +9,16 @@ enum WorkoutSessionCardType { start, ongoing, rest }
 class WorkoutSessionViewModel extends ChangeNotifier {
   // WORKOUT DATA
 
-  final List<WorkoutExercise> exercises = WorkoutDummyData.chestWorkout;
+  final List<WorkoutExercise> exercises;
+  final String workoutTitle;
+
+  WorkoutSessionViewModel({
+    List<WorkoutExercise>? initialExercises,
+    String? title,
+  })  : exercises = (initialExercises != null && initialExercises.isNotEmpty)
+            ? initialExercises
+            : WorkoutDummyData.chestWorkout,
+        workoutTitle = title ?? 'Chest Workout';
 
   int _currentExerciseIndex = 0;
 

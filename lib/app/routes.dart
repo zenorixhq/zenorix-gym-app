@@ -12,8 +12,10 @@ import 'package:fitnessapp/features/nutrition/presentation/screens/food_scanner_
 import 'package:fitnessapp/features/profile/presentation/screens/profile_screen.dart';
 import 'package:fitnessapp/features/trainer/presentation/screens/trainer_details_screen.dart';
 import 'package:fitnessapp/features/workout/models/workout_exercise.dart';
+import 'package:fitnessapp/features/workout/models/workout_program.dart';
 import 'package:fitnessapp/features/workout/presentation/screens/workout_completed_screen.dart';
 import 'package:fitnessapp/features/workout/presentation/screens/workout_details_screen.dart';
+import 'package:fitnessapp/features/workout/presentation/screens/workout_library_screen.dart';
 import 'package:fitnessapp/features/workout/presentation/screens/workout_session_screen.dart';
 import 'package:fitnessapp/shared/layout/main_screen.dart';
 import 'package:flutter/material.dart';
@@ -26,6 +28,7 @@ class AppRoutes {
   static const String workoutDetails = '/workout-details';
   static const String workoutSession = '/workout-session';
   static const String workoutCompleted = '/workout-completed';
+  static const String workoutLibrary = '/workout-library';
   static const String foodScanner = '/food-scanner';
   static const String addFood = '/add-food';
   static const String foodDetails = '/food-details';
@@ -58,11 +61,27 @@ class AppRoutes {
       ),
       GoRoute(
         path: workoutDetails,
-        builder: (context, state) => const WorkoutDetailsScreen(),
+        builder: (context, state) {
+          final program = state.extra as WorkoutProgram?;
+          return WorkoutDetailsScreen(program: program);
+        },
       ),
       GoRoute(
         path: workoutSession,
-        builder: (context, state) => const WorkoutSessionScreen(),
+        builder: (context, state) {
+          if (state.extra is WorkoutProgram) {
+            final program = state.extra as WorkoutProgram;
+            return WorkoutSessionScreen(program: program);
+          } else if (state.extra is List<WorkoutExercise>) {
+            final exercises = state.extra as List<WorkoutExercise>;
+            return WorkoutSessionScreen(exercises: exercises);
+          }
+          return const WorkoutSessionScreen();
+        },
+      ),
+      GoRoute(
+        path: workoutLibrary,
+        builder: (context, state) => const WorkoutLibraryScreen(),
       ),
       GoRoute(
         path: workoutCompleted,

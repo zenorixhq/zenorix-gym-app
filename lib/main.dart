@@ -8,6 +8,7 @@ import 'package:fitnessapp/features/nutrition/services/water_service.dart';
 import 'package:fitnessapp/features/profile/services/profile_image_service.dart';
 import 'package:fitnessapp/features/workout/services/progressive_overload_service.dart';
 import 'package:fitnessapp/features/workout/services/recovery_schedule_service.dart';
+import 'package:fitnessapp/features/workout/services/workout_library_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -28,6 +29,7 @@ Future<void> main() async {
   await ProfileImageService.initialize();
   await RecoveryScheduleService.initialize();
   await ProgressiveOverloadService.initialize();
+  await WorkoutLibraryService.initialize();
   BadgesService.initialize();
   await AchievementNotificationService.initialize();
 

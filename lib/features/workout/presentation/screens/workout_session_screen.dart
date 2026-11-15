@@ -7,11 +7,22 @@ import 'package:go_router/go_router.dart';
 import 'package:fitnessapp/features/workout/presentation/widgets/workout_list_section.dart';
 import 'package:fitnessapp/features/workout/presentation/widgets/workout_session_action_card.dart';
 import 'package:fitnessapp/features/workout/presentation/widgets/workout_session_progress_card.dart';
+import 'package:fitnessapp/features/workout/models/workout_exercise.dart';
+import 'package:fitnessapp/features/workout/models/workout_program.dart';
 import 'package:fitnessapp/features/workout/viewmodels/workout_session_view_model.dart';
 import 'package:flutter/material.dart';
 
 class WorkoutSessionScreen extends StatefulWidget {
-  const WorkoutSessionScreen({super.key});
+  final WorkoutProgram? program;
+  final List<WorkoutExercise>? exercises;
+  final String? workoutTitle;
+
+  const WorkoutSessionScreen({
+    super.key,
+    this.program,
+    this.exercises,
+    this.workoutTitle,
+  });
 
   @override
   State<WorkoutSessionScreen> createState() => _WorkoutSessionScreenState();
@@ -24,7 +35,13 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen> {
   void initState() {
     super.initState();
 
-    _viewModel = WorkoutSessionViewModel();
+    final exercises = widget.exercises ?? widget.program?.exercises;
+    final title = widget.workoutTitle ?? widget.program?.title;
+
+    _viewModel = WorkoutSessionViewModel(
+      initialExercises: exercises,
+      title: title,
+    );
     _viewModel.addListener(_onViewModelChanged);
   }
 
@@ -101,9 +118,9 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen> {
             ),
           ),
 
-          title: const Text(
-            'Chest Workout',
-            style: TextStyle(
+          title: Text(
+            _viewModel.workoutTitle,
+            style: const TextStyle(
               color: Colors.black,
               fontSize: 16,
               fontWeight: FontWeight.w700,

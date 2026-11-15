@@ -2,23 +2,46 @@ import 'package:fitnessapp/app/theme/app_colors.dart';
 import 'package:fitnessapp/app/theme/app_radii.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
 import 'package:fitnessapp/features/workout/models/exercise_progression.dart';
+import 'package:fitnessapp/features/workout/models/workout_exercise.dart';
+import 'package:fitnessapp/features/workout/presentation/widgets/exercise_detail_modal.dart';
 import 'package:fitnessapp/features/workout/presentation/widgets/exercise_progression_modal.dart';
 import 'package:fitnessapp/features/workout/presentation/widgets/progressive_overload_badge.dart';
 import 'package:fitnessapp/features/workout/services/progressive_overload_service.dart';
+import 'package:fitnessapp/features/workout/services/workout_library_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:hugeicons/hugeicons.dart';
 
 class WorkoutExerciseCard extends StatelessWidget {
   final String title;
   final String image;
+  final WorkoutExercise? exercise;
+
   const WorkoutExerciseCard({
     super.key,
     required this.title,
     required this.image,
+    this.exercise,
   });
+
+  WorkoutExercise _resolveExercise() {
+    if (exercise != null) return exercise!;
+    return WorkoutLibraryService.allExercises.firstWhere(
+      (e) => e.title.toLowerCase() == title.toLowerCase(),
+      orElse: () => WorkoutExercise(
+        title: title,
+        image: image,
+        reps: '12 Reps',
+        sets: 'Set 1/3',
+        recommendedWeight: '20 kg Recommended',
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
+    final resolvedExercise = _resolveExercise();
+
     return ValueListenableBuilder<Map<String, ExerciseProgression>>(
       valueListenable: ProgressiveOverloadService.progressionsNotifier,
       builder: (context, _, _) {
@@ -27,7 +50,7 @@ class WorkoutExerciseCard extends StatelessWidget {
         return Material(
           color: Colors.transparent,
           child: InkWell(
-            onTap: () => ExerciseProgressionModal.show(context, title),
+            onTap: () => ExerciseDetailModal.show(context, resolvedExercise),
             borderRadius: BorderRadius.circular(AppRadii.xl),
             child: Container(
               width: double.infinity,
@@ -40,22 +63,29 @@ class WorkoutExerciseCard extends StatelessWidget {
                 children: [
                   Expanded(
                     child: Padding(
-                      padding: const EdgeInsets.only(
-                        top: AppSpacing.lg,
-                        left: AppSpacing.lg,
-                        bottom: AppSpacing.lg,
-                      ),
+                      padding: const EdgeInsets.all(AppSpacing.lg),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            title,
-                            style: const TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w600,
-                              fontFamily: "ClashDisplay",
-                              color: AppColors.textPrimary,
-                            ),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  title,
+                                  style: const TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w600,
+                                    fontFamily: "ClashDisplay",
+                                    color: AppColors.textPrimary,
+                                  ),
+                                ),
+                              ),
+                              const HugeIcon(
+                                icon: HugeIcons.strokeRoundedInformationCircle,
+                                size: 18,
+                                color: AppColors.purpleBright,
+                              ),
+                            ],
                           ),
                           const SizedBox(height: 6),
                           ProgressiveOverloadBadge(
@@ -96,15 +126,20 @@ class WorkoutExerciseCard extends StatelessWidget {
                   ),
                   ClipRRect(
                     borderRadius: BorderRadius.circular(AppRadii.md),
-                    //Todo:need the correct image insted of rotaing it
                     child: Transform(
                       alignment: Alignment.center,
                       transform: Matrix4.rotationY(3.14159),
                       child: Image.asset(
                         image,
-                        width: 140,
-                        height: 124,
+                        width: 130,
+                        height: 120,
                         fit: BoxFit.cover,
+                        errorBuilder: (_, _, _) => Image.asset(
+                          'assets/images/workout/exercise_card_image.png',
+                          width: 130,
+                          height: 120,
+                          fit: BoxFit.cover,
+                        ),
                       ),
                     ),
                   ),
@@ -150,9 +185,7 @@ class _WorkoutStat extends StatelessWidget {
             ),
           ],
         ),
-
         const SizedBox(height: AppSpacing.xs),
-
         RichText(
           text: TextSpan(
             children: [
