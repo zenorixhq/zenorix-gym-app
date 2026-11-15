@@ -1,6 +1,7 @@
 import 'package:fitnessapp/features/auth/presentation/screens/login_screen.dart';
 import 'package:fitnessapp/features/auth/presentation/screens/signup_screen.dart';
 import 'package:fitnessapp/features/auth/services/auth_service.dart';
+import 'package:fitnessapp/features/badges/presentation/screens/badges_screen.dart';
 import 'package:fitnessapp/features/membership/presentation/screens/membership_screen.dart';
 import 'package:fitnessapp/features/nutrition/models/food_details_args.dart';
 import 'package:fitnessapp/features/nutrition/models/meal_type.dart';
@@ -30,6 +31,7 @@ class AppRoutes {
   static const String profile = '/profile';
   static const trainerDetails = '/trainer-details';
   static const membership = '/membership';
+  static const String badges = '/badges';
 
   static final GoRouter router = GoRouter(
     initialLocation: AuthService.isAuthenticated ? '/' : '/login',
@@ -102,6 +104,10 @@ class AppRoutes {
       GoRoute(
         path: AppRoutes.membership,
         builder: (context, state) => const MembershipScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.badges,
+        builder: (context, state) => const BadgesScreen(),
       ),
     ],
   );

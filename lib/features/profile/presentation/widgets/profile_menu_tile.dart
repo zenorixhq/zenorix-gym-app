@@ -70,7 +70,11 @@ class ProfileMenuTile extends StatelessWidget {
                     child: SizedBox(
                       width: 24,
                       height: 24,
-                      child: HugeIcon(icon: icon, size: 24, color: iconColor),
+                      child: icon is IconData
+                          ? Icon(icon as IconData, size: 20, color: iconColor)
+                          : (icon != null
+                              ? HugeIcon(icon: icon, size: 24, color: iconColor)
+                              : const SizedBox()),
                     ),
                   ),
                 ),

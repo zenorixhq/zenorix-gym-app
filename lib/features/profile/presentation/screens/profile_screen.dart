@@ -6,6 +6,7 @@ import 'package:fitnessapp/features/membership/presentation/widgets/freeze_membe
 import 'package:fitnessapp/features/membership/services/membership_service.dart';
 import 'package:fitnessapp/features/trainer/models/booking_model.dart';
 import 'package:fitnessapp/features/trainer/services/booking_service.dart';
+import 'package:fitnessapp/features/profile/presentation/widgets/invite_friend_modal.dart';
 import 'package:fitnessapp/features/profile/presentation/widgets/membership_card.dart';
 import 'package:fitnessapp/features/profile/presentation/widgets/profile_header.dart';
 import 'package:fitnessapp/features/profile/presentation/widgets/profile_menu_tile.dart';
@@ -109,6 +110,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     title: 'Body Analysis',
                     subtitle: 'View your body composition',
                     onTap: () => context.push(AppRoutes.home, extra: 1),
+                  ),
+                  ProfileMenuTile(
+                    icon: Icons.emoji_events_rounded,
+                    iconColor: const Color(0xFFD97706),
+                    iconBg: const Color(0xFFFEF3C7),
+                    title: 'Achievements & Badges',
+                    subtitle: 'Milestones, PRs & Streaks',
+                    onTap: () => context.push(AppRoutes.badges),
+                  ),
+                  ProfileMenuTile(
+                    icon: Icons.card_giftcard_rounded,
+                    iconColor: const Color(0xFFEC4899),
+                    iconBg: const Color(0xFFFDF2F8),
+                    title: 'Invite a Friend',
+                    subtitle: 'Free 1-Day Pass • Code: U45-GUEST-FREE',
+                    onTap: () => InviteFriendModal.show(context),
                   ),
                   ProfileMenuTile(
                     icon: HugeIcons.strokeRoundedSmartWatch03,
