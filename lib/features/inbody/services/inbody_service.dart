@@ -1,9 +1,13 @@
+import 'dart:convert';
 import 'package:fitnessapp/features/inbody/models/inbody_record.dart';
 import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class InbodyService {
   static final SupabaseClient _client = Supabase.instance.client;
+  static const String _storageKey = 'u45_latest_inbody_scan';
+  static const String _historyKey = 'u45_inbody_history_scans';
 
   /// Reactive notifier holding the member's most recent InBody scan composition
   static final ValueNotifier<InBodyRecord> latestRecordNotifier =
@@ -15,8 +19,55 @@ class InbodyService {
 
   static InBodyRecord get current => latestRecordNotifier.value;
 
-  /// Fetch the latest InBody measurements from Supabase
+  /// Initialize and load cached scan from local storage and cloud
+  static Future<void> initialize() async {
+    await _loadFromLocal();
+    fetchLatestInBody();
+  }
+
+  /// Fast-load cached record from SharedPreferences & Auth metadata
+  static Future<void> _loadFromLocal() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final cachedJson = prefs.getString(_storageKey);
+      if (cachedJson != null && cachedJson.isNotEmpty) {
+        final map = jsonDecode(cachedJson) as Map<String, dynamic>;
+        latestRecordNotifier.value = InBodyRecord.fromJson(map);
+        debugPrint('InbodyService: Loaded cached scan from SharedPreferences');
+      }
+
+      final cachedHistory = prefs.getStringList(_historyKey);
+      if (cachedHistory != null && cachedHistory.isNotEmpty) {
+        final historyList = cachedHistory
+            .map((item) =>
+                InBodyRecord.fromJson(jsonDecode(item) as Map<String, dynamic>))
+            .toList();
+        if (historyList.isNotEmpty) {
+          scanHistoryNotifier.value = historyList;
+        }
+      }
+    } catch (e) {
+      debugPrint('InbodyService._loadFromLocal error: $e');
+    }
+
+    // Also check Supabase Auth metadata cache
+    try {
+      final user = _client.auth.currentUser;
+      if (user != null) {
+        final metaScan = user.userMetadata?['latest_inbody'];
+        if (metaScan != null) {
+          final map = metaScan is String ? jsonDecode(metaScan) : metaScan;
+          latestRecordNotifier.value =
+              InBodyRecord.fromJson(Map<String, dynamic>.from(map as Map));
+        }
+      }
+    } catch (_) {}
+  }
+
+  /// Fetch the latest InBody measurements from local cache & Supabase
   static Future<InBodyRecord> fetchLatestInBody() async {
+    await _loadFromLocal();
+
     try {
       final user = _client.auth.currentUser;
       if (user == null) {
@@ -37,16 +88,25 @@ class InbodyService {
       if (list.isNotEmpty) {
         latestRecordNotifier.value = list.first;
         scanHistoryNotifier.value = list;
+
+        // Persist to local storage
+        try {
+          final prefs = await SharedPreferences.getInstance();
+          await prefs.setString(_storageKey, jsonEncode(list.first.toJson()));
+          final historyJsonList =
+              list.map((r) => jsonEncode(r.toJson())).toList();
+          await prefs.setStringList(_historyKey, historyJsonList);
+        } catch (_) {}
       }
 
       return latestRecordNotifier.value;
     } catch (e) {
-      debugPrint('InbodyService.fetchLatestInBody notice (using local state): $e');
+      debugPrint('InbodyService.fetchLatestInBody remote notice (using local state): $e');
       return latestRecordNotifier.value;
     }
   }
 
-  /// Logs a new InBody scan result to the Supabase cloud database
+  /// Logs a new InBody scan result to SharedPreferences, Auth metadata, and Supabase cloud
   static Future<bool> logScan({
     required double weight,
     required double bodyFatPercent,
@@ -69,15 +129,36 @@ class InbodyService {
       createdAt: DateTime.now(),
     );
 
-    // Update UI reactively immediately
+    // 1. Update reactive state immediately for instant UI response
     latestRecordNotifier.value = newRecord;
     final updatedList = List<InBodyRecord>.from(scanHistoryNotifier.value);
     updatedList.insert(0, newRecord);
     scanHistoryNotifier.value = updatedList;
 
+    // 2. Persist to SharedPreferences (survives page refreshes and browser restarts)
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_storageKey, jsonEncode(newRecord.toJson()));
+      final historyJsonList =
+          updatedList.map((r) => jsonEncode(r.toJson())).toList();
+      await prefs.setStringList(_historyKey, historyJsonList);
+      debugPrint('InbodyService: Successfully persisted scan to local SharedPreferences');
+    } catch (e) {
+      debugPrint('InbodyService SharedPreferences save error: $e');
+    }
+
+    // 3. Persist to Supabase Auth metadata & inbody_logs table
     try {
       final user = _client.auth.currentUser;
       if (user != null) {
+        // Save to Auth User Metadata (persisted in browser session)
+        try {
+          await _client.auth.updateUser(UserAttributes(data: {
+            'latest_inbody': newRecord.toJson(),
+          }));
+        } catch (_) {}
+
+        // Save to inbody_logs table
         final payload = {
           'user_id': user.id,
           'weight': weight,
@@ -92,7 +173,7 @@ class InbodyService {
         };
 
         await _client.from('inbody_logs').insert(payload);
-        debugPrint('InbodyService: Successfully saved InBody scan to Supabase');
+        debugPrint('InbodyService: Successfully saved InBody scan to Supabase inbody_logs');
       }
       return true;
     } catch (e) {

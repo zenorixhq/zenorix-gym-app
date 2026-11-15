@@ -1,8 +1,11 @@
 import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class WaterService {
   static final SupabaseClient _client = Supabase.instance.client;
+  static const String _waterAmountKey = 'u45_today_water_ml';
+  static const String _waterDateKey = 'u45_water_date';
 
   /// Reactive notifier for today's accumulated water intake in milliliters
   static final ValueNotifier<int> todayWaterMlNotifier = ValueNotifier<int>(1800);
@@ -18,8 +21,39 @@ class WaterService {
     return (todayWaterMlNotifier.value / dailyTargetMlNotifier.value).clamp(0.0, 1.0);
   }
 
+  /// Initialize and load cached intake from SharedPreferences
+  static Future<void> initialize() async {
+    await _loadFromLocal();
+    fetchTodayWater();
+  }
+
+  static Future<void> _loadFromLocal() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final dateStr = prefs.getString(_waterDateKey);
+      if (dateStr != null) {
+        final savedDate = DateTime.tryParse(dateStr);
+        final now = DateTime.now();
+        // Check if saved intake is from today
+        if (savedDate != null &&
+            savedDate.year == now.year &&
+            savedDate.month == now.month &&
+            savedDate.day == now.day) {
+          final cachedAmount = prefs.getInt(_waterAmountKey);
+          if (cachedAmount != null && cachedAmount > 0) {
+            todayWaterMlNotifier.value = cachedAmount;
+          }
+        }
+      }
+    } catch (e) {
+      debugPrint('WaterService._loadFromLocal error: $e');
+    }
+  }
+
   /// Fetches today's total water intake from Supabase cloud database
   static Future<int> fetchTodayWater() async {
+    await _loadFromLocal();
+
     try {
       final user = _client.auth.currentUser;
       if (user == null) {
@@ -41,14 +75,19 @@ class WaterService {
         total += amount;
       }
 
-      // If user has logged water today, reflect remote total
+      // If user has logged water today remotely, update and cache
       if (total > 0) {
         todayWaterMlNotifier.value = total;
+        try {
+          final prefs = await SharedPreferences.getInstance();
+          await prefs.setInt(_waterAmountKey, total);
+          await prefs.setString(_waterDateKey, DateTime.now().toIso8601String());
+        } catch (_) {}
       }
 
       return todayWaterMlNotifier.value;
     } catch (e) {
-      debugPrint('WaterService.fetchTodayWater notice (using local state): $e');
+      debugPrint('WaterService.fetchTodayWater remote notice (using local state): $e');
       return todayWaterMlNotifier.value;
     }
   }
@@ -60,6 +99,16 @@ class WaterService {
     // Immediately update reactive state for instant feedback
     todayWaterMlNotifier.value += amountMl;
 
+    // Persist to local storage across page refreshes
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setInt(_waterAmountKey, todayWaterMlNotifier.value);
+      await prefs.setString(_waterDateKey, DateTime.now().toIso8601String());
+    } catch (e) {
+      debugPrint('WaterService SharedPreferences save error: $e');
+    }
+
+    // Persist to Supabase
     try {
       final user = _client.auth.currentUser;
       if (user != null) {
