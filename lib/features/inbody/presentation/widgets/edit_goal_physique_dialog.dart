@@ -75,13 +75,30 @@ class _EditGoalPhysiqueDialogState extends State<EditGoalPhysiqueDialog> {
     setState(() => _isLoading = false);
     Navigator.of(context).pop();
 
-    final currentWeight = InbodyService.current.weight;
+    final cur = InbodyService.current;
+    final currentWeight = cur.weight;
+    final currentFat = cur.bodyFatPercent;
+
+    bool milestoneHit = false;
+
+    if (currentFat <= fat) {
+      milestoneHit = true;
+      AchievementNotificationService.notifyBodyFatGoal(
+        context,
+        targetFat: fat,
+        actualFat: currentFat,
+      );
+    }
+
     if ((currentWeight - weight).abs() <= 0.5) {
+      milestoneHit = true;
       AchievementNotificationService.notifyPhysiqueGoal(
         context,
         message: 'Goal Achieved! You reached your target weight of ${weight.toStringAsFixed(1)}kg!',
       );
-    } else {
+    }
+
+    if (!milestoneHit) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Row(

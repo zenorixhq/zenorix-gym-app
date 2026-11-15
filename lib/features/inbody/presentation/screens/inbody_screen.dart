@@ -34,6 +34,28 @@ class _InbodyScreenState extends State<InbodyScreen> {
     super.dispose();
   }
 
+  void _checkInbodyMilestones(BuildContext context) {
+    if (!mounted) return;
+    AchievementNotificationService.notifyInbodyPioneer(context);
+
+    final cur = InbodyService.current;
+    if (cur.bodyFatPercent <= cur.targetBodyFat) {
+      AchievementNotificationService.notifyBodyFatGoal(
+        context,
+        targetFat: cur.targetBodyFat,
+        actualFat: cur.bodyFatPercent,
+      );
+    }
+
+    if ((cur.weight - cur.targetWeight).abs() <= 0.5) {
+      AchievementNotificationService.notifyPhysiqueGoal(
+        context,
+        message:
+            'Goal Achieved! You reached your target weight of ${cur.weight.toStringAsFixed(1)}kg!',
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -82,7 +104,7 @@ class _InbodyScreenState extends State<InbodyScreen> {
                     onTap: () async {
                       final logged = await LogInbodyDialog.show(context);
                       if (logged == true && context.mounted) {
-                        AchievementNotificationService.notifyInbodyPioneer(context);
+                        _checkInbodyMilestones(context);
                       }
                     },
                   ),
@@ -103,7 +125,7 @@ class _InbodyScreenState extends State<InbodyScreen> {
                   onPressed: () async {
                     final logged = await LogInbodyDialog.show(context);
                     if (logged == true && context.mounted) {
-                      AchievementNotificationService.notifyInbodyPioneer(context);
+                      _checkInbodyMilestones(context);
                     }
                   },
                   style: OutlinedButton.styleFrom(

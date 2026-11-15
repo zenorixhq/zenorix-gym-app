@@ -38,7 +38,11 @@ class AppRoutes {
   static const String badges = '/badges';
   static const String progressPhotos = '/progress-photos';
 
+  static final GlobalKey<NavigatorState> rootNavigatorKey =
+      GlobalKey<NavigatorState>(debugLabel: 'rootNavigator');
+
   static final GoRouter router = GoRouter(
+    navigatorKey: rootNavigatorKey,
     initialLocation: AuthService.isAuthenticated ? '/' : '/login',
     routes: [
       GoRoute(

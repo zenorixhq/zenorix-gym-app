@@ -1,10 +1,39 @@
+import 'package:fitnessapp/app/routes.dart';
 import 'package:fitnessapp/features/badges/presentation/widgets/achievement_celebration_modal.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+class _PendingCelebration {
+  final String achievementKey;
+  final String title;
+  final String subtitle;
+  final int xpReward;
+  final IconData icon;
+  final Color accentColor;
+  final String tag;
+  final bool showTrophyCabinetLink;
+  final BuildContext? context;
+
+  _PendingCelebration({
+    required this.achievementKey,
+    required this.title,
+    required this.subtitle,
+    required this.xpReward,
+    required this.icon,
+    required this.accentColor,
+    required this.tag,
+    required this.showTrophyCabinetLink,
+    this.context,
+  });
+}
+
 class AchievementNotificationService {
   static final Set<String> _celebratedKeys = {};
   static const String _prefKeyPrefix = 'u45_achieve_notif_';
+
+  // Sequential celebration queue so concurrent achievements never trample each other
+  static final List<_PendingCelebration> _queue = [];
+  static bool _isDisplaying = false;
 
   /// Check if an achievement was already celebrated
   static bool hasCelebrated(String key) => _celebratedKeys.contains(key);
@@ -29,7 +58,7 @@ class AchievementNotificationService {
     } catch (_) {}
   }
 
-  /// Shows the celebration pop-up if not already celebrated in this session
+  /// Queues and displays celebration pop-ups sequentially without dropping any
   static Future<void> notify({
     required BuildContext context,
     required String achievementKey,
@@ -40,22 +69,77 @@ class AchievementNotificationService {
     Color accentColor = const Color(0xFF7C3AED),
     String tag = 'ACHIEVEMENT UNLOCKED',
     bool force = false,
+    bool showTrophyCabinetLink = true,
   }) async {
     if (!force && hasCelebrated(achievementKey)) return;
 
     markCelebrated(achievementKey);
 
-    if (!context.mounted) return;
-
-    await AchievementCelebrationModal.show(
-      context: context,
+    _queue.add(_PendingCelebration(
+      achievementKey: achievementKey,
       title: title,
       subtitle: subtitle,
       xpReward: xpReward,
       icon: icon,
       accentColor: accentColor,
       tag: tag,
-    );
+      showTrophyCabinetLink: showTrophyCabinetLink,
+      context: context,
+    ));
+
+    _processQueue();
+  }
+
+  /// Processes the queued celebrations one by one in FIFO order
+  static Future<void> _processQueue() async {
+    if (_isDisplaying || _queue.isEmpty) return;
+
+    _isDisplaying = true;
+    final item = _queue.removeAt(0);
+
+    // Give any previous pop navigation a brief moment to finish its transition
+    await Future.delayed(const Duration(milliseconds: 220));
+
+    BuildContext? activeContext;
+    if (item.context != null && item.context!.mounted) {
+      activeContext = item.context;
+    } else {
+      activeContext = AppRoutes.rootNavigatorKey.currentContext;
+    }
+
+    if (activeContext == null || !activeContext.mounted) {
+      debugPrint('AchievementNotificationService: No valid mounted context available, re-queuing.');
+      _queue.insert(0, item);
+      _isDisplaying = false;
+      return;
+    }
+
+    final hasNext = _queue.isNotEmpty;
+    final buttonText = hasNext ? 'Next Milestone →' : 'Awesome!';
+    final displayTag = hasNext ? '${item.tag} • 1 of ${_queue.length + 1}' : item.tag;
+
+    try {
+      await AchievementCelebrationModal.show(
+        context: activeContext,
+        title: item.title,
+        subtitle: item.subtitle,
+        xpReward: item.xpReward,
+        icon: item.icon,
+        accentColor: item.accentColor,
+        tag: displayTag,
+        buttonText: buttonText,
+        showTrophyCabinetLink: item.showTrophyCabinetLink,
+      );
+    } catch (e) {
+      debugPrint('AchievementNotificationService presentation error: $e');
+    } finally {
+      _isDisplaying = false;
+      // If there are more queued celebrations, trigger next modal with smooth pause
+      if (_queue.isNotEmpty) {
+        await Future.delayed(const Duration(milliseconds: 180));
+        _processQueue();
+      }
+    }
   }
 
   /// 💧 Water Master Achievement (2,000ml)
@@ -96,6 +180,26 @@ class AchievementNotificationService {
       xpReward: 350,
       icon: Icons.monitor_weight_rounded,
       accentColor: const Color(0xFF3B82F6),
+    );
+  }
+
+  /// 🔥 Body Fat Goal Hit Milestone
+  static Future<void> notifyBodyFatGoal(
+    BuildContext context, {
+    required double targetFat,
+    required double actualFat,
+  }) {
+    return notify(
+      context: context,
+      achievementKey: 'body_fat_goal_${targetFat.toStringAsFixed(0)}',
+      title: 'Body Fat Goal Hit!',
+      subtitle:
+          'Incredible discipline! Your body fat dropped to ${actualFat.toStringAsFixed(1)}% (Goal: ${targetFat.toStringAsFixed(1)}%).',
+      xpReward: 500,
+      icon: Icons.local_fire_department_rounded,
+      accentColor: const Color(0xFFF97316),
+      tag: 'GOAL COMPLETED',
+      force: true,
     );
   }
 

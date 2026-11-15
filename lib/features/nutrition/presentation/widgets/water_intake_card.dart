@@ -50,7 +50,8 @@ class _WaterIntakeCardState extends State<WaterIntakeCard> {
 
     if (prev < 2000 && current >= 2000) {
       AchievementNotificationService.notifyWaterMaster(context);
-    } else if (prev < target && current >= target) {
+    }
+    if (prev < target && current >= target) {
       AchievementNotificationService.notifyDailyHydrationGoal(context, target);
     }
   }
