@@ -4,6 +4,7 @@ import 'package:fitnessapp/app/theme/app_spacing.dart';
 import 'package:fitnessapp/features/workout/data/workout_dummy_data.dart';
 import 'package:fitnessapp/features/workout/models/workout_exercise.dart';
 import 'package:fitnessapp/features/badges/presentation/widgets/achievement_celebration_modal.dart';
+import 'package:fitnessapp/features/workout/presentation/widgets/exercise_progression_modal.dart';
 import 'package:fitnessapp/features/workout/presentation/widgets/workout_achievement_tile.dart';
 import 'package:fitnessapp/app/routes.dart';
 import 'package:fitnessapp/features/workout/presentation/widgets/workout_list_section.dart';
@@ -163,13 +164,17 @@ class _WorkoutCompletedScreenState extends State<WorkoutCompletedScreen> {
                         ),
 
                         WorkoutAchievementTile(
-                          icon: Icon(
+                          icon: const Icon(
                             Icons.emoji_events,
                             size: 22,
                             color: AppColors.white,
                           ),
-                          title: "New Personal Best",
-                          description: "Bench Press · 45 kg x 15 reps",
+                          title: "New Personal Best 🚀",
+                          description: "Bench Press · 45 kg × 15 reps (+2.5 kg ↗)",
+                          onTap: () => ExerciseProgressionModal.show(
+                            context,
+                            "Bench Press",
+                          ),
                         ),
                         WorkoutListSection(
                           exercises: WorkoutDummyData.chestWorkout,

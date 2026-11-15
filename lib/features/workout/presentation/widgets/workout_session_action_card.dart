@@ -1,6 +1,10 @@
 import 'package:fitnessapp/app/theme/app_colors.dart';
 import 'package:fitnessapp/app/theme/app_radii.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
+import 'package:fitnessapp/features/workout/models/exercise_progression.dart';
+import 'package:fitnessapp/features/workout/presentation/widgets/exercise_progression_modal.dart';
+import 'package:fitnessapp/features/workout/presentation/widgets/progressive_overload_badge.dart';
+import 'package:fitnessapp/features/workout/services/progressive_overload_service.dart';
 import 'package:fitnessapp/features/workout/viewmodels/workout_session_view_model.dart';
 import 'package:fitnessapp/shared/widgets/pro_action_button.dart';
 import 'package:flutter/material.dart';
@@ -9,6 +13,7 @@ import 'package:hugeicons/hugeicons.dart';
 
 class WorkoutSessionActionCard extends StatelessWidget {
   final WorkoutSessionCardType type;
+  final String? exerciseTitle;
 
   final String? setText;
   final String? repsText;
@@ -30,6 +35,7 @@ class WorkoutSessionActionCard extends StatelessWidget {
   const WorkoutSessionActionCard({
     super.key,
     required this.type,
+    this.exerciseTitle,
     this.setText,
     this.repsText,
     this.recommendedText,
@@ -52,19 +58,19 @@ class WorkoutSessionActionCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.white,
         borderRadius: BorderRadius.circular(AppRadii.xl),
-        border: Border.all(width: 1, color: Color(0x1A000000)),
+        border: Border.all(width: 1, color: const Color(0x1A000000)),
       ),
-      child: _buildContent(),
+      child: _buildContent(context),
     );
   }
 
-  Widget _buildContent() {
+  Widget _buildContent(BuildContext context) {
     switch (type) {
       case WorkoutSessionCardType.start:
-        return _buildExercise();
+        return _buildExercise(context);
 
       case WorkoutSessionCardType.ongoing:
-        return _buildExercise(showProgress: true, pause: true);
+        return _buildExercise(context, showProgress: true, pause: true);
 
       case WorkoutSessionCardType.rest:
         return _buildRest();
@@ -72,7 +78,8 @@ class WorkoutSessionActionCard extends StatelessWidget {
   }
 
   // EXERCISE
-  Widget _buildExercise({bool showProgress = false, bool pause = false}) {
+  Widget _buildExercise(BuildContext context,
+      {bool showProgress = false, bool pause = false}) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
@@ -100,9 +107,14 @@ class WorkoutSessionActionCard extends StatelessWidget {
         const SizedBox(height: AppSpacing.lg),
 
         if (!showProgress)
-          _buildRecommendation()
-        else
+          _buildRecommendation(context)
+        else ...[
           _ProgressBar(progress: progress ?? 0),
+          if (exerciseTitle != null) ...[
+            const SizedBox(height: AppSpacing.md),
+            _buildCompactTargetPill(context),
+          ],
+        ],
 
         const SizedBox(height: AppSpacing.xxxl),
 
@@ -111,33 +123,173 @@ class WorkoutSessionActionCard extends StatelessWidget {
     );
   }
 
-  Widget _buildRecommendation() {
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(AppRadii.full),
-        color: const Color(0xFF591D87),
-      ),
-      padding: const EdgeInsets.symmetric(
-        vertical: AppSpacing.smd,
-        horizontal: AppSpacing.lg,
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          SvgPicture.asset("assets/icons/dumbbell_medium.svg"),
-          const SizedBox(width: 8),
-          Text(
-            recommendedText ?? '',
-            style: const TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w400,
-              color: Color(0xFFE5E2E1),
-              fontFamily: 'ClashDisplay',
+  Widget _buildCompactTargetPill(BuildContext context) {
+    return ValueListenableBuilder<Map<String, ExerciseProgression>>(
+      valueListenable: ProgressiveOverloadService.progressionsNotifier,
+      builder: (context, _, _) {
+        final progression =
+            ProgressiveOverloadService.getProgression(exerciseTitle!);
+        final weightStr = progression.currentWeight % 1 == 0
+            ? progression.currentWeight.toStringAsFixed(0)
+            : progression.currentWeight.toStringAsFixed(1);
+
+        return InkWell(
+          onTap: () => ExerciseProgressionModal.show(context, exerciseTitle!),
+          borderRadius: BorderRadius.circular(AppRadii.full),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF5F3FF),
+              borderRadius: BorderRadius.circular(AppRadii.full),
+              border: Border.all(color: const Color(0xFFDDD6FE)),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'Target: $weightStr kg',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: Color(0xFF591D87),
+                    fontFamily: 'ClashDisplay',
+                  ),
+                ),
+                const SizedBox(width: 6),
+                ProgressiveOverloadBadge(
+                  progression: progression,
+                  compact: true,
+                ),
+              ],
             ),
           ),
-        ],
-      ),
+        );
+      },
+    );
+  }
+
+  Widget _buildRecommendation(BuildContext context) {
+    if (exerciseTitle == null) {
+      return Container(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(AppRadii.full),
+          color: const Color(0xFF591D87),
+        ),
+        padding: const EdgeInsets.symmetric(
+          vertical: AppSpacing.smd,
+          horizontal: AppSpacing.lg,
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            SvgPicture.asset("assets/icons/dumbbell_medium.svg"),
+            const SizedBox(width: 8),
+            Text(
+              recommendedText ?? '',
+              style: const TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w400,
+                color: Color(0xFFE5E2E1),
+                fontFamily: 'ClashDisplay',
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return ValueListenableBuilder<Map<String, ExerciseProgression>>(
+      valueListenable: ProgressiveOverloadService.progressionsNotifier,
+      builder: (context, _, _) {
+        final progression =
+            ProgressiveOverloadService.getProgression(exerciseTitle!);
+        final weightStr = progression.currentWeight % 1 == 0
+            ? progression.currentWeight.toStringAsFixed(0)
+            : progression.currentWeight.toStringAsFixed(1);
+
+        return Column(
+          children: [
+            InkWell(
+              onTap: () =>
+                  ExerciseProgressionModal.show(context, exerciseTitle!),
+              borderRadius: BorderRadius.circular(AppRadii.full),
+              child: Container(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(AppRadii.full),
+                  color: const Color(0xFF591D87),
+                  boxShadow: [
+                    BoxShadow(
+                      color: const Color(0xFF591D87).withValues(alpha: 0.25),
+                      blurRadius: 8,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
+                ),
+                padding: const EdgeInsets.symmetric(
+                  vertical: 8,
+                  horizontal: 14,
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    SvgPicture.asset(
+                      "assets/icons/dumbbell_medium.svg",
+                      width: 18,
+                      height: 18,
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      'Target: $weightStr kg',
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: Color(0xFFE5E2E1),
+                        fontFamily: 'ClashDisplay',
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    ProgressiveOverloadBadge(
+                      progression: progression,
+                      compact: true,
+                    ),
+                    const SizedBox(width: 4),
+                    const Icon(
+                      Icons.info_outline_rounded,
+                      size: 14,
+                      color: Color(0xFFA78BFA),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
+            // Quick micro-increments: -2.5 kg | +2.5 kg
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                _MicroPlateChip(
+                  label: '-2.5 kg',
+                  onTap: () => ProgressiveOverloadService.updateWeight(
+                    exerciseTitle!,
+                    (progression.currentWeight - 2.5).clamp(2.5, 300.0),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                _MicroPlateChip(
+                  label: '+2.5 kg',
+                  isPositive: true,
+                  onTap: () => ProgressiveOverloadService.updateWeight(
+                    exerciseTitle!,
+                    (progression.currentWeight + 2.5).clamp(2.5, 300.0),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        );
+      },
     );
   }
 
@@ -322,3 +474,47 @@ class _PauseButton extends StatelessWidget {
     );
   }
 }
+
+class _MicroPlateChip extends StatelessWidget {
+  final String label;
+  final bool isPositive;
+  final VoidCallback onTap;
+
+  const _MicroPlateChip({
+    required this.label,
+    this.isPositive = false,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(AppRadii.full),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        decoration: BoxDecoration(
+          color: isPositive ? const Color(0xFFECFDF5) : const Color(0xFFF1F5F9),
+          borderRadius: BorderRadius.circular(AppRadii.full),
+          border: Border.all(
+            color: isPositive
+                ? const Color(0xFFA7F3D0)
+                : const Color(0xFFE2E8F0),
+          ),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 11,
+            fontWeight: FontWeight.w700,
+            fontFamily: 'ClashDisplay',
+            color: isPositive
+                ? const Color(0xFF059669)
+                : const Color(0xFF64748B),
+          ),
+        ),
+      ),
+    );
+  }
+}
+

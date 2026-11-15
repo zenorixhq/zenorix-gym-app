@@ -1,6 +1,10 @@
 import 'package:fitnessapp/app/theme/app_colors.dart';
 import 'package:fitnessapp/app/theme/app_radii.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
+import 'package:fitnessapp/features/workout/models/exercise_progression.dart';
+import 'package:fitnessapp/features/workout/presentation/widgets/exercise_progression_modal.dart';
+import 'package:fitnessapp/features/workout/presentation/widgets/progressive_overload_badge.dart';
+import 'package:fitnessapp/features/workout/services/progressive_overload_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
@@ -15,76 +19,101 @@ class WorkoutExerciseCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(AppRadii.xl),
-        color: AppColors.white,
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.only(
-                top: AppSpacing.lg,
-                left: AppSpacing.lg,
-                bottom: AppSpacing.lg,
+    return ValueListenableBuilder<Map<String, ExerciseProgression>>(
+      valueListenable: ProgressiveOverloadService.progressionsNotifier,
+      builder: (context, _, _) {
+        final progression = ProgressiveOverloadService.getProgression(title);
+
+        return Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: () => ExerciseProgressionModal.show(context, title),
+            borderRadius: BorderRadius.circular(AppRadii.xl),
+            child: Container(
+              width: double.infinity,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(AppRadii.xl),
+                color: AppColors.white,
+                border: Border.all(color: const Color(0x0F000000)),
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              child: Row(
                 children: [
-                  Text(
-                    title,
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                      fontFamily: "ClashDisplay",
-                      color: AppColors.textPrimary,
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.only(
+                        top: AppSpacing.lg,
+                        left: AppSpacing.lg,
+                        bottom: AppSpacing.lg,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            title,
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
+                              fontFamily: "ClashDisplay",
+                              color: AppColors.textPrimary,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          ProgressiveOverloadBadge(
+                            progression: progression,
+                            compact: true,
+                            onTap: () =>
+                                ExerciseProgressionModal.show(context, title),
+                          ),
+                          const SizedBox(height: AppSpacing.md),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: _WorkoutStat(
+                                  icon: "assets/icons/dumbbell_small.svg",
+                                  label: 'Reps/Set',
+                                  value: '${progression.currentReps}/',
+                                  suffix: '3',
+                                ),
+                              ),
+                              const SizedBox(width: AppSpacing.lg),
+                              Expanded(
+                                child: _WorkoutStat(
+                                  icon: "assets/icons/fire.svg",
+                                  label: 'Target',
+                                  value: progression.currentWeight
+                                      .toStringAsFixed(
+                                          progression.currentWeight % 1 == 0
+                                              ? 0
+                                              : 1),
+                                  suffix: 'kg',
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
                     ),
                   ),
-                  SizedBox(height: AppSpacing.xxxl),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _WorkoutStat(
-                          icon: "assets/icons/dumbbell_small.svg",
-                          label: 'Reps/Set',
-                          value: '15/',
-                          suffix: '13',
-                        ),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(AppRadii.md),
+                    //Todo:need the correct image insted of rotaing it
+                    child: Transform(
+                      alignment: Alignment.center,
+                      transform: Matrix4.rotationY(3.14159),
+                      child: Image.asset(
+                        image,
+                        width: 140,
+                        height: 124,
+                        fit: BoxFit.cover,
                       ),
-                      SizedBox(width: AppSpacing.lg),
-                      Expanded(
-                        child: _WorkoutStat(
-                          icon: "assets/icons/fire.svg",
-                          label: 'Burned',
-                          value: '80',
-                          suffix: 'cal',
-                        ),
-                      ),
-                    ],
+                    ),
                   ),
                 ],
               ),
             ),
           ),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(AppRadii.md),
-
-            //Todo:need the correct image insted of rotaing it
-            child: Transform(
-              alignment: Alignment.center,
-              transform: Matrix4.rotationY(3.14159),
-              child: Image.asset(
-                image,
-                width: 150,
-                height: 124,
-                fit: BoxFit.cover,
-              ),
-            ),
-          ),
-        ],
-      ),
+        );
+      },
     );
   }
 }

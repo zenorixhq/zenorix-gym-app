@@ -4,6 +4,7 @@ import 'package:fitnessapp/features/badges/services/badges_service.dart';
 import 'package:fitnessapp/features/inbody/services/inbody_service.dart';
 import 'package:fitnessapp/features/membership/services/membership_service.dart';
 import 'package:fitnessapp/features/nutrition/services/water_service.dart';
+import 'package:fitnessapp/features/workout/services/progressive_overload_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -20,6 +21,7 @@ Future<void> main() async {
   await MembershipService.initialize();
   await InbodyService.initialize();
   await WaterService.initialize();
+  await ProgressiveOverloadService.initialize();
   BadgesService.initialize();
   await AchievementNotificationService.initialize();
 

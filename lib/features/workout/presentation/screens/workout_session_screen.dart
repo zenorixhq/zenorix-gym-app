@@ -136,6 +136,7 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen> {
 
               WorkoutSessionActionCard(
                 type: _viewModel.cardType,
+                exerciseTitle: exercise.title,
                 setText: exercise.sets,
                 repsText: exercise.reps,
                 recommendedText: exercise.recommendedWeight,
