@@ -113,19 +113,22 @@ class InbodyService {
     required double muscleMass,
     required double waterContent,
     required double skeletalMass,
-    double targetWeight = 75.0,
-    double targetBodyFat = 18.0,
-    double targetMuscle = 38.5,
+    double? targetWeight,
+    double? targetBodyFat,
+    double? targetMuscle,
+    int? targetWeeks,
   }) async {
+    final cur = latestRecordNotifier.value;
     final newRecord = InBodyRecord(
       weight: weight,
       bodyFatPercent: bodyFatPercent,
       muscleMass: muscleMass,
       waterContent: waterContent,
       skeletalMass: skeletalMass,
-      targetWeight: targetWeight,
-      targetBodyFat: targetBodyFat,
-      targetMuscle: targetMuscle,
+      targetWeight: targetWeight ?? cur.targetWeight,
+      targetBodyFat: targetBodyFat ?? cur.targetBodyFat,
+      targetMuscle: targetMuscle ?? cur.targetMuscle,
+      targetWeeks: targetWeeks ?? cur.targetWeeks,
       createdAt: DateTime.now(),
     );
 
@@ -166,9 +169,10 @@ class InbodyService {
           'muscle_mass': muscleMass,
           'water_content': waterContent,
           'skeletal_mass': skeletalMass,
-          'target_weight': targetWeight,
-          'target_body_fat': targetBodyFat,
-          'target_muscle': targetMuscle,
+          'target_weight': newRecord.targetWeight,
+          'target_body_fat': newRecord.targetBodyFat,
+          'target_muscle': newRecord.targetMuscle,
+          'target_weeks': newRecord.targetWeeks,
           'created_at': DateTime.now().toUtc().toIso8601String(),
         };
 
@@ -180,5 +184,75 @@ class InbodyService {
       debugPrint('InbodyService.logScan remote sync notice (saved locally): $e');
       return true;
     }
+  }
+
+  /// Updates and persists custom goal physique targets
+  static Future<bool> updatePhysiqueGoals({
+    required double targetWeight,
+    required double targetBodyFat,
+    required double targetMuscle,
+    required int targetWeeks,
+  }) async {
+    final updated = latestRecordNotifier.value.copyWith(
+      targetWeight: targetWeight,
+      targetBodyFat: targetBodyFat,
+      targetMuscle: targetMuscle,
+      targetWeeks: targetWeeks,
+    );
+
+    // 1. Reactive state
+    latestRecordNotifier.value = updated;
+    if (scanHistoryNotifier.value.isNotEmpty) {
+      final list = List<InBodyRecord>.from(scanHistoryNotifier.value);
+      list[0] = list[0].copyWith(
+        targetWeight: targetWeight,
+        targetBodyFat: targetBodyFat,
+        targetMuscle: targetMuscle,
+        targetWeeks: targetWeeks,
+      );
+      scanHistoryNotifier.value = list;
+    }
+
+    // 2. Persist to SharedPreferences
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_storageKey, jsonEncode(updated.toJson()));
+      if (scanHistoryNotifier.value.isNotEmpty) {
+        final historyJsonList =
+            scanHistoryNotifier.value.map((r) => jsonEncode(r.toJson())).toList();
+        await prefs.setStringList(_historyKey, historyJsonList);
+      }
+      debugPrint('InbodyService: Physique goals saved to SharedPreferences');
+    } catch (e) {
+      debugPrint('InbodyService SharedPreferences save error: $e');
+    }
+
+    // 3. Persist to Supabase Auth metadata & inbody_logs
+    try {
+      final user = _client.auth.currentUser;
+      if (user != null) {
+        try {
+          await _client.auth.updateUser(UserAttributes(data: {
+            'latest_inbody': updated.toJson(),
+          }));
+        } catch (_) {}
+
+        try {
+          await _client
+              .from('inbody_logs')
+              .update({
+                'target_weight': targetWeight,
+                'target_body_fat': targetBodyFat,
+                'target_muscle': targetMuscle,
+                'target_weeks': targetWeeks,
+              })
+              .eq('user_id', user.id);
+        } catch (_) {}
+      }
+    } catch (e) {
+      debugPrint('InbodyService.updatePhysiqueGoals remote notice: $e');
+    }
+
+    return true;
   }
 }

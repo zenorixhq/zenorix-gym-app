@@ -3,6 +3,7 @@ import 'package:fitnessapp/app/theme/app_radii.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
 import 'package:fitnessapp/app/theme/app_typography.dart';
 import 'package:fitnessapp/features/inbody/models/inbody_record.dart';
+import 'package:fitnessapp/features/inbody/presentation/widgets/edit_goal_physique_dialog.dart';
 import 'package:fitnessapp/features/inbody/presentation/widgets/goal_stat_card.dart';
 import 'package:fitnessapp/features/inbody/services/inbody_service.dart';
 import 'package:fitnessapp/shared/widgets/icon_text_badge.dart';
@@ -17,20 +18,47 @@ class GoalPhysiqueSection extends StatelessWidget {
     return ValueListenableBuilder<InBodyRecord>(
       valueListenable: InbodyService.latestRecordNotifier,
       builder: (context, record, _) {
-        final weightDiff = (record.weight - record.targetWeight).abs().toStringAsFixed(1);
+        final weightDiff =
+            (record.weight - record.targetWeight).abs().toStringAsFixed(1);
         final weightFooter = record.weight > record.targetWeight
             ? '$weightDiff KG to Goal'
-            : 'Goal Achieved!';
+            : (record.weight < record.targetWeight
+                ? '$weightDiff KG to Gain'
+                : 'Goal Achieved!');
 
-        final fatDiff = (record.bodyFatPercent - record.targetBodyFat).abs().toStringAsFixed(1);
+        final fatDiff =
+            (record.bodyFatPercent - record.targetBodyFat).abs().toStringAsFixed(1);
         final fatFooter = record.bodyFatPercent > record.targetBodyFat
             ? '$fatDiff% to Goal'
             : 'Goal Achieved!';
 
-        final muscleDiff = (record.targetMuscle - record.muscleMass).clamp(0.0, 50.0).toStringAsFixed(1);
+        final muscleDiff =
+            (record.targetMuscle - record.muscleMass).abs().toStringAsFixed(1);
         final muscleFooter = record.muscleMass < record.targetMuscle
             ? '$muscleDiff KG to Goal'
             : 'Goal Achieved!';
+
+        final weightProgress = record.targetWeight <= 0
+            ? 0.5
+            : (record.weight == record.targetWeight
+                ? 1.0
+                : (record.targetWeight < record.weight
+                    ? (record.targetWeight / record.weight)
+                    : (record.weight / record.targetWeight)))
+                .clamp(0.05, 1.0);
+
+        final fatProgress = record.bodyFatPercent <= record.targetBodyFat
+            ? 1.0
+            : (record.targetBodyFat /
+                    (record.bodyFatPercent > 0 ? record.bodyFatPercent : 1.0))
+                .clamp(0.05, 1.0);
+
+        final muscleProgress = record.targetMuscle <= 0
+            ? 1.0
+            : (record.muscleMass >= record.targetMuscle
+                ? 1.0
+                : (record.muscleMass / record.targetMuscle))
+                .clamp(0.05, 1.0);
 
         return Container(
           padding: const EdgeInsets.all(AppSpacing.md),
@@ -55,32 +83,78 @@ class GoalPhysiqueSection extends StatelessWidget {
                     style: AppTypography.labelSmall,
                   ),
                   const Spacer(),
-                  const IconTextBadge(text: '12 week'),
+                  GestureDetector(
+                    onTap: () => EditGoalPhysiqueDialog.show(context),
+                    child: IconTextBadge(text: '${record.targetWeeks} week'),
+                  ),
+                  const SizedBox(width: AppSpacing.xs),
+                  InkWell(
+                    onTap: () => EditGoalPhysiqueDialog.show(context),
+                    borderRadius: BorderRadius.circular(AppRadii.full),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF3E8FF),
+                        borderRadius: BorderRadius.circular(AppRadii.full),
+                      ),
+                      child: const Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          HugeIcon(
+                            icon: HugeIcons.strokeRoundedEdit02,
+                            size: 11,
+                            color: Color(0xFF7C3AED),
+                          ),
+                          SizedBox(width: 3),
+                          Text(
+                            'Edit',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xFF7C3AED),
+                              fontFamily: 'ClashDisplay',
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
                 ],
               ),
               GoalStatCard(
                 title: 'Target Weight',
                 value: record.weight.toStringAsFixed(1),
                 unit: 'kg',
-                progress: ((record.weight - 60) / (record.targetWeight - 60)).clamp(0.1, 1.0),
+                progress: weightProgress,
                 footerText: weightFooter,
-                badgeText: '${record.targetWeight.toStringAsFixed(0)}kg',
+                badgeText: '${record.targetWeight.toStringAsFixed(1)}kg',
               ),
-              const Divider(height: AppSpacing.xxl, thickness: 1, color: AppColors.divider),
+              const Divider(
+                height: AppSpacing.xxl,
+                thickness: 1,
+                color: AppColors.divider,
+              ),
               GoalStatCard(
                 title: 'Target Body Fat',
                 value: record.bodyFatPercent.toStringAsFixed(1),
                 unit: '%',
-                progress: (1.0 - ((record.bodyFatPercent - record.targetBodyFat) / 20.0)).clamp(0.1, 1.0),
+                progress: fatProgress,
                 footerText: fatFooter,
-                badgeText: '${record.targetBodyFat.toStringAsFixed(0)}%',
+                badgeText: '${record.targetBodyFat.toStringAsFixed(1)}%',
               ),
-              const Divider(height: AppSpacing.xxl, thickness: 1, color: AppColors.divider),
+              const Divider(
+                height: AppSpacing.xxl,
+                thickness: 1,
+                color: AppColors.divider,
+              ),
               GoalStatCard(
                 title: 'Muscle to Gain',
                 value: record.muscleMass.toStringAsFixed(1),
                 unit: 'kg',
-                progress: (record.muscleMass / record.targetMuscle).clamp(0.1, 1.0),
+                progress: muscleProgress,
                 footerText: muscleFooter,
                 badgeText: '${record.targetMuscle.toStringAsFixed(1)}kg',
               ),

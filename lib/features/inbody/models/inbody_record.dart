@@ -7,6 +7,7 @@ class InBodyRecord {
   final double targetWeight;
   final double targetBodyFat;
   final double targetMuscle;
+  final int targetWeeks;
   final DateTime createdAt;
 
   const InBodyRecord({
@@ -18,8 +19,35 @@ class InBodyRecord {
     this.targetWeight = 75.0,
     this.targetBodyFat = 18.0,
     this.targetMuscle = 38.5,
+    this.targetWeeks = 12,
     required this.createdAt,
   });
+
+  InBodyRecord copyWith({
+    double? weight,
+    double? bodyFatPercent,
+    double? muscleMass,
+    double? waterContent,
+    double? skeletalMass,
+    double? targetWeight,
+    double? targetBodyFat,
+    double? targetMuscle,
+    int? targetWeeks,
+    DateTime? createdAt,
+  }) {
+    return InBodyRecord(
+      weight: weight ?? this.weight,
+      bodyFatPercent: bodyFatPercent ?? this.bodyFatPercent,
+      muscleMass: muscleMass ?? this.muscleMass,
+      waterContent: waterContent ?? this.waterContent,
+      skeletalMass: skeletalMass ?? this.skeletalMass,
+      targetWeight: targetWeight ?? this.targetWeight,
+      targetBodyFat: targetBodyFat ?? this.targetBodyFat,
+      targetMuscle: targetMuscle ?? this.targetMuscle,
+      targetWeeks: targetWeeks ?? this.targetWeeks,
+      createdAt: createdAt ?? this.createdAt,
+    );
+  }
 
   Map<String, dynamic> toJson() => {
     'weight': weight,
@@ -30,6 +58,7 @@ class InBodyRecord {
     'target_weight': targetWeight,
     'target_body_fat': targetBodyFat,
     'target_muscle': targetMuscle,
+    'target_weeks': targetWeeks,
     'created_at': createdAt.toUtc().toIso8601String(),
   };
 
@@ -43,6 +72,7 @@ class InBodyRecord {
       targetWeight: (map['target_weight'] as num?)?.toDouble() ?? 75.0,
       targetBodyFat: (map['target_body_fat'] as num?)?.toDouble() ?? 18.0,
       targetMuscle: (map['target_muscle'] as num?)?.toDouble() ?? 38.5,
+      targetWeeks: (map['target_weeks'] as num?)?.toInt() ?? 12,
       createdAt: map['created_at'] != null
           ? DateTime.tryParse(map['created_at'].toString()) ?? DateTime.now()
           : DateTime.now(),
@@ -58,6 +88,7 @@ class InBodyRecord {
     targetWeight: 75.0,
     targetBodyFat: 18.0,
     targetMuscle: 38.5,
+    targetWeeks: 12,
     createdAt: DateTime.now(),
   );
 }
