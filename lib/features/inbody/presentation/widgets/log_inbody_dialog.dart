@@ -1,7 +1,6 @@
 import 'package:fitnessapp/app/theme/app_colors.dart';
 import 'package:fitnessapp/app/theme/app_radii.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
-import 'package:fitnessapp/features/badges/services/achievement_notification_service.dart';
 import 'package:fitnessapp/features/inbody/services/inbody_service.dart';
 import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
@@ -9,8 +8,8 @@ import 'package:hugeicons/hugeicons.dart';
 class LogInbodyDialog extends StatefulWidget {
   const LogInbodyDialog({super.key});
 
-  static Future<void> show(BuildContext context) {
-    return showModalBottomSheet(
+  static Future<bool?> show(BuildContext context) {
+    return showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -59,25 +58,35 @@ class _LogInbodyDialogState extends State<LogInbodyDialog> {
 
     setState(() => _isLoading = true);
 
-    final weight = double.tryParse(_weightController.text) ?? 78.4;
-    final bodyFat = double.tryParse(_bodyFatController.text) ?? 22.6;
-    final muscle = double.tryParse(_muscleMassController.text) ?? 32.4;
-    final water = double.tryParse(_waterContentController.text) ?? 58.2;
-    final skeletal = double.tryParse(_skeletalMassController.text) ?? 31.8;
+    try {
+      final weight = double.tryParse(_weightController.text) ?? 78.4;
+      final bodyFat = double.tryParse(_bodyFatController.text) ?? 22.6;
+      final muscle = double.tryParse(_muscleMassController.text) ?? 32.4;
+      final water = double.tryParse(_waterContentController.text) ?? 58.2;
+      final skeletal = double.tryParse(_skeletalMassController.text) ?? 31.8;
 
-    await InbodyService.logScan(
-      weight: weight,
-      bodyFatPercent: bodyFat,
-      muscleMass: muscle,
-      waterContent: water,
-      skeletalMass: skeletal,
-    );
+      await InbodyService.logScan(
+        weight: weight,
+        bodyFatPercent: bodyFat,
+        muscleMass: muscle,
+        waterContent: water,
+        skeletalMass: skeletal,
+      );
 
-    if (!mounted) return;
-    setState(() => _isLoading = false);
-    Navigator.of(context).pop();
-
-    AchievementNotificationService.notifyInbodyPioneer(context);
+      if (!mounted) return;
+      Navigator.of(context).pop(true);
+    } catch (e) {
+      debugPrint('Error logging inbody scan: $e');
+      if (mounted) {
+        setState(() => _isLoading = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error saving scan: $e'),
+            backgroundColor: Colors.redAccent,
+          ),
+        );
+      }
+    }
   }
 
   @override

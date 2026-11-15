@@ -1,6 +1,7 @@
 import 'package:fitnessapp/app/theme/app_colors.dart';
 import 'package:fitnessapp/app/theme/app_radii.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
+import 'package:fitnessapp/features/badges/services/achievement_notification_service.dart';
 import 'package:fitnessapp/features/inbody/presentation/widgets/goal_physique_section.dart';
 import 'package:fitnessapp/features/inbody/presentation/widgets/inbody_analysis_section.dart';
 import 'package:fitnessapp/features/inbody/presentation/widgets/log_inbody_dialog.dart';
@@ -76,7 +77,12 @@ class _InbodyScreenState extends State<InbodyScreen> {
                       horizontal: AppSpacing.md,
                       vertical: 8,
                     ),
-                    onTap: () => LogInbodyDialog.show(context),
+                    onTap: () async {
+                      final logged = await LogInbodyDialog.show(context);
+                      if (logged == true && context.mounted) {
+                        AchievementNotificationService.notifyInbodyPioneer(context);
+                      }
+                    },
                   ),
                 ],
               ),
@@ -90,7 +96,12 @@ class _InbodyScreenState extends State<InbodyScreen> {
               SizedBox(
                 width: double.infinity,
                 child: OutlinedButton.icon(
-                  onPressed: () => LogInbodyDialog.show(context),
+                  onPressed: () async {
+                    final logged = await LogInbodyDialog.show(context);
+                    if (logged == true && context.mounted) {
+                      AchievementNotificationService.notifyInbodyPioneer(context);
+                    }
+                  },
                   style: OutlinedButton.styleFrom(
                     foregroundColor: const Color(0xFF7C3AED),
                     side: const BorderSide(color: Color(0xFFDDD6FE)),

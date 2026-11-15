@@ -150,25 +150,38 @@ class InbodyService {
       debugPrint('InbodyService SharedPreferences save error: $e');
     }
 
-    // 3. Persist to Supabase Auth metadata & inbody_logs table
+    // 3. Persist to Supabase Auth metadata & inbody_logs table in background
+    _syncScanToSupabase(newRecord).catchError((e) {
+      debugPrint('InbodyService._syncScanToSupabase background error: $e');
+    });
+
+    return true;
+  }
+
+  /// Non-blocking background sync for InBody scans with tight timeouts
+  static Future<void> _syncScanToSupabase(InBodyRecord newRecord) async {
     try {
       final user = _client.auth.currentUser;
-      if (user != null) {
-        // Save to Auth User Metadata (persisted in browser session)
-        try {
-          await _client.auth.updateUser(UserAttributes(data: {
-            'latest_inbody': newRecord.toJson(),
-          }));
-        } catch (_) {}
+      if (user == null) return;
 
-        // Save to inbody_logs table
+      // 1. Auth metadata cache (3s timeout)
+      try {
+        await _client.auth
+            .updateUser(UserAttributes(data: {
+              'latest_inbody': newRecord.toJson(),
+            }))
+            .timeout(const Duration(seconds: 3));
+      } catch (_) {}
+
+      // 2. inbody_logs table (3s timeout)
+      try {
         final payload = {
           'user_id': user.id,
-          'weight': weight,
-          'body_fat_percent': bodyFatPercent,
-          'muscle_mass': muscleMass,
-          'water_content': waterContent,
-          'skeletal_mass': skeletalMass,
+          'weight': newRecord.weight,
+          'body_fat_percent': newRecord.bodyFatPercent,
+          'muscle_mass': newRecord.muscleMass,
+          'water_content': newRecord.waterContent,
+          'skeletal_mass': newRecord.skeletalMass,
           'target_weight': newRecord.targetWeight,
           'target_body_fat': newRecord.targetBodyFat,
           'target_muscle': newRecord.targetMuscle,
@@ -176,13 +189,13 @@ class InbodyService {
           'created_at': DateTime.now().toUtc().toIso8601String(),
         };
 
-        await _client.from('inbody_logs').insert(payload);
+        await _client.from('inbody_logs').insert(payload).timeout(const Duration(seconds: 3));
         debugPrint('InbodyService: Successfully saved InBody scan to Supabase inbody_logs');
+      } catch (e) {
+        debugPrint('InbodyService inbody_logs insert notice: $e');
       }
-      return true;
     } catch (e) {
-      debugPrint('InbodyService.logScan remote sync notice (saved locally): $e');
-      return true;
+      debugPrint('InbodyService._syncScanToSupabase notice: $e');
     }
   }
 
@@ -227,32 +240,42 @@ class InbodyService {
       debugPrint('InbodyService SharedPreferences save error: $e');
     }
 
-    // 3. Persist to Supabase Auth metadata & inbody_logs
-    try {
-      final user = _client.auth.currentUser;
-      if (user != null) {
-        try {
-          await _client.auth.updateUser(UserAttributes(data: {
-            'latest_inbody': updated.toJson(),
-          }));
-        } catch (_) {}
-
-        try {
-          await _client
-              .from('inbody_logs')
-              .update({
-                'target_weight': targetWeight,
-                'target_body_fat': targetBodyFat,
-                'target_muscle': targetMuscle,
-                'target_weeks': targetWeeks,
-              })
-              .eq('user_id', user.id);
-        } catch (_) {}
-      }
-    } catch (e) {
-      debugPrint('InbodyService.updatePhysiqueGoals remote notice: $e');
-    }
+    // 3. Persist to Supabase in background
+    _syncGoalsToSupabase(updated).catchError((e) {
+      debugPrint('InbodyService._syncGoalsToSupabase background error: $e');
+    });
 
     return true;
+  }
+
+  /// Non-blocking background sync for physique goals with tight timeouts
+  static Future<void> _syncGoalsToSupabase(InBodyRecord updated) async {
+    try {
+      final user = _client.auth.currentUser;
+      if (user == null) return;
+
+      try {
+        await _client.auth
+            .updateUser(UserAttributes(data: {
+              'latest_inbody': updated.toJson(),
+            }))
+            .timeout(const Duration(seconds: 3));
+      } catch (_) {}
+
+      try {
+        await _client
+            .from('inbody_logs')
+            .update({
+              'target_weight': updated.targetWeight,
+              'target_body_fat': updated.targetBodyFat,
+              'target_muscle': updated.targetMuscle,
+              'target_weeks': updated.targetWeeks,
+            })
+            .eq('user_id', user.id)
+            .timeout(const Duration(seconds: 3));
+      } catch (_) {}
+    } catch (e) {
+      debugPrint('InbodyService._syncGoalsToSupabase notice: $e');
+    }
   }
 }
