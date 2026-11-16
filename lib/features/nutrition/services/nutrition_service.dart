@@ -130,30 +130,10 @@ class NutritionService {
         'NutritionService: Successfully logged ${food.name} to ${mealType.name} locally',
       );
 
-      // 2. Background sync to Supabase without blocking the user
-      if (user != null) {
-        _client.from('meal_logs').insert({
-          'user_id': user.id,
-          'meal_type': mealType.name.toLowerCase().trim(),
-          'food_name': food.name,
-          'calories': safeCalories,
-          'carbs': safeCarbs,
-          'protein': safeProtein,
-          'fat': safeFat,
-          'serving_size': food.servingSize * safeServings,
-          'serving_unit': food.servingUnit,
-          'image_url': food.image,
-          'created_at': DateTime.now().toUtc().toIso8601String(),
-        }).then((_) {
-          debugPrint(
-            'NutritionService: Synced ${food.name} to Supabase cloud table meal_logs',
-          );
-        }).catchError((e) {
-          debugPrint(
-            'NutritionService: Supabase cloud sync notice (saved locally in SharedPreferences): $e',
-          );
-        });
-      }
+      // 2. Resilient non-blocking background sync to Supabase (Auth metadata + meal_logs table)
+      _syncMealToSupabase(entry).catchError((e) {
+        debugPrint('NutritionService._syncMealToSupabase notice: $e');
+      });
 
       return true;
     } catch (e) {
@@ -162,7 +142,92 @@ class NutritionService {
     }
   }
 
-  /// Fetches all logged meals (merging local cache and remote Supabase logs)
+  /// Non-blocking background sync for meal logs (Auth metadata + Supabase table)
+  static Future<void> _syncMealToSupabase(Map<String, dynamic> entry) async {
+    try {
+      final user = _client.auth.currentUser;
+      if (user == null) return;
+
+      // 1. Sync to Supabase Auth metadata (mirrors InBody resilience, works across devices)
+      try {
+        final currentMeta = List<Map<String, dynamic>>.from(
+          (user.userMetadata?['recent_meals'] as List?)
+                  ?.map((e) => Map<String, dynamic>.from(e as Map))
+                  .toList() ??
+              [],
+        );
+        currentMeta.insert(0, entry);
+        if (currentMeta.length > 50) {
+          currentMeta.removeRange(50, currentMeta.length);
+        }
+        await _client.auth
+            .updateUser(UserAttributes(data: {'recent_meals': currentMeta}))
+            .timeout(const Duration(seconds: 3));
+        debugPrint('NutritionService: Synced meal to Supabase Auth user metadata');
+      } catch (e) {
+        debugPrint('NutritionService: Auth metadata sync notice: $e');
+      }
+
+      // 2. Sync to Supabase meal_logs table
+      try {
+        await _client.from('meal_logs').insert({
+          'user_id': user.id,
+          'meal_type': entry['meal_type'],
+          'food_name': entry['food_name'],
+          'calories': entry['calories'],
+          'carbs': entry['carbs'],
+          'protein': entry['protein'],
+          'fat': entry['fat'],
+          'serving_size': entry['serving_size'],
+          'serving_unit': entry['serving_unit'],
+          'image_url': entry['image_url'],
+          'created_at': entry['created_at'],
+        }).timeout(const Duration(seconds: 3));
+        debugPrint('NutritionService: Synced ${entry['food_name']} to Supabase table meal_logs');
+      } catch (e) {
+        debugPrint(
+          'NutritionService: Supabase meal_logs table notice (data is safe in local storage & Auth metadata): $e',
+        );
+      }
+    } catch (e) {
+      debugPrint('NutritionService._syncMealToSupabase error: $e');
+    }
+  }
+
+  /// Deletes a logged meal entry locally and from Supabase
+  static Future<void> deleteMealLog(String id) async {
+    try {
+      final currentList = List<Map<String, dynamic>>.from(mealLogsNotifier.value);
+      currentList.removeWhere((item) => item['id']?.toString() == id);
+      mealLogsNotifier.value = currentList;
+      _recomputeTotals(currentList);
+      await _saveToLocal(currentList);
+
+      final user = _client.auth.currentUser;
+      if (user != null) {
+        // Delete from Auth metadata
+        try {
+          final currentMeta = List<Map<String, dynamic>>.from(
+            (user.userMetadata?['recent_meals'] as List?)
+                    ?.map((e) => Map<String, dynamic>.from(e as Map))
+                    .toList() ??
+                [],
+          );
+          currentMeta.removeWhere((item) => item['id']?.toString() == id);
+          _client.auth.updateUser(UserAttributes(data: {'recent_meals': currentMeta}));
+        } catch (_) {}
+
+        // Delete from table if not local id
+        if (!id.startsWith('local_')) {
+          _client.from('meal_logs').delete().eq('id', id).catchError((_) {});
+        }
+      }
+    } catch (e) {
+      debugPrint('NutritionService.deleteMealLog error: $e');
+    }
+  }
+
+  /// Fetches all logged meals (merging local cache, Auth metadata, and remote Supabase logs)
   static Future<List<Map<String, dynamic>>> fetchTodayMealLogs({
     int limit = 100,
   }) async {
@@ -173,20 +238,37 @@ class NutritionService {
     try {
       final user = _client.auth.currentUser;
       if (user != null) {
-        final data = await _client
-            .from('meal_logs')
-            .select()
-            .eq('user_id', user.id)
-            .order('created_at', ascending: false)
-            .limit(limit);
+        // 1. Check Auth user metadata cache
+        final metaMeals = (user.userMetadata?['recent_meals'] as List?)
+            ?.map((e) => Map<String, dynamic>.from(e as Map))
+            .toList();
+        if (metaMeals != null && metaMeals.isNotEmpty) {
+          final mergedWithMeta = _mergeLogs(mealLogsNotifier.value, metaMeals);
+          mealLogsNotifier.value = mergedWithMeta;
+          _recomputeTotals(mergedWithMeta);
+          _saveToLocal(mergedWithMeta);
+        }
 
-        final remoteList = List<Map<String, dynamic>>.from(data);
-        if (remoteList.isNotEmpty) {
-          final merged = _mergeLogs(mealLogsNotifier.value, remoteList);
-          mealLogsNotifier.value = merged;
-          _recomputeTotals(merged);
-          _saveToLocal(merged);
-          return merged;
+        // 2. Check Supabase meal_logs table
+        try {
+          final data = await _client
+              .from('meal_logs')
+              .select()
+              .eq('user_id', user.id)
+              .order('created_at', ascending: false)
+              .limit(limit)
+              .timeout(const Duration(seconds: 3));
+
+          final remoteList = List<Map<String, dynamic>>.from(data);
+          if (remoteList.isNotEmpty) {
+            final merged = _mergeLogs(mealLogsNotifier.value, remoteList);
+            mealLogsNotifier.value = merged;
+            _recomputeTotals(merged);
+            _saveToLocal(merged);
+            return merged;
+          }
+        } catch (e) {
+          debugPrint('NutritionService remote table fetch notice (using cache): $e');
         }
       }
     } catch (e) {

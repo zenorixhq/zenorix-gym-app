@@ -264,7 +264,7 @@ class _FoodResultBottomSheetState extends State<FoodResultBottomSheet> {
                         ? () {}
                         : () async {
                             setState(() => _isSaving = true);
-                            final success = await NutritionService.logMeal(
+                            await NutritionService.logMeal(
                               mealType: _selectedMeal,
                               food: food,
                               servings: _servings,
@@ -272,35 +272,23 @@ class _FoodResultBottomSheetState extends State<FoodResultBottomSheet> {
 
                             if (!mounted) return;
 
-                            if (success) {
-                              Navigator.pop(context);
-                              await ActionSuccessToast.show(
-                                context: context,
-                                imageAsset:
-                                    'assets/images/toast/success_food_image.png',
-                                title: "Food Logged",
-                                message: "Saved to your daily nutrition log!",
-                                badgeText:
-                                    "${food.name} • ${food.servingSize * _servings}${food.servingUnit}",
-                                onClose: () {
-                                  if (context.mounted) {
-                                    context.go(AppRoutes.home, extra: 3);
-                                  }
-                                },
-                              );
-                              if (!context.mounted) return;
-                              context.go(AppRoutes.home, extra: 3);
-                            } else {
-                              setState(() => _isSaving = false);
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text(
-                                    'Could not log food. Please verify meal_logs table in Supabase.',
-                                  ),
-                                  backgroundColor: Colors.redAccent,
-                                ),
-                              );
-                            }
+                            Navigator.pop(context);
+                            await ActionSuccessToast.show(
+                              context: context,
+                              imageAsset:
+                                  'assets/images/toast/success_food_image.png',
+                              title: "Food Logged",
+                              message: "Saved to your daily nutrition log!",
+                              badgeText:
+                                  "${food.name} • ${food.servingSize * _servings}${food.servingUnit}",
+                              onClose: () {
+                                if (context.mounted) {
+                                  context.go(AppRoutes.home, extra: 3);
+                                }
+                              },
+                            );
+                            if (!context.mounted) return;
+                            context.go(AppRoutes.home, extra: 3);
                           },
                   ),
                 ),

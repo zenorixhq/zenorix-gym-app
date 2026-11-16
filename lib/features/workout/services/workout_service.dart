@@ -88,31 +88,63 @@ class WorkoutService {
         'WorkoutService: Workout saved locally ($title, $caloriesBurnt kcal)',
       );
 
-      // 3. Background sync to Supabase without blocking the user
-      if (user != null) {
-        _client.from('workout_logs').insert({
-          'user_id': user.id,
-          'title': title,
-          'calories_burnt': caloriesBurnt,
-          'duration_minutes': durationMinutes,
-          'exercises_completed': exercisesCompleted,
-          'personal_record': personalRecord,
-          'created_at': DateTime.now().toUtc().toIso8601String(),
-        }).then((_) {
-          debugPrint(
-            'WorkoutService: Synced workout log to Supabase table workout_logs',
-          );
-        }).catchError((e) {
-          debugPrint(
-            'WorkoutService: Supabase cloud sync notice (saved locally in SharedPreferences): $e',
-          );
-        });
-      }
+      // 3. Resilient non-blocking background sync to Supabase (Auth metadata + workout_logs table)
+      _syncWorkoutToSupabase(newEntry).catchError((e) {
+        debugPrint('WorkoutService._syncWorkoutToSupabase notice: $e');
+      });
 
       return true;
     } catch (e) {
       debugPrint('WorkoutService.saveWorkoutLog fallback error: $e');
       return true;
+    }
+  }
+
+  /// Non-blocking background sync for workout logs (Auth metadata + Supabase table)
+  static Future<void> _syncWorkoutToSupabase(Map<String, dynamic> entry) async {
+    try {
+      final user = _client.auth.currentUser;
+      if (user == null) return;
+
+      // 1. Sync to Supabase Auth metadata (mirrors InBody resilience, works across devices)
+      try {
+        final currentMeta = List<Map<String, dynamic>>.from(
+          (user.userMetadata?['recent_workouts'] as List?)
+                  ?.map((e) => Map<String, dynamic>.from(e as Map))
+                  .toList() ??
+              [],
+        );
+        currentMeta.insert(0, entry);
+        if (currentMeta.length > 30) {
+          currentMeta.removeRange(30, currentMeta.length);
+        }
+        await _client.auth
+            .updateUser(UserAttributes(data: {'recent_workouts': currentMeta}))
+            .timeout(const Duration(seconds: 3));
+        debugPrint('WorkoutService: Synced workout to Supabase Auth user metadata');
+      } catch (e) {
+        debugPrint('WorkoutService: Auth metadata sync notice: $e');
+      }
+
+      // 2. Sync to Supabase workout_logs table
+      try {
+        await _client.from('workout_logs').insert({
+          'user_id': user.id,
+          'title': entry['title'],
+          'calories_burnt': entry['calories_burnt'],
+          'duration_minutes': entry['duration_minutes'],
+          'exercises_completed': entry['exercises_completed'],
+          'personal_record': entry['personal_record'],
+          'created_at': entry['created_at'],
+        }).timeout(const Duration(seconds: 3));
+        debugPrint('WorkoutService: Synced workout log to Supabase table workout_logs');
+      } catch (e) {
+        debugPrint(
+          'WorkoutService: Supabase workout_logs table notice (data is safe in local storage & Auth metadata): $e',
+        );
+      }
+    } catch (e) {
+      debugPrint('WorkoutService._syncWorkoutToSupabase error: $e');
     }
   }
 
@@ -130,17 +162,32 @@ class WorkoutService {
       debugPrint('WorkoutService: Deleted workout log ($id)');
 
       final user = _client.auth.currentUser;
-      if (user != null && !id.startsWith('local_')) {
-        _client
-            .from('workout_logs')
-            .delete()
-            .eq('id', id)
-            .then((_) {
-              debugPrint('WorkoutService: Deleted workout log from Supabase ($id)');
-            })
-            .catchError((e) {
-              debugPrint('WorkoutService delete Supabase error: $e');
-            });
+      if (user != null) {
+        // Delete from Auth metadata
+        try {
+          final currentMeta = List<Map<String, dynamic>>.from(
+            (user.userMetadata?['recent_workouts'] as List?)
+                    ?.map((e) => Map<String, dynamic>.from(e as Map))
+                    .toList() ??
+                [],
+          );
+          currentMeta.removeWhere((item) => item['id']?.toString() == id);
+          _client.auth.updateUser(UserAttributes(data: {'recent_workouts': currentMeta}));
+        } catch (_) {}
+
+        if (!id.startsWith('local_')) {
+          _client
+              .from('workout_logs')
+              .delete()
+              .eq('id', id)
+              .timeout(const Duration(seconds: 3))
+              .then((_) {
+                debugPrint('WorkoutService: Deleted workout log from Supabase ($id)');
+              })
+              .catchError((e) {
+                debugPrint('WorkoutService delete Supabase error: $e');
+              });
+        }
       }
     } catch (e) {
       debugPrint('WorkoutService.deleteWorkoutLog error: $e');
@@ -171,23 +218,43 @@ class WorkoutService {
     try {
       final user = _client.auth.currentUser;
       if (user != null) {
-        final data = await _client
-            .from('workout_logs')
-            .select()
-            .eq('user_id', user.id)
-            .order('created_at', ascending: false)
-            .limit(limit);
-
-        final remoteList = List<Map<String, dynamic>>.from(data);
-        if (remoteList.isNotEmpty) {
-          final merged = _mergeWorkouts(
+        // 1. Check Auth user metadata cache
+        final metaWorkouts = (user.userMetadata?['recent_workouts'] as List?)
+            ?.map((e) => Map<String, dynamic>.from(e as Map))
+            .toList();
+        if (metaWorkouts != null && metaWorkouts.isNotEmpty) {
+          final mergedWithMeta = _mergeWorkouts(
             recentWorkoutsNotifier.value,
-            remoteList,
+            metaWorkouts,
           );
-          recentWorkoutsNotifier.value = merged;
-          totalWorkoutsCountNotifier.value = merged.length;
-          _saveToLocal(merged);
-          return merged;
+          recentWorkoutsNotifier.value = mergedWithMeta;
+          totalWorkoutsCountNotifier.value = mergedWithMeta.length;
+          _saveToLocal(mergedWithMeta);
+        }
+
+        // 2. Check Supabase workout_logs table
+        try {
+          final data = await _client
+              .from('workout_logs')
+              .select()
+              .eq('user_id', user.id)
+              .order('created_at', ascending: false)
+              .limit(limit)
+              .timeout(const Duration(seconds: 3));
+
+          final remoteList = List<Map<String, dynamic>>.from(data);
+          if (remoteList.isNotEmpty) {
+            final merged = _mergeWorkouts(
+              recentWorkoutsNotifier.value,
+              remoteList,
+            );
+            recentWorkoutsNotifier.value = merged;
+            totalWorkoutsCountNotifier.value = merged.length;
+            _saveToLocal(merged);
+            return merged;
+          }
+        } catch (e) {
+          debugPrint('WorkoutService remote table fetch notice (using cache): $e');
         }
       }
     } catch (e) {

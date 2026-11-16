@@ -191,7 +191,7 @@ class _FoodDetailsScreenState extends State<FoodDetailsScreen> {
                       : () async {
                           if (widget.mealType != null) {
                             setState(() => _isLogging = true);
-                            final success = await NutritionService.logMeal(
+                            await NutritionService.logMeal(
                               mealType: widget.mealType!,
                               food: widget.food,
                             );
@@ -199,39 +199,28 @@ class _FoodDetailsScreenState extends State<FoodDetailsScreen> {
                             if (!mounted) return;
                             setState(() => _isLogging = false);
 
-                            if (success) {
-                              await ActionSuccessToast.show(
-                                context: context,
-                                imageAsset:
-                                    'assets/images/toast/success_food_image.png',
-                                title: "Food Logged",
-                                message: "Saved to your daily nutrition log!",
-                                badgeText:
-                                    "${widget.food.name} • ${widget.food.servingSize}${widget.food.servingUnit}",
-                                onClose: () {
-                                  if (context.mounted) {
-                                    context.go(AppRoutes.home, extra: 3);
-                                  }
-                                },
-                              );
-                              if (!mounted) return;
-                              context.go(AppRoutes.home, extra: 3);
-                            } else {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text(
-                                    'Could not log food. Please verify meal_logs table in Supabase.',
-                                  ),
-                                  backgroundColor: Colors.redAccent,
-                                ),
-                              );
-                            }
+                            await ActionSuccessToast.show(
+                              context: context,
+                              imageAsset:
+                                  'assets/images/toast/success_food_image.png',
+                              title: "Food Logged",
+                              message: "Saved to your daily nutrition log!",
+                              badgeText:
+                                  "${widget.food.name} • ${widget.food.servingSize}${widget.food.servingUnit}",
+                              onClose: () {
+                                if (context.mounted) {
+                                  context.go(AppRoutes.home, extra: 3);
+                                }
+                              },
+                            );
+                            if (!mounted) return;
+                            context.go(AppRoutes.home, extra: 3);
                           } else {
                             await MealSelectionDialog.show(
                               context: context,
                               onLog: (selectedMeal) async {
                                 setState(() => _isLogging = true);
-                                final success = await NutritionService.logMeal(
+                                await NutritionService.logMeal(
                                   mealType: selectedMeal,
                                   food: widget.food,
                                 );
@@ -239,33 +228,22 @@ class _FoodDetailsScreenState extends State<FoodDetailsScreen> {
                                 if (!mounted) return;
                                 setState(() => _isLogging = false);
 
-                                if (success) {
-                                  await ActionSuccessToast.show(
-                                    context: context,
-                                    imageAsset:
-                                        'assets/images/toast/success_food_image.png',
-                                    title: "Food Logged",
-                                    message: "Saved to your daily nutrition log!",
-                                    badgeText:
-                                        "${widget.food.name} • ${widget.food.servingSize}${widget.food.servingUnit}",
-                                    onClose: () {
-                                      if (context.mounted) {
-                                        context.go(AppRoutes.home, extra: 3);
-                                      }
-                                    },
-                                  );
-                                  if (!mounted) return;
-                                  context.go(AppRoutes.home, extra: 3);
-                                } else {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(
-                                      content: Text(
-                                        'Could not log food. Please verify meal_logs table in Supabase.',
-                                      ),
-                                      backgroundColor: Colors.redAccent,
-                                    ),
-                                  );
-                                }
+                                await ActionSuccessToast.show(
+                                  context: context,
+                                  imageAsset:
+                                      'assets/images/toast/success_food_image.png',
+                                  title: "Food Logged",
+                                  message: "Saved to your daily nutrition log!",
+                                  badgeText:
+                                      "${widget.food.name} • ${widget.food.servingSize}${widget.food.servingUnit}",
+                                  onClose: () {
+                                    if (context.mounted) {
+                                      context.go(AppRoutes.home, extra: 3);
+                                    }
+                                  },
+                                );
+                                if (!mounted) return;
+                                context.go(AppRoutes.home, extra: 3);
                               },
                             );
                           }

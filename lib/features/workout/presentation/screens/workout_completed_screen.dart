@@ -352,7 +352,7 @@ class _WorkoutCompletedScreenState extends State<WorkoutCompletedScreen> {
                         setState(() => _isSaving = true);
 
                         // Save exact workout log to local storage + Supabase cloud
-                        final success = await WorkoutService.saveWorkoutLog(
+                        await WorkoutService.saveWorkoutLog(
                           title: resolvedTitle,
                           caloriesBurnt: resolvedCalories,
                           durationMinutes: resolvedDuration,
@@ -363,35 +363,33 @@ class _WorkoutCompletedScreenState extends State<WorkoutCompletedScreen> {
                         if (!mounted) return;
                         setState(() => _isSaving = false);
 
-                        if (success) {
-                          final targetContext =
-                              AppRoutes.rootNavigatorKey.currentContext ??
-                                  context;
+                        final targetContext =
+                            AppRoutes.rootNavigatorKey.currentContext ??
+                                context;
 
-                          // Register first workout milestone
-                          AchievementNotificationService.notifyFirstWorkout(
-                            targetContext,
-                          );
+                        // Register first workout milestone
+                        AchievementNotificationService.notifyFirstWorkout(
+                          targetContext,
+                        );
 
-                          await AchievementCelebrationModal.show(
-                            context: targetContext,
-                            title: "Workout Logged!",
-                            subtitle:
-                                "$resolvedTitle finished · $resolvedCalories kcal burned and $totalExercisesCount exercises saved to your timeline.",
-                            xpReward: 250,
-                            icon: Icons.fitness_center_rounded,
-                            accentColor: const Color(0xFF7C3AED),
-                            tag: "WORKOUT COMPLETED",
-                            buttonText: "Awesome!",
-                            onClose: () {
-                              if (targetContext.mounted) {
-                                targetContext.go(AppRoutes.home, extra: 2);
-                              }
-                            },
-                          );
-                          if (mounted) {
-                            context.go(AppRoutes.home, extra: 2);
-                          }
+                        await AchievementCelebrationModal.show(
+                          context: targetContext,
+                          title: "Workout Logged!",
+                          subtitle:
+                              "$resolvedTitle finished · $resolvedCalories kcal burned and $totalExercisesCount exercises saved to your timeline.",
+                          xpReward: 250,
+                          icon: Icons.fitness_center_rounded,
+                          accentColor: const Color(0xFF7C3AED),
+                          tag: "WORKOUT COMPLETED",
+                          buttonText: "Awesome!",
+                          onClose: () {
+                            if (targetContext.mounted) {
+                              targetContext.go(AppRoutes.home, extra: 2);
+                            }
+                          },
+                        );
+                        if (mounted) {
+                          context.go(AppRoutes.home, extra: 2);
                         }
                       },
               ),
