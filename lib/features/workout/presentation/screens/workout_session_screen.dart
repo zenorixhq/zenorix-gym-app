@@ -154,10 +154,16 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen> {
               ClipRRect(
                 borderRadius: BorderRadius.circular(AppRadii.xl),
                 child: Image.asset(
-                  'assets/images/workout/exercise.png',
+                  exercise.image,
                   width: double.infinity,
                   height: 350,
                   fit: BoxFit.cover,
+                  errorBuilder: (_, _, _) => Image.asset(
+                    'assets/images/workout/exercise.png',
+                    width: double.infinity,
+                    height: 350,
+                    fit: BoxFit.cover,
+                  ),
                 ),
               ),
 

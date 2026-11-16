@@ -1,9 +1,12 @@
+import 'package:fitnessapp/app/routes.dart';
 import 'package:fitnessapp/app/theme/app_colors.dart';
 import 'package:fitnessapp/app/theme/app_radii.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
 import 'package:fitnessapp/app/theme/app_typography.dart';
+import 'package:fitnessapp/features/workout/services/workout_library_service.dart';
 import 'package:fitnessapp/features/workout/services/workout_service.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:hugeicons/hugeicons.dart';
 
 class RecentWorkoutsSection extends StatefulWidget {
@@ -58,16 +61,45 @@ class _RecentWorkoutsSectionState extends State<RecentWorkoutsSection> {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text('LOGGED WORKOUTS', style: AppTypography.sectionLabel),
-            IconButton(
-              icon: const HugeIcon(
-                icon: HugeIcons.strokeRoundedReload,
-                size: 16,
-                color: AppColors.textMuted,
-              ),
-              onPressed: _loadWorkouts,
-              tooltip: 'Refresh cloud logs',
-              padding: EdgeInsets.zero,
-              constraints: const BoxConstraints(),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ValueListenableBuilder<List<Map<String, dynamic>>>(
+                  valueListenable: WorkoutService.recentWorkoutsNotifier,
+                  builder: (_, list, _) {
+                    if (list.isEmpty) return const SizedBox.shrink();
+                    return TextButton(
+                      onPressed: () => WorkoutService.clearAllLogs(),
+                      style: TextButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 6, vertical: 2),
+                        minimumSize: Size.zero,
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                      child: const Text(
+                        'Clear',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: Color(0xFF94A3B8),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+                const SizedBox(width: 4),
+                IconButton(
+                  icon: const HugeIcon(
+                    icon: HugeIcons.strokeRoundedReload,
+                    size: 16,
+                    color: AppColors.textMuted,
+                  ),
+                  onPressed: _loadWorkouts,
+                  tooltip: 'Refresh cloud logs',
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(),
+                ),
+              ],
             ),
           ],
         ),
@@ -143,53 +175,88 @@ class _RecentWorkoutsSectionState extends State<RecentWorkoutsSection> {
                 final pr = item['personal_record'] as String?;
                 final dateStr = _formatDate(item['created_at']);
 
-                return Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(AppSpacing.lg),
-                  decoration: BoxDecoration(
-                    color: AppColors.white,
+                return Material(
+                  color: Colors.transparent,
+                  child: InkWell(
                     borderRadius: BorderRadius.circular(AppRadii.xl),
-                    border: Border.all(color: AppColors.divider, width: 1),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    onTap: () {
+                      final prog = WorkoutLibraryService.programs.firstWhere(
+                        (p) =>
+                            p.title.toLowerCase() == title.toLowerCase() ||
+                            title.toLowerCase().contains(p.category.toLowerCase()),
+                        orElse: () => WorkoutLibraryService.defaultWorkout,
+                      );
+                      context.push(AppRoutes.workoutDetails, extra: prog);
+                    },
+                    child: Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(AppSpacing.lg),
+                      decoration: BoxDecoration(
+                        color: AppColors.white,
+                        borderRadius: BorderRadius.circular(AppRadii.xl),
+                        border: Border.all(color: AppColors.divider, width: 1),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Expanded(
-                            child: Text(
-                              title,
-                              style: const TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w600,
-                                fontFamily: 'ClashDisplay',
-                                color: AppColors.textPrimary,
-                              ),
-                            ),
-                          ),
-                          if (dateStr.isNotEmpty)
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: AppSpacing.sm,
-                                vertical: AppSpacing.xs,
-                              ),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFF1F5F9),
-                                borderRadius:
-                                    BorderRadius.circular(AppRadii.full),
-                              ),
-                              child: Text(
-                                dateStr,
-                                style: const TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w500,
-                                  color: Color(0xFF64748B),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  title,
+                                  style: const TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w600,
+                                    fontFamily: 'ClashDisplay',
+                                    color: AppColors.textPrimary,
+                                  ),
                                 ),
                               ),
-                            ),
-                        ],
-                      ),
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  if (dateStr.isNotEmpty)
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: AppSpacing.sm,
+                                        vertical: AppSpacing.xs,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFFF1F5F9),
+                                        borderRadius:
+                                            BorderRadius.circular(AppRadii.full),
+                                      ),
+                                      child: Text(
+                                        dateStr,
+                                        style: const TextStyle(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w500,
+                                          color: Color(0xFF64748B),
+                                        ),
+                                      ),
+                                    ),
+                                  const SizedBox(width: 6),
+                                  IconButton(
+                                    icon: const Icon(
+                                      Icons.delete_outline_rounded,
+                                      size: 18,
+                                      color: Color(0xFF94A3B8),
+                                    ),
+                                    onPressed: () {
+                                      final id = item['id']?.toString() ?? '';
+                                      if (id.isNotEmpty) {
+                                        WorkoutService.deleteWorkoutLog(id);
+                                      }
+                                    },
+                                    tooltip: 'Delete this log',
+                                    padding: EdgeInsets.zero,
+                                    constraints: const BoxConstraints(),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
                       const SizedBox(height: AppSpacing.md),
                       Row(
                         children: [
@@ -251,8 +318,10 @@ class _RecentWorkoutsSectionState extends State<RecentWorkoutsSection> {
                       ],
                     ],
                   ),
-                );
-              },
+                ),
+              ),
+            );
+          },
             );
           },
         ),

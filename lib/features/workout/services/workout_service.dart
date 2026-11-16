@@ -116,6 +116,50 @@ class WorkoutService {
     }
   }
 
+  /// Deletes a workout log entry locally and in Supabase
+  static Future<void> deleteWorkoutLog(String id) async {
+    try {
+      final currentList = List<Map<String, dynamic>>.from(
+        recentWorkoutsNotifier.value,
+      );
+      currentList.removeWhere((item) => item['id']?.toString() == id);
+      recentWorkoutsNotifier.value = currentList;
+      totalWorkoutsCountNotifier.value = currentList.length;
+
+      await _saveToLocal(currentList);
+      debugPrint('WorkoutService: Deleted workout log ($id)');
+
+      final user = _client.auth.currentUser;
+      if (user != null && !id.startsWith('local_')) {
+        _client
+            .from('workout_logs')
+            .delete()
+            .eq('id', id)
+            .then((_) {
+              debugPrint('WorkoutService: Deleted workout log from Supabase ($id)');
+            })
+            .catchError((e) {
+              debugPrint('WorkoutService delete Supabase error: $e');
+            });
+      }
+    } catch (e) {
+      debugPrint('WorkoutService.deleteWorkoutLog error: $e');
+    }
+  }
+
+  /// Clears all local workout logs for a fresh testing state
+  static Future<void> clearAllLogs() async {
+    try {
+      recentWorkoutsNotifier.value = [];
+      totalWorkoutsCountNotifier.value = 0;
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(_storageKey);
+      debugPrint('WorkoutService: Cleared all local workout logs');
+    } catch (e) {
+      debugPrint('WorkoutService.clearAllLogs error: $e');
+    }
+  }
+
   /// Fetches recent workout logs for the authenticated user (merging local & cloud)
   static Future<List<Map<String, dynamic>>> fetchRecentWorkouts({
     int limit = 10,
