@@ -11,14 +11,49 @@ class WorkoutSessionViewModel extends ChangeNotifier {
 
   final List<WorkoutExercise> exercises;
   final String workoutTitle;
+  final int plannedCalories;
+  final int plannedDurationMinutes;
+  final DateTime startTime;
 
   WorkoutSessionViewModel({
     List<WorkoutExercise>? initialExercises,
     String? title,
+    int? plannedCalories,
+    int? plannedDurationMinutes,
   })  : exercises = (initialExercises != null && initialExercises.isNotEmpty)
             ? initialExercises
             : WorkoutDummyData.chestWorkout,
-        workoutTitle = title ?? 'Chest Workout';
+        workoutTitle = title ?? 'Chest Workout',
+        plannedCalories = plannedCalories ??
+            ((initialExercises?.length ?? 5) * 65),
+        plannedDurationMinutes = plannedDurationMinutes ??
+            ((initialExercises?.length ?? 5) * 7),
+        startTime = DateTime.now();
+
+  int get actualElapsedMinutes {
+    final elapsedSec = DateTime.now().difference(startTime).inSeconds;
+    return (elapsedSec / 60).ceil();
+  }
+
+  int get effectiveDurationMinutes {
+    final actual = actualElapsedMinutes;
+    // If the user spent 2+ minutes in the session, use actual elapsed time
+    if (actual >= 2) {
+      return actual;
+    }
+    // Otherwise fallback to planned routine duration
+    return plannedDurationMinutes > 0 ? plannedDurationMinutes : 30;
+  }
+
+  int get effectiveCaloriesBurnt {
+    final actual = actualElapsedMinutes;
+    if (actual >= 2) {
+      final baseDur = plannedDurationMinutes > 0 ? plannedDurationMinutes : 30;
+      final rate = plannedCalories / baseDur;
+      return (actual * rate).round().clamp(50, 1500);
+    }
+    return plannedCalories > 0 ? plannedCalories : 280;
+  }
 
   int _currentExerciseIndex = 0;
 

@@ -11,6 +11,7 @@ import 'package:fitnessapp/features/nutrition/presentation/screens/food_details_
 import 'package:fitnessapp/features/nutrition/presentation/screens/food_scanner_screen.dart';
 import 'package:fitnessapp/features/profile/presentation/screens/profile_screen.dart';
 import 'package:fitnessapp/features/trainer/presentation/screens/trainer_details_screen.dart';
+import 'package:fitnessapp/features/workout/data/workout_dummy_data.dart';
 import 'package:fitnessapp/features/workout/models/workout_exercise.dart';
 import 'package:fitnessapp/features/workout/models/workout_program.dart';
 import 'package:fitnessapp/features/workout/presentation/screens/workout_completed_screen.dart';
@@ -90,8 +91,22 @@ class AppRoutes {
       GoRoute(
         path: workoutCompleted,
         builder: (context, state) {
-          final exercises = state.extra as List<WorkoutExercise>;
-          return WorkoutCompletedScreen(exercises: exercises);
+          if (state.extra is WorkoutCompletedArgs) {
+            final args = state.extra as WorkoutCompletedArgs;
+            return WorkoutCompletedScreen(
+              exercises: args.exercises,
+              workoutTitle: args.workoutTitle,
+              durationMinutes: args.durationMinutes,
+              caloriesBurnt: args.caloriesBurnt,
+            );
+          }
+          if (state.extra is List<WorkoutExercise>) {
+            final exercises = state.extra as List<WorkoutExercise>;
+            return WorkoutCompletedScreen(exercises: exercises);
+          }
+          return const WorkoutCompletedScreen(
+            exercises: WorkoutDummyData.chestWorkout,
+          );
         },
       ),
       GoRoute(

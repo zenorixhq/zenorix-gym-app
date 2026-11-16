@@ -9,6 +9,7 @@ import 'package:fitnessapp/features/workout/presentation/widgets/workout_session
 import 'package:fitnessapp/features/workout/presentation/widgets/workout_session_progress_card.dart';
 import 'package:fitnessapp/features/workout/models/workout_exercise.dart';
 import 'package:fitnessapp/features/workout/models/workout_program.dart';
+import 'package:fitnessapp/features/workout/presentation/screens/workout_completed_screen.dart';
 import 'package:fitnessapp/features/workout/viewmodels/workout_session_view_model.dart';
 import 'package:flutter/material.dart';
 
@@ -37,10 +38,14 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen> {
 
     final exercises = widget.exercises ?? widget.program?.exercises;
     final title = widget.workoutTitle ?? widget.program?.title;
+    final calories = widget.program?.estimatedCalories;
+    final duration = widget.program?.durationMinutes;
 
     _viewModel = WorkoutSessionViewModel(
       initialExercises: exercises,
       title: title,
+      plannedCalories: calories,
+      plannedDurationMinutes: duration,
     );
     _viewModel.addListener(_onViewModelChanged);
   }
@@ -66,7 +71,12 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen> {
     if (!hasNext) {
       context.pushReplacement(
         AppRoutes.workoutCompleted,
-        extra: _viewModel.exercises,
+        extra: WorkoutCompletedArgs(
+          exercises: _viewModel.exercises,
+          workoutTitle: _viewModel.workoutTitle,
+          durationMinutes: _viewModel.effectiveDurationMinutes,
+          caloriesBurnt: _viewModel.effectiveCaloriesBurnt,
+        ),
       );
     }
   }

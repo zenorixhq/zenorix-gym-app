@@ -274,7 +274,7 @@ class _ExerciseProgressionModalState extends State<ExerciseProgressionModal> {
                           ),
                         ),
                         Text(
-                          '${p.currentWeight.toStringAsFixed(1)} kg × ${p.currentReps} reps',
+                          '${p.currentWeight % 1 == 0 ? p.currentWeight.toStringAsFixed(0) : p.currentWeight.toStringAsFixed(1)} kg × ${p.currentReps} reps',
                           style: const TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w700,
@@ -288,25 +288,25 @@ class _ExerciseProgressionModalState extends State<ExerciseProgressionModal> {
                     Row(
                       children: [
                         _MicroAdjustButton(
+                          label: '-5 kg',
+                          onTap: () => _adjustWeight(-5.0),
+                        ),
+                        const SizedBox(width: 8),
+                        _MicroAdjustButton(
                           label: '-2.5 kg',
                           onTap: () => _adjustWeight(-2.5),
-                        ),
-                        const SizedBox(width: 8),
-                        _MicroAdjustButton(
-                          label: '-1.25 kg',
-                          onTap: () => _adjustWeight(-1.25),
-                        ),
-                        const SizedBox(width: 8),
-                        _MicroAdjustButton(
-                          label: '+1.25 kg',
-                          isPositive: true,
-                          onTap: () => _adjustWeight(1.25),
                         ),
                         const SizedBox(width: 8),
                         _MicroAdjustButton(
                           label: '+2.5 kg',
                           isPositive: true,
                           onTap: () => _adjustWeight(2.5),
+                        ),
+                        const SizedBox(width: 8),
+                        _MicroAdjustButton(
+                          label: '+5 kg',
+                          isPositive: true,
+                          onTap: () => _adjustWeight(5.0),
                         ),
                       ],
                     ),
@@ -545,7 +545,9 @@ class _SessionLiftColumn extends StatelessWidget {
           text: TextSpan(
             children: [
               TextSpan(
-                text: weight.toStringAsFixed(1),
+                text: weight % 1 == 0
+                    ? weight.toStringAsFixed(0)
+                    : weight.toStringAsFixed(1),
                 style: const TextStyle(
                   fontSize: 24,
                   fontWeight: FontWeight.w700,
