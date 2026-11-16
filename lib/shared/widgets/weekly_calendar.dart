@@ -1,6 +1,7 @@
 import 'package:fitnessapp/app/theme/app_colors.dart';
+import 'package:fitnessapp/features/nutrition/services/nutrition_service.dart';
 import 'package:fitnessapp/features/workout/services/recovery_schedule_service.dart';
-import 'package:fitnessapp/shared/data/weekly_calendar_dummy_data.dart';
+import 'package:fitnessapp/features/workout/services/workout_service.dart';
 import 'package:flutter/material.dart';
 
 class WeeklyCalendar extends StatefulWidget {
@@ -13,7 +14,15 @@ class WeeklyCalendar extends StatefulWidget {
 class _WeeklyCalendarState extends State<WeeklyCalendar> {
   late int selectedIndex;
   late final List<DateTime> weekDates;
-  final List<WeeklyDayData> week = WeeklyCalendarDummyData.week;
+  static const List<String> _dayNames = [
+    'Sun',
+    'Mon',
+    'Tue',
+    'Wed',
+    'Thu',
+    'Fri',
+    'Sat',
+  ];
 
   @override
   void initState() {
@@ -26,23 +35,54 @@ class _WeeklyCalendarState extends State<WeeklyCalendar> {
     RecoveryScheduleService.selectedDateNotifier.value = now;
   }
 
+  double _calculateProgress(DateTime dayDate) {
+    // 1. Check if workout completed on this day
+    final hasWorkout = WorkoutService.recentWorkoutsNotifier.value.any((w) {
+      final dt = DateTime.tryParse(w['created_at']?.toString() ?? '');
+      return dt != null &&
+          dt.year == dayDate.year &&
+          dt.month == dayDate.month &&
+          dt.day == dayDate.day;
+    });
+
+    if (hasWorkout) return 1.0;
+
+    // 2. Check if meals logged on this day
+    final hasMeals = NutritionService.mealLogsNotifier.value.any((m) {
+      final dt = DateTime.tryParse(m['created_at']?.toString() ?? '');
+      return dt != null &&
+          dt.year == dayDate.year &&
+          dt.month == dayDate.month &&
+          dt.day == dayDate.day;
+    });
+
+    if (hasMeals) return 0.65;
+
+    return 0.0;
+  }
+
   @override
   Widget build(BuildContext context) {
-    return ValueListenableBuilder<Set<String>>(
-      valueListenable: RecoveryScheduleService.restDatesNotifier,
-      builder: (context, _, _) {
+    return AnimatedBuilder(
+      animation: Listenable.merge([
+        RecoveryScheduleService.restDatesNotifier,
+        WorkoutService.recentWorkoutsNotifier,
+        NutritionService.mealLogsNotifier,
+      ]),
+      builder: (context, _) {
         return Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: List.generate(week.length, (index) {
-            final day = week[index];
+          children: List.generate(7, (index) {
             final dayDate = weekDates[index];
+            final dayName = _dayNames[index];
             final isRestDay = RecoveryScheduleService.isRestDay(dayDate);
+            final progress = isRestDay ? 0.0 : _calculateProgress(dayDate);
 
             return Expanded(
               child: WeeklyDayItem(
-                dayName: day.dayName,
+                dayName: dayName,
                 date: dayDate.day,
-                progress: day.progress,
+                progress: progress,
                 isRestDay: isRestDay,
                 isSelected: selectedIndex == index,
                 onTap: () {

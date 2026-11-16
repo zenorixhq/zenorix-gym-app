@@ -16,8 +16,25 @@ import 'package:hugeicons/hugeicons.dart';
 class NutritionScreen extends StatelessWidget {
   const NutritionScreen({super.key});
 
+  static const List<String> _months = [
+    'January',
+    'February',
+    'March',
+    'April',
+    'May',
+    'June',
+    'July',
+    'August',
+    'September',
+    'October',
+    'November',
+    'December',
+  ];
+
   @override
   Widget build(BuildContext context) {
+    final currentMonth = _months[DateTime.now().month - 1];
+
     return Scaffold(
       body: SafeArea(
         child: SingleChildScrollView(
@@ -30,16 +47,16 @@ class NutritionScreen extends StatelessWidget {
             children: [
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: const [
+                children: [
                   Text(
-                    "May",
-                    style: TextStyle(
+                    currentMonth,
+                    style: const TextStyle(
                       fontSize: 24,
                       fontWeight: FontWeight.w600,
                       fontFamily: "ClashDisplay",
                     ),
                   ),
-                  IconTextBadge(
+                  const IconTextBadge(
                     text: '12 week',
                     backgroundColor: AppColors.white,
                     borderColor: AppColors.divider,
