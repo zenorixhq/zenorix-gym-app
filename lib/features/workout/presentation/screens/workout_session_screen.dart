@@ -66,7 +66,7 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen> {
 
   // NEXT
   void _onNext() {
-    final hasNext = _viewModel.goToNextExercise();
+    final hasNext = _viewModel.goToNextSetOrExercise();
 
     if (!hasNext) {
       context.pushReplacement(
@@ -76,6 +76,8 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen> {
           workoutTitle: _viewModel.workoutTitle,
           durationMinutes: _viewModel.effectiveDurationMinutes,
           caloriesBurnt: _viewModel.effectiveCaloriesBurnt,
+          totalSets: _viewModel.totalWorkoutSets,
+          totalReps: _viewModel.totalWorkoutReps,
         ),
       );
     }
@@ -92,8 +94,10 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen> {
       primaryButtonText: 'Continue Workout',
       secondaryButtonText: 'Leave Workout',
       content: LeaveWorkoutProgress(
-        total: _viewModel.totalExercises,
-        current: _viewModel.currentExerciseIndex + 1,
+        total: _viewModel.totalWorkoutSets,
+        current: _viewModel.currentOverallSetNumber,
+        exerciseText:
+            'Exercise ${_viewModel.currentExerciseIndex + 1} of ${_viewModel.totalExercises} (Set ${_viewModel.currentSetNumber}/${_viewModel.currentExerciseTotalSets})',
       ),
       onPrimary: () {},
       onSecondary: () {
@@ -146,8 +150,12 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen> {
             spacing: AppSpacing.xxl,
             children: [
               WorkoutSessionProgressCard(
-                current: _viewModel.currentExerciseIndex + 1,
-                total: _viewModel.totalExercises,
+                current: _viewModel.currentOverallSetNumber,
+                total: _viewModel.totalWorkoutSets,
+                currentExercise: _viewModel.currentExerciseIndex + 1,
+                totalExercises: _viewModel.totalExercises,
+                currentSet: _viewModel.currentSetNumber,
+                totalSetsInExercise: _viewModel.currentExerciseTotalSets,
               ),
 
               // Exercise image
@@ -170,9 +178,9 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen> {
               WorkoutSessionActionCard(
                 type: _viewModel.cardType,
                 exerciseTitle: exercise.title,
-                setText: exercise.sets,
-                repsText: exercise.reps,
-                recommendedText: exercise.recommendedWeight,
+                setText: _viewModel.currentExerciseSetText,
+                repsText: _viewModel.currentExerciseRepsText,
+                recommendedText: _viewModel.currentExerciseWeightText,
                 restTime: _viewModel.formatTime(_viewModel.restElapsedSeconds),
                 exerciseTime: _viewModel.formatTime(
                   _viewModel.exerciseElapsedSeconds,
@@ -180,7 +188,7 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen> {
                 progress: _viewModel.cardType == WorkoutSessionCardType.rest
                     ? _viewModel.restProgress
                     : _viewModel.exerciseProgress,
-                onPrevious: _viewModel.goToPreviousExercise,
+                onPrevious: _viewModel.goToPreviousSetOrExercise,
                 onPlay: _viewModel.startExercise,
                 onPause: _viewModel.startRest,
                 onNext: _onNext,

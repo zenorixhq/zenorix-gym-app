@@ -5,11 +5,13 @@ import 'package:flutter/material.dart';
 class LeaveWorkoutProgress extends StatelessWidget {
   final int total;
   final int current;
+  final String? exerciseText;
 
   const LeaveWorkoutProgress({
     super.key,
     required this.total,
     required this.current,
+    this.exerciseText,
   });
 
   @override
@@ -41,7 +43,7 @@ class LeaveWorkoutProgress extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'Exercise $current of $total',
+                exerciseText ?? 'Exercise $current of $total',
                 style: const TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w500,

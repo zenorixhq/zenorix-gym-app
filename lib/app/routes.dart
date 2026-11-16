@@ -98,6 +98,8 @@ class AppRoutes {
               workoutTitle: args.workoutTitle,
               durationMinutes: args.durationMinutes,
               caloriesBurnt: args.caloriesBurnt,
+              totalSets: args.totalSets,
+              totalReps: args.totalReps,
             );
           }
           if (state.extra is List<WorkoutExercise>) {

@@ -23,12 +23,16 @@ class WorkoutCompletedArgs {
   final String? workoutTitle;
   final int? caloriesBurnt;
   final int? durationMinutes;
+  final int? totalSets;
+  final int? totalReps;
 
   const WorkoutCompletedArgs({
     required this.exercises,
     this.workoutTitle,
     this.caloriesBurnt,
     this.durationMinutes,
+    this.totalSets,
+    this.totalReps,
   });
 }
 
@@ -49,6 +53,8 @@ class WorkoutCompletedScreen extends StatefulWidget {
   final String? workoutTitle;
   final int? caloriesBurnt;
   final int? durationMinutes;
+  final int? totalSets;
+  final int? totalReps;
 
   const WorkoutCompletedScreen({
     super.key,
@@ -56,6 +62,8 @@ class WorkoutCompletedScreen extends StatefulWidget {
     this.workoutTitle,
     this.caloriesBurnt,
     this.durationMinutes,
+    this.totalSets,
+    this.totalReps,
   });
 
   @override
@@ -65,19 +73,38 @@ class WorkoutCompletedScreen extends StatefulWidget {
 class _WorkoutCompletedScreenState extends State<WorkoutCompletedScreen> {
   bool _isSaving = false;
 
+  int _calculateExerciseSets(WorkoutExercise ex) {
+    if (ex.sets.contains('/')) {
+      final afterSlash = ex.sets.split('/').last.trim();
+      final match = RegExp(r'\d+').firstMatch(afterSlash);
+      if (match != null) return int.parse(match.group(0)!);
+    }
+    final match = RegExp(r'\d+').firstMatch(ex.sets);
+    if (match != null) return int.parse(match.group(0)!);
+    return 3;
+  }
+
   int _calculateTotalSets(List<WorkoutExercise> exercises) {
     int total = 0;
     for (final ex in exercises) {
-      if (ex.sets.contains('/')) {
-        final afterSlash = ex.sets.split('/').last.trim();
-        final match = RegExp(r'\d+').firstMatch(afterSlash);
-        total += match != null ? int.parse(match.group(0)!) : 3;
-      } else {
-        final match = RegExp(r'\d+').firstMatch(ex.sets);
-        total += match != null ? int.parse(match.group(0)!) : 3;
-      }
+      total += _calculateExerciseSets(ex);
     }
     return total > 0 ? total : (exercises.length * 3);
+  }
+
+  int _calculateTotalReps(List<WorkoutExercise> exercises) {
+    int total = 0;
+    for (final ex in exercises) {
+      final sets = _calculateExerciseSets(ex);
+      final prog = ProgressiveOverloadService.getProgression(ex.title);
+      final reps = prog.currentReps > 0
+          ? prog.currentReps
+          : (RegExp(r'\d+').firstMatch(ex.reps) != null
+              ? int.parse(RegExp(r'\d+').firstMatch(ex.reps)!.group(0)!)
+              : 12);
+      total += sets * reps;
+    }
+    return total > 0 ? total : (exercises.length * 36);
   }
 
   _PersonalBestInfo _resolvePersonalBest(List<WorkoutExercise> exercises) {
@@ -149,7 +176,10 @@ class _WorkoutCompletedScreenState extends State<WorkoutCompletedScreen> {
         (resolvedExercises.length * 7);
 
     final totalExercisesCount = resolvedExercises.length;
-    final totalSetsCount = _calculateTotalSets(resolvedExercises);
+    final totalSetsCount =
+        widget.totalSets ?? _calculateTotalSets(resolvedExercises);
+    final totalRepsCount =
+        widget.totalReps ?? _calculateTotalReps(resolvedExercises);
     final prInfo = _resolvePersonalBest(resolvedExercises);
 
     return Scaffold(
@@ -291,6 +321,24 @@ class _WorkoutCompletedScreenState extends State<WorkoutCompletedScreen> {
                                 ),
                                 Expanded(
                                   child: InbodyCard(
+                                    title: "Total Reps",
+                                    iconWidget: const HugeIcon(
+                                      icon: HugeIcons.strokeRoundedDumbbell01,
+                                      size: 14,
+                                      color: AppColors.textMuted,
+                                      strokeWidth: 1.5,
+                                    ),
+                                    value: "$totalRepsCount",
+                                    unit: "reps",
+                                  ),
+                                ),
+                              ],
+                            ),
+                            Row(
+                              spacing: 12,
+                              children: [
+                                Expanded(
+                                  child: InbodyCard(
                                     title: "Duration",
                                     iconWidget: const HugeIcon(
                                       icon: HugeIcons.strokeRoundedClock01,
@@ -376,7 +424,7 @@ class _WorkoutCompletedScreenState extends State<WorkoutCompletedScreen> {
                           context: targetContext,
                           title: "Workout Logged!",
                           subtitle:
-                              "$resolvedTitle finished · $resolvedCalories kcal burned and $totalExercisesCount exercises saved to your timeline.",
+                              "$resolvedTitle finished · $resolvedCalories kcal burned, $totalSetsCount sets ($totalRepsCount reps) saved to your timeline.",
                           xpReward: 250,
                           icon: Icons.fitness_center_rounded,
                           accentColor: const Color(0xFF7C3AED),

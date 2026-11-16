@@ -6,17 +6,39 @@ import 'package:flutter/material.dart';
 class WorkoutSessionProgressCard extends StatelessWidget {
   final int total;
   final int current;
+  final int? currentExercise;
+  final int? totalExercises;
+  final int? currentSet;
+  final int? totalSetsInExercise;
 
   const WorkoutSessionProgressCard({
     super.key,
     required this.total,
     required this.current,
+    this.currentExercise,
+    this.totalExercises,
+    this.currentSet,
+    this.totalSetsInExercise,
   });
 
   @override
   Widget build(BuildContext context) {
-    final double progress = current / total;
+    final double progress =
+        total > 0 ? (current / total).clamp(0.0, 1.0) : 0.0;
     final double percentage = progress * 100;
+
+    final String titleText = (currentExercise != null &&
+            totalExercises != null &&
+            currentSet != null &&
+            totalSetsInExercise != null)
+        ? "Ex $currentExercise/$totalExercises · Set $currentSet/$totalSetsInExercise"
+        : "Exercise $current of $total";
+
+    final String statusText =
+        (currentExercise != null && totalExercises != null)
+            ? "Set $current of $total (${percentage.toStringAsFixed(0)}%)"
+            : "${percentage.toStringAsFixed(0)}%";
+
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(
@@ -35,16 +57,16 @@ class WorkoutSessionProgressCard extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                "Exercise $current of $total",
+                titleText,
                 style: const TextStyle(
                   fontSize: 14,
-                  fontWeight: FontWeight.w400,
+                  fontWeight: FontWeight.w500,
                   fontFamily: 'ClashDisplay',
-                  color: AppColors.textSecondary,
+                  color: AppColors.textPrimary,
                 ),
               ),
               Text(
-                "${percentage.toStringAsFixed(0)}%",
+                statusText,
                 style: const TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
@@ -54,7 +76,6 @@ class WorkoutSessionProgressCard extends StatelessWidget {
               ),
             ],
           ),
-
           LinearProgressIndicator(
             value: progress,
             minHeight: 4,
