@@ -197,10 +197,10 @@ class WorkoutDetailsScreen extends StatelessWidget {
                       child: Container(
                         padding: const EdgeInsets.all(AppSpacing.md),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF191823),
+                          color: const Color(0xFFF8FAFC),
                           borderRadius: BorderRadius.circular(AppRadii.lg),
                           border: Border.all(
-                              color: Colors.white.withValues(alpha: 0.05)),
+                              color: const Color(0xFFE2E8F0)),
                         ),
                         child: Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -215,8 +215,8 @@ class WorkoutDetailsScreen extends StatelessWidget {
                               child: Text(
                                 activeProgram.description,
                                 style: const TextStyle(
-                                  color: Colors.white70,
-                                  fontSize: 12.5,
+                                  color: AppColors.textPrimary,
+                                  fontSize: 13,
                                   height: 1.45,
                                 ),
                               ),

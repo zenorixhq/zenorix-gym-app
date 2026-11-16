@@ -66,7 +66,7 @@ class _ExerciseDetailModalState extends State<ExerciseDetailModal>
       builder: (context, scrollController) {
         return Container(
           decoration: const BoxDecoration(
-            color: Color(0xFF0F0E17),
+            color: AppColors.white,
             borderRadius: BorderRadius.vertical(
               top: Radius.circular(AppRadii.xxl),
             ),
@@ -84,12 +84,12 @@ class _ExerciseDetailModalState extends State<ExerciseDetailModal>
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const SizedBox(width: 32),
+                    const SizedBox(width: 36),
                     Container(
                       width: 44,
                       height: 4,
                       decoration: BoxDecoration(
-                        color: Colors.white24,
+                        color: Colors.grey.shade300,
                         borderRadius: BorderRadius.circular(2),
                       ),
                     ),
@@ -97,7 +97,7 @@ class _ExerciseDetailModalState extends State<ExerciseDetailModal>
                       onPressed: () => Navigator.of(context).pop(),
                       icon: const HugeIcon(
                         icon: HugeIcons.strokeRoundedCancel01,
-                        color: Colors.white70,
+                        color: AppColors.textMuted,
                         size: 20,
                       ),
                     ),
@@ -127,24 +127,31 @@ class _ExerciseDetailModalState extends State<ExerciseDetailModal>
                                 ex.title,
                                 style: const TextStyle(
                                   fontFamily: 'ClashDisplay',
-                                  fontSize: 22,
+                                  fontSize: 24,
                                   fontWeight: FontWeight.w700,
-                                  color: Colors.white,
-                                  letterSpacing: 0.3,
+                                  color: AppColors.textPrimary,
+                                  letterSpacing: 0.2,
                                 ),
                               ),
-                              const SizedBox(height: 6),
+                              const SizedBox(height: 8),
                               Row(
                                 children: [
-                                  _buildTag(ex.category, AppColors.purpleBright),
+                                  _buildTag(
+                                    ex.category,
+                                    const Color(0xFFF3E8FF),
+                                    textColor: const Color(0xFF7C3AED),
+                                  ),
                                   const SizedBox(width: 8),
-                                  _buildTag(ex.difficulty, Colors.white12,
-                                      textColor: Colors.white70),
+                                  _buildTag(
+                                    ex.difficulty,
+                                    const Color(0xFFF1F5F9),
+                                    textColor: const Color(0xFF475569),
+                                  ),
                                   const SizedBox(width: 8),
                                   _buildTag(
                                     '${ex.restSeconds}s Rest',
-                                    Colors.orangeAccent.withValues(alpha: 0.15),
-                                    textColor: Colors.orangeAccent,
+                                    const Color(0xFFFFF7ED),
+                                    textColor: const Color(0xFFEA580C),
                                   ),
                                 ],
                               ),
@@ -212,9 +219,9 @@ class _ExerciseDetailModalState extends State<ExerciseDetailModal>
       height: 220,
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        color: const Color(0xFF14131B),
+        color: const Color(0xFFF8FAFC),
         borderRadius: BorderRadius.circular(AppRadii.xl),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
       ),
       child: Stack(
         alignment: Alignment.center,
@@ -229,7 +236,7 @@ class _ExerciseDetailModalState extends State<ExerciseDetailModal>
                 shape: BoxShape.circle,
                 gradient: RadialGradient(
                   colors: [
-                    AppColors.purpleBright.withValues(alpha: 0.35),
+                    AppColors.purpleBright.withValues(alpha: 0.14),
                     Colors.transparent,
                   ],
                 ),
@@ -257,9 +264,16 @@ class _ExerciseDetailModalState extends State<ExerciseDetailModal>
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
               decoration: BoxDecoration(
-                color: Colors.black.withValues(alpha: 0.7),
+                color: Colors.white.withValues(alpha: 0.95),
                 borderRadius: BorderRadius.circular(AppRadii.full),
-                border: Border.all(color: Colors.white12),
+                border: Border.all(color: const Color(0xFFE2E8F0)),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.04),
+                    blurRadius: 6,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
@@ -273,7 +287,7 @@ class _ExerciseDetailModalState extends State<ExerciseDetailModal>
                   Text(
                     ex.equipment,
                     style: const TextStyle(
-                      color: Colors.white,
+                      color: AppColors.textPrimary,
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
                     ),
@@ -290,9 +304,16 @@ class _ExerciseDetailModalState extends State<ExerciseDetailModal>
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
               decoration: BoxDecoration(
-                color: Colors.black.withValues(alpha: 0.75),
+                color: Colors.white.withValues(alpha: 0.95),
                 borderRadius: BorderRadius.circular(AppRadii.full),
-                border: Border.all(color: Colors.white12),
+                border: Border.all(color: const Color(0xFFE2E8F0)),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.04),
+                    blurRadius: 6,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
@@ -300,7 +321,7 @@ class _ExerciseDetailModalState extends State<ExerciseDetailModal>
                   Text(
                     '${ex.sets}  •  ${ex.reps}',
                     style: const TextStyle(
-                      color: Colors.white,
+                      color: AppColors.textPrimary,
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
                       fontFamily: 'ClashDisplay',
@@ -315,7 +336,7 @@ class _ExerciseDetailModalState extends State<ExerciseDetailModal>
     );
   }
 
-  Widget _buildTag(String text, Color background, {Color textColor = Colors.white}) {
+  Widget _buildTag(String text, Color background, {Color textColor = const Color(0xFF475569)}) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
@@ -345,7 +366,7 @@ class _ExerciseDetailModalState extends State<ExerciseDetailModal>
         Text(
           title,
           style: const TextStyle(
-            color: Colors.white70,
+            color: Color(0xFF64748B),
             fontSize: 12,
             fontWeight: FontWeight.w700,
             letterSpacing: 1.1,
@@ -359,9 +380,9 @@ class _ExerciseDetailModalState extends State<ExerciseDetailModal>
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        color: const Color(0xFF191823),
+        color: const Color(0xFFF8FAFC),
         borderRadius: BorderRadius.circular(AppRadii.lg),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -377,7 +398,7 @@ class _ExerciseDetailModalState extends State<ExerciseDetailModal>
               const Text(
                 'TARGET MUSCLE GROUPS',
                 style: TextStyle(
-                  color: Colors.white60,
+                  color: Color(0xFF64748B),
                   fontSize: 11,
                   fontWeight: FontWeight.w700,
                   letterSpacing: 0.8,
@@ -392,21 +413,20 @@ class _ExerciseDetailModalState extends State<ExerciseDetailModal>
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                 decoration: BoxDecoration(
-                  color: AppColors.purpleBright.withValues(alpha: 0.15),
+                  color: const Color(0xFFF3E8FF),
                   borderRadius: BorderRadius.circular(AppRadii.sm),
-                  border: Border.all(
-                      color: AppColors.purpleBright.withValues(alpha: 0.3)),
+                  border: Border.all(color: const Color(0xFFDDD6FE)),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     const Icon(Icons.flash_on,
-                        size: 13, color: AppColors.purpleBright),
+                        size: 13, color: Color(0xFF7C3AED)),
                     const SizedBox(width: 4),
                     Text(
                       'Primary: ${ex.primaryMuscle}',
                       style: const TextStyle(
-                        color: Colors.white,
+                        color: Color(0xFF6D28D9),
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
                       ),
@@ -426,13 +446,14 @@ class _ExerciseDetailModalState extends State<ExerciseDetailModal>
                   padding:
                       const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                   decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.05),
+                    color: const Color(0xFFF1F5F9),
                     borderRadius: BorderRadius.circular(AppRadii.sm),
+                    border: Border.all(color: const Color(0xFFE2E8F0)),
                   ),
                   child: Text(
                     'Secondary: $muscle',
                     style: const TextStyle(
-                      color: Colors.white60,
+                      color: Color(0xFF475569),
                       fontSize: 11,
                       fontWeight: FontWeight.w500,
                     ),
@@ -457,28 +478,23 @@ class _ExerciseDetailModalState extends State<ExerciseDetailModal>
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            const Color(0xFF231B38),
-            const Color(0xFF1A1827),
-          ],
-        ),
+        color: const Color(0xFFFAF5FF),
         borderRadius: BorderRadius.circular(AppRadii.lg),
-        border: Border.all(color: AppColors.purpleBright.withValues(alpha: 0.2)),
+        border: Border.all(color: const Color(0xFFDDD6FE)),
       ),
       child: Row(
         children: [
           Container(
             width: 42,
             height: 42,
-            decoration: BoxDecoration(
-              color: AppColors.purpleBright.withValues(alpha: 0.15),
+            decoration: const BoxDecoration(
+              color: Color(0xFFEDE9FE),
               shape: BoxShape.circle,
             ),
             child: const Center(
               child: HugeIcon(
                 icon: HugeIcons.strokeRoundedAnalyticsUp,
-                color: AppColors.purpleBright,
+                color: Color(0xFF7C3AED),
                 size: 20,
               ),
             ),
@@ -493,7 +509,7 @@ class _ExerciseDetailModalState extends State<ExerciseDetailModal>
                     const Text(
                       'YOUR WORKING WEIGHT',
                       style: TextStyle(
-                        color: Colors.white60,
+                        color: Color(0xFF6B21A8),
                         fontSize: 10,
                         fontWeight: FontWeight.w700,
                         letterSpacing: 0.8,
@@ -503,17 +519,17 @@ class _ExerciseDetailModalState extends State<ExerciseDetailModal>
                       const SizedBox(width: 6),
                       Container(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 5, vertical: 1),
+                            horizontal: 6, vertical: 2),
                         decoration: BoxDecoration(
                           color: isPositive
-                              ? Colors.green.withValues(alpha: 0.2)
-                              : Colors.red.withValues(alpha: 0.2),
-                          borderRadius: BorderRadius.circular(3),
+                              ? const Color(0xFFECFDF5)
+                              : const Color(0xFFFEF2F2),
+                          borderRadius: BorderRadius.circular(AppRadii.full),
                         ),
                         child: Text(
                           '${isPositive ? '+' : ''}${delta.toStringAsFixed(1)}kg',
                           style: TextStyle(
-                            color: isPositive ? Colors.greenAccent : Colors.redAccent,
+                            color: isPositive ? const Color(0xFF059669) : const Color(0xFFDC2626),
                             fontSize: 10,
                             fontWeight: FontWeight.w700,
                           ),
@@ -527,7 +543,7 @@ class _ExerciseDetailModalState extends State<ExerciseDetailModal>
                   '$weightStr kg × ${progression.currentReps} Reps',
                   style: const TextStyle(
                     fontFamily: 'ClashDisplay',
-                    color: Colors.white,
+                    color: AppColors.textPrimary,
                     fontSize: 16,
                     fontWeight: FontWeight.w600,
                   ),
@@ -541,16 +557,17 @@ class _ExerciseDetailModalState extends State<ExerciseDetailModal>
               ExerciseProgressionModal.show(context, ex.title);
             },
             style: TextButton.styleFrom(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              backgroundColor: Colors.white.withValues(alpha: 0.08),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              backgroundColor: Colors.white,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(AppRadii.sm),
+                side: const BorderSide(color: Color(0xFFC4B5FD)),
               ),
             ),
             child: const Text(
               'Edit',
               style: TextStyle(
-                color: AppColors.purpleBright,
+                color: Color(0xFF7C3AED),
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
               ),
@@ -573,9 +590,9 @@ class _ExerciseDetailModalState extends State<ExerciseDetailModal>
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        color: const Color(0xFF191823),
+        color: const Color(0xFFF8FAFC),
         borderRadius: BorderRadius.circular(AppRadii.lg),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -583,9 +600,9 @@ class _ExerciseDetailModalState extends State<ExerciseDetailModal>
           const Text(
             'Starting Position & Setup',
             style: TextStyle(
-              color: Colors.white,
+              color: AppColors.textPrimary,
               fontSize: 13,
-              fontWeight: FontWeight.w600,
+              fontWeight: FontWeight.w700,
             ),
           ),
           const SizedBox(height: 8),
@@ -603,13 +620,13 @@ class _ExerciseDetailModalState extends State<ExerciseDetailModal>
                     margin: const EdgeInsets.only(top: 2, right: 8),
                     decoration: const BoxDecoration(
                       shape: BoxShape.circle,
-                      color: Colors.white10,
+                      color: Color(0xFFEDE9FE),
                     ),
                     child: Center(
                       child: Text(
                         '$index',
                         style: const TextStyle(
-                          color: Colors.white70,
+                          color: Color(0xFF7C3AED),
                           fontSize: 10,
                           fontWeight: FontWeight.w700,
                         ),
@@ -620,9 +637,9 @@ class _ExerciseDetailModalState extends State<ExerciseDetailModal>
                     child: Text(
                       text,
                       style: const TextStyle(
-                        color: Colors.white70,
+                        color: Color(0xFF334155),
                         fontSize: 13,
-                        height: 1.4,
+                        height: 1.45,
                       ),
                     ),
                   ),
@@ -647,9 +664,9 @@ class _ExerciseDetailModalState extends State<ExerciseDetailModal>
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        color: const Color(0xFF191823),
+        color: const Color(0xFFF8FAFC),
         borderRadius: BorderRadius.circular(AppRadii.lg),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -657,9 +674,9 @@ class _ExerciseDetailModalState extends State<ExerciseDetailModal>
           const Text(
             'Repetition Execution',
             style: TextStyle(
-              color: Colors.white,
+              color: AppColors.textPrimary,
               fontSize: 13,
-              fontWeight: FontWeight.w600,
+              fontWeight: FontWeight.w700,
             ),
           ),
           const SizedBox(height: 8),
@@ -675,15 +692,15 @@ class _ExerciseDetailModalState extends State<ExerciseDetailModal>
                     width: 18,
                     height: 18,
                     margin: const EdgeInsets.only(top: 2, right: 8),
-                    decoration: BoxDecoration(
+                    decoration: const BoxDecoration(
                       shape: BoxShape.circle,
-                      color: AppColors.purpleBright.withValues(alpha: 0.2),
+                      color: Color(0xFFEDE9FE),
                     ),
                     child: Center(
                       child: Text(
                         '$index',
                         style: const TextStyle(
-                          color: AppColors.purpleBright,
+                          color: Color(0xFF7C3AED),
                           fontSize: 10,
                           fontWeight: FontWeight.w700,
                         ),
@@ -694,9 +711,9 @@ class _ExerciseDetailModalState extends State<ExerciseDetailModal>
                     child: Text(
                       text,
                       style: const TextStyle(
-                        color: Colors.white70,
+                        color: Color(0xFF334155),
                         fontSize: 13,
-                        height: 1.4,
+                        height: 1.45,
                       ),
                     ),
                   ),
@@ -713,9 +730,9 @@ class _ExerciseDetailModalState extends State<ExerciseDetailModal>
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        color: const Color(0xFF22161B),
+        color: const Color(0xFFFEF2F2),
         borderRadius: BorderRadius.circular(AppRadii.lg),
-        border: Border.all(color: Colors.redAccent.withValues(alpha: 0.2)),
+        border: Border.all(color: const Color(0xFFFECACA)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -728,16 +745,17 @@ class _ExerciseDetailModalState extends State<ExerciseDetailModal>
                 const Icon(
                   Icons.close_rounded,
                   size: 16,
-                  color: Colors.redAccent,
+                  color: Color(0xFFDC2626),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     mistake,
                     style: const TextStyle(
-                      color: Color(0xFFFFB3B8),
+                      color: Color(0xFF991B1B),
                       fontSize: 12.5,
                       height: 1.4,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
                 ),
@@ -753,21 +771,21 @@ class _ExerciseDetailModalState extends State<ExerciseDetailModal>
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        color: const Color(0xFF231F17),
+        color: const Color(0xFFFFFBEB),
         borderRadius: BorderRadius.circular(AppRadii.lg),
-        border: Border.all(color: Colors.amber.withValues(alpha: 0.2)),
+        border: Border.all(color: const Color(0xFFFDE68A)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Container(
             padding: const EdgeInsets.all(6),
-            decoration: BoxDecoration(
-              color: Colors.amber.withValues(alpha: 0.15),
+            decoration: const BoxDecoration(
+              color: Color(0xFFFEF3C7),
               shape: BoxShape.circle,
             ),
             child: const Icon(Icons.wb_incandescent_rounded,
-                size: 16, color: Colors.amber),
+                size: 16, color: Color(0xFFD97706)),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -777,7 +795,7 @@ class _ExerciseDetailModalState extends State<ExerciseDetailModal>
                 const Text(
                   'COACH GEORGIA\'S PRO TIP',
                   style: TextStyle(
-                    color: Colors.amber,
+                    color: Color(0xFFB45309),
                     fontSize: 10,
                     fontWeight: FontWeight.w700,
                     letterSpacing: 0.8,
@@ -787,7 +805,7 @@ class _ExerciseDetailModalState extends State<ExerciseDetailModal>
                 Text(
                   ex.proTip,
                   style: const TextStyle(
-                    color: Colors.white,
+                    color: Color(0xFF78350F),
                     fontSize: 12.5,
                     fontStyle: FontStyle.italic,
                     height: 1.4,
