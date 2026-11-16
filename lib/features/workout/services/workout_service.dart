@@ -15,10 +15,31 @@ class WorkoutService {
   static final ValueNotifier<int> totalWorkoutsCountNotifier =
       ValueNotifier<int>(0);
 
+  /// Reactive notifier holding today's total calories burned
+  static final ValueNotifier<int> todayCaloriesBurnedNotifier =
+      ValueNotifier<int>(0);
+
   /// Initialize and load cached workouts from SharedPreferences and Supabase
   static Future<void> initialize() async {
     await _loadFromLocal();
     fetchRecentWorkouts();
+  }
+
+  /// Recompute calories burned from today's completed workouts
+  static void _recomputeBurned(List<Map<String, dynamic>> list) {
+    final now = DateTime.now();
+    int total = 0;
+    for (final w in list) {
+      final dt = DateTime.tryParse(w['created_at']?.toString() ?? '');
+      if (dt != null) {
+        if (dt.year == now.year && dt.month == now.month && dt.day == now.day) {
+          total += (w['calories_burnt'] as num?)?.toInt() ?? 0;
+        }
+      } else {
+        total += (w['calories_burnt'] as num?)?.toInt() ?? 0;
+      }
+    }
+    todayCaloriesBurnedNotifier.value = total;
   }
 
   /// Fast-load cached workouts from local SharedPreferences
@@ -32,6 +53,7 @@ class WorkoutService {
             .toList();
         recentWorkoutsNotifier.value = list;
         totalWorkoutsCountNotifier.value = list.length;
+        _recomputeBurned(list);
         debugPrint(
           'WorkoutService: Loaded ${list.length} cached workouts from local storage',
         );
@@ -81,6 +103,7 @@ class WorkoutService {
       currentList.insert(0, newEntry);
       recentWorkoutsNotifier.value = currentList;
       totalWorkoutsCountNotifier.value = currentList.length;
+      _recomputeBurned(currentList);
 
       // 2. Persist to SharedPreferences
       await _saveToLocal(currentList);
@@ -157,6 +180,7 @@ class WorkoutService {
       currentList.removeWhere((item) => item['id']?.toString() == id);
       recentWorkoutsNotifier.value = currentList;
       totalWorkoutsCountNotifier.value = currentList.length;
+      _recomputeBurned(currentList);
 
       await _saveToLocal(currentList);
       debugPrint('WorkoutService: Deleted workout log ($id)');
@@ -199,6 +223,7 @@ class WorkoutService {
     try {
       recentWorkoutsNotifier.value = [];
       totalWorkoutsCountNotifier.value = 0;
+      todayCaloriesBurnedNotifier.value = 0;
       final prefs = await SharedPreferences.getInstance();
       await prefs.remove(_storageKey);
       debugPrint('WorkoutService: Cleared all local workout logs');
@@ -229,6 +254,7 @@ class WorkoutService {
           );
           recentWorkoutsNotifier.value = mergedWithMeta;
           totalWorkoutsCountNotifier.value = mergedWithMeta.length;
+          _recomputeBurned(mergedWithMeta);
           _saveToLocal(mergedWithMeta);
         }
 
@@ -250,6 +276,7 @@ class WorkoutService {
             );
             recentWorkoutsNotifier.value = merged;
             totalWorkoutsCountNotifier.value = merged.length;
+            _recomputeBurned(merged);
             _saveToLocal(merged);
             return merged;
           }

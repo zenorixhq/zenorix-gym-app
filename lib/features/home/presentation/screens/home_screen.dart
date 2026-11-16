@@ -6,6 +6,8 @@ import 'package:fitnessapp/features/home/presentation/widgets/inbody/inbody_sect
 import 'package:fitnessapp/features/home/presentation/widgets/nutrition_overview_section.dart';
 import 'package:fitnessapp/features/home/presentation/widgets/todays_workout_section.dart';
 import 'package:fitnessapp/features/home/presentation/widgets/upgrade_pro_card.dart';
+import 'package:fitnessapp/features/nutrition/services/nutrition_service.dart';
+import 'package:fitnessapp/features/workout/services/workout_service.dart';
 import 'package:flutter/material.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -23,6 +25,17 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   bool hasNotification = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadData();
+  }
+
+  void _loadData() {
+    NutritionService.fetchTodayMealLogs();
+    WorkoutService.fetchRecentWorkouts();
+  }
 
   @override
   Widget build(BuildContext context) {
