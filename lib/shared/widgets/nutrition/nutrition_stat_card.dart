@@ -111,6 +111,7 @@ class NutritionStatCard extends StatelessWidget {
                   CalorieGauge(
                     consumedCalories: eatenCalories,
                     totalCalories: dailyGoalCalories,
+                    burnedCalories: burnedCalories,
                   ),
 
                   if (showMacros) ...[

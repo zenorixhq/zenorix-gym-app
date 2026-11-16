@@ -4,6 +4,8 @@ import 'package:fitnessapp/app/theme/app_typography.dart';
 import 'package:fitnessapp/app/routes.dart';
 import 'package:fitnessapp/features/nutrition/presentation/widgets/suggested_food_section.dart';
 import 'package:fitnessapp/features/nutrition/presentation/widgets/water_intake_card.dart';
+import 'package:fitnessapp/features/nutrition/services/nutrition_service.dart';
+import 'package:fitnessapp/features/workout/services/workout_service.dart';
 import 'package:fitnessapp/shared/widgets/icon_text_badge.dart';
 import 'package:fitnessapp/shared/widgets/nutrition/nutrition_stat_card.dart';
 import 'package:fitnessapp/shared/widgets/pro_action_button.dart';
@@ -13,9 +15,14 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hugeicons/hugeicons.dart';
 
-class NutritionScreen extends StatelessWidget {
+class NutritionScreen extends StatefulWidget {
   const NutritionScreen({super.key});
 
+  @override
+  State<NutritionScreen> createState() => _NutritionScreenState();
+}
+
+class _NutritionScreenState extends State<NutritionScreen> {
   static const List<String> _months = [
     'January',
     'February',
@@ -30,6 +37,13 @@ class NutritionScreen extends StatelessWidget {
     'November',
     'December',
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    NutritionService.fetchTodayMealLogs();
+    WorkoutService.fetchRecentWorkouts();
+  }
 
   @override
   Widget build(BuildContext context) {

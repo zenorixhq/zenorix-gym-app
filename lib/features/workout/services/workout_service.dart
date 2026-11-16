@@ -30,16 +30,28 @@ class WorkoutService {
     final now = DateTime.now();
     int total = 0;
     for (final w in list) {
-      final dt = DateTime.tryParse(w['created_at']?.toString() ?? '');
-      if (dt != null) {
-        if (dt.year == now.year && dt.month == now.month && dt.day == now.day) {
-          total += (w['calories_burnt'] as num?)?.toInt() ?? 0;
+      final rawDt = DateTime.tryParse(w['created_at']?.toString() ?? '');
+      final calNum = w['calories_burnt'] ??
+          w['calories_burned'] ??
+          w['calories'] ??
+          w['caloriesBurnt'];
+      final cal = (calNum as num?)?.toInt() ?? 0;
+
+      if (rawDt != null) {
+        final localDt = rawDt.toLocal();
+        if (localDt.year == now.year &&
+            localDt.month == now.month &&
+            localDt.day == now.day) {
+          total += cal;
         }
       } else {
-        total += (w['calories_burnt'] as num?)?.toInt() ?? 0;
+        total += cal;
       }
     }
     todayCaloriesBurnedNotifier.value = total;
+    debugPrint(
+      'WorkoutService: Recomputed today calories burned: $total kcal across ${list.length} workout logs',
+    );
   }
 
   /// Fast-load cached workouts from local SharedPreferences
@@ -301,14 +313,16 @@ class WorkoutService {
     final Map<String, Map<String, dynamic>> byKey = {};
 
     for (final r in remote) {
+      final cal = r['calories_burnt'] ?? r['calories_burned'] ?? r['calories'] ?? 0;
       final key =
-          '${r['title']}_${r['calories_burnt']}_${(r['created_at'] ?? '').toString().split('.').first}';
+          '${r['title']}_${cal}_${(r['created_at'] ?? '').toString().split('.').first}';
       byKey[key] = r;
     }
 
     for (final l in local) {
+      final cal = l['calories_burnt'] ?? l['calories_burned'] ?? l['calories'] ?? 0;
       final key =
-          '${l['title']}_${l['calories_burnt']}_${(l['created_at'] ?? '').toString().split('.').first}';
+          '${l['title']}_${cal}_${(l['created_at'] ?? '').toString().split('.').first}';
       if (!byKey.containsKey(key)) {
         byKey[key] = l;
       }

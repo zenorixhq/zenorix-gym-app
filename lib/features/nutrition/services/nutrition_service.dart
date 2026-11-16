@@ -59,14 +59,25 @@ class NutritionService {
     }
   }
 
-  /// Recomputes totals from a list of meal logs
+  /// Recomputes totals from a list of meal logs for today
   static void _recomputeTotals(List<Map<String, dynamic>> logs) {
+    final now = DateTime.now();
     double totalCalories = 0;
     double totalCarbs = 0;
     double totalProtein = 0;
     double totalFat = 0;
 
     for (final log in logs) {
+      final rawDt = DateTime.tryParse(log['created_at']?.toString() ?? '');
+      if (rawDt != null) {
+        final localDt = rawDt.toLocal();
+        if (localDt.year != now.year ||
+            localDt.month != now.month ||
+            localDt.day != now.day) {
+          continue;
+        }
+      }
+
       totalCalories += (log['calories'] as num?)?.toDouble() ?? 0;
       totalCarbs += (log['carbs'] as num?)?.toDouble() ?? 0;
       totalProtein += (log['protein'] as num?)?.toDouble() ?? 0;

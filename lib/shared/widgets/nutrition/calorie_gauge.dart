@@ -1,23 +1,31 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:fitnessapp/app/theme/app_colors.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
 
 class CalorieGauge extends StatelessWidget {
   final int consumedCalories;
   final int totalCalories;
+  final int burnedCalories;
 
   const CalorieGauge({
     super.key,
     required this.consumedCalories,
     required this.totalCalories,
+    this.burnedCalories = 0,
   });
 
   @override
   Widget build(BuildContext context) {
     const int totalSegments = 22;
 
-    final progress = (consumedCalories / totalCalories).clamp(0.0, 1.0);
+    final int effectiveGoal = totalCalories + burnedCalories;
+    final int remainingCalories = max(0, effectiveGoal - consumedCalories);
+
+    final progress = effectiveGoal > 0
+        ? (consumedCalories / effectiveGoal).clamp(0.0, 1.0)
+        : 0.0;
 
     final activeSegments = (progress * totalSegments).round();
 
@@ -89,71 +97,50 @@ class CalorieGauge extends StatelessWidget {
               ),
 
               Positioned(
-                bottom: 30 * scale,
-
+                bottom: 24 * scale,
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
-
                   children: [
                     Text(
                       'REMAINING',
-
                       style: TextStyle(
                         fontSize: 12 * scale,
-
                         color: AppColors.textDarkMuted,
                       ),
                     ),
-
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.baseline,
                       textBaseline: TextBaseline.alphabetic,
-
                       children: [
                         Text(
-                          '$consumedCalories/',
-
+                          '$remainingCalories/',
                           style: TextStyle(
                             fontSize: 24 * scale,
-
                             fontWeight: FontWeight.w600,
-
                             fontFamily: 'ClashDisplay',
-
                             color: AppColors.textPrimary,
                           ),
                         ),
-
                         Padding(
                           padding: EdgeInsets.only(bottom: AppSpacing.sm * scale),
-
                           child: RichText(
                             text: TextSpan(
                               children: [
                                 TextSpan(
                                   text: '$totalCalories ',
-
                                   style: TextStyle(
                                     fontSize: 16 * scale,
-
                                     color: AppColors.textSecondary,
-
                                     fontWeight: FontWeight.w600,
-
                                     fontFamily: 'ClashDisplay',
                                   ),
                                 ),
-
                                 TextSpan(
                                   text: 'Cal',
-
                                   style: TextStyle(
                                     fontSize: 14 * scale,
-
                                     color: AppColors.textSecondary,
-
                                     fontWeight: FontWeight.w500,
-
                                     fontFamily: 'ClashDisplay',
                                   ),
                                 ),
@@ -163,6 +150,28 @@ class CalorieGauge extends StatelessWidget {
                         ),
                       ],
                     ),
+                    if (burnedCalories > 0) ...[
+                      SizedBox(height: 3 * scale),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          SvgPicture.asset(
+                            'assets/icons/fire.svg',
+                            width: 11 * scale,
+                            height: 11 * scale,
+                          ),
+                          SizedBox(width: 3 * scale),
+                          Text(
+                            '+$burnedCalories Cal burned',
+                            style: TextStyle(
+                              fontSize: 11 * scale,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.pinkPrimary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
                   ],
                 ),
               ),

@@ -38,7 +38,8 @@ class _WeeklyCalendarState extends State<WeeklyCalendar> {
   double _calculateProgress(DateTime dayDate) {
     // 1. Check if workout completed on this day
     final hasWorkout = WorkoutService.recentWorkoutsNotifier.value.any((w) {
-      final dt = DateTime.tryParse(w['created_at']?.toString() ?? '');
+      final rawDt = DateTime.tryParse(w['created_at']?.toString() ?? '');
+      final dt = rawDt?.toLocal();
       return dt != null &&
           dt.year == dayDate.year &&
           dt.month == dayDate.month &&
@@ -49,7 +50,8 @@ class _WeeklyCalendarState extends State<WeeklyCalendar> {
 
     // 2. Check if meals logged on this day
     final hasMeals = NutritionService.mealLogsNotifier.value.any((m) {
-      final dt = DateTime.tryParse(m['created_at']?.toString() ?? '');
+      final rawDt = DateTime.tryParse(m['created_at']?.toString() ?? '');
+      final dt = rawDt?.toLocal();
       return dt != null &&
           dt.year == dayDate.year &&
           dt.month == dayDate.month &&
