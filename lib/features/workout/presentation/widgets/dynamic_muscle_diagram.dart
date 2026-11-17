@@ -182,10 +182,18 @@ class _DynamicMuscleDiagramState extends State<DynamicMuscleDiagram>
       ],
       'Core': [const Offset(0.25, 0.38)],
       'Legs': [
-        const Offset(0.21, 0.60),
-        const Offset(0.29, 0.60),
-        const Offset(0.71, 0.60),
-        const Offset(0.79, 0.60),
+        const Offset(0.205, 0.58), // Front Left Upper Quad
+        const Offset(0.285, 0.58), // Front Right Upper Quad
+        const Offset(0.205, 0.68), // Front Left Lower Quad
+        const Offset(0.285, 0.68), // Front Right Lower Quad
+        const Offset(0.190, 0.81), // Front Left Calf
+        const Offset(0.300, 0.81), // Front Right Calf
+        const Offset(0.710, 0.51), // Back Left Glute
+        const Offset(0.780, 0.51), // Back Right Glute
+        const Offset(0.712, 0.63), // Back Left Hamstring
+        const Offset(0.778, 0.63), // Back Right Hamstring
+        const Offset(0.705, 0.81), // Back Left Calf
+        const Offset(0.785, 0.81), // Back Right Calf
       ],
     };
 
@@ -259,15 +267,15 @@ class _MuscleHeatmapPainter extends CustomPainter {
     }) {
       double baseOpacity;
       if (intensity == 'HEAVY' || intensity == 'HIGH') {
-        baseOpacity = 0.62;
+        baseOpacity = 0.85;
       } else if (intensity == 'MEDIUM') {
-        baseOpacity = 0.50;
+        baseOpacity = 0.72;
       } else {
-        baseOpacity = 0.40;
+        baseOpacity = 0.60;
       }
 
       if (isSelected) {
-        baseOpacity = (baseOpacity * 1.35).clamp(0.0, 0.90);
+        baseOpacity = (baseOpacity * 1.2).clamp(0.0, 0.98);
       }
 
       final dynamicRadiusX = radiusX * (isSelected ? pulseFactor : 1.0);
@@ -277,10 +285,10 @@ class _MuscleHeatmapPainter extends CustomPainter {
         ..shader = RadialGradient(
           colors: [
             color.withValues(alpha: baseOpacity),
-            color.withValues(alpha: baseOpacity * 0.55),
-            color.withValues(alpha: 0.0),
+            color.withValues(alpha: baseOpacity * 0.78),
+            color.withValues(alpha: 0.12),
           ],
-          stops: const [0.0, 0.65, 1.0],
+          stops: const [0.0, 0.72, 1.0],
         ).createShader(
           Rect.fromCenter(
             center: center,
@@ -299,20 +307,20 @@ class _MuscleHeatmapPainter extends CustomPainter {
         paint,
       );
 
-      // Draw subtle core glow for HEAVY or selected muscles
-      if (intensity == 'HEAVY' || intensity == 'HIGH' || isSelected) {
-        final corePaint = Paint()
-          ..color = color.withValues(alpha: isSelected ? 0.45 : 0.28)
-          ..blendMode = BlendMode.srcOver;
-        canvas.drawOval(
-          Rect.fromCenter(
-            center: center,
-            width: dynamicRadiusX * 0.75,
-            height: dynamicRadiusY * 0.75,
-          ),
-          corePaint,
-        );
-      }
+      // Core glow for saturated, unmistakable muscle tone
+      final corePaint = Paint()
+        ..color = color.withValues(
+          alpha: isSelected ? 0.60 : (intensity == 'HEAVY' ? 0.48 : 0.35),
+        )
+        ..blendMode = BlendMode.srcOver;
+      canvas.drawOval(
+        Rect.fromCenter(
+          center: center,
+          width: dynamicRadiusX * 0.72,
+          height: dynamicRadiusY * 0.72,
+        ),
+        corePaint,
+      );
     }
 
     // 1. CHEST (Front Body center-chest)
@@ -436,13 +444,49 @@ class _MuscleHeatmapPainter extends CustomPainter {
       );
     }
 
-    // 6. LEGS (Front Quadriceps & Back Hamstrings / Glutes / Calves)
+    // 6. LEGS (Front Quadriceps, Knees, Calves & Back Glutes, Hamstrings, Calves)
     final legs = _find('Legs');
     if (legs != null) {
       final isSel = selectedMuscle?.toLowerCase() == 'legs';
-      // Front Quads
+
+      // --- FRONT VIEW (Left Figure) ---
+      // Front Upper Quads
       drawHeatZone(
-        center: Offset(w * 0.21, h * 0.58),
+        center: Offset(w * 0.205, h * 0.58),
+        radiusX: w * 0.052,
+        radiusY: h * 0.105,
+        color: legs.intensityColor,
+        intensity: legs.intensity,
+        isSelected: isSel,
+      );
+      drawHeatZone(
+        center: Offset(w * 0.285, h * 0.58),
+        radiusX: w * 0.052,
+        radiusY: h * 0.105,
+        color: legs.intensityColor,
+        intensity: legs.intensity,
+        isSelected: isSel,
+      );
+      // Front Lower Quads & Tear-drops
+      drawHeatZone(
+        center: Offset(w * 0.205, h * 0.68),
+        radiusX: w * 0.044,
+        radiusY: h * 0.055,
+        color: legs.intensityColor,
+        intensity: legs.intensity,
+        isSelected: isSel,
+      );
+      drawHeatZone(
+        center: Offset(w * 0.285, h * 0.68),
+        radiusX: w * 0.044,
+        radiusY: h * 0.055,
+        color: legs.intensityColor,
+        intensity: legs.intensity,
+        isSelected: isSel,
+      );
+      // Front Shins & Calves
+      drawHeatZone(
+        center: Offset(w * 0.190, h * 0.81),
         radiusX: w * 0.038,
         radiusY: h * 0.088,
         color: legs.intensityColor,
@@ -450,59 +494,62 @@ class _MuscleHeatmapPainter extends CustomPainter {
         isSelected: isSel,
       );
       drawHeatZone(
-        center: Offset(w * 0.29, h * 0.58),
+        center: Offset(w * 0.300, h * 0.81),
         radiusX: w * 0.038,
         radiusY: h * 0.088,
+        color: legs.intensityColor,
+        intensity: legs.intensity,
+        isSelected: isSel,
+      );
+
+      // --- BACK VIEW (Right Figure) ---
+      // Back Glutes (Pelvis / Buttocks)
+      drawHeatZone(
+        center: Offset(w * 0.710, h * 0.51),
+        radiusX: w * 0.055,
+        radiusY: h * 0.058,
+        color: legs.intensityColor,
+        intensity: legs.intensity,
+        isSelected: isSel,
+      );
+      drawHeatZone(
+        center: Offset(w * 0.780, h * 0.51),
+        radiusX: w * 0.055,
+        radiusY: h * 0.058,
         color: legs.intensityColor,
         intensity: legs.intensity,
         isSelected: isSel,
       );
       // Back Hamstrings
       drawHeatZone(
-        center: Offset(w * 0.71, h * 0.60),
-        radiusX: w * 0.038,
-        radiusY: h * 0.088,
+        center: Offset(w * 0.712, h * 0.63),
+        radiusX: w * 0.048,
+        radiusY: h * 0.098,
         color: legs.intensityColor,
         intensity: legs.intensity,
         isSelected: isSel,
       );
       drawHeatZone(
-        center: Offset(w * 0.79, h * 0.60),
-        radiusX: w * 0.038,
-        radiusY: h * 0.088,
+        center: Offset(w * 0.778, h * 0.63),
+        radiusX: w * 0.048,
+        radiusY: h * 0.098,
         color: legs.intensityColor,
         intensity: legs.intensity,
         isSelected: isSel,
       );
-      // Calves (Front & Back)
+      // Back Calves (Gastrocnemius & Soleus)
       drawHeatZone(
-        center: Offset(w * 0.21, h * 0.78),
-        radiusX: w * 0.026,
-        radiusY: h * 0.052,
-        color: legs.intensityColor,
-        intensity: legs.intensity,
-        isSelected: isSel,
-      );
-      drawHeatZone(
-        center: Offset(w * 0.29, h * 0.78),
-        radiusX: w * 0.026,
-        radiusY: h * 0.052,
+        center: Offset(w * 0.705, h * 0.81),
+        radiusX: w * 0.042,
+        radiusY: h * 0.090,
         color: legs.intensityColor,
         intensity: legs.intensity,
         isSelected: isSel,
       );
       drawHeatZone(
-        center: Offset(w * 0.71, h * 0.78),
-        radiusX: w * 0.026,
-        radiusY: h * 0.052,
-        color: legs.intensityColor,
-        intensity: legs.intensity,
-        isSelected: isSel,
-      );
-      drawHeatZone(
-        center: Offset(w * 0.79, h * 0.78),
-        radiusX: w * 0.026,
-        radiusY: h * 0.052,
+        center: Offset(w * 0.785, h * 0.81),
+        radiusX: w * 0.042,
+        radiusY: h * 0.090,
         color: legs.intensityColor,
         intensity: legs.intensity,
         isSelected: isSel,
