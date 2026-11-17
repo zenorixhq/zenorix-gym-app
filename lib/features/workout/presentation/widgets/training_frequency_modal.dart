@@ -2,6 +2,7 @@ import 'package:fitnessapp/app/theme/app_colors.dart';
 import 'package:fitnessapp/app/theme/app_radii.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
 import 'package:fitnessapp/app/theme/app_typography.dart';
+import 'package:fitnessapp/features/workout/presentation/widgets/dynamic_muscle_diagram.dart';
 import 'package:fitnessapp/features/workout/services/training_frequency_service.dart';
 import 'package:fitnessapp/features/workout/services/workout_service.dart';
 import 'package:fitnessapp/shared/widgets/pro_action_button.dart';
@@ -159,6 +160,21 @@ class _TrainingFrequencyModalState extends State<TrainingFrequencyModal> {
                         _buildWeeklyScheduleMatrix(report),
                         const SizedBox(height: AppSpacing.xl),
                       ],
+
+                      // Visual Muscle Heatmap
+                      Container(
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF8FAFC),
+                          borderRadius: BorderRadius.circular(AppRadii.xl),
+                          border: Border.all(color: AppColors.divider),
+                        ),
+                        child: DynamicMuscleDiagram(
+                          muscleSplits: report.muscleSplits,
+                          height: 210,
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.xl),
 
                       // Muscle Group Frequency Distribution
                       _buildMuscleGroupSection(report),

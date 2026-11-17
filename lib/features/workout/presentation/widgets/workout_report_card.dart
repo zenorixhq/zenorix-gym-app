@@ -1,6 +1,7 @@
 import 'package:fitnessapp/app/theme/app_colors.dart';
 import 'package:fitnessapp/app/theme/app_radii.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
+import 'package:fitnessapp/features/workout/presentation/widgets/dynamic_muscle_diagram.dart';
 import 'package:fitnessapp/features/workout/presentation/widgets/training_frequency_modal.dart';
 import 'package:fitnessapp/features/workout/services/training_frequency_service.dart';
 import 'package:fitnessapp/features/workout/services/workout_service.dart';
@@ -16,6 +17,7 @@ class WorkoutReportCard extends StatefulWidget {
 
 class _WorkoutReportCardState extends State<WorkoutReportCard> {
   FrequencyTimeframe _timeframe = FrequencyTimeframe.thisWeek;
+  String? _selectedMuscle;
 
   @override
   Widget build(BuildContext context) {
@@ -140,56 +142,88 @@ class _WorkoutReportCardState extends State<WorkoutReportCard> {
 
               const SizedBox(height: AppSpacing.md),
 
-              // Anatomical Muscle Heatmap Image
-              SizedBox(
+              // Dynamic Anatomical Muscle Heatmap matching chip color codes
+              DynamicMuscleDiagram(
+                muscleSplits: report.muscleSplits,
                 height: 270,
-                child: Image.asset(
-                  "assets/images/workout/humen_muscles.png",
-                  fit: BoxFit.contain,
-                ),
+                selectedMuscle: _selectedMuscle,
+                onMuscleSelected: (muscle) {
+                  setState(() {
+                    _selectedMuscle = muscle;
+                  });
+                },
               ),
 
               const SizedBox(height: AppSpacing.md),
 
-              // Muscle Group Stimulus Chips
+              // Interactive Muscle Group Stimulus Chips
               Wrap(
                 spacing: 6,
                 runSpacing: 6,
                 alignment: WrapAlignment.center,
                 children: report.muscleSplits.map((muscle) {
-                  return Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 3,
-                    ),
-                    decoration: BoxDecoration(
-                      color: muscle.intensityColor.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(AppRadii.full),
-                      border: Border.all(
-                        color: muscle.intensityColor.withValues(alpha: 0.3),
+                  final isSelected = _selectedMuscle?.toLowerCase() ==
+                      muscle.muscleName.toLowerCase();
+
+                  return InkWell(
+                    onTap: () {
+                      setState(() {
+                        _selectedMuscle = isSelected ? null : muscle.muscleName;
+                      });
+                    },
+                    borderRadius: BorderRadius.circular(AppRadii.full),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 180),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
                       ),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Container(
-                          width: 6,
-                          height: 6,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: muscle.intensityColor,
-                          ),
+                      decoration: BoxDecoration(
+                        color: isSelected
+                            ? muscle.intensityColor.withValues(alpha: 0.22)
+                            : muscle.intensityColor.withValues(alpha: 0.08),
+                        borderRadius: BorderRadius.circular(AppRadii.full),
+                        border: Border.all(
+                          color: isSelected
+                              ? muscle.intensityColor
+                              : muscle.intensityColor.withValues(alpha: 0.35),
+                          width: isSelected ? 1.5 : 1.0,
                         ),
-                        const SizedBox(width: 4),
-                        Text(
-                          '${muscle.muscleName} • ${muscle.sessionCount}x',
-                          style: TextStyle(
-                            fontSize: 10,
-                            fontWeight: FontWeight.w600,
-                            color: muscle.intensityColor,
+                        boxShadow: isSelected
+                            ? [
+                                BoxShadow(
+                                  color: muscle.intensityColor
+                                      .withValues(alpha: 0.25),
+                                  blurRadius: 6,
+                                  offset: const Offset(0, 2),
+                                ),
+                              ]
+                            : null,
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            width: 6,
+                            height: 6,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: muscle.intensityColor,
+                            ),
                           ),
-                        ),
-                      ],
+                          const SizedBox(width: 4),
+                          Text(
+                            '${muscle.muscleName} • ${muscle.sessionCount}x',
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: isSelected
+                                  ? FontWeight.w700
+                                  : FontWeight.w600,
+                              color: muscle.intensityColor,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   );
                 }).toList(),
