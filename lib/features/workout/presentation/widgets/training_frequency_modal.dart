@@ -446,7 +446,10 @@ class _TrainingFrequencyModalState extends State<TrainingFrequencyModal> {
                                 style: TextStyle(
                                   fontSize: 10,
                                   fontWeight: FontWeight.w700,
-                                  color: muscle.intensityColor,
+                                  color: (muscle.intensity == 'LIGHT' ||
+                                          muscle.intensity == 'LOW')
+                                      ? const Color(0xFFA16207)
+                                      : muscle.intensityColor,
                                 ),
                               ),
                             ),

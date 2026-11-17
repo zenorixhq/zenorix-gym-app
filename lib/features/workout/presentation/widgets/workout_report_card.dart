@@ -219,7 +219,10 @@ class _WorkoutReportCardState extends State<WorkoutReportCard> {
                               fontWeight: isSelected
                                   ? FontWeight.w700
                                   : FontWeight.w600,
-                              color: muscle.intensityColor,
+                              color: (muscle.intensity == 'LIGHT' ||
+                                      muscle.intensity == 'LOW')
+                                  ? const Color(0xFFA16207)
+                                  : muscle.intensityColor,
                             ),
                           ),
                         ],
@@ -338,11 +341,11 @@ class _BodyAnalysisIndicator extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         const Text(
-          'HIGH',
+          'HEAVY',
           style: TextStyle(
             fontSize: 10,
-            fontWeight: FontWeight.w500,
-            color: AppColors.textMuted,
+            fontWeight: FontWeight.w700,
+            color: Color(0xFF991B1B),
           ),
         ),
         const SizedBox(width: AppSpacing.sm),
@@ -353,13 +356,13 @@ class _BodyAnalysisIndicator extends StatelessWidget {
             child: Row(
               children: [
                 Expanded(
-                  child: Container(height: 10, color: const Color(0xFFBE123C)),
+                  child: Container(height: 10, color: const Color(0xFF991B1B)), // Dark Red (Heavy)
                 ),
                 Expanded(
-                  child: Container(height: 10, color: const Color(0xFFE11D48)),
+                  child: Container(height: 10, color: const Color(0xFFEF4444)), // Red (Medium)
                 ),
                 Expanded(
-                  child: Container(height: 10, color: const Color(0xFF94A3B8)),
+                  child: Container(height: 10, color: const Color(0xFFEAB308)), // Yellow (Light)
                 ),
               ],
             ),
@@ -367,11 +370,11 @@ class _BodyAnalysisIndicator extends StatelessWidget {
         ),
         const SizedBox(width: AppSpacing.sm),
         const Text(
-          'LOW',
+          'LIGHT',
           style: TextStyle(
             fontSize: 10,
-            fontWeight: FontWeight.w500,
-            color: AppColors.textMuted,
+            fontWeight: FontWeight.w700,
+            color: Color(0xFFA16207),
           ),
         ),
       ],

@@ -120,9 +120,9 @@ class TrainingFrequencyService {
     final percentage = (daysTrained / targetDays).clamp(0.0, 1.0);
 
     // Compute muscle frequencies & intensity colors
-    // HIGH: Color(0xFFBE123C) (Red/Crimson)
-    // MEDIUM: Color(0xFFE11D48) (Rose/Coral)
-    // LOW: Color(0xFF94A3B8) (Slate Muted)
+    // HEAVY: Color(0xFF991B1B) (Dark Red)
+    // MEDIUM: Color(0xFFEF4444) (Red)
+    // LIGHT: Color(0xFFEAB308) (Yellow)
     final highThreshold = (timeframe == FrequencyTimeframe.thisWeek) ? 2 : 6;
     final medThreshold = (timeframe == FrequencyTimeframe.thisWeek) ? 1 : 2;
 
@@ -132,14 +132,14 @@ class TrainingFrequencyService {
       Color color;
 
       if (count >= highThreshold) {
-        intensity = 'HIGH';
-        color = const Color(0xFFBE123C);
+        intensity = 'HEAVY';
+        color = const Color(0xFF991B1B); // Dark Red (Heavy)
       } else if (count >= medThreshold) {
         intensity = 'MEDIUM';
-        color = const Color(0xFFE11D48);
+        color = const Color(0xFFEF4444); // Red (Medium)
       } else {
-        intensity = 'LOW';
-        color = const Color(0xFF94A3B8);
+        intensity = 'LIGHT';
+        color = const Color(0xFFEAB308); // Yellow (Light)
       }
 
       return MuscleFrequency(

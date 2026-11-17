@@ -57,12 +57,12 @@ class _DynamicMuscleDiagramState extends State<DynamicMuscleDiagram>
 
   Color _getMuscleColor(String name) {
     final m = _getMuscle(name);
-    return m?.intensityColor ?? const Color(0xFF94A3B8);
+    return m?.intensityColor ?? const Color(0xFFEAB308);
   }
 
   String _getMuscleIntensity(String name) {
     final m = _getMuscle(name);
-    return m?.intensity ?? 'LOW';
+    return m?.intensity ?? 'LIGHT';
   }
 
   int _getMuscleSessions(String name) {
@@ -85,18 +85,10 @@ class _DynamicMuscleDiagramState extends State<DynamicMuscleDiagram>
         child: Stack(
           fit: StackFit.expand,
           children: [
-            // 1. Base Layer: Grayscale Anatomical Body (Desaturates baked red without breaking outlines)
-            ColorFiltered(
-              colorFilter: const ColorFilter.matrix(<double>[
-                0.2126, 0.7152, 0.0722, 0, 0,
-                0.2126, 0.7152, 0.0722, 0, 0,
-                0.2126, 0.7152, 0.0722, 0, 0,
-                0,      0,      0,      1, 0,
-              ]),
-              child: Image.asset(
-                'assets/images/workout/humen_muscles.png',
-                fit: BoxFit.contain,
-              ),
+            // 1. Base Layer: Natural Anatomical Body Diagram (Preserves original diagram colors without converting to black)
+            Image.asset(
+              'assets/images/workout/humen_muscles.png',
+              fit: BoxFit.contain,
             ),
 
             // 2. Dynamic Heatmap Layer: Colors anatomical regions matching chip intensity colors
@@ -266,12 +258,12 @@ class _MuscleHeatmapPainter extends CustomPainter {
       bool isSelected = false,
     }) {
       double baseOpacity;
-      if (intensity == 'HIGH') {
-        baseOpacity = 0.58;
+      if (intensity == 'HEAVY' || intensity == 'HIGH') {
+        baseOpacity = 0.62;
       } else if (intensity == 'MEDIUM') {
-        baseOpacity = 0.42;
+        baseOpacity = 0.50;
       } else {
-        baseOpacity = 0.12;
+        baseOpacity = 0.40;
       }
 
       if (isSelected) {
@@ -285,7 +277,7 @@ class _MuscleHeatmapPainter extends CustomPainter {
         ..shader = RadialGradient(
           colors: [
             color.withValues(alpha: baseOpacity),
-            color.withValues(alpha: baseOpacity * 0.6),
+            color.withValues(alpha: baseOpacity * 0.55),
             color.withValues(alpha: 0.0),
           ],
           stops: const [0.0, 0.65, 1.0],
@@ -296,7 +288,7 @@ class _MuscleHeatmapPainter extends CustomPainter {
             height: dynamicRadiusY * 2,
           ),
         )
-        ..blendMode = BlendMode.srcATop;
+        ..blendMode = BlendMode.srcOver;
 
       canvas.drawOval(
         Rect.fromCenter(
@@ -307,11 +299,11 @@ class _MuscleHeatmapPainter extends CustomPainter {
         paint,
       );
 
-      // Draw subtle core glow for HIGH or selected muscles
-      if (intensity == 'HIGH' || isSelected) {
+      // Draw subtle core glow for HEAVY or selected muscles
+      if (intensity == 'HEAVY' || intensity == 'HIGH' || isSelected) {
         final corePaint = Paint()
           ..color = color.withValues(alpha: isSelected ? 0.45 : 0.28)
-          ..blendMode = BlendMode.srcATop;
+          ..blendMode = BlendMode.srcOver;
         canvas.drawOval(
           Rect.fromCenter(
             center: center,
