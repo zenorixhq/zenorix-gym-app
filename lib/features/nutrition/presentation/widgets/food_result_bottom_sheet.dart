@@ -2,6 +2,7 @@ import 'package:fitnessapp/app/routes.dart';
 import 'package:fitnessapp/app/theme/app_colors.dart';
 import 'package:fitnessapp/app/theme/app_radii.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
+import 'package:fitnessapp/features/badges/services/achievement_notification_service.dart';
 import 'package:fitnessapp/features/nutrition/data/meal_type_config.dart';
 import 'package:fitnessapp/features/nutrition/models/food_model.dart';
 import 'package:fitnessapp/features/nutrition/models/meal_type.dart';
@@ -289,6 +290,18 @@ class _FoodResultBottomSheetState extends State<FoodResultBottomSheet> {
                             );
                             if (!context.mounted) return;
                             context.go(AppRoutes.home, extra: 3);
+                            final totalCals = (NutritionService
+                                    .todayTotalsNotifier.value['calories'] ??
+                                0)
+                                .round();
+                            if (totalCals >= 2050) {
+                              AchievementNotificationService
+                                  .notifyCalorieGoalCompleted(
+                                context,
+                                consumedCalories: totalCals,
+                                targetCalories: 2050,
+                              );
+                            }
                           },
                   ),
                 ),

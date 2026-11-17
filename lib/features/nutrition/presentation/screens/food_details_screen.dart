@@ -3,6 +3,7 @@ import 'package:fitnessapp/app/theme/app_colors.dart';
 import 'package:fitnessapp/app/theme/app_radii.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
 import 'package:fitnessapp/app/theme/app_typography.dart';
+import 'package:fitnessapp/features/badges/services/achievement_notification_service.dart';
 import 'package:fitnessapp/features/nutrition/data/meal_type_config.dart';
 import 'package:fitnessapp/features/nutrition/models/food_model.dart';
 import 'package:fitnessapp/features/nutrition/models/meal_type.dart';
@@ -38,6 +39,18 @@ class FoodDetailsScreen extends StatefulWidget {
 
 class _FoodDetailsScreenState extends State<FoodDetailsScreen> {
   bool _isLogging = false;
+
+  void _checkAndCelebrateCalorieGoal(BuildContext context) {
+    final totalCals =
+        (NutritionService.todayTotalsNotifier.value['calories'] ?? 0).round();
+    if (totalCals >= 2050) {
+      AchievementNotificationService.notifyCalorieGoalCompleted(
+        context,
+        consumedCalories: totalCals,
+        targetCalories: 2050,
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -215,6 +228,7 @@ class _FoodDetailsScreenState extends State<FoodDetailsScreen> {
                             );
                             if (!mounted) return;
                             context.go(AppRoutes.home, extra: 3);
+                            _checkAndCelebrateCalorieGoal(context);
                           } else {
                             await MealSelectionDialog.show(
                               context: context,
@@ -244,6 +258,7 @@ class _FoodDetailsScreenState extends State<FoodDetailsScreen> {
                                 );
                                 if (!mounted) return;
                                 context.go(AppRoutes.home, extra: 3);
+                                _checkAndCelebrateCalorieGoal(context);
                               },
                             );
                           }

@@ -31,6 +31,7 @@ class WorkoutSessionActionCard extends StatelessWidget {
 
   final VoidCallback? onAddTime;
   final VoidCallback? onSkip;
+  final VoidCallback? onAddSet;
 
   const WorkoutSessionActionCard({
     super.key,
@@ -48,6 +49,7 @@ class WorkoutSessionActionCard extends StatelessWidget {
     this.onNext,
     this.onAddTime,
     this.onSkip,
+    this.onAddSet,
   });
 
   @override
@@ -350,15 +352,52 @@ class WorkoutSessionActionCard extends StatelessWidget {
 
   // ACTIONS
   Widget _exerciseActions({required bool pause}) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      spacing: AppSpacing.lg,
+    return Column(
+      mainAxisSize: MainAxisSize.min,
       children: [
-        _TextActionButton(text: 'Prv', onTap: onPrevious),
-
-        _PauseButton(onTap: pause ? onPause : onPlay, pause: pause),
-
-        _TextActionButton(text: 'Next', onTap: onNext),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          spacing: AppSpacing.lg,
+          children: [
+            _TextActionButton(text: 'Prv', onTap: onPrevious),
+            _PauseButton(onTap: pause ? onPause : onPlay, pause: pause),
+            _TextActionButton(text: 'Next', onTap: onNext),
+          ],
+        ),
+        if (onAddSet != null) ...[
+          const SizedBox(height: 14),
+          InkWell(
+            onTap: onAddSet,
+            borderRadius: BorderRadius.circular(AppRadii.full),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF3E8FF),
+                borderRadius: BorderRadius.circular(AppRadii.full),
+                border: Border.all(color: const Color(0xFFD8B4FE)),
+              ),
+              child: const Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.add_circle_outline_rounded,
+                    size: 15,
+                    color: Color(0xFF6B21A8),
+                  ),
+                  SizedBox(width: 5),
+                  Text(
+                    '+ Extra Set',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: Color(0xFF6B21A8),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
       ],
     );
   }

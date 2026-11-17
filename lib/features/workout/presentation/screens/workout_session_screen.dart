@@ -46,6 +46,8 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen> {
       title: title,
       plannedCalories: calories,
       plannedDurationMinutes: duration,
+      extraSetsPerExercise: 1,
+      onWorkoutCompleted: _navigateToCompleted,
     );
     _viewModel.addListener(_onViewModelChanged);
   }
@@ -64,22 +66,27 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen> {
     }
   }
 
+  void _navigateToCompleted() {
+    if (!mounted) return;
+    context.pushReplacement(
+      AppRoutes.workoutCompleted,
+      extra: WorkoutCompletedArgs(
+        exercises: _viewModel.exercises,
+        workoutTitle: _viewModel.workoutTitle,
+        durationMinutes: _viewModel.effectiveDurationMinutes,
+        caloriesBurnt: _viewModel.effectiveCaloriesBurnt,
+        totalSets: _viewModel.totalWorkoutSets,
+        totalReps: _viewModel.totalWorkoutReps,
+      ),
+    );
+  }
+
   // NEXT
   void _onNext() {
     final hasNext = _viewModel.goToNextSetOrExercise();
 
     if (!hasNext) {
-      context.pushReplacement(
-        AppRoutes.workoutCompleted,
-        extra: WorkoutCompletedArgs(
-          exercises: _viewModel.exercises,
-          workoutTitle: _viewModel.workoutTitle,
-          durationMinutes: _viewModel.effectiveDurationMinutes,
-          caloriesBurnt: _viewModel.effectiveCaloriesBurnt,
-          totalSets: _viewModel.totalWorkoutSets,
-          totalReps: _viewModel.totalWorkoutReps,
-        ),
-      );
+      _navigateToCompleted();
     }
   }
 
@@ -194,6 +201,7 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen> {
                 onNext: _onNext,
                 onAddTime: _viewModel.addRestTime,
                 onSkip: _viewModel.skipRest,
+                onAddSet: _viewModel.addExtraSetToCurrentExercise,
               ),
 
               WorkoutListSection(

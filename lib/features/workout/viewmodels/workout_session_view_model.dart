@@ -14,15 +14,22 @@ class WorkoutSessionViewModel extends ChangeNotifier {
   final int plannedCalories;
   final int plannedDurationMinutes;
   final DateTime startTime;
+  final VoidCallback? onWorkoutCompleted;
 
   int _currentExerciseIndex = 0;
   int _currentSetIndex = 0;
+
+  // Extra set configuration (+1 extra set added for all exercises by default)
+  final int extraSetsPerExercise;
+  final Map<int, int> _dynamicExtraSets = {};
 
   WorkoutSessionViewModel({
     List<WorkoutExercise>? initialExercises,
     String? title,
     int? plannedCalories,
     int? plannedDurationMinutes,
+    this.extraSetsPerExercise = 1,
+    this.onWorkoutCompleted,
   })  : exercises = (initialExercises != null && initialExercises.isNotEmpty)
             ? initialExercises
             : WorkoutDummyData.chestWorkout,
@@ -60,26 +67,37 @@ class WorkoutSessionViewModel extends ChangeNotifier {
     return match != null ? int.parse(match.group(0)!) : 12;
   }
 
-  /// Total number of sets configured for the current exercise
-  int get currentExerciseTotalSets => parseExerciseSets(currentExercise);
+  /// Total sets for a given exercise index including the configured +1 extra set and dynamic sets
+  int getExerciseTotalSets(int exerciseIndex) {
+    if (exerciseIndex < 0 || exerciseIndex >= exercises.length) {
+      return 3 + extraSetsPerExercise;
+    }
+    final baseSets = parseExerciseSets(exercises[exerciseIndex]);
+    final extra = extraSetsPerExercise + (_dynamicExtraSets[exerciseIndex] ?? 0);
+    return baseSets + extra;
+  }
 
-  /// 1-based set number for the current exercise (e.g. 1, 2, 3)
+  /// Total number of sets configured for the current exercise
+  int get currentExerciseTotalSets =>
+      getExerciseTotalSets(_currentExerciseIndex);
+
+  /// 1-based set number for the current exercise (e.g. 1, 2, 3, 4)
   int get currentSetNumber => _currentSetIndex + 1;
 
   /// Total sets across all exercises in this workout session
   int get totalWorkoutSets {
     int total = 0;
-    for (final ex in exercises) {
-      total += parseExerciseSets(ex);
+    for (int i = 0; i < exercises.length; i++) {
+      total += getExerciseTotalSets(i);
     }
-    return total > 0 ? total : (exercises.length * 3);
+    return total > 0 ? total : (exercises.length * (3 + extraSetsPerExercise));
   }
 
-  /// 1-based overall set number across the entire workout (e.g. Set 1 to 12)
+  /// 1-based overall set number across the entire workout (e.g. Set 1 to 16)
   int get currentOverallSetNumber {
     int setsBefore = 0;
     for (int i = 0; i < _currentExerciseIndex; i++) {
-      setsBefore += parseExerciseSets(exercises[i]);
+      setsBefore += getExerciseTotalSets(i);
     }
     return setsBefore + _currentSetIndex + 1;
   }
@@ -94,8 +112,9 @@ class WorkoutSessionViewModel extends ChangeNotifier {
   /// Total reps across all exercises and their sets, pulling exact reps from library / progression
   int get totalWorkoutReps {
     int sum = 0;
-    for (final ex in exercises) {
-      final sets = parseExerciseSets(ex);
+    for (int i = 0; i < exercises.length; i++) {
+      final sets = getExerciseTotalSets(i);
+      final ex = exercises[i];
       final prog = ProgressiveOverloadService.getProgression(ex.title);
       final reps = prog.currentReps > 0
           ? prog.currentReps
@@ -112,6 +131,13 @@ class WorkoutSessionViewModel extends ChangeNotifier {
     return prog.currentReps > 0
         ? prog.currentReps
         : parseExerciseReps(currentExercise.reps);
+  }
+
+  /// Adds 1 additional set to the current exercise dynamically
+  void addExtraSetToCurrentExercise() {
+    _dynamicExtraSets[_currentExerciseIndex] =
+        (_dynamicExtraSets[_currentExerciseIndex] ?? 0) + 1;
+    notifyListeners();
   }
 
   /// Formatted reps string reflecting the exact value from library (e.g. "15 Reps")
@@ -253,6 +279,7 @@ class WorkoutSessionViewModel extends ChangeNotifier {
     if (isLastSetOfWorkout) {
       _cardType = WorkoutSessionCardType.start;
       notifyListeners();
+      onWorkoutCompleted?.call();
       return;
     }
 
@@ -321,7 +348,7 @@ class WorkoutSessionViewModel extends ChangeNotifier {
       _currentSetIndex--;
     } else if (_currentExerciseIndex > 0) {
       _currentExerciseIndex--;
-      _currentSetIndex = parseExerciseSets(exercises[_currentExerciseIndex]) - 1;
+      _currentSetIndex = getExerciseTotalSets(_currentExerciseIndex) - 1;
     }
 
     _exerciseElapsedSeconds = 0;

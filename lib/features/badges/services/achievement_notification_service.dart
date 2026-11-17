@@ -167,6 +167,28 @@ class AchievementNotificationService {
     );
   }
 
+  /// 🥗 Daily Calorie Goal Completion Celebration (>= 2,050 Cal)
+  static Future<void> notifyCalorieGoalCompleted(
+    BuildContext context, {
+    required int consumedCalories,
+    required int targetCalories,
+    bool force = false,
+  }) {
+    final today = DateTime.now().toLocal().toIso8601String().substring(0, 10);
+    return notify(
+      context: context,
+      achievementKey: 'calorie_goal_completed_$today',
+      title: 'Calorie Target Reached! 🎯',
+      subtitle:
+          'Incredible nutrition discipline! You logged $consumedCalories / $targetCalories Cal today.',
+      xpReward: 300,
+      icon: Icons.restaurant_rounded,
+      accentColor: const Color(0xFF10B981),
+      tag: 'NUTRITION GOAL COMPLETED',
+      force: force,
+    );
+  }
+
   /// 🎯 Full Daily Hydration Goal Completed
   static Future<void> notifyDailyHydrationGoal(
     BuildContext context,

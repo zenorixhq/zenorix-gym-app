@@ -2,6 +2,7 @@ import 'package:fitnessapp/app/theme/app_colors.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
 import 'package:fitnessapp/app/theme/app_typography.dart';
 import 'package:fitnessapp/app/routes.dart';
+import 'package:fitnessapp/features/badges/services/achievement_notification_service.dart';
 import 'package:fitnessapp/features/nutrition/presentation/widgets/suggested_food_section.dart';
 import 'package:fitnessapp/features/nutrition/presentation/widgets/water_intake_card.dart';
 import 'package:fitnessapp/features/nutrition/services/nutrition_service.dart';
@@ -43,6 +44,27 @@ class _NutritionScreenState extends State<NutritionScreen> {
     super.initState();
     NutritionService.fetchTodayMealLogs();
     WorkoutService.fetchRecentWorkouts();
+    NutritionService.todayTotalsNotifier.addListener(_checkCalorieGoal);
+    // Initial check in case target was already met today
+    WidgetsBinding.instance.addPostFrameCallback((_) => _checkCalorieGoal());
+  }
+
+  @override
+  void dispose() {
+    NutritionService.todayTotalsNotifier.removeListener(_checkCalorieGoal);
+    super.dispose();
+  }
+
+  void _checkCalorieGoal() {
+    final cals =
+        (NutritionService.todayTotalsNotifier.value['calories'] ?? 0).round();
+    if (cals >= 2050 && mounted) {
+      AchievementNotificationService.notifyCalorieGoalCompleted(
+        context,
+        consumedCalories: cals,
+        targetCalories: 2050,
+      );
+    }
   }
 
   @override
