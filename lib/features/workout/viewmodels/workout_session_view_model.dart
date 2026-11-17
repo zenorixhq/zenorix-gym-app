@@ -19,7 +19,7 @@ class WorkoutSessionViewModel extends ChangeNotifier {
   int _currentExerciseIndex = 0;
   int _currentSetIndex = 0;
 
-  // Extra set configuration (+1 extra set added for all exercises by default)
+  // Extra set configuration (0 by default; user can add dynamic bonus sets via + Extra Set button)
   final int extraSetsPerExercise;
   final Map<int, int> _dynamicExtraSets = {};
 
@@ -28,7 +28,7 @@ class WorkoutSessionViewModel extends ChangeNotifier {
     String? title,
     int? plannedCalories,
     int? plannedDurationMinutes,
-    this.extraSetsPerExercise = 1,
+    this.extraSetsPerExercise = 0,
     this.onWorkoutCompleted,
   })  : exercises = (initialExercises != null && initialExercises.isNotEmpty)
             ? initialExercises

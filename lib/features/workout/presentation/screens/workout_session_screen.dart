@@ -46,7 +46,7 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen> {
       title: title,
       plannedCalories: calories,
       plannedDurationMinutes: duration,
-      extraSetsPerExercise: 1,
+      extraSetsPerExercise: 0,
       onWorkoutCompleted: _navigateToCompleted,
     );
     _viewModel.addListener(_onViewModelChanged);
