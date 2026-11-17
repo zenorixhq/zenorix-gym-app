@@ -6,12 +6,14 @@ import 'package:fitnessapp/features/membership/presentation/widgets/freeze_membe
 import 'package:fitnessapp/features/membership/services/membership_service.dart';
 import 'package:fitnessapp/features/trainer/models/booking_model.dart';
 import 'package:fitnessapp/features/trainer/services/booking_service.dart';
+import 'package:fitnessapp/features/profile/presentation/widgets/connected_devices_modal.dart';
 import 'package:fitnessapp/features/profile/presentation/widgets/invite_friend_modal.dart';
 import 'package:fitnessapp/features/profile/presentation/widgets/kyc_verification_modal.dart';
 import 'package:fitnessapp/features/profile/presentation/widgets/membership_card.dart';
 import 'package:fitnessapp/features/profile/presentation/widgets/profile_header.dart';
 import 'package:fitnessapp/features/profile/presentation/widgets/profile_menu_tile.dart';
 import 'package:fitnessapp/features/profile/services/profile_image_service.dart';
+import 'package:fitnessapp/features/profile/services/wearables_service.dart';
 import 'package:fitnessapp/shared/widgets/confirmation_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -129,13 +131,26 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     subtitle: 'Free 1-Day Pass • Code: U45-GUEST-FREE',
                     onTap: () => InviteFriendModal.show(context),
                   ),
-                  ProfileMenuTile(
-                    icon: HugeIcons.strokeRoundedSmartWatch03,
-                    iconColor: const Color(0xFF9132DB),
-                    iconBg: const Color(0xFFF5E8FF),
-                    title: 'Connected Devices',
-                    subtitle: 'Add Smart Watches',
-                    onTap: () {},
+                  ListenableBuilder(
+                    listenable: Listenable.merge([
+                      WearablesService.isGoogleFitConnectedNotifier,
+                      WearablesService.isWearOSConnectedNotifier,
+                      WearablesService.isSamsungHealthConnectedNotifier,
+                    ]),
+                    builder: (context, _) {
+                      final hasDevice = WearablesService.hasAnyConnectedDevice;
+                      final primaryName = WearablesService.primaryConnectedDeviceName;
+                      return ProfileMenuTile(
+                        icon: HugeIcons.strokeRoundedSmartWatch03,
+                        iconColor: const Color(0xFF9132DB),
+                        iconBg: const Color(0xFFF5E8FF),
+                        title: 'Connected Devices',
+                        subtitle: hasDevice
+                            ? '$primaryName • Active & Synced'
+                            : 'Google Fit, Wear OS & Galaxy Watch',
+                        onTap: () => ConnectedDevicesModal.show(context),
+                      );
+                    },
                   ),
                   ProfileMenuTile(
                     icon: Icons.photo_camera_front_rounded,

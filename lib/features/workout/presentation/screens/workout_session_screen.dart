@@ -4,6 +4,7 @@ import 'package:fitnessapp/app/routes.dart';
 import 'package:fitnessapp/features/workout/presentation/widgets/leave_workout_progress.dart';
 import 'package:fitnessapp/shared/widgets/confirmation_dialog.dart';
 import 'package:go_router/go_router.dart';
+import 'package:fitnessapp/features/workout/presentation/widgets/live_heart_rate_badge.dart';
 import 'package:fitnessapp/features/workout/presentation/widgets/workout_list_section.dart';
 import 'package:fitnessapp/features/workout/presentation/widgets/workout_session_action_card.dart';
 import 'package:fitnessapp/features/workout/presentation/widgets/workout_session_progress_card.dart';
@@ -149,6 +150,10 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen> {
           ),
 
           centerTitle: true,
+          actions: const [
+            LiveHeartRateBadge(),
+            SizedBox(width: AppSpacing.md),
+          ],
         ),
 
         body: SingleChildScrollView(

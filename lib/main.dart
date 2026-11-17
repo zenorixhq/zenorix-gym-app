@@ -7,6 +7,7 @@ import 'package:fitnessapp/features/membership/services/membership_service.dart'
 import 'package:fitnessapp/features/nutrition/services/nutrition_service.dart';
 import 'package:fitnessapp/features/nutrition/services/water_service.dart';
 import 'package:fitnessapp/features/profile/services/profile_image_service.dart';
+import 'package:fitnessapp/features/profile/services/wearables_service.dart';
 import 'package:fitnessapp/features/workout/services/progressive_overload_service.dart';
 import 'package:fitnessapp/features/workout/services/recovery_schedule_service.dart';
 import 'package:fitnessapp/features/workout/services/workout_library_service.dart';
@@ -36,6 +37,7 @@ Future<void> main() async {
   await WorkoutLibraryService.initialize();
   BadgesService.initialize();
   await AchievementNotificationService.initialize();
+  await WearablesService.initialize();
 
   runApp(const ProviderScope(child: MyApp()));
 }

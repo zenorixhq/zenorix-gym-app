@@ -13,6 +13,7 @@ import 'package:fitnessapp/features/workout/presentation/widgets/workout_list_se
 import 'package:fitnessapp/features/workout/services/progressive_overload_service.dart';
 import 'package:fitnessapp/shared/widgets/inbody_card.dart';
 import 'package:fitnessapp/shared/widgets/pro_action_button.dart';
+import 'package:fitnessapp/features/profile/services/wearables_service.dart';
 import 'package:fitnessapp/features/workout/services/workout_service.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -406,6 +407,13 @@ class _WorkoutCompletedScreenState extends State<WorkoutCompletedScreen> {
                           durationMinutes: resolvedDuration,
                           exercisesCompleted: totalExercisesCount,
                           personalRecord: prInfo.description,
+                        );
+
+                        // Export completed session to Google Fit & Health Connect
+                        await WearablesService.exportWorkoutToGoogleFit(
+                          title: resolvedTitle,
+                          calories: resolvedCalories,
+                          durationMinutes: resolvedDuration,
                         );
 
                         if (!mounted) return;
