@@ -1,3 +1,4 @@
+import 'package:fitnessapp/features/profile/services/profile_image_service.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class AuthService {
@@ -33,13 +34,18 @@ class AuthService {
     required String email,
     required String password,
     required String fullName,
+    String? avatarUrl,
   }) async {
+    final data = <String, dynamic>{
+      'full_name': fullName.trim(),
+    };
+    if (avatarUrl != null && avatarUrl.trim().isNotEmpty) {
+      data['avatar_url'] = avatarUrl.trim();
+    }
     final response = await _client.auth.signUp(
       email: email.trim(),
       password: password,
-      data: {
-        'full_name': fullName.trim(),
-      },
+      data: data,
     );
     return response;
   }
@@ -59,5 +65,6 @@ class AuthService {
   /// Sign Out
   static Future<void> signOut() async {
     await _client.auth.signOut();
+    await ProfileImageService.resetToDefault();
   }
 }

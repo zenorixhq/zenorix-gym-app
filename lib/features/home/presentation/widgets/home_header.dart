@@ -7,6 +7,7 @@ import 'package:fitnessapp/app/theme/app_typography.dart';
 import 'package:fitnessapp/features/home/presentation/widgets/notification_icon.dart';
 import 'package:fitnessapp/features/profile/presentation/widgets/member_qr_pass_modal.dart';
 import 'package:fitnessapp/features/profile/services/profile_image_service.dart';
+import 'package:fitnessapp/shared/widgets/app_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hugeicons/hugeicons.dart';
@@ -37,12 +38,14 @@ class HomeHeader extends StatelessWidget {
       } catch (_) {}
     }
 
-    return Image.network(
-      source,
+    final targetUrl =
+        source.isNotEmpty ? source : ProfileImageService.defaultAvatar;
+    return AppNetworkImage(
+      imageUrl: targetUrl,
       width: 50,
       height: 50,
       fit: BoxFit.cover,
-      errorBuilder: (_, _, _) => Image.asset(
+      errorWidget: Image.asset(
         profileImage,
         width: 50,
         height: 50,

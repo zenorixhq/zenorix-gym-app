@@ -66,7 +66,8 @@ class _TrainerDetailsScreenState extends State<TrainerDetailsScreen> {
             children: [
               // Trainer Profile Header
               const ProfileHeader(
-                imageUrl: 'https://i.pravatar.cc/300?img=12',
+                imageUrl:
+                    'https://images.unsplash.com/photo-1594381898411-846e7d193883?auto=format&fit=crop&w=400&q=80',
                 name: 'Georgia',
                 email: 'georgia@fitness.com',
                 phone: '+91 9876543210',

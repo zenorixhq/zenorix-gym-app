@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:image_picker/image_picker.dart';
@@ -11,6 +12,36 @@ class ProfileImageService {
   static const String _kycIdNumberKey = 'u45_kyc_id_number';
   static const String _kycDocFrontKey = 'u45_kyc_doc_front';
   static const String _kycSelfieKey = 'u45_kyc_selfie';
+
+  static String _userAvatarKey(String? userId) =>
+      userId != null && userId.isNotEmpty
+          ? 'u45_user_avatar_url_$userId'
+          : _avatarStorageKey;
+
+  static String _userKycVerifiedKey(String? userId) =>
+      userId != null && userId.isNotEmpty
+          ? 'u45_kyc_verified_$userId'
+          : _kycVerifiedKey;
+
+  static String _userKycIdTypeKey(String? userId) =>
+      userId != null && userId.isNotEmpty
+          ? 'u45_kyc_id_type_$userId'
+          : _kycIdTypeKey;
+
+  static String _userKycIdNumberKey(String? userId) =>
+      userId != null && userId.isNotEmpty
+          ? 'u45_kyc_id_number_$userId'
+          : _kycIdNumberKey;
+
+  static String _userKycDocFrontKey(String? userId) =>
+      userId != null && userId.isNotEmpty
+          ? 'u45_kyc_doc_front_$userId'
+          : _kycDocFrontKey;
+
+  static String _userKycSelfieKey(String? userId) =>
+      userId != null && userId.isNotEmpty
+          ? 'u45_kyc_selfie_$userId'
+          : _kycSelfieKey;
 
   /// Default athletic avatar
   static const String defaultAvatar =
@@ -45,43 +76,88 @@ class ProfileImageService {
       ValueNotifier<String?>(null);
 
   static final ImagePicker _picker = ImagePicker();
+  static StreamSubscription<AuthState>? _authSubscription;
 
-  /// Initialize and load saved avatar & KYC data
+  /// Initialize and load saved avatar & KYC data, and attach auth listener
   static Future<void> initialize() async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      await syncForCurrentUser();
 
-      final savedAvatar = prefs.getString(_avatarStorageKey);
-      if (savedAvatar != null && savedAvatar.isNotEmpty) {
-        avatarNotifier.value = savedAvatar;
-      }
-
-      kycVerifiedNotifier.value = prefs.getBool(_kycVerifiedKey) ?? false;
-      kycIdTypeNotifier.value = prefs.getString(_kycIdTypeKey) ?? 'Passport';
-      kycIdNumberNotifier.value = prefs.getString(_kycIdNumberKey) ?? '';
-      kycDocFrontNotifier.value = prefs.getString(_kycDocFrontKey);
-      kycSelfieNotifier.value = prefs.getString(_kycSelfieKey);
-
-      // Check remote Supabase user metadata if available
-      final user = Supabase.instance.client.auth.currentUser;
-      if (user != null) {
-        final meta = user.userMetadata;
-        if (meta != null) {
-          if (meta['avatar_url'] != null &&
-              meta['avatar_url'].toString().isNotEmpty) {
-            avatarNotifier.value = meta['avatar_url'].toString();
-          }
-          if (meta['kyc_verified'] != null) {
-            kycVerifiedNotifier.value = meta['kyc_verified'] == true;
-          }
-          if (meta['kyc_id_type'] != null) {
-            kycIdTypeNotifier.value = meta['kyc_id_type'].toString();
-          }
+      _authSubscription?.cancel();
+      _authSubscription =
+          Supabase.instance.client.auth.onAuthStateChange.listen((data) async {
+        if (data.session != null && data.session?.user != null) {
+          await syncForCurrentUser(user: data.session?.user);
+        } else {
+          await resetToDefault();
         }
-      }
+      });
     } catch (e) {
       debugPrint('ProfileImageService.initialize error: $e');
     }
+  }
+
+  /// Syncs avatar & KYC for the current logged in user (from local storage + Supabase metadata)
+  static Future<void> syncForCurrentUser({User? user}) async {
+    try {
+      final activeUser = user ?? Supabase.instance.client.auth.currentUser;
+      final prefs = await SharedPreferences.getInstance();
+      final userId = activeUser?.id;
+
+      // 1. Check user-scoped local storage first
+      String? savedAvatar;
+      if (userId != null) {
+        savedAvatar = prefs.getString(_userAvatarKey(userId));
+      }
+      // Fallback to legacy global key if user-specific key not yet set
+      savedAvatar ??= prefs.getString(_avatarStorageKey);
+
+      // 2. Check remote Supabase user metadata
+      if (activeUser != null) {
+        final meta = activeUser.userMetadata;
+        if (meta != null) {
+          final remoteAvatar = meta['avatar_url'] as String?;
+          if (remoteAvatar != null && remoteAvatar.trim().isNotEmpty) {
+            savedAvatar = remoteAvatar.trim();
+            if (userId != null) {
+              await prefs.setString(_userAvatarKey(userId), savedAvatar);
+            }
+          }
+
+          if (meta['kyc_verified'] != null) {
+            kycVerifiedNotifier.value = meta['kyc_verified'] == true;
+          } else if (userId != null) {
+            kycVerifiedNotifier.value =
+                prefs.getBool(_userKycVerifiedKey(userId)) ?? false;
+          }
+
+          if (meta['kyc_id_type'] != null) {
+            kycIdTypeNotifier.value = meta['kyc_id_type'].toString();
+          } else if (userId != null) {
+            kycIdTypeNotifier.value =
+                prefs.getString(_userKycIdTypeKey(userId)) ?? 'Passport';
+          }
+        }
+      }
+
+      if (savedAvatar != null && savedAvatar.trim().isNotEmpty) {
+        avatarNotifier.value = savedAvatar.trim();
+      } else {
+        avatarNotifier.value = defaultAvatar;
+      }
+    } catch (e) {
+      debugPrint('ProfileImageService.syncForCurrentUser error: $e');
+    }
+  }
+
+  /// Reset to default avatar on logout
+  static Future<void> resetToDefault() async {
+    avatarNotifier.value = defaultAvatar;
+    kycVerifiedNotifier.value = false;
+    kycIdTypeNotifier.value = 'Passport';
+    kycIdNumberNotifier.value = '';
+    kycDocFrontNotifier.value = null;
+    kycSelfieNotifier.value = null;
   }
 
   /// Update avatar URL or base64 data
@@ -90,10 +166,13 @@ class ProfileImageService {
 
     try {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(_avatarStorageKey, urlOrPath);
+      final user = Supabase.instance.client.auth.currentUser;
 
-      // Background update in Supabase
-      _syncMetadata({'avatar_url': urlOrPath});
+      await prefs.setString(_avatarStorageKey, urlOrPath);
+      if (user != null) {
+        await prefs.setString(_userAvatarKey(user.id), urlOrPath);
+        _syncMetadata({'avatar_url': urlOrPath});
+      }
     } catch (e) {
       debugPrint('ProfileImageService.setAvatar error: $e');
     }
@@ -179,14 +258,28 @@ class ProfileImageService {
       }
 
       final prefs = await SharedPreferences.getInstance();
+      final user = Supabase.instance.client.auth.currentUser;
+      final userId = user?.id;
+
       await prefs.setBool(_kycVerifiedKey, true);
       await prefs.setString(_kycIdTypeKey, idType);
       await prefs.setString(_kycIdNumberKey, idNumber);
+      if (userId != null) {
+        await prefs.setBool(_userKycVerifiedKey(userId), true);
+        await prefs.setString(_userKycIdTypeKey(userId), idType);
+        await prefs.setString(_userKycIdNumberKey(userId), idNumber);
+      }
       if (docFrontBase64 != null) {
         await prefs.setString(_kycDocFrontKey, docFrontBase64);
+        if (userId != null) {
+          await prefs.setString(_userKycDocFrontKey(userId), docFrontBase64);
+        }
       }
       if (selfieBase64 != null) {
         await prefs.setString(_kycSelfieKey, selfieBase64);
+        if (userId != null) {
+          await prefs.setString(_userKycSelfieKey(userId), selfieBase64);
+        }
       }
 
       // Background update in Supabase

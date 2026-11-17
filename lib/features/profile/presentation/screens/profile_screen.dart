@@ -72,7 +72,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 spacing: AppSpacing.xxl,
                 children: [
                   ProfileHeader(
-                    imageUrl: 'https://i.pravatar.cc/300',
                     name: AuthService.displayName,
                     email: AuthService.displayEmail,
                     phone: '+91 8888888888',
@@ -100,7 +99,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           : 'Book 1-on-1 PT or Gym Classes';
 
                       return ProfileMenuTile(
-                        imageUrl: 'https://i.pravatar.cc/300?img=12',
+                        imageUrl:
+                            'https://images.unsplash.com/photo-1594381898411-846e7d193883?auto=format&fit=crop&w=400&q=80',
                         title: 'Georgia & Classes',
                         subtitle: subtitle,
                         onTap: () => context.push(AppRoutes.trainerDetails),

@@ -69,52 +69,68 @@ class ProfileHeader extends StatelessWidget {
       child: Center(
         child: Column(
           children: [
-            ValueListenableBuilder<String>(
-              valueListenable: ProfileImageService.avatarNotifier,
-              builder: (context, activeAvatar, _) {
-                return GestureDetector(
-                  onTap: () => AvatarUploadModal.show(context),
-                  child: Stack(
-                    clipBehavior: Clip.none,
-                    children: [
-                      Container(
-                        width: 84,
-                        height: 84,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: const Color(0xFF7C3AED),
-                            width: 2.5,
-                          ),
-                        ),
-                        child: ClipOval(
-                          child: _buildAvatar(activeAvatar),
-                        ),
+            imageUrl != null && imageUrl!.trim().isNotEmpty
+                ? Container(
+                    width: 84,
+                    height: 84,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: const Color(0xFF7C3AED),
+                        width: 2.5,
                       ),
-                      if (showEditButton)
-                        Positioned(
-                          right: -2,
-                          bottom: -2,
-                          child: Container(
-                            width: 28,
-                            height: 28,
-                            decoration: BoxDecoration(
-                              color: const Color(0xFF7C3AED),
-                              shape: BoxShape.circle,
-                              border: Border.all(color: AppColors.white, width: 2),
+                    ),
+                    child: ClipOval(
+                      child: _buildAvatar(imageUrl!.trim()),
+                    ),
+                  )
+                : ValueListenableBuilder<String>(
+                    valueListenable: ProfileImageService.avatarNotifier,
+                    builder: (context, activeAvatar, _) {
+                      return GestureDetector(
+                        onTap: () => AvatarUploadModal.show(context),
+                        child: Stack(
+                          clipBehavior: Clip.none,
+                          children: [
+                            Container(
+                              width: 84,
+                              height: 84,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: const Color(0xFF7C3AED),
+                                  width: 2.5,
+                                ),
+                              ),
+                              child: ClipOval(
+                                child: _buildAvatar(activeAvatar),
+                              ),
                             ),
-                            child: const Icon(
-                              Icons.camera_alt_rounded,
-                              size: 13,
-                              color: Colors.white,
-                            ),
-                          ),
+                            if (showEditButton)
+                              Positioned(
+                                right: -2,
+                                bottom: -2,
+                                child: Container(
+                                  width: 28,
+                                  height: 28,
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFF7C3AED),
+                                    shape: BoxShape.circle,
+                                    border: Border.all(
+                                        color: AppColors.white, width: 2),
+                                  ),
+                                  child: const Icon(
+                                    Icons.camera_alt_rounded,
+                                    size: 13,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ),
+                          ],
                         ),
-                    ],
+                      );
+                    },
                   ),
-                );
-              },
-            ),
 
             const SizedBox(height: AppSpacing.sm),
 

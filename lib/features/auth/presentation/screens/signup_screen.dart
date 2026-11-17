@@ -79,11 +79,13 @@ class _SignUpScreenState extends State<SignUpScreen> {
         email: _emailController.text,
         password: _passwordController.text,
         fullName: _nameController.text,
+        avatarUrl: ProfileImageService.avatarNotifier.value,
       );
 
       if (!mounted) return;
 
       if (response.user != null) {
+        await ProfileImageService.syncForCurrentUser(user: response.user);
         // Save KYC verification if enabled
         if (_enableKyc && _idNumberController.text.trim().isNotEmpty) {
           await ProfileImageService.submitKycVerification(
