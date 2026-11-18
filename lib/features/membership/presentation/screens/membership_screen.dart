@@ -58,6 +58,7 @@ class _MembershipScreenState extends State<MembershipScreen> {
 
     if (result.isSuccess) {
       MembershipService.currentTierNotifier.value = targetTier.toLowerCase();
+      MembershipService.currentBillingPeriodNotifier.value = periodStr;
       setState(() {});
 
       final tierName = MembershipService.tierDisplayName(targetTier);

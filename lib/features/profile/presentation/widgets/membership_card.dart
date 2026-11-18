@@ -19,39 +19,44 @@ class MembershipCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cleanTier = tier.toLowerCase();
-    final isPro = cleanTier == 'pro';
-    final isElite = cleanTier == 'elite';
-
-    final String title = isElite
-        ? 'Elite VIP Membership'
-        : (isPro ? 'Pro Membership' : 'Basic Membership');
-
-    final String subtitle = isElite
-        ? '#U45-98241 • VIP Gym & Spa • 1-on-1 Coaching Active'
-        : (isPro
-            ? '#U45-98241 • Pro Features Unlocked • AI Guidance Active'
-            : '#U45-98241 • Standard Gym Access • Renews Monthly');
-
-    final String perks = isElite
-        ? 'VIP All-Access Pass • Personal Trainer & Nutritionist'
-        : (isPro
-            ? 'AI Guidance & Smart Watch Active • Advanced Analytics'
-            : 'Get Access to Trainer, AI and more');
-
-    final String buttonLabel = isPro || isElite ? 'Manage' : 'Upgrade';
-
-    final List<Color> gradientColors = isElite
-        ? const [Color(0xFF3B0764), Color(0xFF6B21A8), Color(0xFF9333EA)]
-        : const [Color(0xFF6000F0), Color(0xFF973DFA)];
-
     return AnimatedBuilder(
       animation: Listenable.merge([
+        MembershipService.currentTierNotifier,
+        MembershipService.currentBillingPeriodNotifier,
         MembershipService.isFrozenNotifier,
         MembershipService.renewalDateNotifier,
         MembershipService.frozenUntilNotifier,
       ]),
       builder: (context, _) {
+        final activeTier = MembershipService.currentTier.isNotEmpty
+            ? MembershipService.currentTier
+            : tier;
+        final cleanTier = activeTier.toLowerCase();
+        final isPro = cleanTier == 'pro';
+        final isElite = cleanTier == 'elite';
+
+        final String title = isElite
+            ? 'Elite VIP Membership'
+            : (isPro ? 'Pro Membership' : 'Basic Membership');
+
+        final String subtitle = isElite
+            ? '#U45-98241 • VIP Gym & Spa • 1-on-1 Coaching Active'
+            : (isPro
+                ? '#U45-98241 • Pro Features Unlocked • AI Guidance Active'
+                : '#U45-98241 • Standard Gym Access • Renews Monthly');
+
+        final String perks = isElite
+            ? 'VIP All-Access Pass • Personal Trainer & Nutritionist'
+            : (isPro
+                ? 'AI Guidance & Smart Watch Active • Advanced Analytics'
+                : 'Get Access to Trainer, AI and more');
+
+        final String buttonLabel = isPro || isElite ? 'Manage' : 'Upgrade';
+
+        final List<Color> gradientColors = isElite
+            ? const [Color(0xFF3B0764), Color(0xFF6B21A8), Color(0xFF9333EA)]
+            : const [Color(0xFF6000F0), Color(0xFF973DFA)];
+
         final isFrozen = MembershipService.isFrozen;
         final frozenDays = MembershipService.frozenDaysRemaining;
         final reason = MembershipService.freezeReason ?? 'Personal Pause';
