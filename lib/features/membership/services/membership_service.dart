@@ -18,6 +18,18 @@ class MembershipService {
     return base.add(const Duration(days: 30));
   }
 
+  /// Helper returning standard duration for a billing period
+  static Duration durationForPeriod(String billingPeriod) {
+    final cleanPeriod = billingPeriod.toLowerCase();
+    if (cleanPeriod == 'yearly' || cleanPeriod == 'annual') {
+      return const Duration(days: 365);
+    }
+    if (cleanPeriod == 'quarterly') {
+      return const Duration(days: 90);
+    }
+    return const Duration(days: 30);
+  }
+
   /// Reactive notifier holding the user's active tier ('basic', 'pro', 'elite')
   static final ValueNotifier<String> currentTierNotifier =
       ValueNotifier<String>('basic');
@@ -173,6 +185,7 @@ class MembershipService {
     required String tier,
     required String billingPeriod,
     required DateTime renewalDate,
+    DateTime? updatedAt,
     bool? isFrozen,
     DateTime? frozenUntil,
     String? freezeReason,
@@ -181,15 +194,18 @@ class MembershipService {
       final prefs = await SharedPreferences.getInstance();
       final user = _client.auth.currentUser;
       final userId = user?.id;
+      final updateIso = (updatedAt ?? DateTime.now()).toIso8601String();
 
       await prefs.setString('u45_membership_tier', tier);
       await prefs.setString('u45_billing_period', billingPeriod);
       await prefs.setString('u45_renewal_date', renewalDate.toIso8601String());
+      await prefs.setString('u45_membership_updated_at', updateIso);
 
       if (userId != null) {
         await prefs.setString('u45_membership_tier_$userId', tier);
         await prefs.setString('u45_billing_period_$userId', billingPeriod);
         await prefs.setString('u45_renewal_date_$userId', renewalDate.toIso8601String());
+        await prefs.setString('u45_membership_updated_at_$userId', updateIso);
       }
 
       if (isFrozen != null) {
@@ -246,88 +262,126 @@ class MembershipService {
       final user = _client.auth.currentUser;
       final userId = user?.id;
 
-      // 1. Check user-scoped SharedPreferences
-      String? localTier;
-      String? localPeriod;
-      String? localRenewalStr;
-      bool? localFrozen;
-      String? localFrozenUntil;
-      String? localReason;
+      final List<_MembershipCandidate> localCandidates = [];
 
+      // A. Local SharedPreferences (User scoped)
       if (userId != null) {
-        localTier = prefs.getString('u45_membership_tier_$userId');
-        localPeriod = prefs.getString('u45_billing_period_$userId');
-        localRenewalStr = prefs.getString('u45_renewal_date_$userId');
-        localFrozen = prefs.getBool('u45_is_frozen_$userId');
-        localFrozenUntil = prefs.getString('u45_frozen_until_$userId');
-        localReason = prefs.getString('u45_freeze_reason_$userId');
+        final tier = prefs.getString('u45_membership_tier_$userId');
+        final period = prefs.getString('u45_billing_period_$userId') ?? 'monthly';
+        final renewalStr = prefs.getString('u45_renewal_date_$userId');
+        final updatedStr = prefs.getString('u45_membership_updated_at_$userId');
+        final isFrozen = prefs.getBool('u45_is_frozen_$userId') ?? false;
+        final fUntilStr = prefs.getString('u45_frozen_until_$userId');
+        final reason = prefs.getString('u45_freeze_reason_$userId');
+
+        if (tier != null && tier.isNotEmpty) {
+          final cleanPeriod = period.toLowerCase();
+          final renewal = DateTime.tryParse(renewalStr ?? '') ?? calculateRenewalDate(cleanPeriod);
+          final updated = DateTime.tryParse(updatedStr ?? '') ??
+              renewal.subtract(durationForPeriod(cleanPeriod));
+
+          localCandidates.add(
+            _MembershipCandidate(
+              source: 'local_prefs_user',
+              tier: tier.toLowerCase(),
+              billingPeriod: cleanPeriod,
+              renewalDate: renewal,
+              updatedAt: updated,
+              isFrozen: isFrozen,
+              frozenUntil: fUntilStr != null ? DateTime.tryParse(fUntilStr) : null,
+              freezeReason: reason,
+            ),
+          );
+        }
       }
 
-      // Fallback to legacy global preferences if user-scoped not present
-      localTier ??= prefs.getString('u45_membership_tier');
-      localPeriod ??= prefs.getString('u45_billing_period');
-      localRenewalStr ??= prefs.getString('u45_renewal_date');
-
-      if (localTier != null && localTier.isNotEmpty) {
-        currentTierNotifier.value = localTier.toLowerCase();
-      }
-      if (localPeriod != null && localPeriod.isNotEmpty) {
-        currentBillingPeriodNotifier.value = localPeriod.toLowerCase();
-      }
-      if (localRenewalStr != null) {
-        final parsed = DateTime.tryParse(localRenewalStr);
-        if (parsed != null) renewalDateNotifier.value = parsed;
-      }
-      if (localFrozen != null) isFrozenNotifier.value = localFrozen;
-      if (localFrozenUntil != null) {
-        frozenUntilNotifier.value = DateTime.tryParse(localFrozenUntil);
-      }
-      if (localReason != null) freezeReasonNotifier.value = localReason;
-
-      // 2. Check user metadata from Supabase session
+      // B. User metadata from Auth session
       if (user != null) {
-        final metadataTier = user.userMetadata?['membership_tier'] as String?;
-        if (metadataTier != null && metadataTier.isNotEmpty) {
-          currentTierNotifier.value = metadataTier.toLowerCase();
-        }
-        final metadataPeriod = user.userMetadata?['billing_period'] as String?;
-        if (metadataPeriod != null && metadataPeriod.isNotEmpty) {
-          currentBillingPeriodNotifier.value = metadataPeriod.toLowerCase();
-        }
+        final metaTier = user.userMetadata?['membership_tier'] as String?;
+        final metaPeriod = (user.userMetadata?['billing_period'] as String?) ?? 'monthly';
+        final metaRenewalStr = user.userMetadata?['renewal_date'] as String?;
+        final metaUpdatedStr = user.userMetadata?['membership_updated_at'] as String?;
+        final metaFrozen = (user.userMetadata?['is_frozen'] as bool?) ?? false;
+        final metaFUntilStr = user.userMetadata?['frozen_until'] as String?;
+        final metaReason = user.userMetadata?['freeze_reason'] as String?;
 
-        final isFrozen = user.userMetadata?['is_frozen'] as bool?;
-        if (isFrozen != null) isFrozenNotifier.value = isFrozen;
+        if (metaTier != null && metaTier.isNotEmpty) {
+          final cleanPeriod = metaPeriod.toLowerCase();
+          final renewal = DateTime.tryParse(metaRenewalStr ?? '') ?? calculateRenewalDate(cleanPeriod);
+          final updated = DateTime.tryParse(metaUpdatedStr ?? '') ??
+              renewal.subtract(durationForPeriod(cleanPeriod));
 
-        final frozenUntilStr = user.userMetadata?['frozen_until'] as String?;
-        if (frozenUntilStr != null) {
-          frozenUntilNotifier.value = DateTime.tryParse(frozenUntilStr);
+          localCandidates.add(
+            _MembershipCandidate(
+              source: 'user_metadata_session',
+              tier: metaTier.toLowerCase(),
+              billingPeriod: cleanPeriod,
+              renewalDate: renewal,
+              updatedAt: updated,
+              isFrozen: metaFrozen,
+              frozenUntil: metaFUntilStr != null ? DateTime.tryParse(metaFUntilStr) : null,
+              freezeReason: metaReason,
+            ),
+          );
         }
+      }
 
-        final freezeReason = user.userMetadata?['freeze_reason'] as String?;
-        if (freezeReason != null) freezeReasonNotifier.value = freezeReason;
+      // C. Legacy Global SharedPreferences fallback
+      if (localCandidates.isEmpty) {
+        final gTier = prefs.getString('u45_membership_tier');
+        final gPeriod = prefs.getString('u45_billing_period') ?? 'monthly';
+        final gRenewalStr = prefs.getString('u45_renewal_date');
+        final gUpdatedStr = prefs.getString('u45_membership_updated_at');
 
-        final renewalDateStr = user.userMetadata?['renewal_date'] as String?;
-        if (renewalDateStr != null) {
-          final parsed = DateTime.tryParse(renewalDateStr);
-          if (parsed != null) renewalDateNotifier.value = parsed;
+        if (gTier != null && gTier.isNotEmpty) {
+          final cleanPeriod = gPeriod.toLowerCase();
+          final renewal = DateTime.tryParse(gRenewalStr ?? '') ?? calculateRenewalDate(cleanPeriod);
+          final updated = DateTime.tryParse(gUpdatedStr ?? '') ??
+              renewal.subtract(durationForPeriod(cleanPeriod));
+
+          localCandidates.add(
+            _MembershipCandidate(
+              source: 'local_prefs_global',
+              tier: gTier.toLowerCase(),
+              billingPeriod: cleanPeriod,
+              renewalDate: renewal,
+              updatedAt: updated,
+            ),
+          );
         }
+      }
+
+      if (localCandidates.isNotEmpty) {
+        localCandidates.sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
+        final best = localCandidates.first;
+
+        currentTierNotifier.value = best.tier;
+        currentBillingPeriodNotifier.value = best.billingPeriod;
+        renewalDateNotifier.value = best.renewalDate;
+        isFrozenNotifier.value = best.isFrozen;
+        frozenUntilNotifier.value = best.frozenUntil;
+        freezeReasonNotifier.value = best.freezeReason;
       }
     } catch (e) {
       debugPrint('MembershipService._loadFromLocalSession notice: $e');
     }
   }
 
-  /// Fetch latest membership from Supabase:
-  /// 1. Check most recent verified payment from `payments` table
-  /// 2. Check `user_memberships` table
-  /// 3. Fallback to auth user metadata
+  /// Authoritatively fetch and resolve membership from all sources using timestamp comparison:
+  /// 1. Payments table (`created_at`)
+  /// 2. User memberships table (`updated_at` or `created_at`)
+  /// 3. Supabase Auth user metadata (`membership_updated_at`)
+  /// 4. User-scoped local preferences (`u45_membership_updated_at_$userId`)
+  /// The most recent authoritative record wins and is synchronized across all layers!
   static Future<void> fetchRemoteMembership() async {
     if (_isUpdatingLocally) return;
 
     final user = _client.auth.currentUser;
     if (user == null) return;
 
-    // 1. Check latest verified payment from payments table
+    final List<_MembershipCandidate> candidates = [];
+
+    // 1. Candidate from `payments` table
     try {
       final latestPayment = await _client
           .from('payments')
@@ -344,27 +398,26 @@ class MembershipService {
         final createdAtStr = latestPayment['created_at'] as String?;
 
         if (paymentTier != null && paymentTier.isNotEmpty) {
-          currentTierNotifier.value = paymentTier.toLowerCase();
-        }
-        if (paymentPeriod != null && paymentPeriod.isNotEmpty) {
-          currentBillingPeriodNotifier.value = paymentPeriod.toLowerCase();
-        }
+          final cleanPeriod = paymentPeriod?.toLowerCase() ?? 'monthly';
+          final paymentDate = DateTime.tryParse(createdAtStr ?? '') ?? DateTime(2026, 1, 1);
+          final renewal = calculateRenewalDate(cleanPeriod, paymentDate);
 
-        if (paymentPeriod != null && createdAtStr != null) {
-          final paymentDate = DateTime.tryParse(createdAtStr);
-          if (paymentDate != null) {
-            renewalDateNotifier.value = calculateRenewalDate(
-              paymentPeriod,
-              paymentDate,
-            );
-          }
+          candidates.add(
+            _MembershipCandidate(
+              source: 'payments',
+              tier: paymentTier.toLowerCase(),
+              billingPeriod: cleanPeriod,
+              renewalDate: renewal,
+              updatedAt: paymentDate,
+            ),
+          );
         }
       }
     } catch (e) {
       debugPrint('Notice: payments check in fetchRemoteMembership: $e');
     }
 
-    // 2. Check user_memberships table
+    // 2. Candidate from `user_memberships` table
     try {
       final data = await _client
           .from('user_memberships')
@@ -374,37 +427,164 @@ class MembershipService {
 
       if (data != null) {
         final tier = data['tier'] as String?;
-        final period = data['billing_period'] as String?;
+        final period = data['billing_period'] as String? ?? 'monthly';
         final renewalStr = data['renewal_date'] as String?;
-        final isFrozen = data['is_frozen'] as bool?;
-        final frozenUntilStr = data['frozen_until'] as String?;
+        final updatedStr = (data['updated_at'] ?? data['created_at']) as String?;
+        final isFrozen = data['is_frozen'] as bool? ?? false;
+        final fUntilStr = data['frozen_until'] as String?;
         final freezeReason = data['freeze_reason'] as String?;
 
         if (tier != null && tier.isNotEmpty) {
-          currentTierNotifier.value = tier.toLowerCase();
+          final cleanPeriod = period.toLowerCase();
+          final renewal = DateTime.tryParse(renewalStr ?? '') ?? calculateRenewalDate(cleanPeriod);
+          final updated = DateTime.tryParse(updatedStr ?? '') ??
+              renewal.subtract(durationForPeriod(cleanPeriod));
+
+          candidates.add(
+            _MembershipCandidate(
+              source: 'user_memberships',
+              tier: tier.toLowerCase(),
+              billingPeriod: cleanPeriod,
+              renewalDate: renewal,
+              updatedAt: updated,
+              isFrozen: isFrozen,
+              frozenUntil: fUntilStr != null ? DateTime.tryParse(fUntilStr) : null,
+              freezeReason: freezeReason,
+            ),
+          );
         }
-        if (period != null && period.isNotEmpty) {
-          currentBillingPeriodNotifier.value = period.toLowerCase();
-        }
-        if (renewalStr != null) {
-          final parsed = DateTime.tryParse(renewalStr);
-          if (parsed != null) renewalDateNotifier.value = parsed;
-        }
-        if (isFrozen != null) isFrozenNotifier.value = isFrozen;
-        if (frozenUntilStr != null) {
-          frozenUntilNotifier.value = DateTime.tryParse(frozenUntilStr);
-        }
-        if (freezeReason != null) freezeReasonNotifier.value = freezeReason;
       }
     } catch (e) {
-      debugPrint('MembershipService.fetchRemoteMembership notice: $e');
+      debugPrint('Notice: user_memberships check in fetchRemoteMembership: $e');
     }
 
-    // 3. Fallback to auth user metadata if renewal date wasn't in payments or user_memberships
-    final metadataRenewalStr = user.userMetadata?['renewal_date'] as String?;
-    if (metadataRenewalStr != null) {
-      final parsed = DateTime.tryParse(metadataRenewalStr);
-      if (parsed != null) renewalDateNotifier.value = parsed;
+    // 3. Candidate from Supabase Auth `userMetadata`
+    final metaTier = user.userMetadata?['membership_tier'] as String?;
+    if (metaTier != null && metaTier.isNotEmpty) {
+      final metaPeriod = (user.userMetadata?['billing_period'] as String?) ?? 'monthly';
+      final metaRenewalStr = user.userMetadata?['renewal_date'] as String?;
+      final metaUpdatedStr = user.userMetadata?['membership_updated_at'] as String?;
+      final metaFrozen = (user.userMetadata?['is_frozen'] as bool?) ?? false;
+      final metaFUntilStr = user.userMetadata?['frozen_until'] as String?;
+      final metaReason = user.userMetadata?['freeze_reason'] as String?;
+
+      final cleanPeriod = metaPeriod.toLowerCase();
+      final renewal = DateTime.tryParse(metaRenewalStr ?? '') ?? calculateRenewalDate(cleanPeriod);
+      final updated = DateTime.tryParse(metaUpdatedStr ?? '') ??
+          renewal.subtract(durationForPeriod(cleanPeriod));
+
+      candidates.add(
+        _MembershipCandidate(
+          source: 'user_metadata',
+          tier: metaTier.toLowerCase(),
+          billingPeriod: cleanPeriod,
+          renewalDate: renewal,
+          updatedAt: updated,
+          isFrozen: metaFrozen,
+          frozenUntil: metaFUntilStr != null ? DateTime.tryParse(metaFUntilStr) : null,
+          freezeReason: metaReason,
+        ),
+      );
+    }
+
+    // 4. Candidate from user-scoped local SharedPreferences
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final localTier = prefs.getString('u45_membership_tier_${user.id}');
+      if (localTier != null && localTier.isNotEmpty) {
+        final localPeriod = prefs.getString('u45_billing_period_${user.id}') ?? 'monthly';
+        final localRenewalStr = prefs.getString('u45_renewal_date_${user.id}');
+        final localUpdatedStr = prefs.getString('u45_membership_updated_at_${user.id}');
+        final localFrozen = prefs.getBool('u45_is_frozen_${user.id}') ?? false;
+        final fUntilStr = prefs.getString('u45_frozen_until_${user.id}');
+        final localReason = prefs.getString('u45_freeze_reason_${user.id}');
+
+        final cleanPeriod = localPeriod.toLowerCase();
+        final renewal = DateTime.tryParse(localRenewalStr ?? '') ?? calculateRenewalDate(cleanPeriod);
+        final updated = DateTime.tryParse(localUpdatedStr ?? '') ??
+            renewal.subtract(durationForPeriod(cleanPeriod));
+
+        candidates.add(
+          _MembershipCandidate(
+            source: 'local_prefs_user',
+            tier: localTier.toLowerCase(),
+            billingPeriod: cleanPeriod,
+            renewalDate: renewal,
+            updatedAt: updated,
+            isFrozen: localFrozen,
+            frozenUntil: fUntilStr != null ? DateTime.tryParse(fUntilStr) : null,
+            freezeReason: localReason,
+          ),
+        );
+      }
+    } catch (e) {
+      debugPrint('Notice: local prefs check in fetchRemoteMembership: $e');
+    }
+
+    if (candidates.isEmpty) return;
+
+    // Sort candidates descending by updatedAt timestamp
+    // If updatedAt timestamps are virtually equal (within 2 seconds),
+    // prioritize user_memberships / user_metadata / payments over local prefs
+    candidates.sort((a, b) {
+      final diff = b.updatedAt.difference(a.updatedAt).inSeconds;
+      if (diff.abs() <= 2) {
+        final priority = {
+          'user_metadata': 4,
+          'user_memberships': 3,
+          'payments': 2,
+          'local_prefs_user': 1,
+        };
+        final pA = priority[a.source] ?? 0;
+        final pB = priority[b.source] ?? 0;
+        return pB.compareTo(pA);
+      }
+      return b.updatedAt.compareTo(a.updatedAt);
+    });
+
+    final winner = candidates.first;
+    debugPrint(
+      'Membership authoritative winner: ${winner.source} -> '
+      'tier: ${winner.tier}, period: ${winner.billingPeriod}, '
+      'renewal: ${winner.renewalDate}, updated: ${winner.updatedAt}',
+    );
+
+    // Apply authoritative winner to reactive notifiers
+    currentTierNotifier.value = winner.tier;
+    currentBillingPeriodNotifier.value = winner.billingPeriod;
+    renewalDateNotifier.value = winner.renewalDate;
+    isFrozenNotifier.value = winner.isFrozen;
+    frozenUntilNotifier.value = winner.frozenUntil;
+    freezeReasonNotifier.value = winner.freezeReason;
+
+    // Synchronize to local SharedPreferences
+    await _persistLocalState(
+      tier: winner.tier,
+      billingPeriod: winner.billingPeriod,
+      renewalDate: winner.renewalDate,
+      updatedAt: winner.updatedAt,
+      isFrozen: winner.isFrozen,
+      frozenUntil: winner.frozenUntil,
+      freezeReason: winner.freezeReason,
+    );
+
+    // If metadata was older or missing values, sync winner to userMetadata
+    if (winner.source != 'user_metadata') {
+      try {
+        await _client.auth.updateUser(
+          UserAttributes(data: {
+            'membership_tier': winner.tier,
+            'billing_period': winner.billingPeriod,
+            'renewal_date': winner.renewalDate.toIso8601String(),
+            'membership_updated_at': winner.updatedAt.toIso8601String(),
+            'is_frozen': winner.isFrozen,
+            'frozen_until': winner.frozenUntil?.toIso8601String(),
+            'freeze_reason': winner.freezeReason,
+          }),
+        );
+      } catch (e) {
+        debugPrint('Notice: sync winner to userMetadata: $e');
+      }
     }
   }
 
@@ -416,12 +596,13 @@ class MembershipService {
   }) async {
     final cleanTier = tier.toLowerCase();
     final cleanPeriod = billingPeriod.toLowerCase();
+    final now = DateTime.now();
 
     // Lock out race conditions from auth events
     _isUpdatingLocally = true;
 
     // Calculate new accurate renewal date based on billing period
-    final newRenewalDate = customRenewalDate ?? calculateRenewalDate(cleanPeriod);
+    final newRenewalDate = customRenewalDate ?? calculateRenewalDate(cleanPeriod, now);
 
     // Optimistically update local state immediately
     currentTierNotifier.value = cleanTier;
@@ -431,11 +612,12 @@ class MembershipService {
     frozenUntilNotifier.value = null;
     freezeReasonNotifier.value = null;
 
-    // Persist to local storage
+    // Persist to local storage with current timestamp
     await _persistLocalState(
       tier: cleanTier,
       billingPeriod: cleanPeriod,
       renewalDate: newRenewalDate,
+      updatedAt: now,
       isFrozen: false,
     );
 
@@ -450,7 +632,7 @@ class MembershipService {
         'is_frozen': false,
         'frozen_until': null,
         'freeze_reason': null,
-        'updated_at': DateTime.now().toIso8601String(),
+        'updated_at': now.toIso8601String(),
       };
 
       // 1. Persist to Supabase Database Table `user_memberships`
@@ -470,6 +652,7 @@ class MembershipService {
             'membership_tier': cleanTier,
             'billing_period': cleanPeriod,
             'renewal_date': newRenewalDate.toIso8601String(),
+            'membership_updated_at': now.toIso8601String(),
             'is_frozen': false,
             'frozen_until': null,
             'freeze_reason': null,
@@ -498,8 +681,9 @@ class MembershipService {
     required int days,
     required String reason,
   }) async {
+    final now = DateTime.now();
     isFrozenNotifier.value = true;
-    final until = DateTime.now().add(Duration(days: days));
+    final until = now.add(Duration(days: days));
     frozenUntilNotifier.value = until;
     freezeReasonNotifier.value = reason;
 
@@ -510,6 +694,7 @@ class MembershipService {
       tier: currentTier,
       billingPeriod: currentBillingPeriod,
       renewalDate: renewalDateNotifier.value,
+      updatedAt: now,
       isFrozen: true,
       frozenUntil: until,
       freezeReason: reason,
@@ -523,10 +708,16 @@ class MembershipService {
           'frozen_until': until.toIso8601String(),
           'freeze_reason': reason,
           'renewal_date': renewalDateNotifier.value.toIso8601String(),
+          'updated_at': now.toIso8601String(),
         };
 
         // Persist to user metadata
-        await _client.auth.updateUser(UserAttributes(data: payload));
+        await _client.auth.updateUser(
+          UserAttributes(data: {
+            ...payload,
+            'membership_updated_at': now.toIso8601String(),
+          }),
+        );
 
         // Persist to user_memberships if exists
         try {
@@ -542,6 +733,7 @@ class MembershipService {
 
   /// Resumes / unfreezes the gym membership immediately
   static Future<bool> unfreezeMembership() async {
+    final now = DateTime.now();
     isFrozenNotifier.value = false;
     frozenUntilNotifier.value = null;
     freezeReasonNotifier.value = null;
@@ -550,6 +742,7 @@ class MembershipService {
       tier: currentTier,
       billingPeriod: currentBillingPeriod,
       renewalDate: renewalDateNotifier.value,
+      updatedAt: now,
       isFrozen: false,
     );
 
@@ -560,10 +753,16 @@ class MembershipService {
           'is_frozen': false,
           'frozen_until': null,
           'freeze_reason': null,
+          'updated_at': now.toIso8601String(),
         };
 
         // Persist to user metadata
-        await _client.auth.updateUser(UserAttributes(data: payload));
+        await _client.auth.updateUser(
+          UserAttributes(data: {
+            ...payload,
+            'membership_updated_at': now.toIso8601String(),
+          }),
+        );
 
         // Persist to user_memberships if exists
         try {
@@ -576,4 +775,31 @@ class MembershipService {
       return true;
     }
   }
+}
+
+/// Candidate class to hold potential membership states across storage layers
+class _MembershipCandidate {
+  final String source;
+  final String tier;
+  final String billingPeriod;
+  final DateTime renewalDate;
+  final DateTime updatedAt;
+  final bool isFrozen;
+  final DateTime? frozenUntil;
+  final String? freezeReason;
+
+  _MembershipCandidate({
+    required this.source,
+    required this.tier,
+    required this.billingPeriod,
+    required this.renewalDate,
+    required this.updatedAt,
+    this.isFrozen = false,
+    this.frozenUntil,
+    this.freezeReason,
+  });
+
+  @override
+  String toString() =>
+      '_MembershipCandidate($source: tier=$tier, period=$billingPeriod, renewal=$renewalDate, updated=$updatedAt, frozen=$isFrozen)';
 }

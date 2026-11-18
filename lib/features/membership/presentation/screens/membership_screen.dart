@@ -173,7 +173,7 @@ class _MembershipScreenState extends State<MembershipScreen> {
                       'Live Nutrition & Calorie Tracking',
                       'Basic Body Weight & Measurements',
                     ],
-                    buttonText: 'Switch to Basic',
+                    buttonText: isBasicCurrent ? 'Current Plan' : 'Switch to Basic',
                     isCurrent: isBasicCurrent,
                     variant: isBasicCurrent
                         ? MembershipPlanVariant.current
@@ -196,7 +196,9 @@ class _MembershipScreenState extends State<MembershipScreen> {
                       'Smart Watch Integration',
                       'Custom Workout Builder',
                     ],
-                    buttonText: isEliteCurrent ? 'Switch to Pro' : 'Upgrade to Pro',
+                    buttonText: isProCurrent
+                        ? 'Current Plan'
+                        : (isEliteCurrent ? 'Switch to Pro' : 'Upgrade to Pro'),
                     isCurrent: isProCurrent,
                     variant: MembershipPlanVariant.mostPopular,
                     isLoading: _upgradingTier == 'pro',
@@ -217,7 +219,7 @@ class _MembershipScreenState extends State<MembershipScreen> {
                       'VIP Gym & Spa Locker Access',
                       'Priority Support 24/7',
                     ],
-                    buttonText: 'Upgrade to Elite',
+                    buttonText: isEliteCurrent ? 'Current Plan' : 'Upgrade to Elite',
                     isCurrent: isEliteCurrent,
                     variant: isEliteCurrent
                         ? MembershipPlanVariant.current
