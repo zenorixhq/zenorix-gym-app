@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -178,17 +179,81 @@ class ProfileImageService {
     }
   }
 
-  /// Pick image from device gallery
-  static Future<String?> pickImageFromGallery() async {
+  /// Pick image bytes from device gallery for cropping without immediately setting avatar
+  static Future<Uint8List?> pickImageBytesFromGallery() async {
     try {
       final XFile? file = await _picker.pickImage(
         source: ImageSource.gallery,
-        maxWidth: 800,
-        maxHeight: 800,
-        imageQuality: 85,
+        maxWidth: 1600,
+        maxHeight: 1600,
+        imageQuality: 92,
       );
       if (file != null) {
-        final bytes = await file.readAsBytes();
+        return await file.readAsBytes();
+      }
+    } catch (e) {
+      debugPrint('ProfileImageService.pickImageBytesFromGallery error: $e');
+    }
+    return null;
+  }
+
+  /// Capture image bytes with camera for cropping without immediately setting avatar
+  static Future<Uint8List?> takePhotoBytesWithCamera() async {
+    try {
+      final XFile? file = await _picker.pickImage(
+        source: ImageSource.camera,
+        maxWidth: 1600,
+        maxHeight: 1600,
+        imageQuality: 92,
+      );
+      if (file != null) {
+        return await file.readAsBytes();
+      }
+    } catch (e) {
+      debugPrint('ProfileImageService.takePhotoBytesWithCamera error: $e');
+    }
+    return null;
+  }
+
+  /// Resolves raw image bytes from either a base64 data URL or remote HTTP/HTTPS URL
+  static Future<Uint8List?> resolveImageBytes(String source) async {
+    final clean = source.trim();
+    if (clean.isEmpty) return null;
+
+    if (clean.startsWith('data:image')) {
+      try {
+        final commaIdx = clean.indexOf(',');
+        final base64Str =
+            commaIdx != -1 ? clean.substring(commaIdx + 1) : clean;
+        return base64Decode(base64Str);
+      } catch (e) {
+        debugPrint('ProfileImageService.resolveImageBytes base64 error: $e');
+        return null;
+      }
+    }
+
+    if (clean.startsWith('http://') || clean.startsWith('https://')) {
+      try {
+        final response = await http
+            .get(Uri.parse(clean))
+            .timeout(const Duration(seconds: 12));
+        if (response.statusCode == 200) {
+          return response.bodyBytes;
+        }
+      } catch (e) {
+        debugPrint('ProfileImageService.resolveImageBytes network error: $e');
+        return null;
+      }
+    }
+
+    return null;
+  }
+
+  /// Pick image from device gallery (auto-sets avatar)
+  static Future<String?> pickImageFromGallery() async {
+    try {
+      final bytes = await pickImageBytesFromGallery();
+      if (bytes != null) {
         final base64Image = 'data:image/jpeg;base64,${base64Encode(bytes)}';
         await setAvatar(base64Image);
         return base64Image;
@@ -199,17 +264,11 @@ class ProfileImageService {
     return null;
   }
 
-  /// Capture image with camera
+  /// Capture image with camera (auto-sets avatar)
   static Future<String?> takePhotoWithCamera() async {
     try {
-      final XFile? file = await _picker.pickImage(
-        source: ImageSource.camera,
-        maxWidth: 800,
-        maxHeight: 800,
-        imageQuality: 85,
-      );
-      if (file != null) {
-        final bytes = await file.readAsBytes();
+      final bytes = await takePhotoBytesWithCamera();
+      if (bytes != null) {
         final base64Image = 'data:image/jpeg;base64,${base64Encode(bytes)}';
         await setAvatar(base64Image);
         return base64Image;

@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:fitnessapp/app/theme/app_colors.dart';
 import 'package:fitnessapp/app/theme/app_radii.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
+import 'package:fitnessapp/features/profile/presentation/screens/profile_photo_crop_screen.dart';
 import 'package:fitnessapp/features/profile/services/profile_image_service.dart';
 import 'package:fitnessapp/shared/widgets/pro_action_button.dart';
 import 'package:flutter/material.dart';
@@ -34,25 +35,65 @@ class _AvatarUploadModalState extends State<AvatarUploadModal> {
 
   Future<void> _handleCamera() async {
     setState(() => _isLoading = true);
-    final image = await ProfileImageService.takePhotoWithCamera();
-    if (mounted) {
-      if (image != null) {
-        setState(() => _currentAvatar = image);
-        Navigator.of(context).pop();
-      }
-      setState(() => _isLoading = false);
+    final bytes = await ProfileImageService.takePhotoBytesWithCamera();
+    setState(() => _isLoading = false);
+
+    if (!mounted || bytes == null) return;
+
+    final cropped = await ProfilePhotoCropScreen.open(
+      context,
+      imageBytes: bytes,
+    );
+
+    if (cropped == true && mounted) {
+      setState(() => _currentAvatar = ProfileImageService.avatarNotifier.value);
+      Navigator.of(context).pop();
     }
   }
 
   Future<void> _handleGallery() async {
     setState(() => _isLoading = true);
-    final image = await ProfileImageService.pickImageFromGallery();
-    if (mounted) {
-      if (image != null) {
-        setState(() => _currentAvatar = image);
-        Navigator.of(context).pop();
-      }
-      setState(() => _isLoading = false);
+    final bytes = await ProfileImageService.pickImageBytesFromGallery();
+    setState(() => _isLoading = false);
+
+    if (!mounted || bytes == null) return;
+
+    final cropped = await ProfilePhotoCropScreen.open(
+      context,
+      imageBytes: bytes,
+    );
+
+    if (cropped == true && mounted) {
+      setState(() => _currentAvatar = ProfileImageService.avatarNotifier.value);
+      Navigator.of(context).pop();
+    }
+  }
+
+  Future<void> _handleCropCurrent() async {
+    setState(() => _isLoading = true);
+    final bytes = await ProfileImageService.resolveImageBytes(_currentAvatar);
+    setState(() => _isLoading = false);
+
+    if (!mounted) return;
+
+    if (bytes == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Could not load current image for cropping.'),
+          backgroundColor: Colors.redAccent,
+        ),
+      );
+      return;
+    }
+
+    final cropped = await ProfilePhotoCropScreen.open(
+      context,
+      imageBytes: bytes,
+    );
+
+    if (cropped == true && mounted) {
+      setState(() => _currentAvatar = ProfileImageService.avatarNotifier.value);
+      Navigator.of(context).pop();
     }
   }
 
@@ -183,7 +224,40 @@ class _AvatarUploadModalState extends State<AvatarUploadModal> {
                   ],
                 ),
               ),
-              const SizedBox(height: AppSpacing.xl),
+              const SizedBox(height: 10),
+
+              // Direct Crop / Adjust option for current photo
+              Center(
+                child: TextButton.icon(
+                  onPressed: _isLoading ? null : _handleCropCurrent,
+                  icon: const Icon(
+                    Icons.crop_rotate_rounded,
+                    size: 16,
+                    color: Color(0xFF7C3AED),
+                  ),
+                  label: const Text(
+                    'Crop & Adjust Photo',
+                    style: TextStyle(
+                      color: Color(0xFF7C3AED),
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  style: TextButton.styleFrom(
+                    backgroundColor: const Color(0xFFF3E8FF),
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 16, vertical: 8),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(AppRadii.full),
+                      side: const BorderSide(
+                        color: Color(0xFFDDD6FE),
+                        width: 1,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: AppSpacing.lg),
 
               // Action Buttons: Camera / Gallery
               Row(
