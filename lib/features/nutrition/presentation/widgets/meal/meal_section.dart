@@ -26,13 +26,29 @@ class _MealSectionState extends State<MealSection> {
     NutritionService.fetchTodayMealLogs();
   }
 
-  List<FoodModel> _extractFoods(List<Map<String, dynamic>> logs, MealType type) {
+  List<FoodModel> _extractFoods(
+    List<Map<String, dynamic>> logs,
+    MealType type,
+    DateTime targetDate,
+  ) {
     final target = type.name.toLowerCase().trim();
     return logs
         .where((log) {
           final actual = (log['meal_type'] ?? '').toString().toLowerCase().trim();
-          return actual == target ||
+          final matchesType = actual == target ||
               actual.replaceAll('s', '') == target.replaceAll('s', '');
+          if (!matchesType) return false;
+
+          final rawDt = DateTime.tryParse(log['created_at']?.toString() ?? '');
+          if (rawDt != null) {
+            final localDt = rawDt.toLocal();
+            return localDt.year == targetDate.year &&
+                localDt.month == targetDate.month &&
+                localDt.day == targetDate.day;
+          } else {
+            final now = DateTime.now();
+            return NutritionService.isSameDay(targetDate, now);
+          }
         })
         .map((log) {
           return FoodModel(
@@ -77,44 +93,53 @@ class _MealSectionState extends State<MealSection> {
           ],
         ),
         const SizedBox(height: AppSpacing.xl),
-        ValueListenableBuilder<List<Map<String, dynamic>>>(
-          valueListenable: NutritionService.mealLogsNotifier,
-          builder: (context, logs, _) {
-            final breakfastFoods = _extractFoods(logs, MealType.breakfast);
-            final lunchFoods = _extractFoods(logs, MealType.lunch);
-            final dinnerFoods = _extractFoods(logs, MealType.dinner);
-            final snackFoods = _extractFoods(logs, MealType.snacks);
+        ValueListenableBuilder<DateTime>(
+          valueListenable: NutritionService.selectedDateNotifier,
+          builder: (context, selectedDate, _) {
+            return ValueListenableBuilder<List<Map<String, dynamic>>>(
+              valueListenable: NutritionService.mealLogsNotifier,
+              builder: (context, logs, _) {
+                final breakfastFoods =
+                    _extractFoods(logs, MealType.breakfast, selectedDate);
+                final lunchFoods =
+                    _extractFoods(logs, MealType.lunch, selectedDate);
+                final dinnerFoods =
+                    _extractFoods(logs, MealType.dinner, selectedDate);
+                final snackFoods =
+                    _extractFoods(logs, MealType.snacks, selectedDate);
 
-            return Column(
-              children: [
-                MealCard(
-                  type: MealType.breakfast,
-                  consumedCalories: '${_calculateCalories(breakfastFoods)}',
-                  totalCalories: '450',
-                  foods: breakfastFoods,
-                ),
-                const SizedBox(height: AppSpacing.lg),
-                MealCard(
-                  type: MealType.lunch,
-                  consumedCalories: '${_calculateCalories(lunchFoods)}',
-                  totalCalories: '700',
-                  foods: lunchFoods,
-                ),
-                const SizedBox(height: AppSpacing.lg),
-                MealCard(
-                  type: MealType.dinner,
-                  consumedCalories: '${_calculateCalories(dinnerFoods)}',
-                  totalCalories: '650',
-                  foods: dinnerFoods,
-                ),
-                const SizedBox(height: AppSpacing.lg),
-                MealCard(
-                  type: MealType.snacks,
-                  consumedCalories: '${_calculateCalories(snackFoods)}',
-                  totalCalories: '250',
-                  foods: snackFoods,
-                ),
-              ],
+                return Column(
+                  children: [
+                    MealCard(
+                      type: MealType.breakfast,
+                      consumedCalories: '${_calculateCalories(breakfastFoods)}',
+                      totalCalories: '450',
+                      foods: breakfastFoods,
+                    ),
+                    const SizedBox(height: AppSpacing.lg),
+                    MealCard(
+                      type: MealType.lunch,
+                      consumedCalories: '${_calculateCalories(lunchFoods)}',
+                      totalCalories: '700',
+                      foods: lunchFoods,
+                    ),
+                    const SizedBox(height: AppSpacing.lg),
+                    MealCard(
+                      type: MealType.dinner,
+                      consumedCalories: '${_calculateCalories(dinnerFoods)}',
+                      totalCalories: '650',
+                      foods: dinnerFoods,
+                    ),
+                    const SizedBox(height: AppSpacing.lg),
+                    MealCard(
+                      type: MealType.snacks,
+                      consumedCalories: '${_calculateCalories(snackFoods)}',
+                      totalCalories: '250',
+                      foods: snackFoods,
+                    ),
+                  ],
+                );
+              },
             );
           },
         ),

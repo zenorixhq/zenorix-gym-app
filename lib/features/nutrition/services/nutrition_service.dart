@@ -13,7 +13,11 @@ class NutritionService {
   static final ValueNotifier<List<Map<String, dynamic>>> mealLogsNotifier =
       ValueNotifier<List<Map<String, dynamic>>>([]);
 
-  /// Reactive notifier holding today's macro and calorie totals
+  /// Reactive notifier for the selected calendar date (defaults to today)
+  static final ValueNotifier<DateTime> selectedDateNotifier =
+      ValueNotifier<DateTime>(DateTime.now());
+
+  /// Reactive notifier holding macro and calorie totals for the selected date
   static final ValueNotifier<Map<String, double>> todayTotalsNotifier =
       ValueNotifier<Map<String, double>>({
     'calories': 0,
@@ -21,6 +25,17 @@ class NutritionService {
     'protein': 0,
     'fat': 0,
   });
+
+  /// Sets the selected date and updates totals
+  static void setSelectedDate(DateTime date) {
+    selectedDateNotifier.value = date;
+    _recomputeTotals(mealLogsNotifier.value, date);
+  }
+
+  /// Helper to compare two DateTimes by calendar day (ignoring time)
+  static bool isSameDay(DateTime a, DateTime b) {
+    return a.year == b.year && a.month == b.month && a.day == b.day;
+  }
 
   /// Initialize and load cached meal logs from local SharedPreferences and cloud
   static Future<void> initialize() async {
@@ -38,7 +53,7 @@ class NutritionService {
             .map((item) => jsonDecode(item) as Map<String, dynamic>)
             .toList();
         mealLogsNotifier.value = logs;
-        _recomputeTotals(logs);
+        _recomputeTotals(logs, selectedDateNotifier.value);
         debugPrint(
           'NutritionService: Loaded ${logs.length} cached meals from local storage',
         );
@@ -59,9 +74,9 @@ class NutritionService {
     }
   }
 
-  /// Recomputes totals from a list of meal logs for today
-  static void _recomputeTotals(List<Map<String, dynamic>> logs) {
-    final now = DateTime.now();
+  /// Recomputes totals from a list of meal logs for the given target date (defaults to selectedDate)
+  static void _recomputeTotals(List<Map<String, dynamic>> logs, [DateTime? forDate]) {
+    final targetDate = forDate ?? selectedDateNotifier.value;
     double totalCalories = 0;
     double totalCarbs = 0;
     double totalProtein = 0;
@@ -71,9 +86,14 @@ class NutritionService {
       final rawDt = DateTime.tryParse(log['created_at']?.toString() ?? '');
       if (rawDt != null) {
         final localDt = rawDt.toLocal();
-        if (localDt.year != now.year ||
-            localDt.month != now.month ||
-            localDt.day != now.day) {
+        if (localDt.year != targetDate.year ||
+            localDt.month != targetDate.month ||
+            localDt.day != targetDate.day) {
+          continue;
+        }
+      } else {
+        final now = DateTime.now();
+        if (!isSameDay(targetDate, now)) {
           continue;
         }
       }
@@ -97,6 +117,7 @@ class NutritionService {
     required MealType mealType,
     required FoodModel food,
     int servings = 1,
+    DateTime? loggedAt,
   }) async {
     try {
       final safeServings = servings > 0 ? servings : 1;
@@ -115,6 +136,19 @@ class NutritionService {
           ? double.parse((food.fat * safeServings).toStringAsFixed(1))
           : 0.0;
 
+      final now = DateTime.now();
+      final dateToUse = loggedAt ?? selectedDateNotifier.value;
+      final effectiveDate = isSameDay(dateToUse, now)
+          ? now
+          : DateTime(
+              dateToUse.year,
+              dateToUse.month,
+              dateToUse.day,
+              now.hour,
+              now.minute,
+              now.second,
+            );
+
       final entry = <String, dynamic>{
         'id': 'local_${DateTime.now().millisecondsSinceEpoch}',
         'user_id': user?.id ?? 'guest_user',
@@ -127,14 +161,14 @@ class NutritionService {
         'serving_size': food.servingSize * safeServings,
         'serving_unit': food.servingUnit,
         'image_url': food.image,
-        'created_at': DateTime.now().toUtc().toIso8601String(),
+        'created_at': effectiveDate.toUtc().toIso8601String(),
       };
 
       // 1. Immediately update reactive state and local cache for 100% responsiveness
       final currentLogs = List<Map<String, dynamic>>.from(mealLogsNotifier.value);
       currentLogs.insert(0, entry);
       mealLogsNotifier.value = currentLogs;
-      _recomputeTotals(currentLogs);
+      _recomputeTotals(currentLogs, selectedDateNotifier.value);
       await _saveToLocal(currentLogs);
 
       debugPrint(

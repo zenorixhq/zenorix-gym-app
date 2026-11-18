@@ -266,6 +266,43 @@ class _FoodDetailsScreenState extends State<FoodDetailsScreen> {
                 ),
               ),
             ],
+            if (widget.mode == FoodDetailsMode.view && widget.food.id.isNotEmpty) ...[
+              const SizedBox(height: AppSpacing.xxl),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  onPressed: () async {
+                    await NutritionService.deleteMealLog(widget.food.id);
+                    if (context.mounted) {
+                      context.pop();
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text('${widget.food.name} removed from log.'),
+                          backgroundColor: AppColors.black,
+                          behavior: SnackBarBehavior.floating,
+                        ),
+                      );
+                    }
+                  },
+                  icon: const Icon(Icons.delete_outline, color: Colors.redAccent, size: 18),
+                  label: const Text(
+                    'Remove from Log',
+                    style: TextStyle(
+                      color: Colors.redAccent,
+                      fontWeight: FontWeight.w600,
+                      fontFamily: 'ClashDisplay',
+                    ),
+                  ),
+                  style: OutlinedButton.styleFrom(
+                    side: const BorderSide(color: Colors.redAccent, width: 1.2),
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(AppRadii.lg),
+                    ),
+                  ),
+                ),
+              ),
+            ],
 
             const SizedBox(height: AppSpacing.xl),
           ],

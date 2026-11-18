@@ -33,6 +33,7 @@ class _WeeklyCalendarState extends State<WeeklyCalendar> {
     weekDates = List.generate(7, (i) => sunday.add(Duration(days: i)));
     selectedIndex = now.weekday % 7;
     RecoveryScheduleService.selectedDateNotifier.value = now;
+    NutritionService.setSelectedDate(now);
   }
 
   double _calculateProgress(DateTime dayDate) {
@@ -92,6 +93,7 @@ class _WeeklyCalendarState extends State<WeeklyCalendar> {
                     selectedIndex = index;
                   });
                   RecoveryScheduleService.selectedDateNotifier.value = dayDate;
+                  NutritionService.setSelectedDate(dayDate);
                 },
               ),
             );
