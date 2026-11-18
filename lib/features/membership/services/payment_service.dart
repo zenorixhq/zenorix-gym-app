@@ -163,6 +163,54 @@ class PaymentService {
     return completer.future;
   }
 
+  /// Instant test verification for simulation & review without external popup dependencies
+  static Future<PaymentResult> completeTestCheckout({
+    required String targetTier,
+    required String billingPeriod,
+  }) async {
+    final cleanTier = targetTier.toLowerCase();
+    final cleanPeriod = billingPeriod.toLowerCase();
+    final user = _client.auth.currentUser;
+
+    if (cleanTier == 'basic') {
+      await MembershipService.upgradeMembership(
+        tier: 'basic',
+        billingPeriod: cleanPeriod,
+      );
+      return PaymentResult.success(
+        paymentId: 'plan_switch_free',
+        amountInRupees: 0,
+      );
+    }
+
+    final amountInRupees = getPriceInRupees(
+      tier: cleanTier,
+      billingPeriod: cleanPeriod,
+    );
+
+    final paymentId = 'pay_test_${DateTime.now().millisecondsSinceEpoch}';
+
+    // 1. Record payment in Supabase payments table
+    await _recordPaymentLog(
+      userId: user?.id,
+      paymentId: paymentId,
+      tier: cleanTier,
+      billingPeriod: cleanPeriod,
+      amount: amountInRupees,
+    );
+
+    // 2. Update user's active membership tier
+    await MembershipService.upgradeMembership(
+      tier: cleanTier,
+      billingPeriod: cleanPeriod,
+    );
+
+    return PaymentResult.success(
+      paymentId: paymentId,
+      amountInRupees: amountInRupees,
+    );
+  }
+
   /// Store payment log in Supabase `payments` table
   static Future<void> _recordPaymentLog({
     String? userId,

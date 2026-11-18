@@ -1,15 +1,12 @@
 import 'package:fitnessapp/app/theme/app_colors.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
 import 'package:fitnessapp/features/membership/presentation/widgets/billing_period_selector.dart';
+import 'package:fitnessapp/features/membership/presentation/widgets/membership_checkout_modal.dart';
 import 'package:fitnessapp/features/membership/presentation/widgets/membership_header.dart';
 import 'package:fitnessapp/features/membership/presentation/widgets/membership_plan_card.dart';
-import 'package:fitnessapp/features/badges/services/achievement_notification_service.dart';
 import 'package:fitnessapp/features/membership/services/membership_service.dart';
-import 'package:fitnessapp/shared/widgets/action_success_toast.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-
-import 'package:fitnessapp/features/membership/services/payment_service.dart';
 
 class MembershipScreen extends StatefulWidget {
   const MembershipScreen({super.key});
@@ -36,65 +33,19 @@ class _MembershipScreenState extends State<MembershipScreen> {
   }
 
   Future<void> _handleUpgrade(String targetTier) async {
-    if (_upgradingTier != null) return;
-    setState(() {
-      _upgradingTier = targetTier;
-    });
-
     final periodStr = selectedPeriod == BillingPeriod.yearly
         ? 'yearly'
         : (selectedPeriod == BillingPeriod.quarterly ? 'quarterly' : 'monthly');
 
-    final result = await PaymentService.startMembershipCheckout(
+    await MembershipCheckoutModal.show(
+      context,
       targetTier: targetTier,
-      billingPeriod: periodStr,
+      initialPeriod: periodStr,
     );
-
-    if (!mounted) return;
-
-    setState(() {
-      _upgradingTier = null;
-    });
-
-    if (result.isSuccess) {
-      MembershipService.currentTierNotifier.value = targetTier.toLowerCase();
-      MembershipService.currentBillingPeriodNotifier.value = periodStr;
-      setState(() {});
-
-      final tierName = MembershipService.tierDisplayName(targetTier);
-      final paymentMsg = result.amountInRupees != null && result.amountInRupees! > 0
-          ? 'Payment of ₹${result.amountInRupees} verified (ID: ${result.paymentId}). You are now an active $tierName!'
-          : 'You are now an active $tierName.';
-
-      if (targetTier.toLowerCase() == 'elite') {
-        await AchievementNotificationService.notifyEliteTier(context);
-      } else {
-        await ActionSuccessToast.show(
-          context: context,
-          imageAsset: 'assets/images/proIcon.png',
-          title: targetTier == 'basic' ? 'Plan Updated!' : 'Payment Successful!',
-          message: paymentMsg,
-          badgeText:
-              targetTier == 'basic' ? 'PLAN SWITCH' : 'RAZORPAY TEST • VERIFIED',
-          buttonText: 'Awesome!',
-        );
-      }
-    } else if (result.isDismissed) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Payment checkout cancelled.'),
-          duration: Duration(seconds: 2),
-        ),
-      );
-    } else if (result.errorMessage != null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Payment error: ${result.errorMessage}'),
-          backgroundColor: Colors.redAccent,
-        ),
-      );
-    }
+    if (mounted) setState(() {});
   }
+
+
 
   @override
   Widget build(BuildContext context) {
@@ -173,15 +124,13 @@ class _MembershipScreenState extends State<MembershipScreen> {
                       'Live Nutrition & Calorie Tracking',
                       'Basic Body Weight & Measurements',
                     ],
-                    buttonText: isBasicCurrent ? 'Current Plan' : 'Switch to Basic',
+                    buttonText: isBasicCurrent ? 'Active Plan • Manage / Extend' : 'Switch to Basic',
                     isCurrent: isBasicCurrent,
                     variant: isBasicCurrent
                         ? MembershipPlanVariant.current
                         : MembershipPlanVariant.standard,
                     isLoading: _upgradingTier == 'basic',
-                    onPressed: isBasicCurrent
-                        ? null
-                        : () => _handleUpgrade('basic'),
+                    onPressed: () => _handleUpgrade('basic'),
                   ),
 
                   // Pro Plan Card
@@ -197,14 +146,12 @@ class _MembershipScreenState extends State<MembershipScreen> {
                       'Custom Workout Builder',
                     ],
                     buttonText: isProCurrent
-                        ? 'Current Plan'
+                        ? 'Active Plan • Manage / Extend'
                         : (isEliteCurrent ? 'Switch to Pro' : 'Upgrade to Pro'),
                     isCurrent: isProCurrent,
                     variant: MembershipPlanVariant.mostPopular,
                     isLoading: _upgradingTier == 'pro',
-                    onPressed: isProCurrent
-                        ? null
-                        : () => _handleUpgrade('pro'),
+                    onPressed: () => _handleUpgrade('pro'),
                   ),
 
                   // Elite Plan Card
@@ -219,15 +166,13 @@ class _MembershipScreenState extends State<MembershipScreen> {
                       'VIP Gym & Spa Locker Access',
                       'Priority Support 24/7',
                     ],
-                    buttonText: isEliteCurrent ? 'Current Plan' : 'Upgrade to Elite',
+                    buttonText: isEliteCurrent ? 'Active Plan • Manage / Extend' : 'Upgrade to Elite',
                     isCurrent: isEliteCurrent,
                     variant: isEliteCurrent
                         ? MembershipPlanVariant.current
                         : MembershipPlanVariant.standard,
                     isLoading: _upgradingTier == 'elite',
-                    onPressed: isEliteCurrent
-                        ? null
-                        : () => _handleUpgrade('elite'),
+                    onPressed: () => _handleUpgrade('elite'),
                   ),
                 ],
               ),

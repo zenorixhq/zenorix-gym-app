@@ -45,83 +45,87 @@ class MembershipPlanCard extends StatelessWidget {
         ? AppColors.white.withValues(alpha: 0.8)
         : AppColors.black.withValues(alpha: 0.5);
 
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(AppSpacing.xl),
-      decoration: BoxDecoration(
-        color: isMostPopular ? null : AppColors.white,
-        gradient: isMostPopular
-            ? const LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [Color(0xFF6000F0), Color(0xFF973DFA)],
-              )
-            : null,
-        borderRadius: BorderRadius.circular(AppRadii.xl),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _buildTitleRow(textColor),
+    return GestureDetector(
+      onTap: onPressed,
+      behavior: HitTestBehavior.opaque,
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(AppSpacing.xl),
+        decoration: BoxDecoration(
+          color: isMostPopular ? null : AppColors.white,
+          gradient: isMostPopular
+              ? const LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Color(0xFF6000F0), Color(0xFF973DFA)],
+                )
+              : null,
+          borderRadius: BorderRadius.circular(AppRadii.xl),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _buildTitleRow(textColor),
 
-          const SizedBox(height: AppSpacing.sm),
+            const SizedBox(height: AppSpacing.sm),
 
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.baseline,
-            textBaseline: TextBaseline.alphabetic,
-            children: [
-              Text(
-                amount,
-                style: TextStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.w500,
-                  fontFamily: 'ClashDisplay',
-                  color: textColor,
-                ),
-              ),
-              Text(
-                '/ $period',
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w500,
-                  fontFamily: 'ClashDisplay',
-                  color: secondaryTextColor,
-                ),
-              ),
-            ],
-          ),
-
-          const SizedBox(height: AppSpacing.lg),
-
-          Column(
-            spacing: AppSpacing.smd,
-            children: features.map((feature) {
-              return Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _buildFeatureIcon(),
-                  const SizedBox(width: AppSpacing.smd),
-                  Expanded(
-                    child: Text(
-                      feature,
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w500,
-                        color: textColor,
-                      ),
-                    ),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
+              children: [
+                Text(
+                  amount,
+                  style: TextStyle(
+                    fontSize: 24,
+                    fontWeight: FontWeight.w500,
+                    fontFamily: 'ClashDisplay',
+                    color: textColor,
                   ),
-                ],
-              );
-            }).toList(),
-          ),
+                ),
+                Text(
+                  '/ $period',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w500,
+                    fontFamily: 'ClashDisplay',
+                    color: secondaryTextColor,
+                  ),
+                ),
+              ],
+            ),
 
-          if (!isCurrentPlan) ...[
             const SizedBox(height: AppSpacing.lg),
 
-            SizedBox(width: double.infinity, child: _buildButton()),
+            Column(
+              spacing: AppSpacing.smd,
+              children: features.map((feature) {
+                return Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _buildFeatureIcon(),
+                    const SizedBox(width: AppSpacing.smd),
+                    Expanded(
+                      child: Text(
+                        feature,
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
+                          color: textColor,
+                        ),
+                      ),
+                    ),
+                  ],
+                );
+              }).toList(),
+            ),
+
+            if (!isCurrentPlan || onPressed != null) ...[
+              const SizedBox(height: AppSpacing.lg),
+
+              SizedBox(width: double.infinity, child: _buildButton()),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }

@@ -3,6 +3,7 @@ import 'package:fitnessapp/app/theme/app_colors.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
 import 'package:fitnessapp/features/auth/services/auth_service.dart';
 import 'package:fitnessapp/features/membership/presentation/widgets/freeze_membership_modal.dart';
+import 'package:fitnessapp/features/membership/presentation/widgets/membership_checkout_modal.dart';
 import 'package:fitnessapp/features/membership/services/membership_service.dart';
 import 'package:fitnessapp/features/trainer/models/booking_model.dart';
 import 'package:fitnessapp/features/trainer/services/booking_service.dart';
@@ -83,7 +84,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   MembershipCard(
                     tier: activeTier,
                     onUpgrade: () {
-                      context.push(AppRoutes.membership);
+                      MembershipCheckoutModal.show(
+                        context,
+                        targetTier: activeTier == 'basic' ? 'pro' : activeTier,
+                        initialPeriod: MembershipService.currentBillingPeriod,
+                      );
                     },
                   ),
               Column(
