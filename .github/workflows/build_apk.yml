@@ -11,6 +11,8 @@ jobs:
   build-apk:
     name: Build Android APK
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
 
     steps:
       - name: Checkout Code
@@ -59,3 +61,14 @@ jobs:
           name: unit45-gym-app-apk
           path: build/app/outputs/flutter-apk/*.apk
           if-no-files-found: error
+
+      - name: Publish Direct Release APK
+        uses: softprops/action-gh-release@v2
+        if: steps.build_release.outcome == 'success'
+        with:
+          tag_name: v1.0.0-apk
+          name: "Unit 45 Gym App v1.0.0"
+          body: "Official Release APK for Android devices."
+          files: build/app/outputs/flutter-apk/app-release.apk
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
