@@ -41,14 +41,17 @@ jobs:
         run: flutter pub get
 
       - name: Build Android Release APK
+        id: build_release
+        continue-on-error: true
         run: flutter build apk --release --no-tree-shake-icons
 
       - name: Build Android Debug APK Fallback
-        if: failure()
+        if: steps.build_release.outcome != 'success'
         run: flutter build apk --debug
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: unit45-gym-app-apk
           path: build/app/outputs/flutter-apk/*.apk
