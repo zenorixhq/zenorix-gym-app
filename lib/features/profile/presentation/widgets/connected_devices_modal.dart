@@ -1,6 +1,7 @@
 import 'package:fitnessapp/app/theme/app_colors.dart';
 import 'package:fitnessapp/app/theme/app_radii.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
+import 'package:fitnessapp/features/auth/services/auth_service.dart';
 import 'package:fitnessapp/features/profile/services/wearables_service.dart';
 import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
@@ -144,12 +145,13 @@ class ConnectedDevicesModal extends StatelessWidget {
                     builder: (context, isConnected, _) {
                       return _buildDeviceCard(
                         title: 'Google Fit',
-                        subtitle:
-                            'Auto-sync daily steps, active energy & Heart Points',
+                        subtitle: isConnected
+                            ? 'Linked to ${AuthService.displayEmail} • Auto-sync active'
+                            : 'Auto-sync daily steps, active energy & Heart Points',
                         iconData: Icons.favorite_rounded,
                         iconColor: const Color(0xFFEA4335), // Google Red
                         iconBg: const Color(0xFFFEE2E2),
-                        badgeText: 'Health Connect',
+                        badgeText: isConnected ? 'Linked' : 'Health Connect',
                         badgeColor: const Color(0xFF10B981),
                         isConnected: isConnected,
                         onToggle: () async {
@@ -160,12 +162,12 @@ class ConnectedDevicesModal extends StatelessWidget {
                                 await WearablesService.connectGoogleFit();
                             if (context.mounted && success) {
                               ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
+                                SnackBar(
                                   content: Text(
-                                    'Google Fit connected successfully! Syncing steps & calories.',
+                                    'Google Fit connected to ${AuthService.displayEmail}! Syncing steps & calories.',
                                   ),
-                                  backgroundColor: Color(0xFF10B981),
-                                  duration: Duration(seconds: 2),
+                                  backgroundColor: const Color(0xFF10B981),
+                                  duration: const Duration(seconds: 2),
                                 ),
                               );
                             }
@@ -183,12 +185,13 @@ class ConnectedDevicesModal extends StatelessWidget {
                     builder: (context, isConnected, _) {
                       return _buildDeviceCard(
                         title: 'Wear OS & Pixel Watch',
-                        subtitle:
-                            'Real-time heart rate monitoring during workouts',
+                        subtitle: isConnected
+                            ? 'Paired with ${AuthService.displayEmail} • Live BPM active'
+                            : 'Real-time heart rate monitoring during workouts',
                         iconData: Icons.watch_rounded,
                         iconColor: const Color(0xFF7C3AED),
                         iconBg: const Color(0xFFF3E8FF),
-                        badgeText: 'Live BPM',
+                        badgeText: isConnected ? 'Active' : 'Live BPM',
                         badgeColor: const Color(0xFF7C3AED),
                         isConnected: isConnected,
                         onToggle: () async {
@@ -370,7 +373,25 @@ class ConnectedDevicesModal extends StatelessWidget {
             ],
           ),
 
-          const SizedBox(height: AppSpacing.lg),
+          const SizedBox(height: AppSpacing.sm),
+          Row(
+            children: [
+              const Icon(Icons.account_circle_outlined, size: 14, color: Colors.white70),
+              const SizedBox(width: 5),
+              Expanded(
+                child: Text(
+                  'Connected Account: ${AuthService.displayEmail}',
+                  style: const TextStyle(
+                    fontSize: 11,
+                    color: Colors.white70,
+                    fontWeight: FontWeight.w500,
+                  ),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.md),
 
           // Metrics Row
           Row(
