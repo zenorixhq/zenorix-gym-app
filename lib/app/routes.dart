@@ -10,6 +10,8 @@ import 'package:fitnessapp/features/nutrition/presentation/screens/add_food_scre
 import 'package:fitnessapp/features/nutrition/presentation/screens/food_details_screen.dart';
 import 'package:fitnessapp/features/nutrition/presentation/screens/food_scanner_screen.dart';
 import 'package:fitnessapp/features/profile/presentation/screens/profile_screen.dart';
+import 'package:fitnessapp/features/trainer/data/gym_classes_data.dart';
+import 'package:fitnessapp/features/trainer/presentation/screens/trainer_chat_screen.dart';
 import 'package:fitnessapp/features/trainer/presentation/screens/trainer_details_screen.dart';
 import 'package:fitnessapp/features/workout/data/workout_dummy_data.dart';
 import 'package:fitnessapp/features/workout/models/workout_exercise.dart';
@@ -35,6 +37,7 @@ class AppRoutes {
   static const String foodDetails = '/food-details';
   static const String profile = '/profile';
   static const trainerDetails = '/trainer-details';
+  static const trainerChat = '/trainer-chat';
   static const membership = '/membership';
   static const String badges = '/badges';
   static const String progressPhotos = '/progress-photos';
@@ -142,6 +145,13 @@ class AppRoutes {
       GoRoute(
         path: AppRoutes.trainerDetails,
         builder: (context, state) => const TrainerDetailsScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.trainerChat,
+        builder: (context, state) {
+          final trainer = state.extra as TrainerProfile? ?? gymTrainers.first;
+          return TrainerChatScreen(trainer: trainer);
+        },
       ),
       GoRoute(
         path: AppRoutes.membership,

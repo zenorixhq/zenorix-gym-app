@@ -1,7 +1,9 @@
 import 'package:fitnessapp/app/theme/app_colors.dart';
 import 'package:fitnessapp/app/theme/app_radii.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
+import 'package:fitnessapp/features/trainer/data/gym_classes_data.dart';
 import 'package:fitnessapp/features/trainer/models/booking_model.dart';
+import 'package:fitnessapp/features/trainer/presentation/screens/trainer_chat_screen.dart';
 import 'package:fitnessapp/features/trainer/services/booking_service.dart';
 import 'package:fitnessapp/shared/widgets/confirmation_dialog.dart';
 import 'package:flutter/material.dart';
@@ -23,6 +25,15 @@ class UpcomingBookingsSection extends StatelessWidget {
       return 'Tomorrow · ${date.day} ${months[date.month - 1]}';
     }
     return '${date.day} ${months[date.month - 1]}';
+  }
+
+  TrainerProfile _findTrainer(String instructorName) {
+    return gymTrainers.firstWhere(
+      (t) =>
+          instructorName.toLowerCase().contains(t.shortName.toLowerCase()) ||
+          t.name.toLowerCase().contains(instructorName.toLowerCase()),
+      orElse: () => gymTrainers.first,
+    );
   }
 
   @override
@@ -82,15 +93,15 @@ class UpcomingBookingsSection extends StatelessWidget {
                   borderRadius: BorderRadius.circular(AppRadii.xl),
                   border: Border.all(color: const Color(0xFFE2E8F0)),
                 ),
-                child: Column(
+                child: const Column(
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.calendar_today_outlined,
                       size: 28,
                       color: Color(0xFF94A3B8),
                     ),
-                    const SizedBox(height: AppSpacing.sm),
-                    const Text(
+                    SizedBox(height: AppSpacing.sm),
+                    Text(
                       'No Upcoming Bookings',
                       style: TextStyle(
                         fontSize: 14,
@@ -99,8 +110,8 @@ class UpcomingBookingsSection extends StatelessWidget {
                         color: Color(0xFF334155),
                       ),
                     ),
-                    const SizedBox(height: 2),
-                    const Text(
+                    SizedBox(height: 2),
+                    Text(
                       'Book a 1-on-1 personal session or join a group class below.',
                       textAlign: TextAlign.center,
                       style: TextStyle(
@@ -115,6 +126,8 @@ class UpcomingBookingsSection extends StatelessWidget {
             else
               Column(
                 children: activeBookings.map((booking) {
+                  final trainer = _findTrainer(booking.instructor);
+
                   return Container(
                     margin: const EdgeInsets.only(bottom: AppSpacing.md),
                     padding: const EdgeInsets.all(AppSpacing.md),
@@ -175,8 +188,35 @@ class UpcomingBookingsSection extends StatelessWidget {
                                   color: Color(0xFF64748B),
                                 ),
                               ),
+                              const SizedBox(height: 1),
+                              Text(
+                                'Coach: ${booking.instructor}',
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w500,
+                                  color: Color(0xFF7C3AED),
+                                ),
+                              ),
                             ],
                           ),
+                        ),
+
+                        // Chat with Coach Button
+                        IconButton(
+                          icon: const Icon(
+                            Icons.chat_bubble_outline_rounded,
+                            size: 20,
+                            color: Color(0xFF7C3AED),
+                          ),
+                          tooltip: 'Chat with ${booking.instructor}',
+                          onPressed: () {
+                            Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) =>
+                                    TrainerChatScreen(trainer: trainer),
+                              ),
+                            );
+                          },
                         ),
 
                         // Cancel action button

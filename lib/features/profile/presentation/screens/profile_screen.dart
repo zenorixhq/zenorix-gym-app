@@ -106,7 +106,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       return ProfileMenuTile(
                         imageUrl:
                             'https://images.unsplash.com/photo-1594381898411-846e7d193883?auto=format&fit=crop&w=400&q=80',
-                        title: 'Georgia & Classes',
+                        title: 'Trainers & Class Schedule',
                         subtitle: subtitle,
                         onTap: () => context.push(AppRoutes.trainerDetails),
                       );

@@ -5,8 +5,10 @@ import 'package:fitnessapp/features/home/presentation/widgets/home_header.dart';
 import 'package:fitnessapp/features/home/presentation/widgets/inbody/inbody_section.dart';
 import 'package:fitnessapp/features/home/presentation/widgets/nutrition_overview_section.dart';
 import 'package:fitnessapp/features/home/presentation/widgets/todays_workout_section.dart';
+import 'package:fitnessapp/features/home/presentation/widgets/trainers_and_bookings_banner.dart';
 import 'package:fitnessapp/features/home/presentation/widgets/upgrade_pro_card.dart';
 import 'package:fitnessapp/features/nutrition/services/nutrition_service.dart';
+import 'package:fitnessapp/features/trainer/services/booking_service.dart';
 import 'package:fitnessapp/features/workout/services/workout_service.dart';
 import 'package:flutter/material.dart';
 
@@ -35,6 +37,7 @@ class _HomeScreenState extends State<HomeScreen> {
   void _loadData() {
     NutritionService.fetchTodayMealLogs();
     WorkoutService.fetchRecentWorkouts();
+    BookingService.fetchMyBookings();
   }
 
   @override
@@ -58,6 +61,8 @@ class _HomeScreenState extends State<HomeScreen> {
               InbodySection(onNavigateToInbody: widget.onNavigateToInbody),
               const SizedBox(height: AppSpacing.xl),
               TodaysWorkoutSection(),
+              const SizedBox(height: AppSpacing.xl),
+              const TrainersAndBookingsBanner(),
               const SizedBox(height: AppSpacing.xl),
               NutritionOverviewSection(
                 onNavigateToNutrition: widget.onNavigateToNutrition,
