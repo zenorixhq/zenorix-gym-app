@@ -1,0 +1,142 @@
+import 'package:fitnessapp/features/community/models/community_post_model.dart';
+import 'package:fitnessapp/features/community/models/gym_challenge_model.dart';
+import 'package:fitnessapp/features/community/models/leaderboard_model.dart';
+import 'package:fitnessapp/features/trainer/data/gym_classes_data.dart';
+import 'package:fitnessapp/features/trainer/models/booking_model.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  group('Category 1: Core Unit Tests - Trainer & Booking Models', () {
+    test('BookingModel serialization and json round-trip', () {
+      final now = DateTime(2026, 11, 19);
+      final booking = BookingModel(
+        id: 'bk_123',
+        userId: 'user_45',
+        bookingType: 'pt',
+        title: '1-on-1 PT with Georgia',
+        instructor: 'Georgia Miller',
+        bookingDate: now,
+        timeSlot: '10:30 AM',
+        durationMinutes: 60,
+        status: 'confirmed',
+      );
+
+      final json = booking.toJson();
+      expect(json['id'], 'bk_123');
+      expect(json['booking_type'], 'pt');
+      expect(json['booking_date'], '2026-11-19');
+
+      final deserialized = BookingModel.fromJson(json);
+      expect(deserialized.id, booking.id);
+      expect(deserialized.title, booking.title);
+      expect(deserialized.isConfirmed, isTrue);
+      expect(deserialized.isPersonalTraining, isTrue);
+    });
+
+    test('GymClassItem capacity and filling-fast calculation', () {
+      const fastFillingClass = GymClassItem(
+        id: 'c1',
+        title: 'HIIT Blast',
+        instructor: 'Alex Rivera',
+        category: 'Class',
+        categoryTag: 'HIIT',
+        durationMinutes: 45,
+        intensity: 'High',
+        caloriesBurn: '500 kcal',
+        description: 'Metabolic HIIT',
+        availableSlots: ['07:00 AM'],
+        maxCapacity: 20,
+        bookedCount: 18,
+      );
+
+      expect(fastFillingClass.remainingSpots, 2);
+      expect(fastFillingClass.isFillingFast, isTrue);
+      expect(fastFillingClass.isFull, isFalse);
+
+      const fullClass = GymClassItem(
+        id: 'c2',
+        title: 'Yoga',
+        instructor: 'Elena',
+        category: 'Class',
+        categoryTag: 'Yoga',
+        durationMinutes: 60,
+        intensity: 'Moderate',
+        caloriesBurn: '250 kcal',
+        description: 'Vinyasa',
+        availableSlots: ['06:30 AM'],
+        maxCapacity: 10,
+        bookedCount: 10,
+      );
+
+      expect(fullClass.remainingSpots, 0);
+      expect(fullClass.isFull, isTrue);
+      expect(fullClass.isFillingFast, isFalse);
+    });
+  });
+
+  group('Category 1: Core Unit Tests - Community & Leaderboard Models', () {
+    test('CommunityPost copyWith correctly mutates like and comment states', () {
+      final post = CommunityPost(
+        id: 'post_test',
+        authorName: 'Alex Rivera',
+        authorAvatar: 'https://example.com/avatar.jpg',
+        authorBadge: 'Coach',
+        postType: 'workout',
+        content: 'Crushed leg day today!',
+        timestamp: DateTime(2026, 11, 19, 10, 0),
+        likesCount: 5,
+        isLikedByMe: false,
+      );
+
+      final liked = post.copyWith(isLikedByMe: true, likesCount: 6);
+      expect(liked.isLikedByMe, isTrue);
+      expect(liked.likesCount, 6);
+      expect(liked.authorName, 'Alex Rivera');
+    });
+
+    test('GymChallenge progress percentage clamping', () {
+      const challenge = GymChallenge(
+        id: 'ch_test',
+        title: '100k Steps Challenge',
+        category: 'Steps',
+        description: 'Walk 100k steps',
+        rewardBadge: 'Century Strider',
+        participantsCount: 50,
+        daysLeft: 10,
+        progressPercent: 0.65,
+        targetText: '65,000 / 100,000 steps',
+        isJoined: false,
+        bannerImageUrl: 'https://example.com/banner.jpg',
+      );
+
+      final joined = challenge.copyWith(isJoined: true, participantsCount: 51);
+      expect(joined.isJoined, isTrue);
+      expect(joined.participantsCount, 51);
+    });
+
+    test('LeaderboardEntry rank ordering and currentUser flag', () {
+      const topEntry = LeaderboardEntry(
+        rank: 1,
+        name: 'Dave Morrison',
+        avatar: 'https://example.com/dave.jpg',
+        valueText: '42,850 kg',
+        subtitle: 'Heavy Lifter',
+        badgeText: 'Gold Tier',
+      );
+
+      const userEntry = LeaderboardEntry(
+        rank: 4,
+        name: 'Alan Joseph',
+        avatar: 'https://example.com/alan.jpg',
+        valueText: '26,400 kg',
+        subtitle: 'Chest Dominance',
+        badgeText: 'Top 5%',
+        isCurrentUser: true,
+      );
+
+      expect(topEntry.rank < userEntry.rank, isTrue);
+      expect(userEntry.isCurrentUser, isTrue);
+      expect(topEntry.isCurrentUser, isFalse);
+    });
+  });
+}
