@@ -2,6 +2,7 @@ import 'package:fitnessapp/app/theme/app_spacing.dart';
 import 'package:fitnessapp/features/auth/services/auth_service.dart';
 import 'package:fitnessapp/features/home/data/mock_user.dart';
 import 'package:fitnessapp/features/home/presentation/widgets/home_header.dart';
+import 'package:fitnessapp/features/home/presentation/widgets/community_spotlight_card.dart';
 import 'package:fitnessapp/features/home/presentation/widgets/inbody/inbody_section.dart';
 import 'package:fitnessapp/features/home/presentation/widgets/nutrition_overview_section.dart';
 import 'package:fitnessapp/features/home/presentation/widgets/todays_workout_section.dart';
@@ -67,6 +68,8 @@ class _HomeScreenState extends State<HomeScreen> {
               NutritionOverviewSection(
                 onNavigateToNutrition: widget.onNavigateToNutrition,
               ),
+              const SizedBox(height: AppSpacing.xl),
+              const CommunitySpotlightCard(),
               const SizedBox(height: AppSpacing.xl),
               UpgradeProCard(),
               const SizedBox(height: 120),

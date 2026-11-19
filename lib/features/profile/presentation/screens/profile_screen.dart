@@ -113,6 +113,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     },
                   ),
                   ProfileMenuTile(
+                    icon: Icons.groups_rounded,
+                    iconColor: const Color(0xFF7C3AED),
+                    iconBg: const Color(0xFFEDE9FE),
+                    title: 'Gym Community & Leaderboard',
+                    subtitle: 'Social feed, challenges & top rankings',
+                    onTap: () => context.push(AppRoutes.community),
+                  ),
+                  ProfileMenuTile(
                     icon: HugeIcons.strokeRoundedActivity03,
                     iconColor: const Color(0xFF1D4ED8),
                     iconBg: const Color(0xFFEEF2FF),

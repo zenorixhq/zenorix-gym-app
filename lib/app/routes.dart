@@ -2,6 +2,7 @@ import 'package:fitnessapp/features/auth/presentation/screens/login_screen.dart'
 import 'package:fitnessapp/features/auth/presentation/screens/signup_screen.dart';
 import 'package:fitnessapp/features/auth/services/auth_service.dart';
 import 'package:fitnessapp/features/badges/presentation/screens/badges_screen.dart';
+import 'package:fitnessapp/features/community/presentation/screens/community_screen.dart';
 import 'package:fitnessapp/features/inbody/presentation/screens/progress_photos_screen.dart';
 import 'package:fitnessapp/features/membership/presentation/screens/membership_screen.dart';
 import 'package:fitnessapp/features/nutrition/models/food_details_args.dart';
@@ -38,6 +39,7 @@ class AppRoutes {
   static const String profile = '/profile';
   static const trainerDetails = '/trainer-details';
   static const trainerChat = '/trainer-chat';
+  static const community = '/community';
   static const membership = '/membership';
   static const String badges = '/badges';
   static const String progressPhotos = '/progress-photos';
@@ -152,6 +154,10 @@ class AppRoutes {
           final trainer = state.extra as TrainerProfile? ?? gymTrainers.first;
           return TrainerChatScreen(trainer: trainer);
         },
+      ),
+      GoRoute(
+        path: AppRoutes.community,
+        builder: (context, state) => const CommunityScreen(),
       ),
       GoRoute(
         path: AppRoutes.membership,
