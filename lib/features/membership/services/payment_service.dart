@@ -3,6 +3,7 @@ import 'package:fitnessapp/core/constants/razorpay_constants.dart';
 import 'package:fitnessapp/features/auth/services/auth_service.dart';
 import 'package:fitnessapp/features/membership/services/membership_service.dart';
 import 'package:fitnessapp/features/membership/services/razorpay_gateway.dart';
+import 'package:fitnessapp/features/membership/services/razorpay_hosted_checkout.dart';
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -48,6 +49,22 @@ class PaymentResult {
   }
 }
 
+class HostedPaymentSession {
+  final String linkId;
+  final String shortUrl;
+  final int amountInRupees;
+  final String tier;
+  final String billingPeriod;
+
+  HostedPaymentSession({
+    required this.linkId,
+    required this.shortUrl,
+    required this.amountInRupees,
+    required this.tier,
+    required this.billingPeriod,
+  });
+}
+
 class PaymentService {
   static final SupabaseClient _client = Supabase.instance.client;
 
@@ -75,6 +92,82 @@ class PaymentService {
     if (cleanPeriod == 'yearly') return 4190;
     if (cleanPeriod == 'quarterly') return 1270;
     return 499; // monthly
+  }
+
+  /// Create a hosted payment link session with live UPI & cards support
+  static Future<HostedPaymentSession> createHostedSession({
+    required String targetTier,
+    required String billingPeriod,
+  }) async {
+    final cleanTier = targetTier.toLowerCase();
+    final cleanPeriod = billingPeriod.toLowerCase();
+    final amountInRupees = getPriceInRupees(
+      tier: cleanTier,
+      billingPeriod: cleanPeriod,
+    );
+    final amountInPaise = amountInRupees * 100;
+
+    final link = await RazorpayHostedCheckoutService.createPaymentLink(
+      amountInPaise: amountInPaise,
+      description:
+          '${MembershipService.tierDisplayName(cleanTier)} ($cleanPeriod)',
+      customerName: AuthService.displayName,
+      customerEmail: AuthService.displayEmail,
+      customerContact: '+919876543210',
+      notes: {
+        'tier': cleanTier,
+        'billing_period': cleanPeriod,
+        'merchant': RazorpayConstants.merchantName,
+      },
+    );
+
+    // Launch checkout page immediately
+    await RazorpayHostedCheckoutService.launchCheckoutUrl(link.shortUrl);
+
+    return HostedPaymentSession(
+      linkId: link.id,
+      shortUrl: link.shortUrl,
+      amountInRupees: amountInRupees,
+      tier: cleanTier,
+      billingPeriod: cleanPeriod,
+    );
+  }
+
+  /// Verify status of a hosted payment session with Razorpay REST API
+  static Future<PaymentResult> verifyHostedSession(
+      HostedPaymentSession session) async {
+    final status =
+        await RazorpayHostedCheckoutService.checkPaymentLinkStatus(session.linkId);
+
+    if (status.isPaid) {
+      final user = _client.auth.currentUser;
+      final paymentId = status.paymentId ?? session.linkId;
+
+      // 1. Record payment in Supabase payments table
+      await _recordPaymentLog(
+        userId: user?.id,
+        paymentId: paymentId,
+        tier: session.tier,
+        billingPeriod: session.billingPeriod,
+        amount: session.amountInRupees,
+      );
+
+      // 2. Update user's active membership tier
+      await MembershipService.upgradeMembership(
+        tier: session.tier,
+        billingPeriod: session.billingPeriod,
+      );
+
+      return PaymentResult.success(
+        paymentId: paymentId,
+        amountInRupees: session.amountInRupees,
+      );
+    } else if (status.status == 'cancelled' || status.status == 'expired') {
+      return PaymentResult.dismissed();
+    } else {
+      return PaymentResult.error(
+          'Payment pending in Razorpay (status: ${status.status})');
+    }
   }
 
   /// Launch Razorpay Checkout and record payment in Supabase upon success
@@ -115,7 +208,7 @@ class PaymentService {
           '${MembershipService.tierDisplayName(cleanTier)} ($cleanPeriod)',
       'name_prefill': AuthService.displayName,
       'email_prefill': AuthService.displayEmail,
-      'contact_prefill': '+918888888888',
+      'contact_prefill': '+919876543210',
       'theme_color': RazorpayConstants.themeColor,
     };
 
@@ -139,15 +232,17 @@ class PaymentService {
           billingPeriod: cleanPeriod,
         );
 
-        completer.complete(
-          PaymentResult.success(
-            paymentId: paymentId,
-            amountInRupees: amountInRupees,
-          ),
-        );
+        if (!completer.isCompleted) {
+          completer.complete(
+            PaymentResult.success(
+              paymentId: paymentId,
+              amountInRupees: amountInRupees,
+            ),
+          );
+        }
       },
       onDismiss: () {
-        debugPrint('Razorpay modal dismissed by user');
+        debugPrint('Razorpay checkout dismissed');
         if (!completer.isCompleted) {
           completer.complete(PaymentResult.dismissed());
         }

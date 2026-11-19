@@ -1,79 +1,93 @@
-import 'dart:io';
+import 'dart:async';
+import 'package:fitnessapp/features/membership/services/razorpay_hosted_checkout.dart';
 import 'package:flutter/foundation.dart';
-import 'package:razorpay_flutter/razorpay_flutter.dart';
 
 class RazorpayWebGateway {
-  static Razorpay? _razorpay;
+  static Timer? _pollingTimer;
 
   static void openCheckout({
     required Map<String, dynamic> options,
     required void Function(String paymentId) onSuccess,
     required void Function() onDismiss,
     required void Function(String error) onError,
-  }) {
-    // Fallback simulation for Desktop (Windows/macOS/Linux) where Razorpay native SDK is not supported
-    if (!kIsWeb && !Platform.isAndroid && !Platform.isIOS) {
-      debugPrint('[Razorpay] Desktop platform detected, using simulation');
-      onSuccess('pay_desktop_${DateTime.now().millisecondsSinceEpoch}');
-      return;
-    }
+  }) async {
+    _pollingTimer?.cancel();
 
     try {
-      _razorpay?.clear();
-      _razorpay = Razorpay();
+      final amount = (options['amount'] as num?)?.toInt() ?? 10000;
+      final description =
+          options['description'] as String? ?? 'Membership Subscription';
+      final customerName = options['name_prefill'] as String?;
+      final customerEmail = options['email_prefill'] as String?;
+      final customerContact = options['contact_prefill'] as String?;
 
-      _razorpay!.on(Razorpay.EVENT_PAYMENT_SUCCESS,
-          (PaymentSuccessResponse response) {
-        debugPrint('[Razorpay] Native payment success: ${response.paymentId}');
-        final pid = response.paymentId ??
-            'pay_${DateTime.now().millisecondsSinceEpoch}';
-        onSuccess(pid);
-        _razorpay?.clear();
-      });
+      debugPrint(
+          '[Razorpay Mobile] Initiating hosted checkout link for ₹${amount / 100}...');
 
-      _razorpay!.on(Razorpay.EVENT_PAYMENT_ERROR,
-          (PaymentFailureResponse response) {
-        debugPrint(
-            '[Razorpay] Native payment error: ${response.code} - ${response.message}');
-        if (response.code == Razorpay.PAYMENT_CANCELLED) {
-          onDismiss();
-        } else {
-          onError(response.message ?? 'Payment failed');
+      // 1. Create standard Razorpay payment link
+      final link = await RazorpayHostedCheckoutService.createPaymentLink(
+        amountInPaise: amount,
+        description: description,
+        customerName: customerName,
+        customerEmail: customerEmail,
+        customerContact: customerContact,
+        notes: {
+          'app': 'Unit 45 Gym',
+          'currency': options['currency'] ?? 'INR',
+        },
+      );
+
+      // 2. Launch external browser / UPI sheet
+      final launched =
+          await RazorpayHostedCheckoutService.launchCheckoutUrl(link.shortUrl);
+      if (!launched) {
+        onError('Could not launch payment browser');
+        return;
+      }
+
+      // 3. Poll payment status every 3 seconds (up to 5 minutes / 100 polls)
+      int pollCount = 0;
+      const maxPolls = 100;
+
+      _pollingTimer =
+          Timer.periodic(const Duration(seconds: 3), (timer) async {
+        pollCount++;
+        if (pollCount > maxPolls) {
+          timer.cancel();
+          debugPrint('[Razorpay Mobile] Polling timed out after 5 minutes');
+          onError('Payment verification timed out. If amount was debited, please contact support.');
+          return;
         }
-        _razorpay?.clear();
+
+        try {
+          final status =
+              await RazorpayHostedCheckoutService.checkPaymentLinkStatus(
+                  link.id);
+
+          if (status.isPaid) {
+            timer.cancel();
+            debugPrint(
+                '[Razorpay Mobile] Payment verified! ID: ${status.paymentId}');
+            onSuccess(status.paymentId ?? link.id);
+          } else if (status.status == 'cancelled' ||
+              status.status == 'expired') {
+            timer.cancel();
+            debugPrint(
+                '[Razorpay Mobile] Payment link status: ${status.status}');
+            onDismiss();
+          }
+        } catch (e) {
+          debugPrint('[Razorpay Mobile] Status poll check error: $e');
+        }
       });
-
-      _razorpay!.on(Razorpay.EVENT_EXTERNAL_WALLET,
-          (ExternalWalletResponse response) {
-        debugPrint(
-            '[Razorpay] Native external wallet chosen: ${response.walletName}');
-        final walletId =
-            'wallet_${response.walletName ?? 'external'}_${DateTime.now().millisecondsSinceEpoch}';
-        onSuccess(walletId);
-        _razorpay?.clear();
-      });
-
-      // Prepare official Razorpay options format
-      final rzpOptions = <String, dynamic>{
-        'key': options['key'],
-        'amount': options['amount'],
-        'name': options['name'] ?? 'Unit 45 Gym',
-        'description': options['description'] ?? 'Membership Subscription',
-        'currency': options['currency'] ?? 'INR',
-        'prefill': {
-          'name': options['name_prefill'] ?? '',
-          'email': options['email_prefill'] ?? '',
-          'contact': options['contact_prefill'] ?? '',
-        },
-        'theme': {
-          'color': options['theme_color'] ?? '#7C3AED',
-        },
-      };
-
-      _razorpay!.open(rzpOptions);
     } catch (e) {
-      debugPrint('[Razorpay] Exception opening checkout: $e');
+      debugPrint('[Razorpay Mobile] Failed to start checkout: $e');
       onError(e.toString());
     }
+  }
+
+  static void cancelActiveSession() {
+    _pollingTimer?.cancel();
+    _pollingTimer = null;
   }
 }
