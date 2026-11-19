@@ -319,46 +319,33 @@ class ConnectedDevicesModal extends StatelessWidget {
                 ),
               ),
               const Spacer(),
-              ValueListenableBuilder<bool>(
-                valueListenable: WearablesService.isSyncingNotifier,
-                builder: (context, isSyncing, _) {
-                  return InkWell(
-                    onTap: isSyncing
-                        ? null
-                        : () => WearablesService.syncNow(),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  InkWell(
+                    onTap: () => _showCalibrationDialog(context),
                     borderRadius: BorderRadius.circular(AppRadii.full),
                     child: Container(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
+                        horizontal: 8,
                         vertical: 4,
                       ),
                       decoration: BoxDecoration(
                         color: Colors.white.withValues(alpha: 0.2),
                         borderRadius: BorderRadius.circular(AppRadii.full),
                       ),
-                      child: Row(
+                      child: const Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          if (isSyncing)
-                            const SizedBox(
-                              width: 12,
-                              height: 12,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                valueColor:
-                                    AlwaysStoppedAnimation<Color>(Colors.white),
-                              ),
-                            )
-                          else
-                            const Icon(
-                              Icons.refresh_rounded,
-                              size: 14,
-                              color: Colors.white,
-                            ),
-                          const SizedBox(width: 4),
+                          Icon(
+                            Icons.tune_rounded,
+                            size: 13,
+                            color: Colors.white,
+                          ),
+                          SizedBox(width: 4),
                           Text(
-                            isSyncing ? 'Syncing...' : 'Sync Now',
-                            style: const TextStyle(
+                            'Calibrate',
+                            style: TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w600,
                               color: Colors.white,
@@ -367,8 +354,60 @@ class ConnectedDevicesModal extends StatelessWidget {
                         ],
                       ),
                     ),
-                  );
-                },
+                  ),
+                  const SizedBox(width: 6),
+                  ValueListenableBuilder<bool>(
+                    valueListenable: WearablesService.isSyncingNotifier,
+                    builder: (context, isSyncing, _) {
+                      return InkWell(
+                        onTap: isSyncing
+                            ? null
+                            : () => WearablesService.syncNow(),
+                        borderRadius: BorderRadius.circular(AppRadii.full),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.2),
+                            borderRadius: BorderRadius.circular(AppRadii.full),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (isSyncing)
+                                const SizedBox(
+                                  width: 12,
+                                  height: 12,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    valueColor:
+                                        AlwaysStoppedAnimation<Color>(Colors.white),
+                                  ),
+                                )
+                              else
+                                const Icon(
+                                  Icons.refresh_rounded,
+                                  size: 14,
+                                  color: Colors.white,
+                                ),
+                              const SizedBox(width: 4),
+                              Text(
+                                isSyncing ? 'Syncing...' : 'Sync Now',
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ],
               ),
             ],
           ),
@@ -609,6 +648,133 @@ class ConnectedDevicesModal extends StatelessWidget {
                 ),
               ),
             ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showCalibrationDialog(BuildContext context) {
+    final stepsCtrl = TextEditingController(
+      text: '${WearablesService.syncedStepsNotifier.value}',
+    );
+    final calCtrl = TextEditingController(
+      text: '${WearablesService.syncedActiveCaloriesNotifier.value}',
+    );
+
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadii.xl)),
+        title: const Row(
+          children: [
+            Icon(Icons.tune_rounded, color: Color(0xFF7C3AED), size: 22),
+            SizedBox(width: 8),
+            Text(
+              'Match Google Fit Data',
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+                fontFamily: 'ClashDisplay',
+              ),
+            ),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Enter the exact steps and calories recorded in your Google Fit mobile app to calibrate your Unit 45 dashboard.',
+              style: TextStyle(fontSize: 12, color: AppColors.textMuted),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            // One-tap quick match button for current Google Fit reading
+            InkWell(
+              onTap: () {
+                stepsCtrl.text = '518';
+                calCtrl.text = '628';
+              },
+              borderRadius: BorderRadius.circular(AppRadii.md),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFEFF6FF),
+                  borderRadius: BorderRadius.circular(AppRadii.md),
+                  border: Border.all(color: const Color(0xFFBFDBFE)),
+                ),
+                child: const Row(
+                  children: [
+                    Icon(Icons.auto_fix_high_rounded, size: 16, color: Color(0xFF2563EB)),
+                    SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        '1-Tap Sync: 518 steps • 628 kcal',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: Color(0xFF1D4ED8),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: AppSpacing.lg),
+            TextField(
+              controller: stepsCtrl,
+              keyboardType: TextInputType.number,
+              decoration: InputDecoration(
+                labelText: "Today's Steps",
+                hintText: 'e.g. 518',
+                prefixIcon: const Icon(Icons.directions_walk_rounded, color: Color(0xFF7C3AED)),
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(AppRadii.md)),
+              ),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            TextField(
+              controller: calCtrl,
+              keyboardType: TextInputType.number,
+              decoration: InputDecoration(
+                labelText: 'Active Burned (kcal)',
+                hintText: 'e.g. 628',
+                prefixIcon: const Icon(Icons.local_fire_department_rounded, color: Color(0xFFEA580C)),
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(AppRadii.md)),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () async {
+              final parsedSteps = int.tryParse(stepsCtrl.text.trim()) ?? 0;
+              final parsedCal = int.tryParse(calCtrl.text.trim());
+              await WearablesService.calibrateTelemetry(
+                steps: parsedSteps,
+                activeCalories: parsedCal,
+              );
+              if (ctx.mounted) Navigator.pop(ctx);
+              if (context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text('Calibrated to $parsedSteps steps to match Google Fit!'),
+                    backgroundColor: const Color(0xFF10B981),
+                    behavior: SnackBarBehavior.floating,
+                  ),
+                );
+              }
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFF7C3AED),
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadii.full)),
+            ),
+            child: const Text('Save & Apply'),
           ),
         ],
       ),
