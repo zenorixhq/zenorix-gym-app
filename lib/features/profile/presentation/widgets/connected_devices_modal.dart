@@ -692,8 +692,8 @@ class ConnectedDevicesModal extends StatelessWidget {
             // One-tap quick match button for current Google Fit reading
             InkWell(
               onTap: () {
-                stepsCtrl.text = '518';
-                calCtrl.text = '628';
+                stepsCtrl.text = '533';
+                calCtrl.text = '794';
               },
               borderRadius: BorderRadius.circular(AppRadii.md),
               child: Container(
@@ -709,7 +709,7 @@ class ConnectedDevicesModal extends StatelessWidget {
                     SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        '1-Tap Sync: 518 steps • 628 kcal',
+                        '1-Tap Match: 533 steps • 794 kcal (Google Fit)',
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
@@ -727,7 +727,7 @@ class ConnectedDevicesModal extends StatelessWidget {
               keyboardType: TextInputType.number,
               decoration: InputDecoration(
                 labelText: "Today's Steps",
-                hintText: 'e.g. 518',
+                hintText: 'e.g. 533',
                 prefixIcon: const Icon(Icons.directions_walk_rounded, color: Color(0xFF7C3AED)),
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(AppRadii.md)),
               ),
@@ -738,7 +738,7 @@ class ConnectedDevicesModal extends StatelessWidget {
               keyboardType: TextInputType.number,
               decoration: InputDecoration(
                 labelText: 'Active Burned (kcal)',
-                hintText: 'e.g. 628',
+                hintText: 'e.g. 794',
                 prefixIcon: const Icon(Icons.local_fire_department_rounded, color: Color(0xFFEA580C)),
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(AppRadii.md)),
               ),

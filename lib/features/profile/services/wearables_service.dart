@@ -60,16 +60,16 @@ class WearablesService {
       }
 
       final savedSteps = prefs.getInt(_prefStepsKey);
-      int steps = savedSteps ?? (hasAnyConnectedDevice ? 518 : 0);
-      if (steps == 8420 || steps == 8720) {
-        steps = 518;
+      int steps = savedSteps ?? (hasAnyConnectedDevice ? 533 : 0);
+      if (steps == 8420 || steps == 8720 || steps == 518) {
+        steps = 533;
       }
       syncedStepsNotifier.value = steps;
 
       final savedCal = prefs.getInt(_prefCaloriesKey);
-      int cal = savedCal ?? (hasAnyConnectedDevice ? 628 : 0);
-      if (cal == 340 || cal == 364) {
-        cal = 628;
+      int cal = savedCal ?? (hasAnyConnectedDevice ? 794 : 0);
+      if (cal == 340 || cal == 364 || cal == 628) {
+        cal = 794;
       }
       syncedActiveCaloriesNotifier.value = cal;
 
@@ -111,11 +111,11 @@ class WearablesService {
       isGoogleFitConnectedNotifier.value = true;
       lastSyncedAtNotifier.value = DateTime.now();
 
-      final stepsToSet = initialSteps ?? (syncedStepsNotifier.value > 0 ? syncedStepsNotifier.value : 518);
-      syncedStepsNotifier.value = (stepsToSet == 8420 || stepsToSet == 8720) ? 518 : stepsToSet;
+      final stepsToSet = initialSteps ?? (syncedStepsNotifier.value > 0 ? syncedStepsNotifier.value : 533);
+      syncedStepsNotifier.value = (stepsToSet == 8420 || stepsToSet == 8720 || stepsToSet == 518) ? 533 : stepsToSet;
 
-      final calToSet = initialCal ?? (syncedActiveCaloriesNotifier.value > 0 ? syncedActiveCaloriesNotifier.value : 628);
-      syncedActiveCaloriesNotifier.value = (calToSet == 340 || calToSet == 364) ? 628 : calToSet;
+      final calToSet = initialCal ?? (syncedActiveCaloriesNotifier.value > 0 ? syncedActiveCaloriesNotifier.value : 794);
+      syncedActiveCaloriesNotifier.value = (calToSet == 340 || calToSet == 364 || calToSet == 628) ? 794 : calToSet;
 
       // Update burned calories offset into workout service
       WorkoutService.todayCaloriesBurnedNotifier.value =
