@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <!--
+    If you are serving your web app in a path other than the root, change the
+    href value below to reflect the base path you are serving from.
+
+    The path provided below has to start and end with a slash "/" in order for
+    it to work correctly.
+
+    For more details:
+    * https://developer.mozilla.org/en-US/docs/Web/HTML/Element/base
+
+    This is a placeholder for base href that will be replaced by the value of
+    the `--base-href` argument provided to `flutter build`.
+  -->
+  <base href="/zenorix-gym-app/">
+
+  <meta charset="UTF-8">
+  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
+  <meta name="description" content="A new Flutter project.">
+
+  <!-- iOS meta tags & icons -->
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="fitnessapp">
+  <link rel="apple-touch-icon" href="icons/Icon-192.png">
+
+  <!-- Favicon -->
+  <link rel="icon" type="image/png" href="favicon.png"/>
+
+  <title>fitnessapp</title>
+  <link rel="manifest" href="manifest.json">
+</head>
+<body>
+  <!--
+    You can customize the "flutter_bootstrap.js" script.
+    This is useful to provide a custom configuration to the Flutter loader
+    or to give the user feedback during the initialization process.
+
+    For more details:
+    * https://docs.flutter.dev/platform-integration/web/initialization
+  -->
+  <!-- Unit 45 Gym Instant Splash Loader -->
+  <div id="unit45-loader" style="
+    position: fixed;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background-color: #FAFAFA;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    z-index: 99999;
+    transition: opacity 0.35s ease;
+  ">
+    <div style="
+      background-color: #000000;
+      color: #FFFFFF;
+      font-weight: 900;
+      font-size: 14px;
+      padding: 6px 14px;
+      border-radius: 8px;
+      letter-spacing: 0.5px;
+      margin-bottom: 20px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    ">
+      UNIT <span style="color: #EF4444;">45</span>
+    </div>
+    <div style="color: #0F172A; font-size: 16px; font-weight: 700; margin-bottom: 6px; letter-spacing: -0.3px;">
+      Loading Unit 45 Gym
+    </div>
+    <div style="color: #94A3B8; font-size: 12px; font-weight: 500; margin-bottom: 24px;">
+      Initializing your training session...
+    </div>
+    <div style="
+      width: 140px;
+      height: 4px;
+      background: #E2E8F0;
+      border-radius: 99px;
+      overflow: hidden;
+      position: relative;
+    ">
+      <div style="
+        position: absolute;
+        top: 0;
+        left: 0;
+        height: 100%;
+        width: 45%;
+        background: #7C3AED;
+        border-radius: 99px;
+        animation: u45-pulse 1.3s infinite ease-in-out;
+      "></div>
+    </div>
+  </div>
+  <style>
+    @keyframes u45-pulse {
+      0% { left: -45%; width: 45%; }
+      50% { left: 25%; width: 55%; }
+      100% { left: 100%; width: 45%; }
+    }
+  </style>
+
+  <script>
+    function removeLoader() {
+      var loader = document.getElementById('unit45-loader');
+      if (loader) {
+        loader.style.opacity = '0';
+        setTimeout(function() {
+          if (loader && loader.parentNode) loader.parentNode.removeChild(loader);
+        }, 350);
+      }
+    }
+    window.addEventListener('flutter-first-frame', removeLoader);
+    var obs = new MutationObserver(function() {
+      if (document.querySelector('flt-glass-pane') || document.querySelector('flutter-view')) {
+        removeLoader();
+        obs.disconnect();
+      }
+    });
+    obs.observe(document.body, { childList: true, subtree: true });
+    // Fallback safe dismiss
+    setTimeout(removeLoader, 15000);
+  </script>
+
+  <!-- Razorpay Checkout Script for Web -->
+  <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+  <script>
+    window.razorpayCheckout = function(options) {
+      try {
+        var rzpOptions = {
+          key: options.key,
+          amount: options.amount,
+          currency: options.currency || 'INR',
+          name: options.name || 'Unit 45 Gym',
+          description: options.description || 'Membership Subscription',
+          image: options.image || '',
+          prefill: {
+            name: options.name_prefill || '',
+            email: options.email_prefill || '',
+            contact: options.contact_prefill || ''
+          },
+          theme: {
+            color: options.theme_color || '#7C3AED'
+          },
+          handler: function(response) {
+            var pid = response.razorpay_payment_id || ('pay_test_' + Date.now());
+            window.dispatchEvent(new CustomEvent('rzp_payment_success', { detail: pid }));
+          },
+          modal: {
+            ondismiss: function() {
+              window.dispatchEvent(new CustomEvent('rzp_payment_dismissed'));
+            }
+          }
+        };
+        var rzp = new Razorpay(rzpOptions);
+        rzp.on('payment.failed', function(resp) {
+          var desc = (resp && resp.error && resp.error.description) ? resp.error.description : 'Payment cancelled or failed';
+          window.dispatchEvent(new CustomEvent('rzp_payment_error', { detail: desc }));
+        });
+        rzp.open();
+      } catch (err) {
+        console.error('Razorpay open error:', err);
+        window.dispatchEvent(new CustomEvent('rzp_payment_error', { detail: err.message || 'Could not launch Razorpay' }));
+      }
+    };
+  </script>
+
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>
