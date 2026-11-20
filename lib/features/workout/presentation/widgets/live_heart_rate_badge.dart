@@ -110,7 +110,7 @@ class _LiveHeartRateBadgeState extends State<LiveHeartRateBadge>
                         ),
                         const SizedBox(width: 5),
                         Text(
-                          '$bpm BPM',
+                          bpm > 0 ? '$bpm BPM' : '-- BPM',
                           style: const TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w800,

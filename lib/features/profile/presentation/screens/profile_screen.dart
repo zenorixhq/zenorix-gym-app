@@ -160,7 +160,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         title: 'Connected Devices',
                         subtitle: hasDevice
                             ? '$primaryName • Active & Synced'
-                            : 'Google Fit, Wear OS & Galaxy Watch',
+                            : 'Not Connected • Tap to link Google Fit',
                         onTap: () => ConnectedDevicesModal.show(context),
                       );
                     },

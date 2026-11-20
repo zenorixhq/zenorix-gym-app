@@ -1,30 +1,47 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
-import 'package:flutter/material.dart';
+import 'package:fitnessapp/features/profile/services/wearables_service.dart';
 import 'package:flutter_test/flutter_test.dart';
-
-import 'package:fitnessapp/app/app.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  TestWidgetsFlutterBinding.ensureInitialized();
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+  setUp(() async {
+    SharedPreferences.setMockInitialValues({});
+    await WearablesService.initialize();
+    await WearablesService.disconnectAll();
+  });
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+  group('WearablesService Tests', () {
+    test('Default states are disconnected and 0 telemetry', () {
+      expect(WearablesService.isGoogleFitConnectedNotifier.value, isFalse);
+      expect(WearablesService.isWearOSConnectedNotifier.value, isFalse);
+      expect(WearablesService.isSamsungHealthConnectedNotifier.value, isFalse);
+      expect(WearablesService.syncedStepsNotifier.value, 0);
+      expect(WearablesService.hasAnyConnectedDevice, isFalse);
+      expect(WearablesService.primaryConnectedDeviceName, 'Not Connected');
+    });
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    test('Connecting Google Fit updates connection and device name', () async {
+      await WearablesService.connectGoogleFit(initialSteps: 4200, initialCal: 280);
+      expect(WearablesService.isGoogleFitConnectedNotifier.value, isTrue);
+      expect(WearablesService.hasAnyConnectedDevice, isTrue);
+      expect(WearablesService.primaryConnectedDeviceName, 'Google Fit');
+      expect(WearablesService.syncedStepsNotifier.value, 4200);
+      expect(WearablesService.syncedActiveCaloriesNotifier.value, 280);
+    });
+
+    test('Calibrating telemetry updates steps and calories', () async {
+      await WearablesService.calibrateTelemetry(steps: 6500, activeCalories: 450);
+      expect(WearablesService.syncedStepsNotifier.value, 6500);
+      expect(WearablesService.syncedActiveCaloriesNotifier.value, 450);
+    });
+
+    test('Disconnecting Google Fit resets connection flag', () async {
+      await WearablesService.connectGoogleFit(initialSteps: 1000);
+      expect(WearablesService.isGoogleFitConnectedNotifier.value, isTrue);
+      await WearablesService.disconnectGoogleFit();
+      expect(WearablesService.isGoogleFitConnectedNotifier.value, isFalse);
+      expect(WearablesService.hasAnyConnectedDevice, isFalse);
+    });
   });
 }

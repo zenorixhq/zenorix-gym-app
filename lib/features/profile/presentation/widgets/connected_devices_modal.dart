@@ -1,7 +1,6 @@
 import 'package:fitnessapp/app/theme/app_colors.dart';
 import 'package:fitnessapp/app/theme/app_radii.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
-import 'package:fitnessapp/features/auth/services/auth_service.dart';
 import 'package:fitnessapp/features/profile/services/wearables_service.dart';
 import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
@@ -146,31 +145,21 @@ class ConnectedDevicesModal extends StatelessWidget {
                       return _buildDeviceCard(
                         title: 'Google Fit',
                         subtitle: isConnected
-                            ? 'Linked to ${AuthService.displayEmail} • Auto-sync active'
-                            : 'Auto-sync daily steps, active energy & Heart Points',
+                            ? 'Google Fit Active • Tap Calibrate to sync steps'
+                            : 'Sync daily steps, active energy & fitness data',
                         iconData: Icons.favorite_rounded,
                         iconColor: const Color(0xFFEA4335), // Google Red
                         iconBg: const Color(0xFFFEE2E2),
-                        badgeText: isConnected ? 'Linked' : 'Health Connect',
-                        badgeColor: const Color(0xFF10B981),
+                        badgeText: isConnected ? 'Connected' : 'Not Connected',
+                        badgeColor: isConnected
+                            ? const Color(0xFF10B981)
+                            : const Color(0xFF94A3B8),
                         isConnected: isConnected,
                         onToggle: () async {
                           if (isConnected) {
                             await WearablesService.disconnectGoogleFit();
                           } else {
-                            final success =
-                                await WearablesService.connectGoogleFit();
-                            if (context.mounted && success) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text(
-                                    'Google Fit connected to ${AuthService.displayEmail}! Syncing steps & calories.',
-                                  ),
-                                  backgroundColor: const Color(0xFF10B981),
-                                  duration: const Duration(seconds: 2),
-                                ),
-                              );
-                            }
+                            _showCalibrationDialog(context);
                           }
                         },
                       );
@@ -186,13 +175,15 @@ class ConnectedDevicesModal extends StatelessWidget {
                       return _buildDeviceCard(
                         title: 'Wear OS & Pixel Watch',
                         subtitle: isConnected
-                            ? 'Paired with ${AuthService.displayEmail} • Live BPM active'
+                            ? 'Wear OS Paired • Sensor telemetry active'
                             : 'Real-time heart rate monitoring during workouts',
                         iconData: Icons.watch_rounded,
                         iconColor: const Color(0xFF7C3AED),
                         iconBg: const Color(0xFFF3E8FF),
-                        badgeText: isConnected ? 'Active' : 'Live BPM',
-                        badgeColor: const Color(0xFF7C3AED),
+                        badgeText: isConnected ? 'Connected' : 'Not Connected',
+                        badgeColor: isConnected
+                            ? const Color(0xFF7C3AED)
+                            : const Color(0xFF94A3B8),
                         isConnected: isConnected,
                         onToggle: () async {
                           if (isConnected) {
@@ -214,12 +205,16 @@ class ConnectedDevicesModal extends StatelessWidget {
                     builder: (context, isConnected, _) {
                       return _buildDeviceCard(
                         title: 'Samsung Galaxy Watch',
-                        subtitle: 'Samsung Health sensor bridge',
+                        subtitle: isConnected
+                            ? 'Samsung Health Active • Telemetry bridge enabled'
+                            : 'Samsung Health sensor bridge',
                         iconData: Icons.fitness_center_rounded,
                         iconColor: const Color(0xFF0284C7),
                         iconBg: const Color(0xFFE0F2FE),
-                        badgeText: 'Samsung Health',
-                        badgeColor: const Color(0xFF0284C7),
+                        badgeText: isConnected ? 'Connected' : 'Not Connected',
+                        badgeColor: isConnected
+                            ? const Color(0xFF0284C7)
+                            : const Color(0xFF94A3B8),
                         isConnected: isConnected,
                         onToggle: () async {
                           if (isConnected) {
@@ -415,11 +410,11 @@ class ConnectedDevicesModal extends StatelessWidget {
           const SizedBox(height: AppSpacing.sm),
           Row(
             children: [
-              const Icon(Icons.account_circle_outlined, size: 14, color: Colors.white70),
+              const Icon(Icons.sync_rounded, size: 14, color: Colors.white70),
               const SizedBox(width: 5),
               Expanded(
                 child: Text(
-                  'Connected Account: ${AuthService.displayEmail}',
+                  'Connected Source: ${WearablesService.primaryConnectedDeviceName}',
                   style: const TextStyle(
                     fontSize: 11,
                     color: Colors.white70,
@@ -468,7 +463,7 @@ class ConnectedDevicesModal extends StatelessWidget {
                 builder: (context, bpm, _) {
                   return _buildTelemetryItem(
                     label: 'Live Heart Rate',
-                    value: '$bpm',
+                    value: bpm > 0 ? '$bpm' : '--',
                     unit: 'BPM',
                     icon: Icons.favorite_rounded,
                   );
@@ -655,11 +650,13 @@ class ConnectedDevicesModal extends StatelessWidget {
   }
 
   void _showCalibrationDialog(BuildContext context) {
+    final currentSteps = WearablesService.syncedStepsNotifier.value;
+    final currentCal = WearablesService.syncedActiveCaloriesNotifier.value;
     final stepsCtrl = TextEditingController(
-      text: '${WearablesService.syncedStepsNotifier.value}',
+      text: currentSteps > 0 ? '$currentSteps' : '',
     );
     final calCtrl = TextEditingController(
-      text: '${WearablesService.syncedActiveCaloriesNotifier.value}',
+      text: currentCal > 0 ? '$currentCal' : '',
     );
 
     showDialog(
@@ -671,7 +668,7 @@ class ConnectedDevicesModal extends StatelessWidget {
             Icon(Icons.tune_rounded, color: Color(0xFF7C3AED), size: 22),
             SizedBox(width: 8),
             Text(
-              'Match Google Fit Data',
+              'Sync Google Fit Data',
               style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w700,
@@ -685,19 +682,26 @@ class ConnectedDevicesModal extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
-              'Enter the exact steps and calories recorded in your Google Fit mobile app to calibrate your Unit 45 dashboard.',
+              'View your actual activity in the Google Fit app and record today\'s steps and active calories for your Unit 45 dashboard.',
               style: TextStyle(fontSize: 12, color: AppColors.textMuted),
             ),
             const SizedBox(height: AppSpacing.md),
-            // One-tap quick match button for current Google Fit reading
+            // Open Google Fit App launcher
             InkWell(
-              onTap: () {
-                stepsCtrl.text = '533';
-                calCtrl.text = '794';
+              onTap: () async {
+                final opened = await WearablesService.openGoogleFitApp();
+                if (!opened && ctx.mounted) {
+                  ScaffoldMessenger.of(ctx).showSnackBar(
+                    const SnackBar(
+                      content: Text('Could not open Google Fit app or Play Store.'),
+                      behavior: SnackBarBehavior.floating,
+                    ),
+                  );
+                }
               },
               borderRadius: BorderRadius.circular(AppRadii.md),
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                 decoration: BoxDecoration(
                   color: const Color(0xFFEFF6FF),
                   borderRadius: BorderRadius.circular(AppRadii.md),
@@ -705,11 +709,11 @@ class ConnectedDevicesModal extends StatelessWidget {
                 ),
                 child: const Row(
                   children: [
-                    Icon(Icons.auto_fix_high_rounded, size: 16, color: Color(0xFF2563EB)),
+                    Icon(Icons.open_in_new_rounded, size: 16, color: Color(0xFF2563EB)),
                     SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        '1-Tap Match: 533 steps • 794 kcal (Google Fit)',
+                        'Open Google Fit App ↗',
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
@@ -727,7 +731,7 @@ class ConnectedDevicesModal extends StatelessWidget {
               keyboardType: TextInputType.number,
               decoration: InputDecoration(
                 labelText: "Today's Steps",
-                hintText: 'e.g. 533',
+                hintText: 'e.g. 5000',
                 prefixIcon: const Icon(Icons.directions_walk_rounded, color: Color(0xFF7C3AED)),
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(AppRadii.md)),
               ),
@@ -738,7 +742,7 @@ class ConnectedDevicesModal extends StatelessWidget {
               keyboardType: TextInputType.number,
               decoration: InputDecoration(
                 labelText: 'Active Burned (kcal)',
-                hintText: 'e.g. 794',
+                hintText: 'e.g. 350',
                 prefixIcon: const Icon(Icons.local_fire_department_rounded, color: Color(0xFFEA580C)),
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(AppRadii.md)),
               ),
@@ -754,15 +758,24 @@ class ConnectedDevicesModal extends StatelessWidget {
             onPressed: () async {
               final parsedSteps = int.tryParse(stepsCtrl.text.trim()) ?? 0;
               final parsedCal = int.tryParse(calCtrl.text.trim());
-              await WearablesService.calibrateTelemetry(
-                steps: parsedSteps,
-                activeCalories: parsedCal,
-              );
+              if (!WearablesService.isGoogleFitConnectedNotifier.value) {
+                await WearablesService.connectGoogleFit(
+                  initialSteps: parsedSteps,
+                  initialCal: parsedCal,
+                );
+              } else {
+                await WearablesService.calibrateTelemetry(
+                  steps: parsedSteps,
+                  activeCalories: parsedCal,
+                );
+              }
               if (ctx.mounted) Navigator.pop(ctx);
               if (context.mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
-                    content: Text('Calibrated to $parsedSteps steps to match Google Fit!'),
+                    content: Text(parsedSteps > 0
+                        ? 'Updated Google Fit data to $parsedSteps steps!'
+                        : 'Google Fit connected!'),
                     backgroundColor: const Color(0xFF10B981),
                     behavior: SnackBarBehavior.floating,
                   ),
