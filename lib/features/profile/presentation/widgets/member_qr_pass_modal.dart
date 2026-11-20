@@ -116,19 +116,15 @@ class _MemberQrPassModalState extends State<MemberQrPassModal> {
                     Container(
                       width: 32,
                       height: 32,
+                      padding: const EdgeInsets.all(4),
                       decoration: BoxDecoration(
                         color: AppColors.purpleDark,
                         borderRadius: BorderRadius.circular(AppRadii.sm),
                       ),
                       alignment: Alignment.center,
-                      child: const Text(
-                        '45',
-                        style: TextStyle(
-                          color: AppColors.white,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 14,
-                          fontFamily: 'ClashDisplay',
-                        ),
+                      child: Image.asset(
+                        'assets/images/unit45_emblem_white.png',
+                        fit: BoxFit.contain,
                       ),
                     ),
                     const SizedBox(width: AppSpacing.sm),
