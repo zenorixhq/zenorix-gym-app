@@ -12,6 +12,7 @@ import 'package:fitnessapp/features/nutrition/presentation/screens/food_details_
 import 'package:fitnessapp/features/nutrition/presentation/screens/food_scanner_screen.dart';
 import 'package:fitnessapp/features/profile/presentation/screens/profile_screen.dart';
 import 'package:fitnessapp/features/trainer/data/gym_classes_data.dart';
+import 'package:fitnessapp/features/trainer/presentation/screens/coach_studio_screen.dart';
 import 'package:fitnessapp/features/trainer/presentation/screens/trainer_chat_screen.dart';
 import 'package:fitnessapp/features/trainer/presentation/screens/trainer_details_screen.dart';
 import 'package:fitnessapp/features/workout/data/workout_dummy_data.dart';
@@ -29,6 +30,7 @@ class AppRoutes {
   static const String login = '/login';
   static const String signup = '/signup';
   static const String home = '/';
+  static const String coachStudio = '/coach-studio';
   static const String workoutDetails = '/workout-details';
   static const String workoutSession = '/workout-session';
   static const String workoutCompleted = '/workout-completed';
@@ -49,8 +51,17 @@ class AppRoutes {
 
   static final GoRouter router = GoRouter(
     navigatorKey: rootNavigatorKey,
-    initialLocation: AuthService.isAuthenticated ? '/' : '/login',
+    initialLocation: AuthService.isAuthenticated
+        ? (AuthService.isTrainer ? AppRoutes.coachStudio : '/')
+        : '/login',
     routes: [
+      GoRoute(
+        path: coachStudio,
+        builder: (context, state) {
+          final initialTab = state.extra as int? ?? 0;
+          return CoachStudioScreen(initialTab: initialTab);
+        },
+      ),
       GoRoute(
         path: login,
         builder: (context, state) => const LoginScreen(),
@@ -146,7 +157,10 @@ class AppRoutes {
       ),
       GoRoute(
         path: AppRoutes.trainerDetails,
-        builder: (context, state) => const TrainerDetailsScreen(),
+        builder: (context, state) {
+          final tabIndex = state.extra as int? ?? 0;
+          return TrainerDetailsScreen(initialTabIndex: tabIndex);
+        },
       ),
       GoRoute(
         path: AppRoutes.trainerChat,

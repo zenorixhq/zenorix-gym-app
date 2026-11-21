@@ -49,7 +49,11 @@ class _LoginScreenState extends State<LoginScreen> {
       if (response.user != null) {
         await ProfileImageService.syncForCurrentUser(user: response.user);
         if (!mounted) return;
-        context.go(AppRoutes.home);
+        if (AuthService.isTrainer) {
+          context.go(AppRoutes.coachStudio);
+        } else {
+          context.go(AppRoutes.home);
+        }
       }
     } on AuthException catch (e) {
       if (!mounted) return;
@@ -72,6 +76,15 @@ class _LoginScreenState extends State<LoginScreen> {
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
+  }
+
+  Future<void> _quickLogin({
+    required String email,
+    required String password,
+  }) async {
+    _emailController.text = email;
+    _passwordController.text = password;
+    await _handleLogin();
   }
 
   @override
@@ -246,6 +259,151 @@ class _LoginScreenState extends State<LoginScreen> {
                             padding: const EdgeInsets.symmetric(vertical: 16),
                             onTap: _handleLogin,
                           ),
+                  ),
+
+                  const SizedBox(height: 24),
+
+                  // Quick Demo Accounts Divider
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Container(
+                          height: 1,
+                          color: Colors.black.withValues(alpha: 0.08),
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        child: Text(
+                          'OR QUICK DEMO LOGIN',
+                          style: TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 1.1,
+                            color: AppColors.textMuted,
+                          ),
+                        ),
+                      ),
+                      Expanded(
+                        child: Container(
+                          height: 1,
+                          color: Colors.black.withValues(alpha: 0.08),
+                        ),
+                      ),
+                    ],
+                  ),
+
+                  const SizedBox(height: 14),
+
+                  // Quick login options
+                  Row(
+                    children: [
+                      // Trainer button
+                      Expanded(
+                        child: InkWell(
+                          onTap: _isLoading
+                              ? null
+                              : () => _quickLogin(
+                                    email: 'georgia@unit45gym.com',
+                                    password: 'Password123',
+                                  ),
+                          borderRadius: BorderRadius.circular(12),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              vertical: 11,
+                              horizontal: 10,
+                            ),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF251738),
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
+                                color: const Color(0xFFD4B151),
+                                width: 1.4,
+                              ),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: const Color(0xFFD4B151).withValues(alpha: 0.15),
+                                  blurRadius: 8,
+                                  offset: const Offset(0, 2),
+                                ),
+                              ],
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                const HugeIcon(
+                                  icon: HugeIcons.strokeRoundedCrown,
+                                  size: 15,
+                                  color: Color(0xFFD4B151),
+                                ),
+                                const SizedBox(width: 6),
+                                const Text(
+                                  'Coach Georgia',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                    color: Color(0xFFFAF7EE),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      // Client button
+                      Expanded(
+                        child: InkWell(
+                          onTap: _isLoading
+                              ? null
+                              : () => _quickLogin(
+                                    email: 'member@unit45.com',
+                                    password: 'Password123',
+                                  ),
+                          borderRadius: BorderRadius.circular(12),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              vertical: 11,
+                              horizontal: 10,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
+                                color: Colors.black.withValues(alpha: 0.12),
+                                width: 1.2,
+                              ),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withValues(alpha: 0.04),
+                                  blurRadius: 6,
+                                  offset: const Offset(0, 2),
+                                ),
+                              ],
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                const HugeIcon(
+                                  icon: HugeIcons.strokeRoundedUser,
+                                  size: 15,
+                                  color: Color(0xFF9132DB),
+                                ),
+                                const SizedBox(width: 6),
+                                const Text(
+                                  'Client Alex',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                    color: Color(0xFF16151A),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
 
                   const SizedBox(height: AppSpacing.xxl),

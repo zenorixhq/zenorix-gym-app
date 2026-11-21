@@ -29,6 +29,20 @@ class AuthService {
     return currentUser?.email ?? 'member@unit45.com';
   }
 
+  /// Returns user's role: 'trainer' or 'client'
+  static String get userRole {
+    final user = currentUser;
+    if (user == null) return 'client';
+    final role = user.userMetadata?['role'] as String?;
+    if (role != null && role.isNotEmpty) return role.toLowerCase();
+    if (user.email != null && user.email!.toLowerCase().endsWith('@unit45gym.com')) {
+      return 'trainer';
+    }
+    return 'client';
+  }
+
+  static bool get isTrainer => userRole == 'trainer';
+
   /// Sign Up with Email, Password and metadata
   static Future<AuthResponse> signUp({
     required String email,

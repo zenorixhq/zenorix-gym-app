@@ -1,0 +1,259 @@
+class CoachExercise {
+  final String name;
+  final String target;
+  final String cue;
+
+  const CoachExercise({
+    required this.name,
+    required this.target,
+    this.cue = '',
+  });
+
+  factory CoachExercise.fromJson(Map<String, dynamic> json) {
+    return CoachExercise(
+      name: json['name'] as String? ?? '',
+      target: json['target'] as String? ?? '',
+      cue: json['cue'] as String? ?? '',
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'name': name,
+        'target': target,
+        'cue': cue,
+      };
+
+  CoachExercise copyWith({String? name, String? target, String? cue}) {
+    return CoachExercise(
+      name: name ?? this.name,
+      target: target ?? this.target,
+      cue: cue ?? this.cue,
+    );
+  }
+}
+
+class CoachWorkoutPlan {
+  final String title;
+  final String category;
+  final String duration;
+  final List<CoachExercise> exercises;
+
+  const CoachWorkoutPlan({
+    required this.title,
+    this.category = 'Strength',
+    this.duration = '45 min',
+    required this.exercises,
+  });
+
+  factory CoachWorkoutPlan.fromJson(Map<String, dynamic> json) {
+    return CoachWorkoutPlan(
+      title: json['title'] as String? ?? '',
+      category: json['category'] as String? ?? 'Strength',
+      duration: json['duration'] as String? ?? '45 min',
+      exercises: (json['exercises'] as List? ?? [])
+          .map((e) => CoachExercise.fromJson(e as Map<String, dynamic>))
+          .toList(),
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'title': title,
+        'category': category,
+        'duration': duration,
+        'exercises': exercises.map((e) => e.toJson()).toList(),
+      };
+}
+
+class CoachSession {
+  final String id;
+  final String time;
+  final int memberIndex;
+  final String type; // '1-on-1 PT' or 'Group class'
+  final String duration;
+  final String status; // 'Scheduled', 'In progress', 'Completed'
+  final CoachWorkoutPlan? customPlan;
+
+  const CoachSession({
+    required this.id,
+    required this.time,
+    required this.memberIndex,
+    required this.type,
+    required this.duration,
+    this.status = 'Scheduled',
+    this.customPlan,
+  });
+
+  bool get isCompleted => status == 'Completed';
+  bool get isInProgress => status == 'In progress';
+  bool get isScheduled => status == 'Scheduled';
+
+  CoachSession copyWith({
+    String? status,
+    CoachWorkoutPlan? customPlan,
+  }) {
+    return CoachSession(
+      id: id,
+      time: time,
+      memberIndex: memberIndex,
+      type: type,
+      duration: duration,
+      status: status ?? this.status,
+      customPlan: customPlan ?? this.customPlan,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'time': time,
+        'memberIndex': memberIndex,
+        'type': type,
+        'duration': duration,
+        'status': status,
+        if (customPlan != null) 'customPlan': customPlan!.toJson(),
+      };
+
+  factory CoachSession.fromJson(Map<String, dynamic> json) {
+    return CoachSession(
+      id: json['id'] as String? ?? 'session_0',
+      time: json['time'] as String? ?? '09:00',
+      memberIndex: json['memberIndex'] as int? ?? 0,
+      type: json['type'] as String? ?? '1-on-1 PT',
+      duration: json['duration'] as String? ?? '45 min',
+      status: json['status'] as String? ?? 'Scheduled',
+      customPlan: json['customPlan'] != null
+          ? CoachWorkoutPlan.fromJson(json['customPlan'] as Map<String, dynamic>)
+          : null,
+    );
+  }
+}
+
+class CoachUpcomingWorkout {
+  final String name;
+  final String date;
+  final String sets;
+  final String reps;
+  final String weight; // kg or 'Bodyweight'
+
+  const CoachUpcomingWorkout({
+    required this.name,
+    required this.date,
+    required this.sets,
+    required this.reps,
+    required this.weight,
+  });
+
+  factory CoachUpcomingWorkout.fromJson(Map<String, dynamic> json) {
+    return CoachUpcomingWorkout(
+      name: json['name'] as String? ?? '',
+      date: json['date'] as String? ?? '',
+      sets: '${json['sets'] ?? '3'}',
+      reps: '${json['reps'] ?? '10'}',
+      weight: '${json['weight'] ?? ''}',
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'name': name,
+        'date': date,
+        'sets': sets,
+        'reps': reps,
+        'weight': weight,
+      };
+}
+
+class CoachMember {
+  final int id;
+  final String name;
+  final String initials;
+  final String goal;
+  final bool isPTClient;
+  final int assignedPlanIndex;
+  final CoachWorkoutPlan? customPlan;
+  final int bodyFat;
+  final int muscleMass;
+  final String note;
+  final List<CoachUpcomingWorkout> upcomingWorkouts;
+
+  const CoachMember({
+    required this.id,
+    required this.name,
+    required this.initials,
+    required this.goal,
+    this.isPTClient = true,
+    this.assignedPlanIndex = 0,
+    this.customPlan,
+    required this.bodyFat,
+    required this.muscleMass,
+    this.note = '',
+    this.upcomingWorkouts = const [],
+  });
+
+  CoachMember copyWith({
+    int? assignedPlanIndex,
+    CoachWorkoutPlan? customPlan,
+    String? note,
+    List<CoachUpcomingWorkout>? upcomingWorkouts,
+  }) {
+    return CoachMember(
+      id: id,
+      name: name,
+      initials: initials,
+      goal: goal,
+      isPTClient: isPTClient,
+      assignedPlanIndex: assignedPlanIndex ?? this.assignedPlanIndex,
+      customPlan: customPlan ?? this.customPlan,
+      bodyFat: bodyFat,
+      muscleMass: muscleMass,
+      note: note ?? this.note,
+      upcomingWorkouts: upcomingWorkouts ?? this.upcomingWorkouts,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'name': name,
+        'initials': initials,
+        'goal': goal,
+        'isPTClient': isPTClient,
+        'assignedPlanIndex': assignedPlanIndex,
+        if (customPlan != null) 'customPlan': customPlan!.toJson(),
+        'bodyFat': bodyFat,
+        'muscleMass': muscleMass,
+        'note': note,
+        'upcomingWorkouts': upcomingWorkouts.map((w) => w.toJson()).toList(),
+      };
+
+  factory CoachMember.fromJson(Map<String, dynamic> json) {
+    return CoachMember(
+      id: json['id'] as int? ?? 0,
+      name: json['name'] as String? ?? '',
+      initials: json['initials'] as String? ?? 'M',
+      goal: json['goal'] as String? ?? '',
+      isPTClient: json['isPTClient'] as bool? ?? true,
+      assignedPlanIndex: json['assignedPlanIndex'] as int? ?? 0,
+      customPlan: json['customPlan'] != null
+          ? CoachWorkoutPlan.fromJson(json['customPlan'] as Map<String, dynamic>)
+          : null,
+      bodyFat: json['bodyFat'] as int? ?? 25,
+      muscleMass: json['muscleMass'] as int? ?? 30,
+      note: json['note'] as String? ?? '',
+      upcomingWorkouts: (json['upcomingWorkouts'] as List? ?? [])
+          .map((w) => CoachUpcomingWorkout.fromJson(w as Map<String, dynamic>))
+          .toList(),
+    );
+  }
+}
+
+class CoachWorkoutCollection {
+  final String name;
+  final String group;
+  final String imageUrl;
+  final List<String> exercises;
+
+  const CoachWorkoutCollection({
+    required this.name,
+    required this.group,
+    required this.imageUrl,
+    required this.exercises,
+  });
+}

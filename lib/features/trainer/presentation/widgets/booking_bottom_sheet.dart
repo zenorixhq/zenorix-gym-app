@@ -34,6 +34,7 @@ class _BookingBottomSheetState extends State<BookingBottomSheet> {
   late DateTime _selectedDate;
   late String _selectedTimeSlot;
   bool _isSubmitting = false;
+  final TextEditingController _notesController = TextEditingController();
 
   final List<DateTime> _upcomingDates = List.generate(
     7,
@@ -47,6 +48,12 @@ class _BookingBottomSheetState extends State<BookingBottomSheet> {
     _selectedTimeSlot = widget.classItem.availableSlots.isNotEmpty
         ? widget.classItem.availableSlots.first
         : '08:00 AM';
+  }
+
+  @override
+  void dispose() {
+    _notesController.dispose();
+    super.dispose();
   }
 
   String _formatDayName(DateTime date) {
@@ -77,6 +84,9 @@ class _BookingBottomSheetState extends State<BookingBottomSheet> {
       durationMinutes: widget.classItem.durationMinutes,
       location: 'Unit 45 Gym · Studio A',
       status: 'confirmed',
+      notes: _notesController.text.trim().isNotEmpty
+          ? _notesController.text.trim()
+          : null,
     );
 
     await BookingService.createBooking(booking);
@@ -328,7 +338,35 @@ class _BookingBottomSheetState extends State<BookingBottomSheet> {
             }).toList(),
           ),
 
-          const SizedBox(height: AppSpacing.xxl),
+          const SizedBox(height: AppSpacing.lg),
+
+          // Optional Notes for Coach
+          TextField(
+            controller: _notesController,
+            maxLines: 2,
+            style: const TextStyle(fontSize: 13, color: Color(0xFF0F172A)),
+            decoration: InputDecoration(
+              hintText: 'Add a goal, focus area or injury note (optional)...',
+              hintStyle: const TextStyle(fontSize: 12, color: Color(0xFF94A3B8)),
+              filled: true,
+              fillColor: const Color(0xFFF8FAFC),
+              contentPadding: const EdgeInsets.all(12),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(AppRadii.md),
+                borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(AppRadii.md),
+                borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(AppRadii.md),
+                borderSide: const BorderSide(color: Color(0xFF7C3AED), width: 1.5),
+              ),
+            ),
+          ),
+
+          const SizedBox(height: AppSpacing.xl),
 
           // Confirm Button
           SizedBox(

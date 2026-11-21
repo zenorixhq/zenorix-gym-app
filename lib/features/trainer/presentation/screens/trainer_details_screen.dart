@@ -9,14 +9,16 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 class TrainerDetailsScreen extends StatefulWidget {
-  const TrainerDetailsScreen({super.key});
+  final int initialTabIndex;
+
+  const TrainerDetailsScreen({super.key, this.initialTabIndex = 0});
 
   @override
   State<TrainerDetailsScreen> createState() => _TrainerDetailsScreenState();
 }
 
 class _TrainerDetailsScreenState extends State<TrainerDetailsScreen> {
-  int _selectedTabIndex = 0; // 0: Classes, 1: Trainers, 2: My Bookings
+  late int _selectedTabIndex; // 0: Classes, 1: Trainers, 2: My Bookings
   String _selectedClassCategory = 'All';
 
   final List<String> _classCategories = [
@@ -31,6 +33,7 @@ class _TrainerDetailsScreenState extends State<TrainerDetailsScreen> {
   @override
   void initState() {
     super.initState();
+    _selectedTabIndex = widget.initialTabIndex;
     BookingService.fetchMyBookings();
   }
 

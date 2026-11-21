@@ -1,0 +1,333 @@
+import 'dart:convert';
+import 'package:fitnessapp/features/trainer/models/coach_studio_models.dart';
+import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+class CoachStudioService {
+  static const String _prefKey = 'unit45_coach_studio_v1';
+
+  static final List<CoachWorkoutPlan> templatePlans = [
+    const CoachWorkoutPlan(
+      title: 'Upper body strength',
+      category: 'Strength',
+      duration: '45 min',
+      exercises: [
+        CoachExercise(name: 'Dumbbell press', target: '3 × 10', cue: 'Controlled eccentric'),
+        CoachExercise(name: 'Seated row', target: '3 × 12', cue: 'Squeeze shoulder blades'),
+        CoachExercise(name: 'Lateral raise', target: '3 × 12', cue: 'Lead with elbows'),
+      ],
+    ),
+    const CoachWorkoutPlan(
+      title: 'Mobility foundations',
+      category: 'Mobility',
+      duration: '30 min',
+      exercises: [
+        CoachExercise(name: 'Hip rotations', target: '2 × 8', cue: 'Full range of motion'),
+        CoachExercise(name: 'Thoracic rotations', target: '2 × 8', cue: 'Exhale into rotation'),
+        CoachExercise(name: 'Supported squat', target: '3 × 8', cue: 'Chest upright'),
+      ],
+    ),
+    const CoachWorkoutPlan(
+      title: 'Endurance circuit',
+      category: 'Conditioning',
+      duration: '50 min',
+      exercises: [
+        CoachExercise(name: 'Bike', target: '6 minutes', cue: 'Maintain 85+ RPM'),
+        CoachExercise(name: 'Step-ups', target: '3 × 12', cue: 'Drive through heels'),
+        CoachExercise(name: 'Row', target: '5 minutes', cue: 'Strong leg drive'),
+      ],
+    ),
+  ];
+
+  static final List<CoachWorkoutCollection> collections = [
+    const CoachWorkoutCollection(
+      name: 'Chest & Shoulders Hypertrophy',
+      group: 'Chest',
+      imageUrl: 'https://images.unsplash.com/photo-1571019614242-c5c5dee9f50b?auto=format&fit=crop&w=600&q=80',
+      exercises: [
+        'Bench Press',
+        'Incline Dumbbell Press',
+        'Chest Fly',
+        'Pec Deck Fly',
+        'Lateral Raise',
+      ],
+    ),
+    const CoachWorkoutCollection(
+      name: 'Back & Biceps Power',
+      group: 'Back',
+      imageUrl: 'https://images.unsplash.com/photo-1605296867304-46d5465a13f1?auto=format&fit=crop&w=600&q=80',
+      exercises: [
+        'Seated Row',
+        'Lat Pulldown',
+        'Dumbbell Row',
+        'Biceps Curl',
+      ],
+    ),
+  ];
+
+  static final ValueNotifier<List<CoachSession>> sessionsNotifier =
+      ValueNotifier<List<CoachSession>>([]);
+
+  static final ValueNotifier<List<CoachMember>> membersNotifier =
+      ValueNotifier<List<CoachMember>>([]);
+
+  static bool _initialized = false;
+
+  static List<CoachSession> get _defaultSessions => [
+        CoachSession(
+          id: 's_0',
+          time: '09:00',
+          memberIndex: 0,
+          type: '1-on-1 PT',
+          duration: '45 min',
+          status: 'Scheduled',
+          customPlan: templatePlans[0],
+        ),
+        CoachSession(
+          id: 's_1',
+          time: '11:00',
+          memberIndex: 1,
+          type: '1-on-1 PT',
+          duration: '30 min',
+          status: 'Scheduled',
+          customPlan: templatePlans[1],
+        ),
+        CoachSession(
+          id: 's_2',
+          time: '17:30',
+          memberIndex: 2,
+          type: 'Group class',
+          duration: '50 min',
+          status: 'Scheduled',
+          customPlan: templatePlans[2],
+        ),
+      ];
+
+  static List<CoachMember> get _defaultMembers => [
+        CoachMember(
+          id: 0,
+          name: 'Anagh Sanil',
+          initials: 'AS',
+          goal: 'Build strength',
+          isPTClient: true,
+          assignedPlanIndex: 0,
+          customPlan: templatePlans[0],
+          bodyFat: 29,
+          muscleMass: 36,
+          note: 'Focus on bench stability and progressive overload.',
+          upcomingWorkouts: [
+            CoachUpcomingWorkout(
+              name: 'Bench Press',
+              date: _dateToday(),
+              sets: '3',
+              reps: '10',
+              weight: '60',
+            ),
+            CoachUpcomingWorkout(
+              name: 'Incline Dumbbell Press',
+              date: _dateOffset(2),
+              sets: '3',
+              reps: '12',
+              weight: '22',
+            ),
+          ],
+        ),
+        CoachMember(
+          id: 1,
+          name: 'Meera Nair',
+          initials: 'MN',
+          goal: 'Improve mobility',
+          isPTClient: true,
+          assignedPlanIndex: 1,
+          customPlan: templatePlans[1],
+          bodyFat: 24,
+          muscleMass: 27,
+          note: 'Prioritize hip openers and spinal mobility before compound sets.',
+          upcomingWorkouts: [
+            CoachUpcomingWorkout(
+              name: 'Hip rotations',
+              date: _dateToday(),
+              sets: '2',
+              reps: '8',
+              weight: 'Bodyweight',
+            ),
+          ],
+        ),
+        CoachMember(
+          id: 2,
+          name: 'Arjun Menon',
+          initials: 'AM',
+          goal: 'Increase endurance',
+          isPTClient: false,
+          assignedPlanIndex: 2,
+          customPlan: templatePlans[2],
+          bodyFat: 21,
+          muscleMass: 33,
+          note: 'Pacing on intervals has improved. Target 85+ RPM.',
+          upcomingWorkouts: [],
+        ),
+      ];
+
+  static String _dateToday() {
+    final d = DateTime.now();
+    return '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+  }
+
+  static String _dateOffset(int days) {
+    final d = DateTime.now().add(Duration(days: days));
+    return '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+  }
+
+  static Future<void> initialize() async {
+    if (_initialized) return;
+    _initialized = true;
+
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(_prefKey);
+      if (raw != null && raw.isNotEmpty) {
+        final decoded = jsonDecode(raw) as Map<String, dynamic>;
+
+        if (decoded['sessions'] is List) {
+          sessionsNotifier.value = (decoded['sessions'] as List)
+              .map((s) => CoachSession.fromJson(s as Map<String, dynamic>))
+              .toList();
+        } else {
+          sessionsNotifier.value = _defaultSessions;
+        }
+
+        if (decoded['members'] is List) {
+          membersNotifier.value = (decoded['members'] as List)
+              .map((m) => CoachMember.fromJson(m as Map<String, dynamic>))
+              .toList();
+        } else {
+          membersNotifier.value = _defaultMembers;
+        }
+        return;
+      }
+    } catch (e) {
+      debugPrint('CoachStudioService.initialize notice: $e');
+    }
+
+    sessionsNotifier.value = _defaultSessions;
+    membersNotifier.value = _defaultMembers;
+    await _persist();
+  }
+
+  static Future<void> _persist() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final map = {
+        'sessions': sessionsNotifier.value.map((s) => s.toJson()).toList(),
+        'members': membersNotifier.value.map((m) => m.toJson()).toList(),
+      };
+      await prefs.setString(_prefKey, jsonEncode(map));
+    } catch (e) {
+      debugPrint('CoachStudioService._persist notice: $e');
+    }
+  }
+
+  /// Advances a session: Scheduled -> In progress -> Completed
+  static Future<void> advanceSession(int sessionIndex) async {
+    final list = List<CoachSession>.from(sessionsNotifier.value);
+    if (sessionIndex < 0 || sessionIndex >= list.length) return;
+
+    final current = list[sessionIndex];
+    final String nextStatus;
+    if (current.status == 'Scheduled') {
+      nextStatus = 'In progress';
+    } else {
+      nextStatus = 'Completed';
+    }
+
+    list[sessionIndex] = current.copyWith(status: nextStatus);
+    sessionsNotifier.value = list;
+    await _persist();
+  }
+
+  /// Save coaching note for a member
+  static Future<void> saveMemberNote(int memberId, String note) async {
+    final list = List<CoachMember>.from(membersNotifier.value);
+    final idx = list.indexWhere((m) => m.id == memberId);
+    if (idx == -1) return;
+
+    list[idx] = list[idx].copyWith(note: note.trim());
+    membersNotifier.value = list;
+    await _persist();
+  }
+
+  /// Update custom workout plan for a PT member
+  static Future<void> setMemberCustomPlan(int memberId, CoachWorkoutPlan plan) async {
+    final list = List<CoachMember>.from(membersNotifier.value);
+    final idx = list.indexWhere((m) => m.id == memberId);
+    if (idx == -1) return;
+
+    list[idx] = list[idx].copyWith(customPlan: plan);
+    membersNotifier.value = list;
+
+    // Also update any scheduled sessions for this member
+    final sList = List<CoachSession>.from(sessionsNotifier.value);
+    for (int i = 0; i < sList.length; i++) {
+      if (sList[i].memberIndex == memberId && sList[i].type == '1-on-1 PT') {
+        sList[i] = sList[i].copyWith(customPlan: plan);
+      }
+    }
+    sessionsNotifier.value = sList;
+
+    await _persist();
+  }
+
+  /// Assign a template plan to a member
+  static Future<void> assignTemplatePlan(int planIndex, int memberId) async {
+    if (planIndex < 0 || planIndex >= templatePlans.length) return;
+    final plan = templatePlans[planIndex];
+
+    final list = List<CoachMember>.from(membersNotifier.value);
+    final idx = list.indexWhere((m) => m.id == memberId);
+    if (idx == -1) return;
+
+    list[idx] = list[idx].copyWith(
+      assignedPlanIndex: planIndex,
+      customPlan: plan,
+    );
+    membersNotifier.value = list;
+
+    // Update scheduled sessions
+    final sList = List<CoachSession>.from(sessionsNotifier.value);
+    for (int i = 0; i < sList.length; i++) {
+      if (sList[i].memberIndex == memberId && sList[i].type == '1-on-1 PT') {
+        sList[i] = sList[i].copyWith(customPlan: plan);
+      }
+    }
+    sessionsNotifier.value = sList;
+
+    await _persist();
+  }
+
+  /// Add upcoming workout for a client
+  static Future<void> addUpcomingWorkout({
+    required int memberId,
+    required String name,
+    required String date,
+    required String sets,
+    required String reps,
+    required String weight,
+  }) async {
+    final list = List<CoachMember>.from(membersNotifier.value);
+    final idx = list.indexWhere((m) => m.id == memberId);
+    if (idx == -1) return;
+
+    final upcoming = List<CoachUpcomingWorkout>.from(list[idx].upcomingWorkouts);
+    upcoming.add(CoachUpcomingWorkout(
+      name: name,
+      date: date,
+      sets: sets,
+      reps: reps,
+      weight: weight.trim().isEmpty ? 'Bodyweight' : weight.trim(),
+    ));
+
+    list[idx] = list[idx].copyWith(upcomingWorkouts: upcoming);
+    membersNotifier.value = list;
+    await _persist();
+  }
+}
