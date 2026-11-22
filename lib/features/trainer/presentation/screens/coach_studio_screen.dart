@@ -1126,10 +1126,15 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                Text(
-                                  '🏋️ $planTitle',
-                                  style: const TextStyle(fontSize: 11, color: Color(0xFF564E63), fontWeight: FontWeight.w600),
+                                Expanded(
+                                  child: Text(
+                                    '🏋️ $planTitle',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(fontSize: 11, color: Color(0xFF564E63), fontWeight: FontWeight.w600),
+                                  ),
                                 ),
+                                const SizedBox(width: 8),
                                 Text(
                                   '🥗 ${m.assignedDietPlan.calories} kcal',
                                   style: const TextStyle(fontSize: 11, color: Color(0xFF16A34A), fontWeight: FontWeight.w700),

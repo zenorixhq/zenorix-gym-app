@@ -262,21 +262,38 @@ class _CoachDietEditorDialogState extends State<CoachDietEditorDialog> {
                           ),
                         ),
                         SizedBox(
-                          width: 80,
+                          width: 115,
                           child: TextField(
                             controller: _calsCtrl,
                             keyboardType: TextInputType.number,
                             textAlign: TextAlign.center,
-                            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, fontFamily: 'ClashDisplay'),
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
+                              fontFamily: 'ClashDisplay',
+                              color: Color(0xFF0F172A),
+                            ),
                             decoration: InputDecoration(
                               suffixText: 'kcal',
-                              suffixStyle: const TextStyle(fontSize: 10, color: Color(0xFF94A3B8)),
+                              suffixStyle: const TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                                color: Color(0xFF94A3B8),
+                              ),
                               contentPadding: const EdgeInsets.symmetric(vertical: 8, horizontal: 8),
                               filled: true,
                               fillColor: const Color(0xFFF8FAFC),
                               border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(10),
                                 borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+                              ),
+                              enabledBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(10),
+                                borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                              ),
+                              focusedBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(10),
+                                borderSide: const BorderSide(color: Color(0xFF7039C9), width: 1.5),
                               ),
                             ),
                           ),
@@ -367,21 +384,38 @@ class _CoachDietEditorDialogState extends State<CoachDietEditorDialog> {
                           ),
                         ),
                         SizedBox(
-                          width: 80,
+                          width: 115,
                           child: TextField(
                             controller: _waterCtrl,
                             keyboardType: const TextInputType.numberWithOptions(decimal: true),
                             textAlign: TextAlign.center,
-                            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, fontFamily: 'ClashDisplay'),
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
+                              fontFamily: 'ClashDisplay',
+                              color: Color(0xFF0F172A),
+                            ),
                             decoration: InputDecoration(
                               suffixText: 'L',
-                              suffixStyle: const TextStyle(fontSize: 11, color: Color(0xFF94A3B8)),
+                              suffixStyle: const TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                                color: Color(0xFF94A3B8),
+                              ),
                               contentPadding: const EdgeInsets.symmetric(vertical: 8, horizontal: 8),
                               filled: true,
                               fillColor: const Color(0xFFF8FAFC),
                               border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(10),
                                 borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+                              ),
+                              enabledBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(10),
+                                borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                              ),
+                              focusedBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(10),
+                                borderSide: const BorderSide(color: Color(0xFF7039C9), width: 1.5),
                               ),
                             ),
                           ),
