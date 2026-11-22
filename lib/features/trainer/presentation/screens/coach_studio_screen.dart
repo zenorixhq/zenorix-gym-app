@@ -78,35 +78,43 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
         automaticallyImplyLeading: false,
         titleSpacing: AppSpacing.lg,
         title: Row(
+          mainAxisSize: MainAxisSize.min,
           children: [
             Container(
-              width: 36,
-              height: 36,
+              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
               decoration: BoxDecoration(
-                color: const Color(0xFF282331),
-                borderRadius: BorderRadius.circular(11),
-              ),
-              child: const Center(
-                child: Text(
-                  '45',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w900,
-                    fontStyle: FontStyle.italic,
-                    fontFamily: 'ClashDisplay',
-                    fontSize: 16,
+                color: const Color(0xFF0F172A),
+                borderRadius: BorderRadius.circular(9),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.12),
+                    blurRadius: 6,
+                    offset: const Offset(0, 2),
                   ),
-                ),
+                ],
+              ),
+              child: Image.asset(
+                'assets/images/unit45_logo_transparent_white.png',
+                height: 17,
+                fit: BoxFit.contain,
               ),
             ),
             const SizedBox(width: 8),
-            const Text(
-              'Coach Studio',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w700,
-                fontFamily: 'ClashDisplay',
-                color: Color(0xFF202026),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+              decoration: BoxDecoration(
+                color: const Color(0xFF8440DF).withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(6),
+                border: Border.all(color: const Color(0xFF8440DF), width: 1),
+              ),
+              child: const Text(
+                'COACH STUDIO',
+                style: TextStyle(
+                  fontSize: 10,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 0.6,
+                  color: Color(0xFF8440DF),
+                ),
               ),
             ),
           ],
