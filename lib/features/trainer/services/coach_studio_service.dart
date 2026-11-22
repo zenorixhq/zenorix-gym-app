@@ -103,6 +103,30 @@ class CoachStudioService {
         ),
       ];
 
+  static List<CoachPayoutItem> get payoutHistory => const [
+        CoachPayoutItem(
+          month: 'October 2026',
+          amount: 54200,
+          status: 'Paid',
+          referenceNumber: 'NEFT-U45-88219',
+          date: '04 Nov 2026',
+        ),
+        CoachPayoutItem(
+          month: 'September 2026',
+          amount: 49800,
+          status: 'Paid',
+          referenceNumber: 'NEFT-U45-77102',
+          date: '05 Oct 2026',
+        ),
+        CoachPayoutItem(
+          month: 'August 2026',
+          amount: 52000,
+          status: 'Paid',
+          referenceNumber: 'NEFT-U45-66190',
+          date: '04 Sep 2026',
+        ),
+      ];
+
   static List<CoachMember> get _defaultMembers => [
         CoachMember(
           id: 0,
@@ -110,8 +134,17 @@ class CoachStudioService {
           initials: 'AS',
           goal: 'Build strength',
           isPTClient: true,
+          tags: const ['1-on-1 PT', 'Hypertrophy'],
           assignedPlanIndex: 0,
           customPlan: templatePlans[0],
+          assignedDietPlan: const CoachDietPlan(
+            calories: 2450,
+            protein: 175,
+            carbs: 260,
+            fat: 70,
+            waterLiters: 3.5,
+            notes: 'High carb pre-workout window; 5g creatine daily with meal 1.',
+          ),
           bodyFat: 29,
           muscleMass: 36,
           note: 'Focus on bench stability and progressive overload.',
@@ -138,8 +171,17 @@ class CoachStudioService {
           initials: 'MN',
           goal: 'Improve mobility',
           isPTClient: true,
+          tags: const ['1-on-1 PT', 'Fat Loss'],
           assignedPlanIndex: 1,
           customPlan: templatePlans[1],
+          assignedDietPlan: const CoachDietPlan(
+            calories: 1850,
+            protein: 140,
+            carbs: 165,
+            fat: 50,
+            waterLiters: 3.0,
+            notes: 'Moderate carb deficit; prioritize leafy greens and lean protein.',
+          ),
           bodyFat: 24,
           muscleMass: 27,
           note: 'Prioritize hip openers and spinal mobility before compound sets.',
@@ -159,8 +201,17 @@ class CoachStudioService {
           initials: 'AM',
           goal: 'Increase endurance',
           isPTClient: false,
+          tags: const ['Group Class', 'At-Risk'],
           assignedPlanIndex: 2,
           customPlan: templatePlans[2],
+          assignedDietPlan: const CoachDietPlan(
+            calories: 2100,
+            protein: 150,
+            carbs: 220,
+            fat: 60,
+            waterLiters: 3.0,
+            notes: 'Electrolyte balance on conditioning days.',
+          ),
           bodyFat: 21,
           muscleMass: 33,
           note: 'Pacing on intervals has improved. Target 85+ RPM.',
@@ -327,6 +378,17 @@ class CoachStudioService {
     ));
 
     list[idx] = list[idx].copyWith(upcomingWorkouts: upcoming);
+    membersNotifier.value = list;
+    await _persist();
+  }
+
+  /// Update diet plan for a member
+  static Future<void> setMemberDietPlan(int memberId, CoachDietPlan dietPlan) async {
+    final list = List<CoachMember>.from(membersNotifier.value);
+    final idx = list.indexWhere((m) => m.id == memberId);
+    if (idx == -1) return;
+
+    list[idx] = list[idx].copyWith(assignedDietPlan: dietPlan);
     membersNotifier.value = list;
     await _persist();
   }

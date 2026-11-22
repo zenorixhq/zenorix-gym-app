@@ -165,6 +165,12 @@ class AppRoutes {
       GoRoute(
         path: AppRoutes.trainerChat,
         builder: (context, state) {
+          if (state.extra is Map<String, dynamic>) {
+            final map = state.extra as Map<String, dynamic>;
+            final trainer = map['trainer'] as TrainerProfile? ?? gymTrainers.first;
+            final clientName = map['clientName'] as String?;
+            return TrainerChatScreen(trainer: trainer, clientName: clientName);
+          }
           final trainer = state.extra as TrainerProfile? ?? gymTrainers.first;
           return TrainerChatScreen(trainer: trainer);
         },

@@ -8,8 +8,13 @@ import 'package:go_router/go_router.dart';
 
 class TrainerChatScreen extends StatefulWidget {
   final TrainerProfile trainer;
+  final String? clientName;
 
-  const TrainerChatScreen({super.key, required this.trainer});
+  const TrainerChatScreen({
+    super.key,
+    required this.trainer,
+    this.clientName,
+  });
 
   @override
   State<TrainerChatScreen> createState() => _TrainerChatScreenState();
@@ -25,6 +30,15 @@ class _TrainerChatScreenState extends State<TrainerChatScreen> {
     'My legs feel really sore today',
     'Ready for our slot! 💪',
   ];
+
+  List<String> get _prompts => widget.clientName != null
+      ? [
+          'Great form on your session today! 🔥',
+          'Make sure you hit your protein target.',
+          'Take rest tomorrow to let muscles recover.',
+          'Ready for our next session! 💪',
+        ]
+      : _quickPrompts;
 
   @override
   void initState() {
@@ -141,7 +155,9 @@ class _TrainerChatScreenState extends State<TrainerChatScreen> {
                     children: [
                       Flexible(
                         child: Text(
-                          widget.trainer.name,
+                          widget.clientName != null
+                              ? 'Chat: ${widget.clientName}'
+                              : widget.trainer.name,
                           style: const TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w700,
@@ -160,7 +176,9 @@ class _TrainerChatScreenState extends State<TrainerChatScreen> {
                     ],
                   ),
                   Text(
-                    'Online · ${widget.trainer.badgeText}',
+                    widget.clientName != null
+                        ? '1-on-1 PT Direct Line'
+                        : 'Online · ${widget.trainer.badgeText}',
                     style: const TextStyle(
                       fontSize: 11,
                       color: Color(0xFF64748B),
@@ -374,10 +392,10 @@ class _TrainerChatScreenState extends State<TrainerChatScreen> {
               child: ListView.separated(
                 scrollDirection: Axis.horizontal,
                 padding: const EdgeInsets.symmetric(horizontal: 16),
-                itemCount: _quickPrompts.length,
+                itemCount: _prompts.length,
                 separatorBuilder: (context, index) => const SizedBox(width: 8),
                 itemBuilder: (context, index) {
-                  final prompt = _quickPrompts[index];
+                  final prompt = _prompts[index];
                   return ActionChip(
                     label: Text(
                       prompt,

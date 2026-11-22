@@ -2,6 +2,7 @@ import 'package:fitnessapp/app/routes.dart';
 import 'package:fitnessapp/app/theme/app_radii.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
 import 'package:fitnessapp/features/auth/services/auth_service.dart';
+import 'package:fitnessapp/features/trainer/presentation/widgets/coach_earnings_dialog.dart';
 import 'package:fitnessapp/features/trainer/services/coach_studio_service.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -203,6 +204,16 @@ class CoachProfileModal extends StatelessWidget {
             onTap: () {
               Navigator.pop(context);
               onSelectTab(3);
+            },
+          ),
+          const SizedBox(height: 8),
+          _buildRowTile(
+            icon: Icons.payments_rounded,
+            title: 'Earnings & Commissions',
+            subtitle: 'Monthly payouts, splits and session rates',
+            onTap: () {
+              Navigator.pop(context);
+              CoachEarningsDialog.show(context);
             },
           ),
 

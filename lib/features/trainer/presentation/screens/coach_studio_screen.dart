@@ -4,6 +4,7 @@ import 'package:fitnessapp/features/auth/services/auth_service.dart';
 import 'package:fitnessapp/features/trainer/models/coach_studio_models.dart';
 import 'package:fitnessapp/features/trainer/presentation/widgets/coach_add_upcoming_dialog.dart';
 import 'package:fitnessapp/features/trainer/presentation/widgets/coach_alerts_dialog.dart';
+import 'package:fitnessapp/features/trainer/presentation/widgets/coach_earnings_dialog.dart';
 import 'package:fitnessapp/features/trainer/presentation/widgets/coach_member_profile_view.dart';
 import 'package:fitnessapp/features/trainer/presentation/widgets/coach_plan_dialog.dart';
 import 'package:fitnessapp/features/trainer/presentation/widgets/coach_profile_modal.dart';
@@ -31,6 +32,7 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
 
   // Members Tab state
   String _memberSearchQuery = '';
+  String _memberSegmentFilter = 'All'; // 'All', '1-on-1 PT', 'Fat Loss', 'Hypertrophy', 'At-Risk'
 
   // Plans Tab state
   String _planCategoryFilter = 'All'; // 'All', 'Strength', 'Mobility', 'Conditioning'
@@ -344,6 +346,82 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
                   const SizedBox(width: 10),
                   Expanded(child: _buildMetricCard('Group classes', '1', Icons.fitness_center_rounded)),
                 ],
+              ),
+
+              const SizedBox(height: 12),
+
+              // Earnings & Commission Quick Card
+              InkWell(
+                onTap: () => CoachEarningsDialog.show(context),
+                borderRadius: BorderRadius.circular(16),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      colors: [Color(0xFF251738), Color(0xFF381B53)],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: const Color(0xFFD4B151), width: 1.2),
+                    boxShadow: [
+                      BoxShadow(
+                        color: const Color(0xFFD4B151).withValues(alpha: 0.12),
+                        blurRadius: 10,
+                        offset: const Offset(0, 2),
+                      ),
+                    ],
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFD4B151).withValues(alpha: 0.2),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: const Icon(Icons.account_balance_wallet_rounded, size: 20, color: Color(0xFFF3D580)),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: const [
+                            Text(
+                              '₹48,500 Earned this Month',
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w700,
+                                fontFamily: 'ClashDisplay',
+                                color: Colors.white,
+                              ),
+                            ),
+                            SizedBox(height: 2),
+                            Text(
+                              'Gold Tier · 70% Share · Next payout Dec 5',
+                              style: TextStyle(fontSize: 11, color: Color(0xFFCBD5E1)),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFD4B151),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: const Text(
+                          'View',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFF221334),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ),
 
               const SizedBox(height: 20),
@@ -826,8 +904,25 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
       builder: (context, members, _) {
         final query = _memberSearchQuery.trim().toLowerCase();
         final filtered = members.where((m) {
-          if (query.isEmpty) return true;
-          return m.name.toLowerCase().contains(query) || m.goal.toLowerCase().contains(query);
+          final matchesQuery = query.isEmpty ||
+              m.name.toLowerCase().contains(query) ||
+              m.goal.toLowerCase().contains(query);
+          if (!matchesQuery) return false;
+
+          if (_memberSegmentFilter == 'All') return true;
+          if (_memberSegmentFilter == '1-on-1 PT') return m.isPTClient;
+          if (_memberSegmentFilter == 'Fat Loss') {
+            return m.goal.toLowerCase().contains('fat') || m.tags.contains('Fat Loss');
+          }
+          if (_memberSegmentFilter == 'Hypertrophy') {
+            return m.goal.toLowerCase().contains('strength') ||
+                m.goal.toLowerCase().contains('hypertrophy') ||
+                m.tags.contains('Hypertrophy');
+          }
+          if (_memberSegmentFilter == 'At-Risk') {
+            return m.tags.contains('At-Risk') || !m.isPTClient;
+          }
+          return true;
         }).toList();
 
         return SingleChildScrollView(
@@ -863,10 +958,59 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
                 ),
               ),
 
+              const SizedBox(height: 10),
+
+              // Client Segmentation Chips
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: ['All', '1-on-1 PT', 'Fat Loss', 'Hypertrophy', 'At-Risk'].map((seg) {
+                    final isSelected = _memberSegmentFilter == seg;
+                    final count = seg == 'All'
+                        ? members.length
+                        : members.where((m) {
+                            if (seg == '1-on-1 PT') return m.isPTClient;
+                            if (seg == 'Fat Loss') {
+                              return m.goal.toLowerCase().contains('fat') || m.tags.contains('Fat Loss');
+                            }
+                            if (seg == 'Hypertrophy') {
+                              return m.goal.toLowerCase().contains('strength') || m.tags.contains('Hypertrophy');
+                            }
+                            if (seg == 'At-Risk') {
+                              return m.tags.contains('At-Risk') || !m.isPTClient;
+                            }
+                            return true;
+                          }).length;
+
+                    return Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: ChoiceChip(
+                        label: Text('$seg ($count)'),
+                        selected: isSelected,
+                        onSelected: (_) => setState(() => _memberSegmentFilter = seg),
+                        selectedColor: const Color(0xFF7039C9),
+                        backgroundColor: Colors.white,
+                        labelStyle: TextStyle(
+                          color: isSelected ? Colors.white : const Color(0xFF334155),
+                          fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                          fontSize: 11,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                          side: BorderSide(
+                            color: isSelected ? const Color(0xFF7039C9) : const Color(0xFFE2E8F0),
+                          ),
+                        ),
+                      ),
+                    );
+                  }).toList(),
+                ),
+              ),
+
               const SizedBox(height: 20),
 
               Text(
-                'ASSIGNED MEMBERS · ${members.length}',
+                'ASSIGNED MEMBERS · ${filtered.length}',
                 style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFF777777), letterSpacing: 0.8),
               ),
               const SizedBox(height: 10),
@@ -881,7 +1025,7 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
                     border: Border.all(color: const Color(0xFFE2E8F0)),
                   ),
                   child: const Center(
-                    child: Text('No matching members.', style: TextStyle(color: Color(0xFF64748B))),
+                    child: Text('No matching members for this filter.', style: TextStyle(color: Color(0xFF64748B))),
                   ),
                 )
               else
@@ -939,10 +1083,50 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
                                 const Icon(Icons.chevron_right_rounded, size: 22, color: Color(0xFF877E91)),
                               ],
                             ),
-                            const Divider(color: Color(0xFFF1F0F5), height: 20),
-                            Text(
-                              'Workout · $planTitle',
-                              style: const TextStyle(fontSize: 12, color: Color(0xFF564E63), fontWeight: FontWeight.w500),
+                            const SizedBox(height: 8),
+                            Wrap(
+                              spacing: 6,
+                              children: m.tags.map((tag) {
+                                final isPT = tag == '1-on-1 PT';
+                                final isRisk = tag == 'At-Risk';
+                                return Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                                  decoration: BoxDecoration(
+                                    color: isRisk
+                                        ? const Color(0xFFFEE2E2)
+                                        : isPT
+                                            ? const Color(0xFFF1EAFA)
+                                            : const Color(0xFFEFF6FF),
+                                    borderRadius: BorderRadius.circular(6),
+                                  ),
+                                  child: Text(
+                                    tag,
+                                    style: TextStyle(
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w700,
+                                      color: isRisk
+                                          ? const Color(0xFFDC2626)
+                                          : isPT
+                                              ? const Color(0xFF7039C9)
+                                              : const Color(0xFF2563EB),
+                                    ),
+                                  ),
+                                );
+                              }).toList(),
+                            ),
+                            const Divider(color: Color(0xFFF1F0F5), height: 18),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text(
+                                  '🏋️ $planTitle',
+                                  style: const TextStyle(fontSize: 11, color: Color(0xFF564E63), fontWeight: FontWeight.w600),
+                                ),
+                                Text(
+                                  '🥗 ${m.assignedDietPlan.calories} kcal',
+                                  style: const TextStyle(fontSize: 11, color: Color(0xFF16A34A), fontWeight: FontWeight.w700),
+                                ),
+                              ],
                             ),
                           ],
                         ),

@@ -1,10 +1,14 @@
+import 'package:fitnessapp/app/routes.dart';
 import 'package:fitnessapp/app/theme/app_radii.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
+import 'package:fitnessapp/features/trainer/data/gym_classes_data.dart';
 import 'package:fitnessapp/features/trainer/models/coach_studio_models.dart';
 import 'package:fitnessapp/features/trainer/presentation/widgets/coach_add_upcoming_dialog.dart';
+import 'package:fitnessapp/features/trainer/presentation/widgets/coach_diet_editor_dialog.dart';
 import 'package:fitnessapp/features/trainer/presentation/widgets/coach_workout_editor_dialog.dart';
 import 'package:fitnessapp/features/trainer/services/coach_studio_service.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 class CoachMemberProfileView extends StatefulWidget {
   final int memberId;
@@ -146,6 +150,36 @@ class _CoachMemberProfileViewState extends State<CoachMemberProfileView> {
                       member.isPTClient ? '1-on-1 Personal Training · ${member.goal}' : member.goal,
                       style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
                     ),
+                    const SizedBox(height: 14),
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
+                        onPressed: () {
+                          context.push(
+                            AppRoutes.trainerChat,
+                            extra: {
+                              'trainer': gymTrainers.first,
+                              'clientName': member.name,
+                            },
+                          );
+                        },
+                        icon: const Icon(Icons.chat_bubble_outline_rounded, size: 16, color: Color(0xFF7039C9)),
+                        label: Text(
+                          'Direct Message ${member.name.split(' ').first}',
+                          style: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFF7039C9),
+                          ),
+                        ),
+                        style: OutlinedButton.styleFrom(
+                          side: const BorderSide(color: Color(0xFFD4B151), width: 1.4),
+                          backgroundColor: const Color(0xFFFAF7EE),
+                          padding: const EdgeInsets.symmetric(vertical: 11),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        ),
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -238,6 +272,153 @@ class _CoachMemberProfileViewState extends State<CoachMemberProfileView> {
                         ),
                       ),
                     ],
+                  ],
+                ),
+              ),
+
+              const SizedBox(height: 20),
+
+              // Assigned Diet Plan Section
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text(
+                    'ASSIGNED DIET & NUTRITION',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF64748B),
+                      letterSpacing: 0.8,
+                    ),
+                  ),
+                  InkWell(
+                    onTap: () {
+                      CoachDietEditorDialog.show(
+                        context,
+                        memberId: member.id,
+                        memberName: member.name,
+                        initialDietPlan: member.assignedDietPlan,
+                      );
+                    },
+                    child: const Text(
+                      'Customise',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xFF7039C9),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(8),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFFEF3C7),
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: const Icon(Icons.restaurant_rounded, size: 18, color: Color(0xFFD97706)),
+                            ),
+                            const SizedBox(width: 10),
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  '${member.assignedDietPlan.calories} kcal / day',
+                                  style: const TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w700,
+                                    fontFamily: 'ClashDisplay',
+                                    color: Color(0xFF0F172A),
+                                  ),
+                                ),
+                                const Text('Target daily intake', style: TextStyle(fontSize: 11, color: Color(0xFF64748B))),
+                              ],
+                            ),
+                          ],
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFE0F2FE),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(
+                            '💧 ${member.assignedDietPlan.waterLiters}L Water',
+                            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFF0369A1)),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+                    // Macro row
+                    Row(
+                      children: [
+                        _buildMacroPill('Protein', '${member.assignedDietPlan.protein}g', const Color(0xFF7039C9), const Color(0xFFF1EAFA)),
+                        const SizedBox(width: 8),
+                        _buildMacroPill('Carbs', '${member.assignedDietPlan.carbs}g', const Color(0xFF2563EB), const Color(0xFFEFF6FF)),
+                        const SizedBox(width: 8),
+                        _buildMacroPill('Fat', '${member.assignedDietPlan.fat}g', const Color(0xFFD97706), const Color(0xFFFFFBEB)),
+                      ],
+                    ),
+                    if (member.assignedDietPlan.notes.isNotEmpty) ...[
+                      const SizedBox(height: 12),
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF8FAFC),
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: const Color(0xFFE2E8F0)),
+                        ),
+                        child: Text(
+                          'Coach cue · ${member.assignedDietPlan.notes}',
+                          style: const TextStyle(fontSize: 11, fontStyle: FontStyle.italic, color: Color(0xFF475569)),
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 12),
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
+                        onPressed: () {
+                          CoachDietEditorDialog.show(
+                            context,
+                            memberId: member.id,
+                            memberName: member.name,
+                            initialDietPlan: member.assignedDietPlan,
+                          );
+                        },
+                        icon: const Icon(Icons.edit_note_rounded, size: 16, color: Color(0xFF7039C9)),
+                        label: const Text(
+                          'Edit Macro & Calorie Targets',
+                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF7039C9)),
+                        ),
+                        style: OutlinedButton.styleFrom(
+                          side: const BorderSide(color: Color(0xFFE2E8F0)),
+                          padding: const EdgeInsets.symmetric(vertical: 10),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                        ),
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -485,6 +666,36 @@ class _CoachMemberProfileViewState extends State<CoachMemberProfileView> {
           ),
         );
       },
+    );
+  }
+
+  Widget _buildMacroPill(String label, String value, Color color, Color bg) {
+    return Expanded(
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 8),
+        decoration: BoxDecoration(
+          color: bg,
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Column(
+          children: [
+            Text(
+              value,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+                fontFamily: 'ClashDisplay',
+                color: color,
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              label,
+              style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: color),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

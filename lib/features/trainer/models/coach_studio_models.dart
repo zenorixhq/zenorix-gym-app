@@ -161,6 +161,78 @@ class CoachUpcomingWorkout {
       };
 }
 
+class CoachDietPlan {
+  final int calories;
+  final int protein;
+  final int carbs;
+  final int fat;
+  final double waterLiters;
+  final String notes;
+
+  const CoachDietPlan({
+    this.calories = 2200,
+    this.protein = 165,
+    this.carbs = 220,
+    this.fat = 65,
+    this.waterLiters = 3.5,
+    this.notes = 'Focus on high-protein breakfast and intra-workout hydration.',
+  });
+
+  factory CoachDietPlan.fromJson(Map<String, dynamic> json) {
+    return CoachDietPlan(
+      calories: json['calories'] as int? ?? 2200,
+      protein: json['protein'] as int? ?? 165,
+      carbs: json['carbs'] as int? ?? 220,
+      fat: json['fat'] as int? ?? 65,
+      waterLiters: (json['waterLiters'] as num?)?.toDouble() ?? 3.5,
+      notes: json['notes'] as String? ?? 'Focus on high-protein meals.',
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'calories': calories,
+        'protein': protein,
+        'carbs': carbs,
+        'fat': fat,
+        'waterLiters': waterLiters,
+        'notes': notes,
+      };
+
+  CoachDietPlan copyWith({
+    int? calories,
+    int? protein,
+    int? carbs,
+    int? fat,
+    double? waterLiters,
+    String? notes,
+  }) {
+    return CoachDietPlan(
+      calories: calories ?? this.calories,
+      protein: protein ?? this.protein,
+      carbs: carbs ?? this.carbs,
+      fat: fat ?? this.fat,
+      waterLiters: waterLiters ?? this.waterLiters,
+      notes: notes ?? this.notes,
+    );
+  }
+}
+
+class CoachPayoutItem {
+  final String month;
+  final int amount;
+  final String status;
+  final String referenceNumber;
+  final String date;
+
+  const CoachPayoutItem({
+    required this.month,
+    required this.amount,
+    required this.status,
+    required this.referenceNumber,
+    required this.date,
+  });
+}
+
 class CoachMember {
   final int id;
   final String name;
@@ -169,6 +241,8 @@ class CoachMember {
   final bool isPTClient;
   final int assignedPlanIndex;
   final CoachWorkoutPlan? customPlan;
+  final CoachDietPlan assignedDietPlan;
+  final List<String> tags;
   final int bodyFat;
   final int muscleMass;
   final String note;
@@ -182,6 +256,8 @@ class CoachMember {
     this.isPTClient = true,
     this.assignedPlanIndex = 0,
     this.customPlan,
+    this.assignedDietPlan = const CoachDietPlan(),
+    this.tags = const ['1-on-1 PT', 'Fat Loss'],
     required this.bodyFat,
     required this.muscleMass,
     this.note = '',
@@ -191,6 +267,8 @@ class CoachMember {
   CoachMember copyWith({
     int? assignedPlanIndex,
     CoachWorkoutPlan? customPlan,
+    CoachDietPlan? assignedDietPlan,
+    List<String>? tags,
     String? note,
     List<CoachUpcomingWorkout>? upcomingWorkouts,
   }) {
@@ -202,6 +280,8 @@ class CoachMember {
       isPTClient: isPTClient,
       assignedPlanIndex: assignedPlanIndex ?? this.assignedPlanIndex,
       customPlan: customPlan ?? this.customPlan,
+      assignedDietPlan: assignedDietPlan ?? this.assignedDietPlan,
+      tags: tags ?? this.tags,
       bodyFat: bodyFat,
       muscleMass: muscleMass,
       note: note ?? this.note,
@@ -217,6 +297,8 @@ class CoachMember {
         'isPTClient': isPTClient,
         'assignedPlanIndex': assignedPlanIndex,
         if (customPlan != null) 'customPlan': customPlan!.toJson(),
+        'assignedDietPlan': assignedDietPlan.toJson(),
+        'tags': tags,
         'bodyFat': bodyFat,
         'muscleMass': muscleMass,
         'note': note,
@@ -234,6 +316,11 @@ class CoachMember {
       customPlan: json['customPlan'] != null
           ? CoachWorkoutPlan.fromJson(json['customPlan'] as Map<String, dynamic>)
           : null,
+      assignedDietPlan: json['assignedDietPlan'] != null
+          ? CoachDietPlan.fromJson(json['assignedDietPlan'] as Map<String, dynamic>)
+          : const CoachDietPlan(),
+      tags: (json['tags'] as List?)?.map((t) => t.toString()).toList() ??
+          (json['isPTClient'] == false ? const ['Group Class', 'At-Risk'] : const ['1-on-1 PT', 'Fat Loss']),
       bodyFat: json['bodyFat'] as int? ?? 25,
       muscleMass: json['muscleMass'] as int? ?? 30,
       note: json['note'] as String? ?? '',
