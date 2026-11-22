@@ -80,24 +80,11 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
         title: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-              decoration: BoxDecoration(
-                color: const Color(0xFF0F172A),
-                borderRadius: BorderRadius.circular(9),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.12),
-                    blurRadius: 6,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
-              ),
-              child: Image.asset(
-                'assets/images/unit45_logo_transparent_white.png',
-                height: 17,
-                fit: BoxFit.contain,
-              ),
+            Image.asset(
+              'assets/images/unit45_emblem_dark.png',
+              height: 34,
+              width: 34,
+              fit: BoxFit.contain,
             ),
             const SizedBox(width: 8),
             Container(
