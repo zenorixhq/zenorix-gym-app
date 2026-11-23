@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:fitnessapp/features/trainer/models/coach_studio_models.dart';
+import 'package:fitnessapp/features/workout/models/workout_program.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -136,6 +137,7 @@ class CoachStudioService {
           isPTClient: true,
           tags: const ['1-on-1 PT', 'Hypertrophy'],
           assignedPlanIndex: 0,
+          assignedProgramId: 'chest_hypertrophy',
           customPlan: templatePlans[0],
           assignedDietPlan: const CoachDietPlan(
             calories: 2450,
@@ -328,6 +330,60 @@ class CoachStudioService {
     await _persist();
   }
 
+  /// Assign a full program from the central Workout Library to a member
+  static Future<void> assignWorkoutProgram(WorkoutProgram program, int memberId) async {
+    final list = List<CoachMember>.from(membersNotifier.value);
+    final idx = list.indexWhere((m) => m.id == memberId);
+    if (idx == -1) return;
+
+    final coachPlan = CoachWorkoutPlan(
+      title: program.title,
+      category: program.category,
+      duration: '${program.durationMinutes} min',
+      exercises: program.exercises.map((e) => CoachExercise(
+        name: e.title,
+        target: '${e.sets} · ${e.reps}',
+        cue: e.proTip,
+      )).toList(),
+    );
+
+    // Populate upcoming workouts with exercises from this program
+    final upcoming = <CoachUpcomingWorkout>[];
+    for (int i = 0; i < program.exercises.length && i < 4; i++) {
+      final ex = program.exercises[i];
+      final offsetDays = i == 0 ? 0 : (i <= 2 ? 1 : 2);
+      final rawSets = ex.sets.replaceAll(RegExp(r'[^0-9/]'), '').split('/').last;
+      final rawReps = ex.reps.replaceAll(RegExp(r'[^0-9]'), '');
+      final rawWeight = ex.recommendedWeight.split(' ').first;
+      upcoming.add(CoachUpcomingWorkout(
+        name: ex.title,
+        date: _dateOffset(offsetDays),
+        sets: rawSets.isNotEmpty ? rawSets : '3',
+        reps: rawReps.isNotEmpty ? rawReps : '10',
+        weight: rawWeight.isNotEmpty ? rawWeight : 'Bodyweight',
+      ));
+    }
+
+    list[idx] = list[idx].copyWith(
+      assignedProgramId: program.id,
+      assignedPlanIndex: -1,
+      customPlan: coachPlan,
+      upcomingWorkouts: upcoming,
+    );
+    membersNotifier.value = list;
+
+    // Update scheduled sessions
+    final sList = List<CoachSession>.from(sessionsNotifier.value);
+    for (int i = 0; i < sList.length; i++) {
+      if (sList[i].memberIndex == memberId && sList[i].type == '1-on-1 PT') {
+        sList[i] = sList[i].copyWith(customPlan: coachPlan);
+      }
+    }
+    sessionsNotifier.value = sList;
+
+    await _persist();
+  }
+
   /// Assign a template plan to a member
   static Future<void> assignTemplatePlan(int planIndex, int memberId) async {
     if (planIndex < 0 || planIndex >= templatePlans.length) return;
@@ -339,6 +395,7 @@ class CoachStudioService {
 
     list[idx] = list[idx].copyWith(
       assignedPlanIndex: planIndex,
+      assignedProgramId: '',
       customPlan: plan,
     );
     membersNotifier.value = list;

@@ -23,8 +23,11 @@ class WorkoutListSection extends StatelessWidget {
         Text(title.toUpperCase(), style: AppTypography.sectionLabel),
 
         ...exercises.map(
-          (exercise) =>
-              WorkoutExerciseCard(title: exercise.title, image: exercise.image),
+          (exercise) => WorkoutExerciseCard(
+            title: exercise.title,
+            image: exercise.image,
+            exercise: exercise,
+          ),
         ),
       ],
     );

@@ -4,12 +4,14 @@ import 'package:fitnessapp/features/auth/services/auth_service.dart';
 import 'package:fitnessapp/features/trainer/models/coach_studio_models.dart';
 import 'package:fitnessapp/features/trainer/presentation/widgets/coach_add_upcoming_dialog.dart';
 import 'package:fitnessapp/features/trainer/presentation/widgets/coach_alerts_dialog.dart';
+import 'package:fitnessapp/features/trainer/presentation/widgets/coach_assign_program_dialog.dart';
 import 'package:fitnessapp/features/trainer/presentation/widgets/coach_earnings_dialog.dart';
 import 'package:fitnessapp/features/trainer/presentation/widgets/coach_member_profile_view.dart';
 import 'package:fitnessapp/features/trainer/presentation/widgets/coach_plan_dialog.dart';
 import 'package:fitnessapp/features/trainer/presentation/widgets/coach_profile_modal.dart';
 import 'package:fitnessapp/features/trainer/presentation/widgets/coach_session_dialog.dart';
 import 'package:fitnessapp/features/trainer/services/coach_studio_service.dart';
+import 'package:fitnessapp/features/workout/services/workout_library_service.dart';
 import 'package:flutter/material.dart';
 
 class CoachStudioScreen extends StatefulWidget {
@@ -137,15 +139,17 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
         ],
       ),
       body: Stack(
+        fit: StackFit.expand,
         children: [
           // Content
-          if (_activeMemberId != null)
-            CoachMemberProfileView(
-              memberId: _activeMemberId!,
-              onBack: () => setState(() => _activeMemberId = null),
-            )
-          else
-            _buildTabContent(coachName),
+          Positioned.fill(
+            child: _activeMemberId != null
+                ? CoachMemberProfileView(
+                    memberId: _activeMemberId!,
+                    onBack: () => setState(() => _activeMemberId = null),
+                  )
+                : _buildTabContent(coachName),
+          ),
 
           // Floating Bottom Navigation Dock
           Positioned(
@@ -1164,56 +1168,86 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
           const SizedBox(height: 16),
 
           // Workout Library Rail
-          const Text(
-            'WORKOUT LIBRARY',
-            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFF777777), letterSpacing: 0.8),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Text(
+                'WORKOUT LIBRARY (TAP TO ASSIGN)',
+                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFF777777), letterSpacing: 0.8),
+              ),
+              InkWell(
+                onTap: () => CoachAddUpcomingDialog.show(context),
+                child: const Text(
+                  '+ Schedule workout',
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF7039C9)),
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: 8),
 
           SizedBox(
-            height: 175,
+            height: 185,
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
-              itemCount: CoachStudioService.collections.length,
+              itemCount: WorkoutLibraryService.programs.length,
               separatorBuilder: (context, index) => const SizedBox(width: 12),
               itemBuilder: (context, i) {
-                final col = CoachStudioService.collections[i];
+                final prog = WorkoutLibraryService.programs[i];
                 return GestureDetector(
-                  onTap: () => CoachAddUpcomingDialog.show(context, initialCollectionIndex: i),
+                  onTap: () => CoachAssignProgramDialog.show(context, program: prog),
                   child: Container(
                     width: 250,
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(18),
                       image: DecorationImage(
-                        image: NetworkImage(col.imageUrl),
+                        image: AssetImage(prog.imageBanner),
                         fit: BoxFit.cover,
-                        colorFilter: ColorFilter.mode(Colors.black.withValues(alpha: 0.45), BlendMode.darken),
+                        colorFilter: ColorFilter.mode(Colors.black.withValues(alpha: 0.5), BlendMode.darken),
                       ),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFF813BE3),
-                            borderRadius: BorderRadius.circular(7),
-                          ),
-                          child: Text(
-                            col.group,
-                            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Colors.white),
-                          ),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF813BE3),
+                                borderRadius: BorderRadius.circular(7),
+                              ),
+                              child: Text(
+                                prog.category.toUpperCase(),
+                                style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: Colors.white),
+                              ),
+                            ),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: 0.25),
+                                borderRadius: BorderRadius.circular(7),
+                              ),
+                              child: const Text(
+                                'Assign',
+                                style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: Colors.white),
+                              ),
+                            ),
+                          ],
                         ),
                         const Spacer(),
                         Text(
-                          col.name,
+                          prog.title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
                           style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Colors.white, fontFamily: 'ClashDisplay'),
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          '${col.exercises.length} exercises · Tap to schedule',
-                          style: const TextStyle(fontSize: 12, color: Colors.white70),
+                          '${prog.exercises.length} exercises · ${prog.durationMinutes} min · Tap to assign',
+                          style: const TextStyle(fontSize: 11, color: Colors.white70),
                         ),
                       ],
                     ),

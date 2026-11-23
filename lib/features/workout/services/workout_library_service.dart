@@ -1,3 +1,4 @@
+import 'package:fitnessapp/features/trainer/models/coach_studio_models.dart';
 import 'package:fitnessapp/features/workout/models/workout_exercise.dart';
 import 'package:fitnessapp/features/workout/models/workout_program.dart';
 import 'package:flutter/foundation.dart';
@@ -616,6 +617,56 @@ class WorkoutLibraryService {
     return programs.firstWhere(
       (p) => p.id == id,
       orElse: () => defaultWorkout,
+    );
+  }
+
+  static WorkoutProgram programFromCoachPlan(CoachWorkoutPlan plan) {
+    final clean = plan.title.trim().toLowerCase();
+    for (final p in programs) {
+      if (p.title.trim().toLowerCase() == clean ||
+          p.title.toLowerCase().contains(clean) ||
+          clean.contains(p.title.toLowerCase())) {
+        return p;
+      }
+    }
+
+    final exercises = plan.exercises.map((ce) {
+      final found = allExercises.firstWhere(
+        (e) =>
+            e.title.toLowerCase().trim() == ce.name.toLowerCase().trim() ||
+            e.title.toLowerCase().contains(ce.name.toLowerCase()) ||
+            ce.name.toLowerCase().contains(e.title.toLowerCase()),
+        orElse: () => WorkoutExercise(
+          title: ce.name,
+          image: 'assets/images/workout/exercise_card_image.png',
+          sets: ce.target.contains('×') ? 'Set 1/3' : 'Set 1/3',
+          reps: ce.target,
+          recommendedWeight: 'Coach Recommended',
+          primaryMuscle: plan.category,
+          equipment: 'Gym Equipment',
+          difficulty: 'Intermediate',
+          category: plan.category,
+          proTip: ce.cue.isNotEmpty
+              ? ce.cue
+              : 'Maintain controlled tempo and strict form.',
+        ),
+      );
+      return found;
+    }).toList();
+
+    return WorkoutProgram(
+      id: 'coach_${plan.title.toLowerCase().replaceAll(RegExp(r'\s+'), '_')}',
+      title: plan.title,
+      subtitle: 'Coach Georgia Assigned Protocol',
+      category: plan.category,
+      difficulty: 'Custom',
+      durationMinutes: int.tryParse(plan.duration.split(' ').first) ?? 45,
+      estimatedCalories: 320,
+      imageBanner: 'assets/images/workout/workout_detail_screen_banner.png',
+      description:
+          'Custom training routine assigned and tailored for you by Coach Georgia.',
+      tags: ['Coach Georgia', plan.category, 'Personalized'],
+      exercises: exercises.isNotEmpty ? exercises : defaultWorkout.exercises,
     );
   }
 

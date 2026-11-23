@@ -240,6 +240,7 @@ class CoachMember {
   final String goal;
   final bool isPTClient;
   final int assignedPlanIndex;
+  final String? assignedProgramId;
   final CoachWorkoutPlan? customPlan;
   final CoachDietPlan assignedDietPlan;
   final List<String> tags;
@@ -255,6 +256,7 @@ class CoachMember {
     required this.goal,
     this.isPTClient = true,
     this.assignedPlanIndex = 0,
+    this.assignedProgramId,
     this.customPlan,
     this.assignedDietPlan = const CoachDietPlan(),
     this.tags = const ['1-on-1 PT', 'Fat Loss'],
@@ -266,6 +268,7 @@ class CoachMember {
 
   CoachMember copyWith({
     int? assignedPlanIndex,
+    String? assignedProgramId,
     CoachWorkoutPlan? customPlan,
     CoachDietPlan? assignedDietPlan,
     List<String>? tags,
@@ -279,6 +282,7 @@ class CoachMember {
       goal: goal,
       isPTClient: isPTClient,
       assignedPlanIndex: assignedPlanIndex ?? this.assignedPlanIndex,
+      assignedProgramId: assignedProgramId ?? this.assignedProgramId,
       customPlan: customPlan ?? this.customPlan,
       assignedDietPlan: assignedDietPlan ?? this.assignedDietPlan,
       tags: tags ?? this.tags,
@@ -296,6 +300,7 @@ class CoachMember {
         'goal': goal,
         'isPTClient': isPTClient,
         'assignedPlanIndex': assignedPlanIndex,
+        if (assignedProgramId != null) 'assignedProgramId': assignedProgramId,
         if (customPlan != null) 'customPlan': customPlan!.toJson(),
         'assignedDietPlan': assignedDietPlan.toJson(),
         'tags': tags,
@@ -313,6 +318,7 @@ class CoachMember {
       goal: json['goal'] as String? ?? '',
       isPTClient: json['isPTClient'] as bool? ?? true,
       assignedPlanIndex: json['assignedPlanIndex'] as int? ?? 0,
+      assignedProgramId: json['assignedProgramId'] as String?,
       customPlan: json['customPlan'] != null
           ? CoachWorkoutPlan.fromJson(json['customPlan'] as Map<String, dynamic>)
           : null,
