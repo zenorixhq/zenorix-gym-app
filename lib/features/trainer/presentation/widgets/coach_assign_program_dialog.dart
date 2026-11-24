@@ -39,14 +39,12 @@ class _CoachAssignProgramDialogState extends State<CoachAssignProgramDialog> {
   @override
   void initState() {
     super.initState();
-    final ptClients = CoachStudioService.membersNotifier.value
-        .where((m) => m.isPTClient)
-        .toList();
+    final allMembers = CoachStudioService.membersNotifier.value;
     if (widget.initialMemberId != null &&
-        ptClients.any((m) => m.id == widget.initialMemberId)) {
+        allMembers.any((m) => m.id == widget.initialMemberId)) {
       _selectedMemberId = widget.initialMemberId!;
-    } else if (ptClients.isNotEmpty) {
-      _selectedMemberId = ptClients.first.id;
+    } else if (allMembers.isNotEmpty) {
+      _selectedMemberId = allMembers.first.id;
     } else {
       _selectedMemberId = 0;
     }
@@ -80,9 +78,7 @@ class _CoachAssignProgramDialogState extends State<CoachAssignProgramDialog> {
   @override
   Widget build(BuildContext context) {
     final p = widget.program;
-    final ptClients = CoachStudioService.membersNotifier.value
-        .where((m) => m.isPTClient)
-        .toList();
+    final allClients = CoachStudioService.membersNotifier.value;
 
     return Dialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
@@ -234,7 +230,7 @@ class _CoachAssignProgramDialogState extends State<CoachAssignProgramDialog> {
 
               // Assign to Client Section
               const Text(
-                'ASSIGN TO PT CLIENT',
+                'ASSIGN TO CLIENT',
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w700,
@@ -255,15 +251,15 @@ class _CoachAssignProgramDialogState extends State<CoachAssignProgramDialog> {
                       ),
                       child: DropdownButtonHideUnderline(
                         child: DropdownButton<int>(
-                          value: ptClients.any((m) => m.id == _selectedMemberId)
+                          value: allClients.any((m) => m.id == _selectedMemberId)
                               ? _selectedMemberId
-                              : (ptClients.isNotEmpty ? ptClients.first.id : 0),
+                              : (allClients.isNotEmpty ? allClients.first.id : 0),
                           isExpanded: true,
-                          items: ptClients.map((m) {
+                          items: allClients.map((m) {
                             return DropdownMenuItem<int>(
                               value: m.id,
                               child: Text(
-                                m.name,
+                                '${m.name} (${m.subscriptionTier.split(' ').first})',
                                 style: const TextStyle(
                                   fontSize: 13,
                                   fontWeight: FontWeight.w600,

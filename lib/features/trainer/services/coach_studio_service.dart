@@ -612,8 +612,10 @@ class CoachStudioService {
     if (idx == -1) return;
 
     list[idx] = list[idx].copyWith(
-      customPlan: null,
-      assignedProgramId: null,
+      clearCustomPlan: true,
+      clearAssignedProgramId: true,
+      assignedPlanIndex: -1,
+      upcomingWorkouts: const [],
     );
     membersNotifier.value = list;
 
@@ -621,7 +623,7 @@ class CoachStudioService {
     final sList = List<CoachSession>.from(sessionsNotifier.value);
     for (int i = 0; i < sList.length; i++) {
       if (sList[i].memberIndex == memberId && sList[i].type == '1-on-1 PT') {
-        sList[i] = sList[i].copyWith(customPlan: templatePlans[0]);
+        sList[i] = sList[i].copyWith(clearCustomPlan: true);
       }
     }
     sessionsNotifier.value = sList;

@@ -90,6 +90,7 @@ class CoachSession {
   CoachSession copyWith({
     String? status,
     CoachWorkoutPlan? customPlan,
+    bool clearCustomPlan = false,
   }) {
     return CoachSession(
       id: id,
@@ -98,7 +99,7 @@ class CoachSession {
       type: type,
       duration: duration,
       status: status ?? this.status,
-      customPlan: customPlan ?? this.customPlan,
+      customPlan: clearCustomPlan ? null : (customPlan ?? this.customPlan),
     );
   }
 
@@ -274,7 +275,9 @@ class CoachMember {
     bool? isPTClient,
     int? assignedPlanIndex,
     String? assignedProgramId,
+    bool clearAssignedProgramId = false,
     CoachWorkoutPlan? customPlan,
+    bool clearCustomPlan = false,
     CoachDietPlan? assignedDietPlan,
     List<String>? tags,
     String? note,
@@ -289,8 +292,8 @@ class CoachMember {
       goal: goal,
       isPTClient: isPTClient ?? this.isPTClient,
       assignedPlanIndex: assignedPlanIndex ?? this.assignedPlanIndex,
-      assignedProgramId: assignedProgramId ?? this.assignedProgramId,
-      customPlan: customPlan ?? this.customPlan,
+      assignedProgramId: clearAssignedProgramId ? null : (assignedProgramId ?? this.assignedProgramId),
+      customPlan: clearCustomPlan ? null : (customPlan ?? this.customPlan),
       assignedDietPlan: assignedDietPlan ?? this.assignedDietPlan,
       tags: tags ?? this.tags,
       bodyFat: bodyFat,

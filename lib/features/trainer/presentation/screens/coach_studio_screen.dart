@@ -11,6 +11,7 @@ import 'package:fitnessapp/features/trainer/presentation/widgets/coach_member_pr
 import 'package:fitnessapp/features/trainer/presentation/widgets/coach_profile_modal.dart';
 import 'package:fitnessapp/features/trainer/presentation/widgets/coach_session_dialog.dart';
 import 'package:fitnessapp/features/trainer/services/coach_studio_service.dart';
+import 'package:fitnessapp/features/workout/models/workout_program.dart';
 import 'package:fitnessapp/features/workout/services/workout_library_service.dart';
 import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
@@ -44,6 +45,7 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
 
   // Plans Tab state
   String _planCategoryFilter = 'All'; // 'All', 'Strength', 'Mobility', 'Conditioning'
+  int _selectedPlanClientId = 0; // Default to Anagh Sanil (id: 0)
 
   @override
   void initState() {
@@ -1679,410 +1681,1266 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
   }
 
   // ==========================================
-  // TAB 3: PLANS VIEW
+  // TAB 3: PLANS VIEW & CLIENT PLAN MANAGEMENT
   // ==========================================
-  Widget _buildPlansTab() {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: 8),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'Workout Plans',
-            style: TextStyle(
-              fontSize: 24,
-              fontWeight: FontWeight.w700,
-              fontFamily: 'ClashDisplay',
-              color: Color(0xFF0F172A),
+
+  Future<void> _confirmDeleteAssignedPlan(
+    BuildContext context,
+    CoachMember member,
+    String planTitle,
+  ) async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: const Text(
+          'Delete Assigned Plan?',
+          style: TextStyle(fontWeight: FontWeight.w700, fontFamily: 'ClashDisplay'),
+        ),
+        content: Text(
+          'Are you sure you want to remove "$planTitle" from ${member.name}? Their routine will reset to the gym default workout.',
+          style: const TextStyle(fontSize: 13, color: Color(0xFF475569)),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel', style: TextStyle(color: Color(0xFF64748B))),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFFDC2626),
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
             ),
+            child: const Text('Delete Plan', style: TextStyle(fontWeight: FontWeight.w700)),
           ),
-          const SizedBox(height: 16),
+        ],
+      ),
+    );
 
-          // Workout Library Rail
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    if (confirm == true) {
+      await CoachStudioService.removeMemberAssignedPlan(member.id);
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Removed "$planTitle" from ${member.name}'),
+            backgroundColor: const Color(0xFFDC2626),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    }
+  }
+
+  Future<void> _confirmDeleteUpcomingWorkout(
+    BuildContext context,
+    CoachMember member,
+    CoachUpcomingWorkout workout,
+    int index,
+  ) async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: const Text(
+          'Delete Upcoming Workout?',
+          style: TextStyle(fontWeight: FontWeight.w700, fontFamily: 'ClashDisplay'),
+        ),
+        content: Text(
+          'Delete "${workout.name}" (${workout.date}) from ${member.name}\'s upcoming schedule?',
+          style: const TextStyle(fontSize: 13, color: Color(0xFF475569)),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel', style: TextStyle(color: Color(0xFF64748B))),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFFDC2626),
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+            ),
+            child: const Text('Delete', style: TextStyle(fontWeight: FontWeight.w700)),
+          ),
+        ],
+      ),
+    );
+
+    if (confirm == true) {
+      await CoachStudioService.deleteUpcomingWorkout(
+        memberId: member.id,
+        workoutIndex: index,
+      );
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Removed "${workout.name}" from ${member.name}\'s upcoming workouts'),
+            backgroundColor: const Color(0xFFDC2626),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    }
+  }
+
+  Widget _buildPlansTab() {
+    return ValueListenableBuilder<List<CoachMember>>(
+      valueListenable: CoachStudioService.membersNotifier,
+      builder: (context, members, _) {
+        if (members.isEmpty) {
+          return const Center(child: Text('No clients found.'));
+        }
+
+        // Clamp selected client ID to valid member
+        final selectedMember = members.firstWhere(
+          (m) => m.id == _selectedPlanClientId,
+          orElse: () => members.first,
+        );
+
+        final assignedProgId = selectedMember.assignedProgramId;
+        final customPlan = selectedMember.customPlan;
+        final hasAssignedProg = assignedProgId != null && assignedProgId.isNotEmpty;
+        final WorkoutProgram? assignedProg = hasAssignedProg
+            ? WorkoutLibraryService.getProgramById(assignedProgId)
+            : null;
+        final bool hasActivePlan = hasAssignedProg || customPlan != null;
+        final String planTitle = assignedProg?.title ?? customPlan?.title ?? 'No plan assigned';
+        final String planCategory = assignedProg?.category ?? customPlan?.category ?? 'General';
+        final String planDuration = assignedProg != null
+            ? '${assignedProg.durationMinutes} min'
+            : (customPlan?.duration ?? '45 min');
+        final List<String> exerciseTitles = assignedProg != null
+            ? assignedProg.exercises.map((e) => e.title).toList()
+            : (customPlan != null
+                ? customPlan.exercises.map((e) => e.name).toList()
+                : const []);
+
+        return SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: 8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                'WORKOUT LIBRARY (TAP TO ASSIGN)',
-                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFF777777), letterSpacing: 0.8),
-              ),
-              InkWell(
-                onTap: () => CoachAddUpcomingDialog.show(context),
-                child: const Text(
-                  '+ Schedule workout',
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF7039C9)),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-
-          SizedBox(
-            height: 185,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              itemCount: WorkoutLibraryService.programs.length,
-              separatorBuilder: (context, index) => const SizedBox(width: 12),
-              itemBuilder: (context, i) {
-                final prog = WorkoutLibraryService.programs[i];
-                return GestureDetector(
-                  onTap: () => CoachAssignProgramDialog.show(context, program: prog),
-                  child: Container(
-                    width: 250,
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(18),
-                      image: DecorationImage(
-                        image: AssetImage(prog.imageBanner),
-                        fit: BoxFit.cover,
-                        colorFilter: ColorFilter.mode(Colors.black.withValues(alpha: 0.5), BlendMode.darken),
+              // Title & Subtitle
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: const [
+                      Text(
+                        'Workout Plans',
+                        style: TextStyle(
+                          fontSize: 24,
+                          fontWeight: FontWeight.w700,
+                          fontFamily: 'ClashDisplay',
+                          color: Color(0xFF0F172A),
+                        ),
                       ),
+                      SizedBox(height: 2),
+                      Text(
+                        'Manage & assign client workout routines',
+                        style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+
+              // ==========================================
+              // 1. CLIENT SELECTOR DROPDOWN CARD
+              // ==========================================
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.03),
+                      blurRadius: 8,
+                      offset: const Offset(0, 2),
                     ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                  ],
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                              padding: const EdgeInsets.all(6),
                               decoration: BoxDecoration(
-                                color: const Color(0xFF813BE3),
-                                borderRadius: BorderRadius.circular(7),
+                                color: const Color(0xFFEDE9FE),
+                                borderRadius: BorderRadius.circular(8),
                               ),
-                              child: Text(
-                                prog.category.toUpperCase(),
-                                style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: Colors.white),
+                              child: const Icon(
+                                Icons.person_pin_rounded,
+                                size: 16,
+                                color: Color(0xFF7C3AED),
                               ),
                             ),
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                              decoration: BoxDecoration(
-                                color: Colors.white.withValues(alpha: 0.25),
-                                borderRadius: BorderRadius.circular(7),
-                              ),
-                              child: const Text(
-                                'Assign',
-                                style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: Colors.white),
+                            const SizedBox(width: 8),
+                            const Text(
+                              'SELECT CLIENT TO MANAGE PLANS',
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 0.8,
+                                color: Color(0xFF64748B),
                               ),
                             ),
                           ],
                         ),
-                        const Spacer(),
-                        Text(
-                          prog.title,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Colors.white, fontFamily: 'ClashDisplay'),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          '${prog.exercises.length} exercises · ${prog.durationMinutes} min · Tap to assign',
-                          style: const TextStyle(fontSize: 11, color: Colors.white70),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF1F5F9),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            '${members.length} Clients',
+                            style: const TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w600,
+                              color: Color(0xFF475569),
+                            ),
+                          ),
                         ),
                       ],
                     ),
-                  ),
-                );
-              },
-            ),
-          ),
-
-          const SizedBox(height: 22),
-
-          // Category Chips matching unified Workout Library
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: ['All', 'Chest', 'Back', 'Legs', 'Shoulders', 'Arms', 'Core', 'HIIT'].map((cat) {
-              final isSelected = _planCategoryFilter == cat;
-              return ChoiceChip(
-                label: Text(cat),
-                selected: isSelected,
-                onSelected: (_) => setState(() => _planCategoryFilter = cat),
-                selectedColor: const Color(0xFF7039C9),
-                backgroundColor: Colors.white,
-                labelStyle: TextStyle(
-                  color: isSelected ? Colors.white : const Color(0xFF334155),
-                  fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                  fontSize: 12,
-                ),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(20),
-                  side: BorderSide(color: isSelected ? const Color(0xFF7039C9) : const Color(0xFFE7E3ED)),
-                ),
-              );
-            }).toList(),
-          ),
-
-          const SizedBox(height: 20),
-
-          // Central Unified Workout Library
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              const Text(
-                'CENTRAL WORKOUT PROGRAMS',
-                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFF777777), letterSpacing: 0.8),
-              ),
-              Text(
-                '${WorkoutLibraryService.programs.length} routines available',
-                style: const TextStyle(fontSize: 11, color: Color(0xFF64748B), fontWeight: FontWeight.w500),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-
-          ValueListenableBuilder<List<CoachMember>>(
-            valueListenable: CoachStudioService.membersNotifier,
-            builder: (context, members, _) {
-              final filteredPrograms = WorkoutLibraryService.programs.where((p) {
-                if (_planCategoryFilter == 'All') return true;
-                return p.category.toLowerCase() == _planCategoryFilter.toLowerCase();
-              }).toList();
-
-              if (filteredPrograms.isEmpty) {
-                return Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(24),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: const Color(0xFFE2E8F0)),
-                  ),
-                  child: const Center(
-                    child: Text('No workout routines match this category.', style: TextStyle(color: Color(0xFF64748B))),
-                  ),
-                );
-              }
-
-              return Column(
-                children: filteredPrograms.map((prog) {
-                  final assignedMembers = members.where((m) =>
-                      m.assignedProgramId == prog.id ||
-                      (m.customPlan != null && m.customPlan!.title.trim().toLowerCase() == prog.title.trim().toLowerCase())
-                  ).toList();
-                  final isAssigned = assignedMembers.isNotEmpty;
-
-                  return Container(
-                    margin: const EdgeInsets.only(bottom: 16),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(
-                        color: isAssigned ? const Color(0xFF7C3AED).withValues(alpha: 0.5) : const Color(0xFFE2E8F0),
-                        width: isAssigned ? 1.5 : 1.0,
+                    const SizedBox(height: 10),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF8FAFC),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: const Color(0xFFCBD5E1)),
                       ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.04),
-                          blurRadius: 10,
-                          offset: const Offset(0, 3),
-                        ),
-                      ],
-                    ),
-                    child: InkWell(
-                      onTap: () => CoachAssignProgramDialog.show(context, program: prog),
-                      borderRadius: BorderRadius.circular(20),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          // Cover Header with Badges
-                          Stack(
-                            children: [
-                              ClipRRect(
-                                borderRadius: const BorderRadius.vertical(top: Radius.circular(19)),
-                                child: Container(
-                                  height: 135,
-                                  width: double.infinity,
-                                  decoration: BoxDecoration(
-                                    image: DecorationImage(
-                                      image: AssetImage(prog.imageBanner),
-                                      fit: BoxFit.cover,
-                                      colorFilter: ColorFilter.mode(
-                                        Colors.black.withValues(alpha: 0.35),
-                                        BlendMode.darken,
+                      child: DropdownButtonHideUnderline(
+                        child: DropdownButton<int>(
+                          value: selectedMember.id,
+                          isExpanded: true,
+                          icon: const Icon(Icons.keyboard_arrow_down_rounded, color: Color(0xFF7C3AED)),
+                          dropdownColor: Colors.white,
+                          borderRadius: BorderRadius.circular(14),
+                          items: members.map((m) {
+                            final mHasPlan = m.customPlan != null ||
+                                (m.assignedProgramId != null && m.assignedProgramId!.isNotEmpty);
+                            return DropdownMenuItem<int>(
+                              value: m.id,
+                              child: Row(
+                                children: [
+                                  Container(
+                                    width: 32,
+                                    height: 32,
+                                    decoration: BoxDecoration(
+                                      color: _getAvatarBg(m.id),
+                                      shape: BoxShape.circle,
+                                    ),
+                                    alignment: Alignment.center,
+                                    child: Text(
+                                      m.initials,
+                                      style: const TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w700,
+                                        color: Color(0xFF1E293B),
                                       ),
                                     ),
                                   ),
-                                ),
-                              ),
-                              Positioned(
-                                top: 12,
-                                left: 14,
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFF7C3AED),
-                                    borderRadius: BorderRadius.circular(8),
-                                  ),
-                                  child: Text(
-                                    prog.category.toUpperCase(),
-                                    style: const TextStyle(
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.w800,
-                                      color: Colors.white,
-                                      letterSpacing: 0.6,
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      mainAxisAlignment: MainAxisAlignment.center,
+                                      children: [
+                                        Text(
+                                          m.name,
+                                          style: const TextStyle(
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.w700,
+                                            color: Color(0xFF0F172A),
+                                          ),
+                                        ),
+                                        Text(
+                                          '${m.subscriptionTier} · ${m.trainingFocus}',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(
+                                            fontSize: 11,
+                                            color: Color(0xFF64748B),
+                                          ),
+                                        ),
+                                      ],
                                     ),
                                   ),
-                                ),
-                              ),
-                              Positioned(
-                                top: 12,
-                                right: 14,
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                                  decoration: BoxDecoration(
-                                    color: Colors.black.withValues(alpha: 0.65),
-                                    borderRadius: BorderRadius.circular(8),
-                                    border: Border.all(color: Colors.white24, width: 0.5),
-                                  ),
-                                  child: Text(
-                                    '${prog.durationMinutes} min · ${prog.difficulty}',
-                                    style: const TextStyle(
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.w600,
-                                      color: Colors.white,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-
-                          // Program Details
-                          Padding(
-                            padding: const EdgeInsets.all(16),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  prog.title,
-                                  style: const TextStyle(
-                                    fontSize: 17,
-                                    fontWeight: FontWeight.w700,
-                                    fontFamily: 'ClashDisplay',
-                                    color: Color(0xFF0F172A),
-                                  ),
-                                ),
-                                const SizedBox(height: 3),
-                                Text(
-                                  prog.subtitle,
-                                  style: const TextStyle(
-                                    fontSize: 12,
-                                    color: Color(0xFF64748B),
-                                  ),
-                                ),
-                                const SizedBox(height: 10),
-
-                                // Exercises Preview
-                                Container(
-                                  width: double.infinity,
-                                  padding: const EdgeInsets.all(10),
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFFF8FAFC),
-                                    borderRadius: BorderRadius.circular(10),
-                                    border: Border.all(color: const Color(0xFFE2E8F0)),
-                                  ),
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        '${prog.exercises.length} EXERCISES INCLUDED:',
-                                        style: const TextStyle(
-                                          fontSize: 10,
+                                  if (mHasPlan) ...[
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFFEDE9FE),
+                                        borderRadius: BorderRadius.circular(6),
+                                      ),
+                                      child: const Text(
+                                        'PLAN ACTIVE',
+                                        style: TextStyle(
+                                          fontSize: 9,
                                           fontWeight: FontWeight.w700,
-                                          color: Color(0xFF64748B),
-                                          letterSpacing: 0.5,
+                                          color: Color(0xFF7C3AED),
                                         ),
                                       ),
-                                      const SizedBox(height: 4),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            );
+                          }).toList(),
+                          onChanged: (val) {
+                            if (val != null) {
+                              setState(() => _selectedPlanClientId = val);
+                            }
+                          },
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+
+              // ==========================================
+              // 2. SELECTED CLIENT'S ACTIVE WORKOUT PLAN CARD
+              // ==========================================
+              if (hasActivePlan) ...[
+                Container(
+                  width: double.infinity,
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(
+                      color: const Color(0xFF7C3AED).withValues(alpha: 0.4),
+                      width: 1.5,
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: const Color(0xFF7C3AED).withValues(alpha: 0.06),
+                        blurRadius: 14,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // Header Badge & Delete Action
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFAF5FF),
+                          borderRadius: const BorderRadius.vertical(top: Radius.circular(17)),
+                          border: Border(
+                            bottom: BorderSide(color: const Color(0xFF7C3AED).withValues(alpha: 0.15)),
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Row(
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFF7C3AED),
+                                    borderRadius: BorderRadius.circular(6),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: const [
+                                      Icon(Icons.check_circle_rounded, size: 12, color: Colors.white),
+                                      SizedBox(width: 4),
                                       Text(
-                                        prog.exercises.map((e) => e.title).join(' • '),
-                                        maxLines: 2,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(
-                                          fontSize: 12,
-                                          color: Color(0xFF1E293B),
-                                          height: 1.3,
+                                        'ACTIVE ASSIGNED PLAN',
+                                        style: TextStyle(
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.w800,
+                                          color: Colors.white,
+                                          letterSpacing: 0.5,
                                         ),
                                       ),
                                     ],
                                   ),
                                 ),
-
-                                const SizedBox(height: 14),
-                                const Divider(height: 1, color: Color(0xFFF1F5F9)),
-                                const SizedBox(height: 12),
-
-                                // Footer: Assignment status & Assign Button
-                                Row(
-                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                  children: [
-                                    Expanded(
-                                      child: isAssigned
-                                          ? Row(
-                                              children: [
-                                                const Icon(Icons.check_circle_rounded, size: 16, color: Color(0xFF10B981)),
-                                                const SizedBox(width: 6),
-                                                Flexible(
-                                                  child: Text(
-                                                    'Assigned to ${assignedMembers.map((m) => m.name.split(' ').first).join(', ')}',
-                                                    maxLines: 1,
-                                                    overflow: TextOverflow.ellipsis,
-                                                    style: const TextStyle(
-                                                      fontSize: 12,
-                                                      fontWeight: FontWeight.w600,
-                                                      color: Color(0xFF047857),
-                                                    ),
-                                                  ),
-                                                ),
-                                              ],
-                                            )
-                                          : const Text(
-                                              'Available to assign',
-                                              style: TextStyle(
-                                                fontSize: 12,
-                                                color: Color(0xFF94A3B8),
-                                              ),
-                                            ),
-                                    ),
-                                    ElevatedButton.icon(
-                                      onPressed: () => CoachAssignProgramDialog.show(context, program: prog),
-                                      icon: const Icon(Icons.person_add_alt_1_rounded, size: 14),
-                                      label: Text(
-                                        isAssigned ? 'Reassign' : 'Assign to Client',
-                                        style: const TextStyle(
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.w700,
-                                          fontFamily: 'ClashDisplay',
-                                        ),
-                                      ),
-                                      style: ElevatedButton.styleFrom(
-                                        backgroundColor: const Color(0xFF683AD1),
-                                        foregroundColor: Colors.white,
-                                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                                        elevation: 0,
+                                const SizedBox(width: 8),
+                                Text(
+                                  'for ${selectedMember.name}',
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                    color: Color(0xFF581C87),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            InkWell(
+                              onTap: () => _confirmDeleteAssignedPlan(context, selectedMember, planTitle),
+                              borderRadius: BorderRadius.circular(8),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: const [
+                                    Icon(Icons.delete_outline_rounded, size: 16, color: Color(0xFFDC2626)),
+                                    SizedBox(width: 3),
+                                    Text(
+                                      'Delete Plan',
+                                      style: TextStyle(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w700,
+                                        color: Color(0xFFDC2626),
                                       ),
                                     ),
                                   ],
                                 ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+
+                      // Plan Content
+                      Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              planTitle,
+                              style: const TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.w700,
+                                fontFamily: 'ClashDisplay',
+                                color: Color(0xFF0F172A),
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 4,
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFEDE9FE),
+                                    borderRadius: BorderRadius.circular(6),
+                                  ),
+                                  child: Text(
+                                    planCategory.toUpperCase(),
+                                    style: const TextStyle(
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w700,
+                                      color: Color(0xFF6D28D9),
+                                    ),
+                                  ),
+                                ),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFF1F5F9),
+                                    borderRadius: BorderRadius.circular(6),
+                                  ),
+                                  child: Text(
+                                    planDuration,
+                                    style: const TextStyle(
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w600,
+                                      color: Color(0xFF475569),
+                                    ),
+                                  ),
+                                ),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFF1F5F9),
+                                    borderRadius: BorderRadius.circular(6),
+                                  ),
+                                  child: Text(
+                                    '${exerciseTitles.length} exercises',
+                                    style: const TextStyle(
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w600,
+                                      color: Color(0xFF475569),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 12),
+
+                            // Exercises List Preview
+                            Container(
+                              width: double.infinity,
+                              padding: const EdgeInsets.all(12),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFF8FAFC),
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(color: const Color(0xFFE2E8F0)),
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Text(
+                                    'INCLUDED EXERCISES:',
+                                    style: TextStyle(
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w700,
+                                      color: Color(0xFF64748B),
+                                      letterSpacing: 0.5,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 5),
+                                  Text(
+                                    exerciseTitles.join(' • '),
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      color: Color(0xFF1E293B),
+                                      height: 1.35,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 14),
+
+                            // Action Buttons
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: OutlinedButton.icon(
+                                    onPressed: () {
+                                      final defaultProg = assignedProg ?? WorkoutLibraryService.programs.first;
+                                      CoachAssignProgramDialog.show(
+                                        context,
+                                        program: defaultProg,
+                                        initialMemberId: selectedMember.id,
+                                      );
+                                    },
+                                    icon: const Icon(Icons.swap_horiz_rounded, size: 16),
+                                    label: const Text(
+                                      'Change Routine',
+                                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                                    ),
+                                    style: OutlinedButton.styleFrom(
+                                      foregroundColor: const Color(0xFF683AD1),
+                                      side: const BorderSide(color: Color(0xFF683AD1)),
+                                      padding: const EdgeInsets.symmetric(vertical: 10),
+                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 10),
+                                OutlinedButton.icon(
+                                  onPressed: () => _confirmDeleteAssignedPlan(context, selectedMember, planTitle),
+                                  icon: const Icon(Icons.delete_outline_rounded, size: 16, color: Color(0xFFDC2626)),
+                                  label: const Text(
+                                    'Delete',
+                                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFFDC2626)),
+                                  ),
+                                  style: OutlinedButton.styleFrom(
+                                    foregroundColor: const Color(0xFFDC2626),
+                                    side: const BorderSide(color: Color(0xFFFCA5A5)),
+                                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ] else ...[
+                // Empty state if client has no assigned plan
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(20),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                  ),
+                  child: Column(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFEDE9FE),
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(Icons.fitness_center_outlined, size: 28, color: Color(0xFF7C3AED)),
+                      ),
+                      const SizedBox(height: 10),
+                      Text(
+                        'No custom plan assigned to ${selectedMember.name}',
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF0F172A),
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Select any workout routine from the library below to assign it directly to ${selectedMember.name.split(' ').first}.',
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+              const SizedBox(height: 20),
+
+              // ==========================================
+              // 3. SELECTED CLIENT'S UPCOMING PLANS SECTION
+              // ==========================================
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    '${selectedMember.name.split(' ').first.toUpperCase()}\'S UPCOMING PLANS (${selectedMember.upcomingWorkouts.length})',
+                    style: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF777777),
+                      letterSpacing: 0.8,
+                    ),
+                  ),
+                  InkWell(
+                    onTap: () => CoachAddUpcomingDialog.show(
+                      context,
+                      initialMemberId: selectedMember.id,
+                    ),
+                    child: const Text(
+                      '+ Schedule workout',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xFF7039C9),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+
+              if (selectedMember.upcomingWorkouts.isEmpty) ...[
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.calendar_today_outlined, size: 18, color: Color(0xFF94A3B8)),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          'No upcoming workouts scheduled for ${selectedMember.name}. Tap "+ Schedule workout" to add.',
+                          style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ] else ...[
+                ListView.separated(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  itemCount: selectedMember.upcomingWorkouts.length,
+                  separatorBuilder: (context, index) => const SizedBox(height: 8),
+                  itemBuilder: (context, idx) {
+                    final item = selectedMember.upcomingWorkouts[idx];
+                    return Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: const Color(0xFFE2E8F0)),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.02),
+                            blurRadius: 6,
+                            offset: const Offset(0, 2),
+                          ),
+                        ],
+                      ),
+                      child: Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFEDE9FE),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Text(
+                              item.date,
+                              style: const TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w700,
+                                color: Color(0xFF7C3AED),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  item.name,
+                                  style: const TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w700,
+                                    color: Color(0xFF0F172A),
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  '${item.sets} sets · ${item.reps} reps · ${item.weight}',
+                                  style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                                ),
                               ],
                             ),
                           ),
+                          IconButton(
+                            onPressed: () => _confirmDeleteUpcomingWorkout(
+                              context,
+                              selectedMember,
+                              item,
+                              idx,
+                            ),
+                            icon: const Icon(
+                              Icons.delete_outline_rounded,
+                              size: 19,
+                              color: Color(0xFFDC2626),
+                            ),
+                            visualDensity: VisualDensity.compact,
+                            tooltip: 'Delete upcoming workout',
+                          ),
                         ],
+                      ),
+                    );
+                  },
+                ),
+              ],
+              const SizedBox(height: 22),
+
+              // ==========================================
+              // 4. WORKOUT LIBRARY RAIL (TAP TO ASSIGN)
+              // ==========================================
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    'WORKOUT LIBRARY (TAP TO ASSIGN TO ${selectedMember.name.split(' ').first.toUpperCase()})',
+                    style: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF777777),
+                      letterSpacing: 0.8,
+                    ),
+                  ),
+                  InkWell(
+                    onTap: () => CoachAddUpcomingDialog.show(
+                      context,
+                      initialMemberId: selectedMember.id,
+                    ),
+                    child: const Text(
+                      '+ Schedule workout',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xFF7039C9),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+
+              SizedBox(
+                height: 185,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: WorkoutLibraryService.programs.length,
+                  separatorBuilder: (context, index) => const SizedBox(width: 12),
+                  itemBuilder: (context, i) {
+                    final prog = WorkoutLibraryService.programs[i];
+                    final isAssignedToThis = selectedMember.assignedProgramId == prog.id ||
+                        (selectedMember.customPlan != null &&
+                            selectedMember.customPlan!.title.trim().toLowerCase() ==
+                                prog.title.trim().toLowerCase());
+
+                    return GestureDetector(
+                      onTap: () => CoachAssignProgramDialog.show(
+                        context,
+                        program: prog,
+                        initialMemberId: selectedMember.id,
+                      ),
+                      child: Container(
+                        width: 250,
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(18),
+                          border: isAssignedToThis
+                              ? Border.all(color: const Color(0xFF7C3AED), width: 2)
+                              : null,
+                          image: DecorationImage(
+                            image: AssetImage(prog.imageBanner),
+                            fit: BoxFit.cover,
+                            colorFilter: ColorFilter.mode(
+                              Colors.black.withValues(alpha: 0.5),
+                              BlendMode.darken,
+                            ),
+                          ),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFF813BE3),
+                                    borderRadius: BorderRadius.circular(7),
+                                  ),
+                                  child: Text(
+                                    prog.category.toUpperCase(),
+                                    style: const TextStyle(
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w700,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                ),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                  decoration: BoxDecoration(
+                                    color: isAssignedToThis
+                                        ? const Color(0xFF10B981)
+                                        : Colors.white.withValues(alpha: 0.25),
+                                    borderRadius: BorderRadius.circular(7),
+                                  ),
+                                  child: Text(
+                                    isAssignedToThis ? 'Active' : 'Assign',
+                                    style: const TextStyle(
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w700,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const Spacer(),
+                            Text(
+                              prog.title,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w700,
+                                color: Colors.white,
+                                fontFamily: 'ClashDisplay',
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              '${prog.exercises.length} exercises · ${prog.durationMinutes} min · Tap to assign',
+                              style: const TextStyle(fontSize: 11, color: Colors.white70),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+
+              const SizedBox(height: 22),
+
+              // ==========================================
+              // 5. CATEGORY CHIPS
+              // ==========================================
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: ['All', 'Chest', 'Back', 'Legs', 'Shoulders', 'Arms', 'Core', 'HIIT'].map((cat) {
+                  final isSelected = _planCategoryFilter == cat;
+                  return ChoiceChip(
+                    label: Text(cat),
+                    selected: isSelected,
+                    onSelected: (_) => setState(() => _planCategoryFilter = cat),
+                    selectedColor: const Color(0xFF7039C9),
+                    backgroundColor: Colors.white,
+                    labelStyle: TextStyle(
+                      color: isSelected ? Colors.white : const Color(0xFF334155),
+                      fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                      fontSize: 12,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(20),
+                      side: BorderSide(
+                        color: isSelected ? const Color(0xFF7039C9) : const Color(0xFFE7E3ED),
                       ),
                     ),
                   );
                 }).toList(),
-              );
-            },
-          ),
+              ),
 
-          const SizedBox(height: 120),
-        ],
-      ),
+              const SizedBox(height: 20),
+
+              // ==========================================
+              // 6. CENTRAL WORKOUT PROGRAMS
+              // ==========================================
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text(
+                    'CENTRAL WORKOUT PROGRAMS',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF777777),
+                      letterSpacing: 0.8,
+                    ),
+                  ),
+                  Text(
+                    '${WorkoutLibraryService.programs.length} routines available',
+                    style: const TextStyle(
+                      fontSize: 11,
+                      color: Color(0xFF64748B),
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+
+              Builder(
+                builder: (context) {
+                  final filteredPrograms = WorkoutLibraryService.programs.where((p) {
+                    if (_planCategoryFilter == 'All') return true;
+                    return p.category.toLowerCase() == _planCategoryFilter.toLowerCase();
+                  }).toList();
+
+                  if (filteredPrograms.isEmpty) {
+                    return Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(24),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: const Color(0xFFE2E8F0)),
+                      ),
+                      child: const Center(
+                        child: Text(
+                          'No workout routines match this category.',
+                          style: TextStyle(color: Color(0xFF64748B)),
+                        ),
+                      ),
+                    );
+                  }
+
+                  return Column(
+                    children: filteredPrograms.map((prog) {
+                      final assignedMembers = members.where((m) =>
+                          m.assignedProgramId == prog.id ||
+                          (m.customPlan != null &&
+                              m.customPlan!.title.trim().toLowerCase() ==
+                                  prog.title.trim().toLowerCase())).toList();
+                      final isAssignedToThisClient = assignedMembers.any((m) => m.id == selectedMember.id);
+                      final isAssignedAny = assignedMembers.isNotEmpty;
+
+                      return Container(
+                        margin: const EdgeInsets.only(bottom: 16),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(
+                            color: isAssignedToThisClient
+                                ? const Color(0xFF7C3AED)
+                                : (isAssignedAny
+                                    ? const Color(0xFF7C3AED).withValues(alpha: 0.4)
+                                    : const Color(0xFFE2E8F0)),
+                            width: isAssignedToThisClient ? 2.0 : (isAssignedAny ? 1.5 : 1.0),
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.04),
+                              blurRadius: 10,
+                              offset: const Offset(0, 3),
+                            ),
+                          ],
+                        ),
+                        child: InkWell(
+                          onTap: () => CoachAssignProgramDialog.show(
+                            context,
+                            program: prog,
+                            initialMemberId: selectedMember.id,
+                          ),
+                          borderRadius: BorderRadius.circular(20),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              // Cover Header with Badges
+                              Stack(
+                                children: [
+                                  ClipRRect(
+                                    borderRadius: const BorderRadius.vertical(top: Radius.circular(19)),
+                                    child: Container(
+                                      height: 135,
+                                      width: double.infinity,
+                                      decoration: BoxDecoration(
+                                        image: DecorationImage(
+                                          image: AssetImage(prog.imageBanner),
+                                          fit: BoxFit.cover,
+                                          colorFilter: ColorFilter.mode(
+                                            Colors.black.withValues(alpha: 0.35),
+                                            BlendMode.darken,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  Positioned(
+                                    top: 12,
+                                    left: 14,
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFF7C3AED),
+                                        borderRadius: BorderRadius.circular(8),
+                                      ),
+                                      child: Text(
+                                        prog.category.toUpperCase(),
+                                        style: const TextStyle(
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.w800,
+                                          color: Colors.white,
+                                          letterSpacing: 0.6,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  Positioned(
+                                    top: 12,
+                                    right: 14,
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                                      decoration: BoxDecoration(
+                                        color: Colors.black.withValues(alpha: 0.65),
+                                        borderRadius: BorderRadius.circular(8),
+                                        border: Border.all(color: Colors.white24, width: 0.5),
+                                      ),
+                                      child: Text(
+                                        '${prog.durationMinutes} min · ${prog.difficulty}',
+                                        style: const TextStyle(
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.w600,
+                                          color: Colors.white,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+
+                              // Program Details
+                              Padding(
+                                padding: const EdgeInsets.all(16),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      prog.title,
+                                      style: const TextStyle(
+                                        fontSize: 17,
+                                        fontWeight: FontWeight.w700,
+                                        fontFamily: 'ClashDisplay',
+                                        color: Color(0xFF0F172A),
+                                      ),
+                                    ),
+                                    const SizedBox(height: 3),
+                                    Text(
+                                      prog.subtitle,
+                                      style: const TextStyle(
+                                        fontSize: 12,
+                                        color: Color(0xFF64748B),
+                                      ),
+                                    ),
+                                    const SizedBox(height: 10),
+
+                                    // Exercises Preview
+                                    Container(
+                                      width: double.infinity,
+                                      padding: const EdgeInsets.all(10),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFFF8FAFC),
+                                        borderRadius: BorderRadius.circular(10),
+                                        border: Border.all(color: const Color(0xFFE2E8F0)),
+                                      ),
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          const Text(
+                                            'EXERCISES INCLUDED:',
+                                            style: TextStyle(
+                                              fontSize: 10,
+                                              fontWeight: FontWeight.w700,
+                                              color: Color(0xFF64748B),
+                                              letterSpacing: 0.5,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 4),
+                                          Text(
+                                            prog.exercises.map((e) => e.title).join(' • '),
+                                            maxLines: 2,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: const TextStyle(
+                                              fontSize: 12,
+                                              color: Color(0xFF1E293B),
+                                              height: 1.3,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+
+                                    const SizedBox(height: 14),
+                                    const Divider(height: 1, color: Color(0xFFF1F5F9)),
+                                    const SizedBox(height: 12),
+
+                                    // Footer: Assignment status & Assign Button
+                                    Row(
+                                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                      children: [
+                                        Expanded(
+                                          child: isAssignedToThisClient
+                                              ? Row(
+                                                  children: [
+                                                    const Icon(
+                                                      Icons.check_circle_rounded,
+                                                      size: 16,
+                                                      color: Color(0xFF10B981),
+                                                    ),
+                                                    const SizedBox(width: 6),
+                                                    Flexible(
+                                                      child: Text(
+                                                        'Active for ${selectedMember.name.split(' ').first}',
+                                                        maxLines: 1,
+                                                        overflow: TextOverflow.ellipsis,
+                                                        style: const TextStyle(
+                                                          fontSize: 12,
+                                                          fontWeight: FontWeight.w700,
+                                                          color: Color(0xFF047857),
+                                                        ),
+                                                      ),
+                                                    ),
+                                                  ],
+                                                )
+                                              : (isAssignedAny
+                                                  ? Row(
+                                                      children: [
+                                                        const Icon(
+                                                          Icons.people_outline_rounded,
+                                                          size: 16,
+                                                          color: Color(0xFF64748B),
+                                                        ),
+                                                        const SizedBox(width: 6),
+                                                        Flexible(
+                                                          child: Text(
+                                                            'Assigned to ${assignedMembers.map((m) => m.name.split(' ').first).join(', ')}',
+                                                            maxLines: 1,
+                                                            overflow: TextOverflow.ellipsis,
+                                                            style: const TextStyle(
+                                                              fontSize: 12,
+                                                              fontWeight: FontWeight.w600,
+                                                              color: Color(0xFF64748B),
+                                                            ),
+                                                          ),
+                                                        ),
+                                                      ],
+                                                    )
+                                                  : const Text(
+                                                      'Available to assign',
+                                                      style: TextStyle(
+                                                        fontSize: 12,
+                                                        color: Color(0xFF94A3B8),
+                                                      ),
+                                                    )),
+                                        ),
+                                        ElevatedButton.icon(
+                                          onPressed: () => CoachAssignProgramDialog.show(
+                                            context,
+                                            program: prog,
+                                            initialMemberId: selectedMember.id,
+                                          ),
+                                          icon: const Icon(Icons.person_add_alt_1_rounded, size: 14),
+                                          label: Text(
+                                            isAssignedToThisClient
+                                                ? 'Reassign'
+                                                : 'Assign to ${selectedMember.name.split(' ').first}',
+                                            style: const TextStyle(
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.w700,
+                                              fontFamily: 'ClashDisplay',
+                                            ),
+                                          ),
+                                          style: ElevatedButton.styleFrom(
+                                            backgroundColor: const Color(0xFF683AD1),
+                                            foregroundColor: Colors.white,
+                                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                            elevation: 0,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    }).toList(),
+                  );
+                },
+              ),
+
+              const SizedBox(height: 120),
+            ],
+          ),
+        );
+      },
     );
   }
 }
