@@ -139,7 +139,7 @@ class CoachStudioService {
           trainingFocus: 'Strength & Hypertrophy',
           tags: const ['1-on-1 PT', 'Hypertrophy', 'Active'],
           assignedPlanIndex: 0,
-          assignedProgramId: 'chest_hypertrophy',
+          assignedProgramId: 'chest_shoulders_hypertrophy',
           customPlan: templatePlans[0],
           assignedDietPlan: const CoachDietPlan(
             calories: 2450,
@@ -392,13 +392,9 @@ class CoachStudioService {
     await _persist();
   }
 
-  /// Assign a full program from the central Workout Library to a member
-  static Future<void> assignWorkoutProgram(WorkoutProgram program, int memberId) async {
-    final list = List<CoachMember>.from(membersNotifier.value);
-    final idx = list.indexWhere((m) => m.id == memberId);
-    if (idx == -1) return;
-
-    final coachPlan = CoachWorkoutPlan(
+  /// Convert WorkoutProgram to CoachWorkoutPlan
+  static CoachWorkoutPlan coachPlanFromProgram(WorkoutProgram program) {
+    return CoachWorkoutPlan(
       title: program.title,
       category: program.category,
       duration: '${program.durationMinutes} min',
@@ -408,6 +404,15 @@ class CoachStudioService {
         cue: e.proTip,
       )).toList(),
     );
+  }
+
+  /// Assign a full program from the central Workout Library to a member
+  static Future<void> assignWorkoutProgram(WorkoutProgram program, int memberId) async {
+    final list = List<CoachMember>.from(membersNotifier.value);
+    final idx = list.indexWhere((m) => m.id == memberId);
+    if (idx == -1) return;
+
+    final coachPlan = coachPlanFromProgram(program);
 
     // Populate upcoming workouts with exercises from this program
     final upcoming = <CoachUpcomingWorkout>[];
@@ -455,10 +460,19 @@ class CoachStudioService {
     final idx = list.indexWhere((m) => m.id == memberId);
     if (idx == -1) return;
 
+    final upcoming = plan.exercises.take(4).map((e) => CoachUpcomingWorkout(
+      name: e.name,
+      date: _dateToday(),
+      sets: e.target.contains('×') ? e.target.split('×').first.trim() : '3',
+      reps: e.target.contains('×') ? e.target.split('×').last.trim() : '10',
+      weight: 'Bodyweight',
+    )).toList();
+
     list[idx] = list[idx].copyWith(
       assignedPlanIndex: planIndex,
       assignedProgramId: '',
       customPlan: plan,
+      upcomingWorkouts: upcoming,
     );
     membersNotifier.value = list;
 

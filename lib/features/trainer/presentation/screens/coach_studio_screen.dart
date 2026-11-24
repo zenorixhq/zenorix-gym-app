@@ -7,7 +7,6 @@ import 'package:fitnessapp/features/trainer/presentation/widgets/coach_alerts_di
 import 'package:fitnessapp/features/trainer/presentation/widgets/coach_assign_program_dialog.dart';
 import 'package:fitnessapp/features/trainer/presentation/widgets/coach_earnings_dialog.dart';
 import 'package:fitnessapp/features/trainer/presentation/widgets/coach_member_profile_view.dart';
-import 'package:fitnessapp/features/trainer/presentation/widgets/coach_plan_dialog.dart';
 import 'package:fitnessapp/features/trainer/presentation/widgets/coach_profile_modal.dart';
 import 'package:fitnessapp/features/trainer/presentation/widgets/coach_session_dialog.dart';
 import 'package:fitnessapp/features/trainer/services/coach_studio_service.dart';
@@ -135,7 +134,7 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
                 ),
                 child: const Center(
                   child: Text(
-                    'GM',
+                    'AS',
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w800,
@@ -293,7 +292,7 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
                           fit: BoxFit.cover,
                           errorBuilder: (context, error, stackTrace) => const CircleAvatar(
                             backgroundColor: Color(0xFF7C3AED),
-                            child: Text('GM', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                            child: Text('AS', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
                           ),
                         ),
                       ),
@@ -436,76 +435,101 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
 
               const SizedBox(height: 20),
 
-              // Today's Session Plan (Hero Banner)
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(18),
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [Color(0xFFFFF8FC), Color(0xFFF9F9FB)],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
-                  borderRadius: BorderRadius.circular(18),
-                  border: Border.all(color: const Color(0xFFE2E8F0)),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      "TODAY'S SESSION PLAN",
-                      style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: Color(0xFF777777), letterSpacing: 0.8),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      nextIndex < 0
-                          ? 'All sessions complete'
-                          : (sessions[nextIndex].customPlan?.title ?? 'Upper body strength'),
-                      style: const TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w700,
-                        color: Color(0xFF951745),
-                        fontFamily: 'ClashDisplay',
+              // Today's Session Plan (Hero Banner with Dumbbell Graphic)
+              Builder(
+                builder: (context) {
+                  final activeSession = nextIndex >= 0 ? sessions[nextIndex] : null;
+                  final activeMember = (activeSession != null && activeSession.memberIndex < members.length)
+                      ? members[activeSession.memberIndex]
+                      : null;
+                  final sessionTitle = activeSession?.customPlan?.title ??
+                      activeMember?.customPlan?.title ??
+                      (activeMember?.assignedProgramId != null && activeMember!.assignedProgramId!.isNotEmpty
+                          ? WorkoutLibraryService.getProgramById(activeMember.assignedProgramId!).title
+                          : 'Upper body strength');
+
+                  return Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(18),
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        colors: [Color(0xFFFFF8FC), Color(0xFFF9F9FB)],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
                       ),
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(color: const Color(0xFFE2E8F0)),
                     ),
-                    const SizedBox(height: 4),
-                    Text(
-                      nextIndex < 0
-                          ? 'Today’s coaching is complete.'
-                          : '${sessions[nextIndex].time} · ${sessions[nextIndex].memberIndex == 2 ? 'Group class' : members[sessions[nextIndex].memberIndex].name}',
-                      style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                "TODAY'S SESSION PLAN",
+                                style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: Color(0xFF777777), letterSpacing: 0.8),
+                              ),
+                              const SizedBox(height: 6),
+                              Text(
+                                nextIndex < 0 ? 'All sessions complete' : sessionTitle,
+                                style: const TextStyle(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w700,
+                                  color: Color(0xFF951745),
+                                  fontFamily: 'ClashDisplay',
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                nextIndex < 0
+                                    ? 'Today’s coaching is complete.'
+                                    : '${sessions[nextIndex].time} · ${sessions[nextIndex].memberIndex == 2 ? 'Group class' : members[sessions[nextIndex].memberIndex].name}',
+                                style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                              ),
+                              const SizedBox(height: 14),
+                              ElevatedButton(
+                                onPressed: () {
+                                  if (nextIndex < 0) {
+                                    _switchTab(1);
+                                  } else {
+                                    final clientName = sessions[nextIndex].memberIndex == 2
+                                        ? 'Group Class'
+                                        : members[sessions[nextIndex].memberIndex].name;
+                                    CoachSessionDialog.show(
+                                      context,
+                                      sessionIndex: nextIndex,
+                                      session: sessions[nextIndex],
+                                      clientName: clientName,
+                                    );
+                                  }
+                                },
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: const Color(0xFF991648),
+                                  foregroundColor: Colors.white,
+                                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                  elevation: 0,
+                                ),
+                                child: Text(
+                                  nextIndex < 0 ? 'View schedule' : 'Open session',
+                                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, fontFamily: 'ClashDisplay'),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Image.asset(
+                          'assets/images/dumbell.png',
+                          height: 105,
+                          fit: BoxFit.contain,
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: 14),
-                    ElevatedButton(
-                      onPressed: () {
-                        if (nextIndex < 0) {
-                          _switchTab(1);
-                        } else {
-                          final clientName = sessions[nextIndex].memberIndex == 2
-                              ? 'Group Class'
-                              : members[sessions[nextIndex].memberIndex].name;
-                          CoachSessionDialog.show(
-                            context,
-                            sessionIndex: nextIndex,
-                            session: sessions[nextIndex],
-                            clientName: clientName,
-                          );
-                        }
-                      },
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF991648),
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                        elevation: 0,
-                      ),
-                      child: Text(
-                        nextIndex < 0 ? 'View schedule' : 'Open session',
-                        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, fontFamily: 'ClashDisplay'),
-                      ),
-                    ),
-                  ],
-                ),
+                  );
+                },
               ),
 
               const SizedBox(height: 16),
@@ -1736,10 +1760,11 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
 
           const SizedBox(height: 22),
 
-          // Category Chips
+          // Category Chips matching unified Workout Library
           Wrap(
             spacing: 8,
-            children: ['All', 'Strength', 'Mobility', 'Conditioning'].map((cat) {
+            runSpacing: 8,
+            children: ['All', 'Chest', 'Back', 'Legs', 'Shoulders', 'Arms', 'Core', 'HIIT'].map((cat) {
               final isSelected = _planCategoryFilter == cat;
               return ChoiceChip(
                 label: Text(cat),
@@ -1762,108 +1787,261 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
 
           const SizedBox(height: 20),
 
-          const Text(
-            'TEMPLATE PLANS',
-            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFF777777), letterSpacing: 0.8),
+          // Central Unified Workout Library
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Text(
+                'CENTRAL WORKOUT PROGRAMS',
+                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFF777777), letterSpacing: 0.8),
+              ),
+              Text(
+                '${WorkoutLibraryService.programs.length} routines available',
+                style: const TextStyle(fontSize: 11, color: Color(0xFF64748B), fontWeight: FontWeight.w500),
+              ),
+            ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 10),
 
           ValueListenableBuilder<List<CoachMember>>(
             valueListenable: CoachStudioService.membersNotifier,
             builder: (context, members, _) {
-              final plans = CoachStudioService.templatePlans.asMap().entries.where((entry) {
+              final filteredPrograms = WorkoutLibraryService.programs.where((p) {
                 if (_planCategoryFilter == 'All') return true;
-                return entry.value.category.toLowerCase() == _planCategoryFilter.toLowerCase();
+                return p.category.toLowerCase() == _planCategoryFilter.toLowerCase();
               }).toList();
 
-              return Column(
-                children: plans.map((entry) {
-                  final idx = entry.key;
-                  final p = entry.value;
-                  final assignedCount = members.where((m) => m.assignedPlanIndex == idx).length;
+              if (filteredPrograms.isEmpty) {
+                return Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(24),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                  ),
+                  child: const Center(
+                    child: Text('No workout routines match this category.', style: TextStyle(color: Color(0xFF64748B))),
+                  ),
+                );
+              }
 
-                  final isTone0 = idx == 0;
-                  final isTone1 = idx == 1;
+              return Column(
+                children: filteredPrograms.map((prog) {
+                  final assignedMembers = members.where((m) =>
+                      m.assignedProgramId == prog.id ||
+                      (m.customPlan != null && m.customPlan!.title.trim().toLowerCase() == prog.title.trim().toLowerCase())
+                  ).toList();
+                  final isAssigned = assignedMembers.isNotEmpty;
 
                   return Container(
-                    margin: const EdgeInsets.only(bottom: 12),
+                    margin: const EdgeInsets.only(bottom: 16),
                     decoration: BoxDecoration(
-                      gradient: isTone0
-                          ? const LinearGradient(
-                              colors: [Color(0xFF432565), Color(0xFF7953A0)],
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                            )
-                          : null,
-                      color: isTone0
-                          ? null
-                          : isTone1
-                              ? const Color(0xFFE4EFE9)
-                              : const Color(0xFFF3E7DC),
-                      borderRadius: BorderRadius.circular(18),
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(
+                        color: isAssigned ? const Color(0xFF7C3AED).withValues(alpha: 0.5) : const Color(0xFFE2E8F0),
+                        width: isAssigned ? 1.5 : 1.0,
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.04),
+                          blurRadius: 10,
+                          offset: const Offset(0, 3),
+                        ),
+                      ],
                     ),
                     child: InkWell(
-                      onTap: () => CoachPlanDialog.show(context, planIndex: idx, plan: p),
-                      borderRadius: BorderRadius.circular(18),
-                      child: Padding(
-                        padding: const EdgeInsets.all(18),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              p.category.toUpperCase(),
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w700,
-                                color: isTone0
-                                    ? Colors.white70
-                                    : isTone1
-                                        ? const Color(0xFF284E3E)
-                                        : const Color(0xFF62432D),
-                                letterSpacing: 1,
+                      onTap: () => CoachAssignProgramDialog.show(context, program: prog),
+                      borderRadius: BorderRadius.circular(20),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          // Cover Header with Badges
+                          Stack(
+                            children: [
+                              ClipRRect(
+                                borderRadius: const BorderRadius.vertical(top: Radius.circular(19)),
+                                child: Container(
+                                  height: 135,
+                                  width: double.infinity,
+                                  decoration: BoxDecoration(
+                                    image: DecorationImage(
+                                      image: AssetImage(prog.imageBanner),
+                                      fit: BoxFit.cover,
+                                      colorFilter: ColorFilter.mode(
+                                        Colors.black.withValues(alpha: 0.35),
+                                        BlendMode.darken,
+                                      ),
+                                    ),
+                                  ),
+                                ),
                               ),
-                            ),
-                            const SizedBox(height: 6),
-                            Text(
-                              p.title,
-                              style: TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.w700,
-                                fontFamily: 'ClashDisplay',
-                                color: isTone0
-                                    ? Colors.white
-                                    : isTone1
-                                        ? const Color(0xFF1E3A2F)
-                                        : const Color(0xFF4A3322),
+                              Positioned(
+                                top: 12,
+                                left: 14,
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFF7C3AED),
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  child: Text(
+                                    prog.category.toUpperCase(),
+                                    style: const TextStyle(
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w800,
+                                      color: Colors.white,
+                                      letterSpacing: 0.6,
+                                    ),
+                                  ),
+                                ),
                               ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              '${p.exercises.length} exercises · ${p.duration}',
-                              style: TextStyle(
-                                fontSize: 13,
-                                color: isTone0
-                                    ? Colors.white70
-                                    : isTone1
-                                        ? const Color(0xFF3B6B56)
-                                        : const Color(0xFF7A583E),
+                              Positioned(
+                                top: 12,
+                                right: 14,
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                                  decoration: BoxDecoration(
+                                    color: Colors.black.withValues(alpha: 0.65),
+                                    borderRadius: BorderRadius.circular(8),
+                                    border: Border.all(color: Colors.white24, width: 0.5),
+                                  ),
+                                  child: Text(
+                                    '${prog.durationMinutes} min · ${prog.difficulty}',
+                                    style: const TextStyle(
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w600,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                ),
                               ),
+                            ],
+                          ),
+
+                          // Program Details
+                          Padding(
+                            padding: const EdgeInsets.all(16),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  prog.title,
+                                  style: const TextStyle(
+                                    fontSize: 17,
+                                    fontWeight: FontWeight.w700,
+                                    fontFamily: 'ClashDisplay',
+                                    color: Color(0xFF0F172A),
+                                  ),
+                                ),
+                                const SizedBox(height: 3),
+                                Text(
+                                  prog.subtitle,
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    color: Color(0xFF64748B),
+                                  ),
+                                ),
+                                const SizedBox(height: 10),
+
+                                // Exercises Preview
+                                Container(
+                                  width: double.infinity,
+                                  padding: const EdgeInsets.all(10),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFF8FAFC),
+                                    borderRadius: BorderRadius.circular(10),
+                                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                                  ),
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        '${prog.exercises.length} EXERCISES INCLUDED:',
+                                        style: const TextStyle(
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.w700,
+                                          color: Color(0xFF64748B),
+                                          letterSpacing: 0.5,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        prog.exercises.map((e) => e.title).join(' • '),
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          fontSize: 12,
+                                          color: Color(0xFF1E293B),
+                                          height: 1.3,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+
+                                const SizedBox(height: 14),
+                                const Divider(height: 1, color: Color(0xFFF1F5F9)),
+                                const SizedBox(height: 12),
+
+                                // Footer: Assignment status & Assign Button
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Expanded(
+                                      child: isAssigned
+                                          ? Row(
+                                              children: [
+                                                const Icon(Icons.check_circle_rounded, size: 16, color: Color(0xFF10B981)),
+                                                const SizedBox(width: 6),
+                                                Flexible(
+                                                  child: Text(
+                                                    'Assigned to ${assignedMembers.map((m) => m.name.split(' ').first).join(', ')}',
+                                                    maxLines: 1,
+                                                    overflow: TextOverflow.ellipsis,
+                                                    style: const TextStyle(
+                                                      fontSize: 12,
+                                                      fontWeight: FontWeight.w600,
+                                                      color: Color(0xFF047857),
+                                                    ),
+                                                  ),
+                                                ),
+                                              ],
+                                            )
+                                          : const Text(
+                                              'Available to assign',
+                                              style: TextStyle(
+                                                fontSize: 12,
+                                                color: Color(0xFF94A3B8),
+                                              ),
+                                            ),
+                                    ),
+                                    ElevatedButton.icon(
+                                      onPressed: () => CoachAssignProgramDialog.show(context, program: prog),
+                                      icon: const Icon(Icons.person_add_alt_1_rounded, size: 14),
+                                      label: Text(
+                                        isAssigned ? 'Reassign' : 'Assign to Client',
+                                        style: const TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w700,
+                                          fontFamily: 'ClashDisplay',
+                                        ),
+                                      ),
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: const Color(0xFF683AD1),
+                                        foregroundColor: Colors.white,
+                                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                        elevation: 0,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
                             ),
-                            const Divider(height: 24, color: Colors.black12),
-                            Text(
-                              '$assignedCount assigned · View plan & assign',
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                                color: isTone0
-                                    ? Colors.white
-                                    : isTone1
-                                        ? const Color(0xFF1E3A2F)
-                                        : const Color(0xFF4A3322),
-                              ),
-                            ),
-                          ],
-                        ),
+                          ),
+                        ],
                       ),
                     ),
                   );

@@ -614,10 +614,22 @@ class WorkoutLibraryService {
   static WorkoutProgram get defaultWorkout => programs.first;
 
   static WorkoutProgram getProgramById(String id) {
-    return programs.firstWhere(
-      (p) => p.id == id,
-      orElse: () => defaultWorkout,
-    );
+    if (id.isEmpty) return defaultWorkout;
+    for (final p in programs) {
+      if (p.id == id) return p;
+    }
+    final clean = id.toLowerCase().replaceAll('_', ' ').replaceAll('-', ' ').trim();
+    for (final p in programs) {
+      final pClean = p.id.toLowerCase().replaceAll('_', ' ').replaceAll('-', ' ');
+      final titleClean = p.title.toLowerCase();
+      if (pClean.contains(clean) ||
+          clean.contains(pClean) ||
+          titleClean.contains(clean) ||
+          clean.contains(titleClean)) {
+        return p;
+      }
+    }
+    return defaultWorkout;
   }
 
   static WorkoutProgram programFromCoachPlan(CoachWorkoutPlan plan) {

@@ -22,8 +22,17 @@ class TodaysWorkoutSection extends StatelessWidget {
             ? members.firstWhere((m) => m.id == 0, orElse: () => members.first)
             : null;
         final customPlan = client?.customPlan;
-        final hasCoachPlan = customPlan != null;
-        final planTitle = customPlan?.title ?? 'Upper Body Workout';
+        final assignedProgId = client?.assignedProgramId;
+        final hasAssignedProg = assignedProgId != null && assignedProgId.isNotEmpty;
+        final hasCoachPlan = customPlan != null || hasAssignedProg;
+
+        final assignedProgram = hasAssignedProg
+            ? WorkoutLibraryService.getProgramById(assignedProgId)
+            : (customPlan != null
+                ? WorkoutLibraryService.programFromCoachPlan(customPlan)
+                : WorkoutLibraryService.defaultWorkout);
+
+        final planTitle = assignedProgram.title;
 
         return ClipRRect(
           borderRadius: BorderRadius.circular(AppRadii.xl),
@@ -60,7 +69,7 @@ class TodaysWorkoutSection extends StatelessWidget {
                     children: [
                       Expanded(
                         child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             const SizedBox(height: AppSpacing.md),
                             Row(
@@ -90,18 +99,9 @@ class TodaysWorkoutSection extends StatelessWidget {
                             const SizedBox(height: AppSpacing.md),
                             ElevatedButton.icon(
                               onPressed: () {
-                                final program = (client?.assignedProgramId !=
-                                            null &&
-                                        client!.assignedProgramId!.isNotEmpty)
-                                    ? WorkoutLibraryService.getProgramById(
-                                        client.assignedProgramId!)
-                                    : (customPlan != null
-                                        ? WorkoutLibraryService
-                                            .programFromCoachPlan(customPlan)
-                                        : WorkoutLibraryService.defaultWorkout);
                                 context.push(
                                   AppRoutes.workoutDetails,
-                                  extra: program,
+                                  extra: assignedProgram,
                                 );
                               },
                               icon: const Icon(

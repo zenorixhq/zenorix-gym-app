@@ -76,7 +76,7 @@ class WorkoutScreen extends StatelessWidget {
                     ),
                     child: const Center(
                       child: Text(
-                        'GM',
+                        'AS',
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w800,
@@ -99,7 +99,7 @@ class WorkoutScreen extends StatelessWidget {
                         ),
                       ),
                       Text(
-                        'Coach Georgia Miller',
+                        'Coach A. Shah',
                         style: TextStyle(
                           fontSize: 12,
                           color: Colors.white70,
@@ -223,6 +223,13 @@ class WorkoutScreen extends StatelessWidget {
                     orElse: () => members.first)
                 : null;
             final customPlan = client?.customPlan;
+            final assignedProgId = client?.assignedProgramId;
+            final hasAssignedProg = assignedProgId != null && assignedProgId.isNotEmpty;
+            final activeCoachPlan = customPlan ??
+                (hasAssignedProg
+                    ? CoachStudioService.coachPlanFromProgram(
+                        WorkoutLibraryService.getProgramById(assignedProgId))
+                    : null);
             final upcomingList = client?.upcomingWorkouts ?? [];
 
             final upcomingExercises = upcomingList.isNotEmpty
@@ -295,8 +302,8 @@ class WorkoutScreen extends StatelessWidget {
                   const SizedBox(height: AppSpacing.lg),
 
                   // Coach Assigned Plan Card (if available)
-                  if (customPlan != null && client != null) ...[
-                    _buildCoachPlanCard(context, client, customPlan),
+                  if (activeCoachPlan != null && client != null) ...[
+                    _buildCoachPlanCard(context, client, activeCoachPlan),
                     const SizedBox(height: AppSpacing.lg),
                   ],
 
