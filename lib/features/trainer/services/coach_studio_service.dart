@@ -135,7 +135,9 @@ class CoachStudioService {
           initials: 'AS',
           goal: 'Build strength',
           isPTClient: true,
-          tags: const ['1-on-1 PT', 'Hypertrophy'],
+          subscriptionTier: 'Elite 1-on-1 PT',
+          trainingFocus: 'Strength & Hypertrophy',
+          tags: const ['1-on-1 PT', 'Hypertrophy', 'Active'],
           assignedPlanIndex: 0,
           assignedProgramId: 'chest_hypertrophy',
           customPlan: templatePlans[0],
@@ -173,7 +175,9 @@ class CoachStudioService {
           initials: 'MN',
           goal: 'Improve mobility',
           isPTClient: true,
-          tags: const ['1-on-1 PT', 'Fat Loss'],
+          subscriptionTier: 'Pro Coaching',
+          trainingFocus: 'Mobility & Rehab',
+          tags: const ['Pro Coaching', 'Mobility', 'Consistent'],
           assignedPlanIndex: 1,
           customPlan: templatePlans[1],
           assignedDietPlan: const CoachDietPlan(
@@ -203,6 +207,8 @@ class CoachStudioService {
           initials: 'AM',
           goal: 'Increase endurance',
           isPTClient: false,
+          subscriptionTier: 'Basic Gym Access',
+          trainingFocus: 'Endurance & Cardio',
           tags: const ['Group Class', 'At-Risk'],
           assignedPlanIndex: 2,
           customPlan: templatePlans[2],
@@ -217,6 +223,62 @@ class CoachStudioService {
           bodyFat: 21,
           muscleMass: 33,
           note: 'Pacing on intervals has improved. Target 85+ RPM.',
+          upcomingWorkouts: [],
+        ),
+        CoachMember(
+          id: 3,
+          name: 'Rohan Varma',
+          initials: 'RV',
+          goal: 'Rapid fat loss',
+          isPTClient: true,
+          subscriptionTier: 'Elite 1-on-1 PT',
+          trainingFocus: 'Fat Loss & Shred',
+          tags: const ['1-on-1 PT', 'Fat Loss', 'Active'],
+          assignedPlanIndex: 0,
+          customPlan: templatePlans[0],
+          assignedDietPlan: const CoachDietPlan(
+            calories: 1950,
+            protein: 165,
+            carbs: 170,
+            fat: 55,
+            waterLiters: 3.5,
+            notes: 'Keep 500 kcal deficit on rest days.',
+          ),
+          bodyFat: 27,
+          muscleMass: 34,
+          note: 'High volume supersets with short rest.',
+          upcomingWorkouts: [
+            CoachUpcomingWorkout(
+              name: 'Kettlebell Swing',
+              date: _dateToday(),
+              sets: '4',
+              reps: '15',
+              weight: '20',
+            ),
+          ],
+        ),
+        CoachMember(
+          id: 4,
+          name: 'Pooja Hegde',
+          initials: 'PH',
+          goal: 'Tone & conditioning',
+          isPTClient: false,
+          subscriptionTier: 'Pro Coaching',
+          trainingFocus: 'Fat Loss & Shred',
+          tags: const ['Pro Coaching', 'At-Risk'],
+          assignedPlanIndex: 2,
+          customPlan: templatePlans[2],
+          assignedDietPlan: const CoachDietPlan(
+            calories: 1700,
+            protein: 130,
+            carbs: 160,
+            fat: 45,
+            waterLiters: 2.8,
+            notes: 'Hydration reminder at 2pm daily.',
+          ),
+          bodyFat: 23,
+          muscleMass: 26,
+          note: 'Has missed last 2 sessions. Check in via chat.',
           upcomingWorkouts: [],
         ),
       ];
@@ -446,6 +508,42 @@ class CoachStudioService {
     if (idx == -1) return;
 
     list[idx] = list[idx].copyWith(assignedDietPlan: dietPlan);
+    membersNotifier.value = list;
+    await _persist();
+  }
+
+  /// Update member segmentation (Subscription Tier & Training Focus)
+  static Future<void> updateMemberSegmentation(
+    int memberId, {
+    String? subscriptionTier,
+    String? trainingFocus,
+  }) async {
+    final list = List<CoachMember>.from(membersNotifier.value);
+    final idx = list.indexWhere((m) => m.id == memberId);
+    if (idx == -1) return;
+
+    final current = list[idx];
+    final newTags = List<String>.from(current.tags);
+
+    if (subscriptionTier != null) {
+      newTags.removeWhere((t) =>
+          t == '1-on-1 PT' || t == 'Pro Coaching' || t == 'Basic Member' || t == 'Group Class');
+      if (subscriptionTier == 'Elite 1-on-1 PT') {
+        newTags.insert(0, '1-on-1 PT');
+      } else if (subscriptionTier == 'Pro Coaching') {
+        newTags.insert(0, 'Pro Coaching');
+      } else {
+        newTags.insert(0, 'Group Class');
+      }
+    }
+
+    list[idx] = current.copyWith(
+      subscriptionTier: subscriptionTier,
+      trainingFocus: trainingFocus,
+      isPTClient: subscriptionTier != null ? subscriptionTier == 'Elite 1-on-1 PT' : current.isPTClient,
+      tags: newTags,
+    );
+
     membersNotifier.value = list;
     await _persist();
   }

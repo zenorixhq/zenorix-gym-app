@@ -188,6 +188,121 @@ class _CoachMemberProfileViewState extends State<CoachMemberProfileView> {
 
               const SizedBox(height: 20),
 
+              // Client Segmentation & Subscription Tier Card
+              const Text(
+                'CLIENT SEGMENTATION & SUBSCRIPTION',
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  color: Color(0xFF64748B),
+                  letterSpacing: 0.8,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                ),
+                child: Column(
+                  children: [
+                    // Subscription Tier Row
+                    Row(
+                      children: [
+                        Container(
+                          width: 40,
+                          height: 40,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFFEF3C7),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: const Icon(Icons.workspace_premium_rounded, color: Color(0xFFD97706), size: 22),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'Subscription Tier',
+                                style: TextStyle(fontSize: 11, color: Color(0xFF64748B), fontWeight: FontWeight.w500),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                member.subscriptionTier,
+                                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Color(0xFF0F172A)),
+                              ),
+                            ],
+                          ),
+                        ),
+                        OutlinedButton(
+                          onPressed: () => _showChangeTierBottomSheet(context, member),
+                          style: OutlinedButton.styleFrom(
+                            side: const BorderSide(color: Color(0xFFCBD5E1)),
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                            minimumSize: Size.zero,
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                          ),
+                          child: const Text('Change', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFF334155))),
+                        ),
+                      ],
+                    ),
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 12),
+                      child: Divider(height: 1, color: Color(0xFFF1F5F9)),
+                    ),
+                    // Training Focus Row
+                    Row(
+                      children: [
+                        Container(
+                          width: 40,
+                          height: 40,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFEFF6FF),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: const Icon(Icons.track_changes_rounded, color: Color(0xFF2563EB), size: 22),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'Training Focus',
+                                style: TextStyle(fontSize: 11, color: Color(0xFF64748B), fontWeight: FontWeight.w500),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                member.trainingFocus,
+                                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Color(0xFF0F172A)),
+                              ),
+                            ],
+                          ),
+                        ),
+                        OutlinedButton(
+                          onPressed: () => _showChangeFocusBottomSheet(context, member),
+                          style: OutlinedButton.styleFrom(
+                            side: const BorderSide(color: Color(0xFFCBD5E1)),
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                            minimumSize: Size.zero,
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                          ),
+                          child: const Text('Change', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFF334155))),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+
+              const SizedBox(height: 20),
+
               // Assigned Workout Section
               const Text(
                 'ASSIGNED WORKOUT',
@@ -838,4 +953,308 @@ class _CoachMemberProfileViewState extends State<CoachMemberProfileView> {
       },
     );
   }
+
+  void _showChangeTierBottomSheet(BuildContext context, CoachMember member) {
+    final tiers = [
+      {
+        'tier': 'Elite 1-on-1 PT',
+        'desc': 'VIP 1-on-1 private training, priority direct messaging & customized daily workouts',
+        'icon': Icons.stars_rounded,
+        'color': const Color(0xFFD97706),
+        'bg': const Color(0xFFFEF3C7),
+      },
+      {
+        'tier': 'Pro Coaching',
+        'desc': 'Structured workout programs, nutrition macro assignments & progress reviews',
+        'icon': Icons.workspace_premium_rounded,
+        'color': const Color(0xFF7C3AED),
+        'bg': const Color(0xFFEDE9FE),
+      },
+      {
+        'tier': 'Basic Gym Access',
+        'desc': 'General gym floor access, standard workout routines & class schedule booking',
+        'icon': Icons.fitness_center_rounded,
+        'color': const Color(0xFF475569),
+        'bg': const Color(0xFFF1F5F9),
+      },
+    ];
+
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) {
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text(
+                      'Change Subscription Tier',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                        fontFamily: 'ClashDisplay',
+                        color: Color(0xFF0F172A),
+                      ),
+                    ),
+                    IconButton(
+                      onPressed: () => Navigator.pop(ctx),
+                      icon: const Icon(Icons.close, size: 20, color: Color(0xFF64748B)),
+                      padding: EdgeInsets.zero,
+                    ),
+                  ],
+                ),
+                Text(
+                  'Select membership tier for ${member.name}:',
+                  style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                ),
+                const SizedBox(height: 16),
+                ...tiers.map((t) {
+                  final isSelected = member.subscriptionTier == t['tier'];
+                  final color = t['color'] as Color;
+                  final bg = t['bg'] as Color;
+                  final icon = t['icon'] as IconData;
+                  final title = t['tier'] as String;
+                  final desc = t['desc'] as String;
+
+                  return Container(
+                    margin: const EdgeInsets.only(bottom: 10),
+                    child: InkWell(
+                      onTap: () async {
+                        Navigator.pop(ctx);
+                        await CoachStudioService.updateMemberSegmentation(
+                          member.id,
+                          subscriptionTier: title,
+                        );
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text("Updated ${member.name}'s tier to '$title'"),
+                              behavior: SnackBarBehavior.floating,
+                              backgroundColor: const Color(0xFF1E293B),
+                            ),
+                          );
+                        }
+                      },
+                      borderRadius: BorderRadius.circular(14),
+                      child: Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: isSelected ? bg : const Color(0xFFF8FAFC),
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(
+                            color: isSelected ? color : const Color(0xFFE2E8F0),
+                            width: isSelected ? 1.5 : 1.0,
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(8),
+                              decoration: BoxDecoration(
+                                color: isSelected ? Colors.white : bg,
+                                shape: BoxShape.circle,
+                              ),
+                              child: Icon(icon, color: color, size: 20),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    title,
+                                    style: TextStyle(
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w700,
+                                      color: isSelected ? color : const Color(0xFF0F172A),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    desc,
+                                    style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            if (isSelected)
+                              Icon(Icons.check_circle_rounded, color: color, size: 20),
+                          ],
+                        ),
+                      ),
+                    ),
+                  );
+                }),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  void _showChangeFocusBottomSheet(BuildContext context, CoachMember member) {
+    final focusList = [
+      {
+        'focus': 'Strength & Hypertrophy',
+        'desc': 'Progressive overload, muscle building, lifting volume and mass gains',
+        'icon': Icons.fitness_center_rounded,
+        'color': const Color(0xFF2563EB),
+        'bg': const Color(0xFFEFF6FF),
+      },
+      {
+        'focus': 'Fat Loss & Shred',
+        'desc': 'Caloric deficit support, HIIT, metabolic conditioning and toning',
+        'icon': Icons.local_fire_department_rounded,
+        'color': const Color(0xFFEA580C),
+        'bg': const Color(0xFFFFF7ED),
+      },
+      {
+        'focus': 'Mobility & Rehab',
+        'desc': 'Joint longevity, range of motion, stretching and injury recovery',
+        'icon': Icons.self_improvement_rounded,
+        'color': const Color(0xFF0D9488),
+        'bg': const Color(0xFFF0FDFA),
+      },
+      {
+        'focus': 'Endurance & Cardio',
+        'desc': 'Aerobic capacity, running/rowing pacing, stamina and stamina circuits',
+        'icon': Icons.directions_run_rounded,
+        'color': const Color(0xFF16A34A),
+        'bg': const Color(0xFFF0FDF4),
+      },
+    ];
+
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) {
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text(
+                      'Change Training Focus',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                        fontFamily: 'ClashDisplay',
+                        color: Color(0xFF0F172A),
+                      ),
+                    ),
+                    IconButton(
+                      onPressed: () => Navigator.pop(ctx),
+                      icon: const Icon(Icons.close, size: 20, color: Color(0xFF64748B)),
+                      padding: EdgeInsets.zero,
+                    ),
+                  ],
+                ),
+                Text(
+                  'Select primary training objective for ${member.name}:',
+                  style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                ),
+                const SizedBox(height: 16),
+                ...focusList.map((f) {
+                  final isSelected = member.trainingFocus == f['focus'];
+                  final color = f['color'] as Color;
+                  final bg = f['bg'] as Color;
+                  final icon = f['icon'] as IconData;
+                  final title = f['focus'] as String;
+                  final desc = f['desc'] as String;
+
+                  return Container(
+                    margin: const EdgeInsets.only(bottom: 10),
+                    child: InkWell(
+                      onTap: () async {
+                        Navigator.pop(ctx);
+                        await CoachStudioService.updateMemberSegmentation(
+                          member.id,
+                          trainingFocus: title,
+                        );
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text("Updated ${member.name}'s training focus to '$title'"),
+                              behavior: SnackBarBehavior.floating,
+                              backgroundColor: const Color(0xFF1E293B),
+                            ),
+                          );
+                        }
+                      },
+                      borderRadius: BorderRadius.circular(14),
+                      child: Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: isSelected ? bg : const Color(0xFFF8FAFC),
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(
+                            color: isSelected ? color : const Color(0xFFE2E8F0),
+                            width: isSelected ? 1.5 : 1.0,
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(8),
+                              decoration: BoxDecoration(
+                                color: isSelected ? Colors.white : bg,
+                                shape: BoxShape.circle,
+                              ),
+                              child: Icon(icon, color: color, size: 20),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    title,
+                                    style: TextStyle(
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w700,
+                                      color: isSelected ? color : const Color(0xFF0F172A),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    desc,
+                                    style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            if (isSelected)
+                              Icon(Icons.check_circle_rounded, color: color, size: 20),
+                          ],
+                        ),
+                      ),
+                    ),
+                  );
+                }),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
 }
+

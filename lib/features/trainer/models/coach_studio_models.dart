@@ -248,6 +248,8 @@ class CoachMember {
   final int muscleMass;
   final String note;
   final List<CoachUpcomingWorkout> upcomingWorkouts;
+  final String subscriptionTier; // 'Elite 1-on-1 PT', 'Pro Coaching', 'Basic Member'
+  final String trainingFocus; // 'Strength & Hypertrophy', 'Fat Loss & Shred', 'Mobility & Rehab', 'Endurance & Cardio'
 
   const CoachMember({
     required this.id,
@@ -264,9 +266,12 @@ class CoachMember {
     required this.muscleMass,
     this.note = '',
     this.upcomingWorkouts = const [],
+    this.subscriptionTier = 'Elite 1-on-1 PT',
+    this.trainingFocus = 'Strength & Hypertrophy',
   });
 
   CoachMember copyWith({
+    bool? isPTClient,
     int? assignedPlanIndex,
     String? assignedProgramId,
     CoachWorkoutPlan? customPlan,
@@ -274,13 +279,15 @@ class CoachMember {
     List<String>? tags,
     String? note,
     List<CoachUpcomingWorkout>? upcomingWorkouts,
+    String? subscriptionTier,
+    String? trainingFocus,
   }) {
     return CoachMember(
       id: id,
       name: name,
       initials: initials,
       goal: goal,
-      isPTClient: isPTClient,
+      isPTClient: isPTClient ?? this.isPTClient,
       assignedPlanIndex: assignedPlanIndex ?? this.assignedPlanIndex,
       assignedProgramId: assignedProgramId ?? this.assignedProgramId,
       customPlan: customPlan ?? this.customPlan,
@@ -290,6 +297,8 @@ class CoachMember {
       muscleMass: muscleMass,
       note: note ?? this.note,
       upcomingWorkouts: upcomingWorkouts ?? this.upcomingWorkouts,
+      subscriptionTier: subscriptionTier ?? this.subscriptionTier,
+      trainingFocus: trainingFocus ?? this.trainingFocus,
     );
   }
 
@@ -308,6 +317,8 @@ class CoachMember {
         'muscleMass': muscleMass,
         'note': note,
         'upcomingWorkouts': upcomingWorkouts.map((w) => w.toJson()).toList(),
+        'subscriptionTier': subscriptionTier,
+        'trainingFocus': trainingFocus,
       };
 
   factory CoachMember.fromJson(Map<String, dynamic> json) {
@@ -333,6 +344,10 @@ class CoachMember {
       upcomingWorkouts: (json['upcomingWorkouts'] as List? ?? [])
           .map((w) => CoachUpcomingWorkout.fromJson(w as Map<String, dynamic>))
           .toList(),
+      subscriptionTier: json['subscriptionTier'] as String? ??
+          (json['isPTClient'] == false ? 'Basic Member' : 'Elite 1-on-1 PT'),
+      trainingFocus: json['trainingFocus'] as String? ??
+          (json['goal'] as String? ?? 'Strength & Hypertrophy'),
     );
   }
 }

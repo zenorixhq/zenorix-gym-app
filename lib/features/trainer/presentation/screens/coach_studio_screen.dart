@@ -35,6 +35,7 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
   // Members Tab state
   String _memberSearchQuery = '';
   String _memberSegmentFilter = 'All'; // 'All', '1-on-1 PT', 'Fat Loss', 'Hypertrophy', 'At-Risk'
+  String _segmentationMode = 'Focus'; // 'Focus' (Training Focus), 'Tier' (Subscription Tier), 'All' (All Members)
 
   // Plans Tab state
   String _planCategoryFilter = 'All'; // 'All', 'Strength', 'Mobility', 'Conditioning'
@@ -54,15 +55,25 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
   }
 
   Color _getAvatarBg(int id) {
-    if (id == 0) return const Color(0xFFE9E2FA);
-    if (id == 1) return const Color(0xFFE1EEEA);
-    return const Color(0xFFF7E5D8);
+    const colors = [
+      Color(0xFFE9E2FA),
+      Color(0xFFE1EEEA),
+      Color(0xFFF7E5D8),
+      Color(0xFFFEE2E2),
+      Color(0xFFFEF3C7),
+    ];
+    return colors[id % colors.length];
   }
 
   Color _getAvatarFg(int id) {
-    if (id == 0) return const Color(0xFF654799);
-    if (id == 1) return const Color(0xFF36665B);
-    return const Color(0xFF955C38);
+    const colors = [
+      Color(0xFF654799),
+      Color(0xFF36665B),
+      Color(0xFF955C38),
+      Color(0xFF991B1B),
+      Color(0xFF92400E),
+    ];
+    return colors[id % colors.length];
   }
 
   @override
@@ -895,33 +906,19 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
   }
 
   // ==========================================
-  // TAB 2: MEMBERS VIEW
+  // TAB 2: MEMBERS VIEW (CLIENT SEGMENTATION)
   // ==========================================
   Widget _buildMembersTab() {
     return ValueListenableBuilder<List<CoachMember>>(
       valueListenable: CoachStudioService.membersNotifier,
       builder: (context, members, _) {
         final query = _memberSearchQuery.trim().toLowerCase();
-        final filtered = members.where((m) {
-          final matchesQuery = query.isEmpty ||
-              m.name.toLowerCase().contains(query) ||
-              m.goal.toLowerCase().contains(query);
-          if (!matchesQuery) return false;
-
-          if (_memberSegmentFilter == 'All') return true;
-          if (_memberSegmentFilter == '1-on-1 PT') return m.isPTClient;
-          if (_memberSegmentFilter == 'Fat Loss') {
-            return m.goal.toLowerCase().contains('fat') || m.tags.contains('Fat Loss');
-          }
-          if (_memberSegmentFilter == 'Hypertrophy') {
-            return m.goal.toLowerCase().contains('strength') ||
-                m.goal.toLowerCase().contains('hypertrophy') ||
-                m.tags.contains('Hypertrophy');
-          }
-          if (_memberSegmentFilter == 'At-Risk') {
-            return m.tags.contains('At-Risk') || !m.isPTClient;
-          }
-          return true;
+        final searchFiltered = members.where((m) {
+          if (query.isEmpty) return true;
+          return m.name.toLowerCase().contains(query) ||
+              m.goal.toLowerCase().contains(query) ||
+              m.trainingFocus.toLowerCase().contains(query) ||
+              m.subscriptionTier.toLowerCase().contains(query);
         }).toList();
 
         return SingleChildScrollView(
@@ -929,221 +926,701 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                'My Members',
-                style: TextStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.w700,
-                  fontFamily: 'ClashDisplay',
-                  color: Color(0xFF0F172A),
-                ),
+              // Header
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text(
+                    'Client Segmentation',
+                    style: TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.w700,
+                      fontFamily: 'ClashDisplay',
+                      color: Color(0xFF0F172A),
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFEDE9FE),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                      '${members.length} Total',
+                      style: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xFF7C3AED),
+                      ),
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 12),
 
               // Search input
               TextField(
                 onChanged: (val) => setState(() => _memberSearchQuery = val),
                 decoration: InputDecoration(
-                  hintText: 'Search by name or goal',
+                  hintText: 'Search by client, focus, or tier...',
                   hintStyle: const TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
                   prefixIcon: const Icon(Icons.search, size: 20, color: Color(0xFF94A3B8)),
                   filled: true,
                   fillColor: Colors.white,
-                  contentPadding: const EdgeInsets.all(14),
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(16),
-                    borderSide: BorderSide.none,
+                    borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
                   ),
                 ),
               ),
 
-              const SizedBox(height: 10),
+              const SizedBox(height: 14),
 
-              // Client Segmentation Chips
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
+              // Primary Segmentation Mode Switcher (Pill Toggle)
+              Container(
+                padding: const EdgeInsets.all(4),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF1F5F9),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                ),
                 child: Row(
-                  children: ['All', '1-on-1 PT', 'Fat Loss', 'Hypertrophy', 'At-Risk'].map((seg) {
-                    final isSelected = _memberSegmentFilter == seg;
-                    final count = seg == 'All'
-                        ? members.length
-                        : members.where((m) {
-                            if (seg == '1-on-1 PT') return m.isPTClient;
-                            if (seg == 'Fat Loss') {
-                              return m.goal.toLowerCase().contains('fat') || m.tags.contains('Fat Loss');
-                            }
-                            if (seg == 'Hypertrophy') {
-                              return m.goal.toLowerCase().contains('strength') || m.tags.contains('Hypertrophy');
-                            }
-                            if (seg == 'At-Risk') {
-                              return m.tags.contains('At-Risk') || !m.isPTClient;
-                            }
-                            return true;
-                          }).length;
-
-                    return Padding(
-                      padding: const EdgeInsets.only(right: 8),
-                      child: ChoiceChip(
-                        label: Text('$seg ($count)'),
-                        selected: isSelected,
-                        onSelected: (_) => setState(() => _memberSegmentFilter = seg),
-                        selectedColor: const Color(0xFF7039C9),
-                        backgroundColor: Colors.white,
-                        labelStyle: TextStyle(
-                          color: isSelected ? Colors.white : const Color(0xFF334155),
-                          fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                          fontSize: 11,
-                        ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
-                          side: BorderSide(
-                            color: isSelected ? const Color(0xFF7039C9) : const Color(0xFFE2E8F0),
-                          ),
-                        ),
-                      ),
-                    );
-                  }).toList(),
+                  children: [
+                    _buildSegmentModeTab('Focus', 'Training Focus', Icons.fitness_center_rounded),
+                    _buildSegmentModeTab('Tier', 'Subscription Tier', Icons.stars_rounded),
+                    _buildSegmentModeTab('All', 'All Clients', Icons.groups_rounded),
+                  ],
                 ),
               ),
 
-              const SizedBox(height: 20),
+              const SizedBox(height: 16),
 
-              Text(
-                'ASSIGNED MEMBERS · ${filtered.length}',
-                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFF777777), letterSpacing: 0.8),
-              ),
-              const SizedBox(height: 10),
-
-              if (filtered.isEmpty)
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(20),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(18),
-                    border: Border.all(color: const Color(0xFFE2E8F0)),
-                  ),
-                  child: const Center(
-                    child: Text('No matching members for this filter.', style: TextStyle(color: Color(0xFF64748B))),
-                  ),
-                )
+              // Content based on selected segmentation mode
+              if (_segmentationMode == 'Focus')
+                _buildTrainingFocusGroupedView(searchFiltered)
+              else if (_segmentationMode == 'Tier')
+                _buildSubscriptionTierGroupedView(searchFiltered)
               else
-                ...filtered.map((m) {
-                  final planTitle = m.customPlan?.title ??
-                      CoachStudioService.templatePlans[m.assignedPlanIndex.clamp(0, 2)].title;
-
-                  return Container(
-                    margin: const EdgeInsets.only(bottom: 10),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(18),
-                      border: Border.all(color: const Color(0xFFE2E8F0)),
-                    ),
-                    child: InkWell(
-                      onTap: () => setState(() => _activeMemberId = m.id),
-                      borderRadius: BorderRadius.circular(18),
-                      child: Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                Container(
-                                  width: 44,
-                                  height: 44,
-                                  decoration: BoxDecoration(
-                                    color: _getAvatarBg(m.id),
-                                    shape: BoxShape.circle,
-                                  ),
-                                  child: Center(
-                                    child: Text(
-                                      m.initials,
-                                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: _getAvatarFg(m.id)),
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        m.name,
-                                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, fontFamily: 'ClashDisplay', color: Color(0xFF0F172A)),
-                                      ),
-                                      Text(
-                                        m.isPTClient ? '1-on-1 PT · ${m.goal}' : m.goal,
-                                        style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                const Icon(Icons.chevron_right_rounded, size: 22, color: Color(0xFF877E91)),
-                              ],
-                            ),
-                            const SizedBox(height: 8),
-                            Wrap(
-                              spacing: 6,
-                              children: m.tags.map((tag) {
-                                final isPT = tag == '1-on-1 PT';
-                                final isRisk = tag == 'At-Risk';
-                                return Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-                                  decoration: BoxDecoration(
-                                    color: isRisk
-                                        ? const Color(0xFFFEE2E2)
-                                        : isPT
-                                            ? const Color(0xFFF1EAFA)
-                                            : const Color(0xFFEFF6FF),
-                                    borderRadius: BorderRadius.circular(6),
-                                  ),
-                                  child: Text(
-                                    tag,
-                                    style: TextStyle(
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.w700,
-                                      color: isRisk
-                                          ? const Color(0xFFDC2626)
-                                          : isPT
-                                              ? const Color(0xFF7039C9)
-                                              : const Color(0xFF2563EB),
-                                    ),
-                                  ),
-                                );
-                              }).toList(),
-                            ),
-                            const Divider(color: Color(0xFFF1F0F5), height: 18),
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Expanded(
-                                  child: Text(
-                                    '🏋️ $planTitle',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(fontSize: 11, color: Color(0xFF564E63), fontWeight: FontWeight.w600),
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                                Text(
-                                  '🥗 ${m.assignedDietPlan.calories} kcal',
-                                  style: const TextStyle(fontSize: 11, color: Color(0xFF16A34A), fontWeight: FontWeight.w700),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  );
-                }),
+                _buildAllMembersView(members, searchFiltered),
 
               const SizedBox(height: 120),
             ],
           ),
         );
       },
+    );
+  }
+
+  Widget _buildSegmentModeTab(String key, String title, IconData icon) {
+    final isSelected = _segmentationMode == key;
+    return Expanded(
+      child: GestureDetector(
+        onTap: () => setState(() => _segmentationMode = key),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          decoration: BoxDecoration(
+            color: isSelected ? Colors.white : Colors.transparent,
+            borderRadius: BorderRadius.circular(10),
+            boxShadow: isSelected
+                ? [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.06),
+                      blurRadius: 4,
+                      offset: const Offset(0, 2),
+                    ),
+                  ]
+                : null,
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                icon,
+                size: 14,
+                color: isSelected ? const Color(0xFF7039C9) : const Color(0xFF64748B),
+              ),
+              const SizedBox(width: 4),
+              Flexible(
+                child: Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                    color: isSelected ? const Color(0xFF0F172A) : const Color(0xFF64748B),
+                    fontFamily: 'ClashDisplay',
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  // Grouped by Training Focus
+  Widget _buildTrainingFocusGroupedView(List<CoachMember> list) {
+    const focusGroups = [
+      {
+        'title': 'Strength & Hypertrophy',
+        'icon': Icons.fitness_center_rounded,
+        'color': Color(0xFF7C3AED),
+        'bg': Color(0xFFEDE9FE),
+        'desc': 'Heavy compound lifting & muscle hypertrophy'
+      },
+      {
+        'title': 'Fat Loss & Shred',
+        'icon': Icons.local_fire_department_rounded,
+        'color': Color(0xFFEA580C),
+        'bg': Color(0xFFFFEDD5),
+        'desc': 'Caloric deficit, metabolic conditioning & intervals'
+      },
+      {
+        'title': 'Mobility & Rehab',
+        'icon': Icons.self_improvement_rounded,
+        'color': Color(0xFF0D9488),
+        'bg': Color(0xFFCCFBF1),
+        'desc': 'Joint range of motion & injury prevention'
+      },
+      {
+        'title': 'Endurance & Cardio',
+        'icon': Icons.bolt_rounded,
+        'color': Color(0xFF2563EB),
+        'bg': Color(0xFFDBEAFE),
+        'desc': 'Stamina, cadence pacing & aerobic capacity'
+      },
+    ];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: focusGroups.map((grp) {
+        final title = grp['title'] as String;
+        final icon = grp['icon'] as IconData;
+        final color = grp['color'] as Color;
+        final bg = grp['bg'] as Color;
+        final desc = grp['desc'] as String;
+
+        final groupMembers = list.where((m) {
+          final f = m.trainingFocus.toLowerCase();
+          if (title == 'Strength & Hypertrophy') {
+            return f.contains('strength') || f.contains('hypertrophy');
+          }
+          if (title == 'Fat Loss & Shred') {
+            return f.contains('fat') || f.contains('shred') || m.goal.toLowerCase().contains('fat');
+          }
+          if (title == 'Mobility & Rehab') {
+            return f.contains('mobility') || f.contains('rehab') || m.goal.toLowerCase().contains('mobility');
+          }
+          if (title == 'Endurance & Cardio') {
+            return f.contains('endurance') || f.contains('cardio') || m.goal.toLowerCase().contains('endurance');
+          }
+          return f == title.toLowerCase();
+        }).toList();
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              margin: const EdgeInsets.only(top: 8, bottom: 10),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              decoration: BoxDecoration(
+                color: bg,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: color.withValues(alpha: 0.3)),
+              ),
+              child: Row(
+                children: [
+                  Icon(icon, size: 18, color: color),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          title.toUpperCase(),
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            color: color,
+                            letterSpacing: 0.8,
+                          ),
+                        ),
+                        Text(
+                          desc,
+                          style: TextStyle(fontSize: 10, color: color.withValues(alpha: 0.8)),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Text(
+                      '${groupMembers.length}',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color: color,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (groupMembers.isEmpty)
+              Container(
+                margin: const EdgeInsets.only(bottom: 12),
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.6),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                ),
+                child: Center(
+                  child: Text(
+                    'No clients currently assigned to $title.',
+                    style: const TextStyle(fontSize: 12, color: Color(0xFF94A3B8)),
+                  ),
+                ),
+              )
+            else
+              ...groupMembers.map((m) => _buildMemberCard(m)),
+          ],
+        );
+      }).toList(),
+    );
+  }
+
+  // Grouped by Subscription Tier
+  Widget _buildSubscriptionTierGroupedView(List<CoachMember> list) {
+    const tierGroups = [
+      {
+        'tier': 'Elite 1-on-1 PT',
+        'badge': '⭐ ELITE 1-ON-1 PT',
+        'color': Color(0xFFB45309),
+        'bg': Color(0xFFFEF3C7),
+        'desc': 'Dedicated coaching, customized workout programming & daily macros'
+      },
+      {
+        'tier': 'Pro Coaching',
+        'badge': '💎 PRO COACHING',
+        'color': Color(0xFF7C3AED),
+        'bg': Color(0xFFEDE9FE),
+        'desc': 'Personalized workout library protocols & bi-weekly check-ins'
+      },
+      {
+        'tier': 'Basic Gym Access',
+        'badge': '🎯 BASIC ACCESS',
+        'color': Color(0xFF0369A1),
+        'bg': Color(0xFFE0F2FE),
+        'desc': 'General gym floor access & group class reservations'
+      },
+    ];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: tierGroups.map((grp) {
+        final tier = grp['tier'] as String;
+        final badge = grp['badge'] as String;
+        final color = grp['color'] as Color;
+        final bg = grp['bg'] as Color;
+        final desc = grp['desc'] as String;
+
+        final tierMembers = list.where((m) {
+          if (tier == 'Elite 1-on-1 PT') {
+            return m.subscriptionTier == 'Elite 1-on-1 PT' || (m.isPTClient && m.subscriptionTier.isEmpty);
+          }
+          if (tier == 'Pro Coaching') {
+            return m.subscriptionTier == 'Pro Coaching';
+          }
+          return m.subscriptionTier == 'Basic Gym Access' || (!m.isPTClient && m.subscriptionTier != 'Pro Coaching');
+        }).toList();
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              margin: const EdgeInsets.only(top: 8, bottom: 10),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              decoration: BoxDecoration(
+                color: bg,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: color.withValues(alpha: 0.3)),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          badge,
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w800,
+                            color: color,
+                            letterSpacing: 0.8,
+                          ),
+                        ),
+                        Text(
+                          desc,
+                          style: TextStyle(fontSize: 10, color: color.withValues(alpha: 0.8)),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Text(
+                      '${tierMembers.length} Clients',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color: color,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (tierMembers.isEmpty)
+              Container(
+                margin: const EdgeInsets.only(bottom: 12),
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.6),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                ),
+                child: Center(
+                  child: Text(
+                    'No clients in $tier.',
+                    style: const TextStyle(fontSize: 12, color: Color(0xFF94A3B8)),
+                  ),
+                ),
+              )
+            else
+              ...tierMembers.map((m) => _buildMemberCard(m)),
+          ],
+        );
+      }).toList(),
+    );
+  }
+
+  // Flat All Members View with Filter Chips
+  Widget _buildAllMembersView(List<CoachMember> allMembers, List<CoachMember> filtered) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // Filter Chips
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: ['All', '1-on-1 PT', 'Fat Loss', 'Hypertrophy', 'Mobility', 'At-Risk'].map((seg) {
+              final isSelected = _memberSegmentFilter == seg;
+              final count = seg == 'All'
+                  ? allMembers.length
+                  : allMembers.where((m) {
+                      if (seg == '1-on-1 PT') return m.isPTClient;
+                      if (seg == 'Fat Loss') {
+                        return m.goal.toLowerCase().contains('fat') ||
+                            m.trainingFocus.toLowerCase().contains('fat') ||
+                            m.tags.contains('Fat Loss');
+                      }
+                      if (seg == 'Hypertrophy') {
+                        return m.goal.toLowerCase().contains('strength') ||
+                            m.trainingFocus.toLowerCase().contains('hypertrophy') ||
+                            m.tags.contains('Hypertrophy');
+                      }
+                      if (seg == 'Mobility') {
+                        return m.goal.toLowerCase().contains('mobility') ||
+                            m.trainingFocus.toLowerCase().contains('mobility');
+                      }
+                      if (seg == 'At-Risk') {
+                        return m.tags.contains('At-Risk');
+                      }
+                      return true;
+                    }).length;
+
+              return Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: ChoiceChip(
+                  label: Text('$seg ($count)'),
+                  selected: isSelected,
+                  onSelected: (_) => setState(() => _memberSegmentFilter = seg),
+                  selectedColor: const Color(0xFF7039C9),
+                  backgroundColor: Colors.white,
+                  labelStyle: TextStyle(
+                    color: isSelected ? Colors.white : const Color(0xFF334155),
+                    fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                    fontSize: 11,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    side: BorderSide(
+                      color: isSelected ? const Color(0xFF7039C9) : const Color(0xFFE2E8F0),
+                    ),
+                  ),
+                ),
+              );
+            }).toList(),
+          ),
+        ),
+
+        const SizedBox(height: 16),
+
+        Text(
+          'MATCHING MEMBERS · ${filtered.length}',
+          style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFF777777), letterSpacing: 0.8),
+        ),
+        const SizedBox(height: 10),
+
+        if (filtered.isEmpty)
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: const Color(0xFFE2E8F0)),
+            ),
+            child: const Center(
+              child: Text('No matching members for this filter.', style: TextStyle(color: Color(0xFF64748B))),
+            ),
+          )
+        else
+          ...filtered.map((m) => _buildMemberCard(m)),
+      ],
+    );
+  }
+
+  // Enhanced Member Card with Tier Badge & Training Focus Pill
+  Widget _buildMemberCard(CoachMember m) {
+    final planTitle = m.customPlan?.title ??
+        (m.assignedPlanIndex >= 0 && m.assignedPlanIndex < CoachStudioService.templatePlans.length
+            ? CoachStudioService.templatePlans[m.assignedPlanIndex].title
+            : 'Custom Coaching Plan');
+
+    final isElite = m.subscriptionTier == 'Elite 1-on-1 PT' || m.isPTClient;
+    final isPro = m.subscriptionTier == 'Pro Coaching';
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: isElite ? const Color(0xFFD4B151).withValues(alpha: 0.5) : const Color(0xFFE2E8F0),
+          width: isElite ? 1.2 : 1.0,
+        ),
+        boxShadow: isElite
+            ? [
+                BoxShadow(
+                  color: const Color(0xFFDAB72E).withValues(alpha: 0.08),
+                  blurRadius: 8,
+                  offset: const Offset(0, 2),
+                ),
+              ]
+            : null,
+      ),
+      child: InkWell(
+        onTap: () => setState(() => _activeMemberId = m.id),
+        borderRadius: BorderRadius.circular(18),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Avatar, Name, Tier Badge
+              Row(
+                children: [
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: _getAvatarBg(m.id),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Center(
+                      child: Text(
+                        m.initials,
+                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: _getAvatarFg(m.id)),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Flexible(
+                              child: Text(
+                                m.name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w700,
+                                  fontFamily: 'ClashDisplay',
+                                  color: Color(0xFF0F172A),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            // Tier Badge
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                              decoration: BoxDecoration(
+                                color: isElite
+                                    ? const Color(0xFFFEF3C7)
+                                    : isPro
+                                        ? const Color(0xFFEDE9FE)
+                                        : const Color(0xFFE0F2FE),
+                                borderRadius: BorderRadius.circular(6),
+                                border: Border.all(
+                                  color: isElite
+                                      ? const Color(0xFFD97706)
+                                      : isPro
+                                          ? const Color(0xFF7C3AED)
+                                          : const Color(0xFF0284C7),
+                                  width: 0.8,
+                                ),
+                              ),
+                              child: Text(
+                                isElite
+                                    ? '⭐ Elite PT'
+                                    : isPro
+                                        ? '💎 Pro'
+                                        : 'Basic',
+                                style: TextStyle(
+                                  fontSize: 9,
+                                  fontWeight: FontWeight.w800,
+                                  color: isElite
+                                      ? const Color(0xFFB45309)
+                                      : isPro
+                                          ? const Color(0xFF7C3AED)
+                                          : const Color(0xFF0369A1),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          m.goal,
+                          style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Icon(Icons.chevron_right_rounded, size: 22, color: Color(0xFF877E91)),
+                ],
+              ),
+              const SizedBox(height: 10),
+
+              // Training Focus Pill & Tags
+              Wrap(
+                spacing: 6,
+                runSpacing: 4,
+                children: [
+                  // Training Focus Pill
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF1F5F9),
+                      borderRadius: BorderRadius.circular(6),
+                      border: Border.all(color: const Color(0xFFCBD5E1)),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.track_changes_rounded, size: 12, color: Color(0xFF64748B)),
+                        const SizedBox(width: 4),
+                        Text(
+                          m.trainingFocus,
+                          style: const TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFF334155),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  // Member Tags
+                  ...m.tags.map((tag) {
+                    final isPT = tag == '1-on-1 PT';
+                    final isRisk = tag == 'At-Risk';
+                    return Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: isRisk
+                            ? const Color(0xFFFEE2E2)
+                            : isPT
+                                ? const Color(0xFFF1EAFA)
+                                : const Color(0xFFEFF6FF),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Text(
+                        tag,
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                          color: isRisk
+                              ? const Color(0xFFDC2626)
+                              : isPT
+                                  ? const Color(0xFF7039C9)
+                                  : const Color(0xFF2563EB),
+                        ),
+                      ),
+                    );
+                  }),
+                ],
+              ),
+
+              const Divider(color: Color(0xFFF1F0F5), height: 18),
+
+              // Bottom Info: Plan Title & Diet Targets
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Expanded(
+                    child: Text(
+                      '🏋️ $planTitle',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 11, color: Color(0xFF564E63), fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    '🥗 ${m.assignedDietPlan.calories} kcal',
+                    style: const TextStyle(fontSize: 11, color: Color(0xFF16A34A), fontWeight: FontWeight.w700),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 
