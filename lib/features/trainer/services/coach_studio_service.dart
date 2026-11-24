@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:fitnessapp/features/trainer/models/coach_studio_models.dart';
 import 'package:fitnessapp/features/workout/models/workout_program.dart';
+import 'package:fitnessapp/features/workout/services/workout_service.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -71,6 +72,13 @@ class CoachStudioService {
 
   static final ValueNotifier<List<CoachMember>> membersNotifier =
       ValueNotifier<List<CoachMember>>([]);
+
+  static final ValueNotifier<Set<int>> completedMembersTodayNotifier =
+      ValueNotifier<Set<int>>({});
+
+  static bool isMemberWorkoutCompletedToday(int memberId) {
+    return completedMembersTodayNotifier.value.contains(memberId);
+  }
 
   static bool _initialized = false;
 
@@ -318,6 +326,19 @@ class CoachStudioService {
         } else {
           membersNotifier.value = _defaultMembers;
         }
+
+        if (decoded['completedMembersToday'] is List) {
+          completedMembersTodayNotifier.value = (decoded['completedMembersToday'] as List)
+              .map((e) => (e as num).toInt())
+              .toSet();
+        } else {
+          // Infer from completed sessions
+          final compSet = <int>{};
+          for (final s in sessionsNotifier.value) {
+            if (s.isCompleted) compSet.add(s.memberIndex);
+          }
+          completedMembersTodayNotifier.value = compSet;
+        }
         return;
       }
     } catch (e) {
@@ -326,6 +347,7 @@ class CoachStudioService {
 
     sessionsNotifier.value = _defaultSessions;
     membersNotifier.value = _defaultMembers;
+    completedMembersTodayNotifier.value = {};
     await _persist();
   }
 
@@ -335,6 +357,7 @@ class CoachStudioService {
       final map = {
         'sessions': sessionsNotifier.value.map((s) => s.toJson()).toList(),
         'members': membersNotifier.value.map((m) => m.toJson()).toList(),
+        'completedMembersToday': completedMembersTodayNotifier.value.toList(),
       };
       await prefs.setString(_prefKey, jsonEncode(map));
     } catch (e) {
@@ -357,6 +380,55 @@ class CoachStudioService {
 
     list[sessionIndex] = current.copyWith(status: nextStatus);
     sessionsNotifier.value = list;
+
+    if (nextStatus == 'Completed') {
+      final memberId = current.memberIndex;
+      final set = Set<int>.from(completedMembersTodayNotifier.value);
+      set.add(memberId);
+      completedMembersTodayNotifier.value = set;
+
+      // Log progress to WorkoutService for client 0 (Anagh Sanil / current user)
+      if (memberId == 0) {
+        final plan = current.customPlan ??
+            (memberId < membersNotifier.value.length
+                ? membersNotifier.value[memberId].customPlan
+                : null) ??
+            templatePlans[memberId.clamp(0, 2)];
+        final rawDur = int.tryParse(current.duration.replaceAll(RegExp(r'[^0-9]'), '')) ?? 45;
+        await WorkoutService.saveWorkoutLog(
+          title: plan.title,
+          caloriesBurnt: 360,
+          durationMinutes: rawDur,
+          exercisesCompleted: plan.exercises.length,
+        );
+      }
+    }
+
+    await _persist();
+  }
+
+  /// Called when the client logs progress on their device to sync coach status
+  static Future<void> completeWorkoutFromClient({
+    required int memberId,
+    required String workoutTitle,
+    int calories = 320,
+    int durationMinutes = 45,
+    int exercisesCount = 4,
+  }) async {
+    // 1. Mark scheduled session for this client as Completed
+    final sList = List<CoachSession>.from(sessionsNotifier.value);
+    for (int i = 0; i < sList.length; i++) {
+      if (sList[i].memberIndex == memberId && sList[i].type == '1-on-1 PT') {
+        sList[i] = sList[i].copyWith(status: 'Completed');
+      }
+    }
+    sessionsNotifier.value = sList;
+
+    // 2. Mark member completed today
+    final set = Set<int>.from(completedMembersTodayNotifier.value);
+    set.add(memberId);
+    completedMembersTodayNotifier.value = set;
+
     await _persist();
   }
 

@@ -14,6 +14,7 @@ import 'package:fitnessapp/features/workout/services/progressive_overload_servic
 import 'package:fitnessapp/shared/widgets/inbody_card.dart';
 import 'package:fitnessapp/shared/widgets/pro_action_button.dart';
 import 'package:fitnessapp/features/profile/services/wearables_service.dart';
+import 'package:fitnessapp/features/trainer/services/coach_studio_service.dart';
 import 'package:fitnessapp/features/workout/services/workout_service.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -407,6 +408,15 @@ class _WorkoutCompletedScreenState extends State<WorkoutCompletedScreen> {
                           durationMinutes: resolvedDuration,
                           exercisesCompleted: totalExercisesCount,
                           personalRecord: prInfo.description,
+                        );
+
+                        // Also notify and update Coach Studio so trainer sees workout logged & completed
+                        await CoachStudioService.completeWorkoutFromClient(
+                          memberId: 0,
+                          workoutTitle: resolvedTitle,
+                          calories: resolvedCalories,
+                          durationMinutes: resolvedDuration,
+                          exercisesCount: totalExercisesCount,
                         );
 
                         // Export completed session to Google Fit & Health Connect

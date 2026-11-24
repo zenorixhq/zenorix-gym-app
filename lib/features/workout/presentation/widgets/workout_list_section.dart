@@ -7,11 +7,13 @@ import 'package:flutter/material.dart';
 class WorkoutListSection extends StatelessWidget {
   final List<WorkoutExercise> exercises;
   final String title;
+  final bool isCoachAssigned;
 
   const WorkoutListSection({
     super.key,
     required this.exercises,
     this.title = "WORKOUT FLOW",
+    this.isCoachAssigned = false,
   });
 
   @override
@@ -27,6 +29,7 @@ class WorkoutListSection extends StatelessWidget {
             title: exercise.title,
             image: exercise.image,
             exercise: exercise,
+            isCoachAssigned: isCoachAssigned,
           ),
         ),
       ],

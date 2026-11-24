@@ -16,12 +16,14 @@ class WorkoutExerciseCard extends StatelessWidget {
   final String title;
   final String image;
   final WorkoutExercise? exercise;
+  final bool isCoachAssigned;
 
   const WorkoutExerciseCard({
     super.key,
     required this.title,
     required this.image,
     this.exercise,
+    this.isCoachAssigned = false,
   });
 
   WorkoutExercise _resolveExercise() {
@@ -67,6 +69,40 @@ class WorkoutExerciseCard extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
+                          if (isCoachAssigned || resolvedExercise.category == 'Coach Prescribed') ...[
+                            Container(
+                              margin: const EdgeInsets.only(bottom: 6),
+                              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFF5F3FF),
+                                borderRadius: BorderRadius.circular(6),
+                                border: Border.all(
+                                  color: const Color(0xFFDDD6FE),
+                                  width: 0.8,
+                                ),
+                              ),
+                              child: const Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.verified_rounded,
+                                    size: 11,
+                                    color: Color(0xFF7C3AED),
+                                  ),
+                                  SizedBox(width: 4),
+                                  Text(
+                                    'COACH ASSIGNED',
+                                    style: TextStyle(
+                                      fontSize: 9,
+                                      fontWeight: FontWeight.w700,
+                                      color: Color(0xFF7C3AED),
+                                      letterSpacing: 0.4,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
                           Row(
                             children: [
                               Expanded(

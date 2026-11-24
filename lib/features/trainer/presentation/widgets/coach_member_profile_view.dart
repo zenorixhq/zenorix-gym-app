@@ -566,14 +566,14 @@ class _CoachMemberProfileViewState extends State<CoachMemberProfileView> {
                 ),
               ),
 
-              // Upcoming Workouts Section (PT Clients)
+              // Upcoming Plans Section (PT Clients)
               if (member.isPTClient) ...[
                 const SizedBox(height: 20),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     const Text(
-                      'UPCOMING WORKOUTS',
+                      'UPCOMING PLANS',
                       style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
@@ -586,7 +586,7 @@ class _CoachMemberProfileViewState extends State<CoachMemberProfileView> {
                         CoachAddUpcomingDialog.show(context, initialMemberId: member.id);
                       },
                       child: const Text(
-                        '+ Add workout',
+                        '+ Add plan',
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
@@ -607,7 +607,7 @@ class _CoachMemberProfileViewState extends State<CoachMemberProfileView> {
                       border: Border.all(color: const Color(0xFFE2E8F0)),
                     ),
                     child: const Text(
-                      'No upcoming workouts scheduled.',
+                      'No upcoming plans scheduled.',
                       style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
                     ),
                   )

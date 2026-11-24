@@ -3,9 +3,9 @@ import 'package:fitnessapp/app/theme/app_radii.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
 import 'package:fitnessapp/app/theme/app_typography.dart';
 import 'package:fitnessapp/app/routes.dart';
-import 'package:fitnessapp/features/trainer/models/coach_studio_models.dart';
 import 'package:fitnessapp/features/trainer/services/coach_studio_service.dart';
 import 'package:fitnessapp/features/workout/services/workout_library_service.dart';
+import 'package:fitnessapp/features/workout/services/workout_service.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -15,16 +15,20 @@ class TodaysWorkoutSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ValueListenableBuilder<List<CoachMember>>(
-      valueListenable: CoachStudioService.membersNotifier,
-      builder: (context, members, _) {
+    return AnimatedBuilder(
+      animation: Listenable.merge([
+        CoachStudioService.membersNotifier,
+        CoachStudioService.completedMembersTodayNotifier,
+        WorkoutService.isTodayWorkoutCompletedNotifier,
+      ]),
+      builder: (context, _) {
+        final members = CoachStudioService.membersNotifier.value;
         final client = members.isNotEmpty
             ? members.firstWhere((m) => m.id == 0, orElse: () => members.first)
             : null;
         final customPlan = client?.customPlan;
         final assignedProgId = client?.assignedProgramId;
         final hasAssignedProg = assignedProgId != null && assignedProgId.isNotEmpty;
-        final hasCoachPlan = customPlan != null || hasAssignedProg;
 
         final assignedProgram = hasAssignedProg
             ? WorkoutLibraryService.getProgramById(assignedProgId)
@@ -33,6 +37,8 @@ class TodaysWorkoutSection extends StatelessWidget {
                 : WorkoutLibraryService.defaultWorkout);
 
         final planTitle = assignedProgram.title;
+        final isCompleted = WorkoutService.isTodayWorkoutCompleted ||
+            CoachStudioService.isMemberWorkoutCompletedToday(client?.id ?? 0);
 
         return ClipRRect(
           borderRadius: BorderRadius.circular(AppRadii.xl),
@@ -74,28 +80,56 @@ class TodaysWorkoutSection extends StatelessWidget {
                             const SizedBox(height: AppSpacing.md),
                             Row(
                               children: [
-                                Text(
-                                  hasCoachPlan
-                                      ? "COACH ASSIGNED PLAN"
-                                      : "TODAY'S WORKOUT PLAN",
-                                  style: AppTypography.labelSmall.copyWith(
-                                    color: hasCoachPlan
-                                        ? const Color(0xFF7C3AED)
-                                        : null,
-                                    fontWeight: FontWeight.w700,
+                                if (isCompleted) ...[
+                                  const Icon(
+                                    Icons.check_circle_rounded,
+                                    size: 15,
+                                    color: Color(0xFF10B981),
                                   ),
-                                ),
+                                  const SizedBox(width: 5),
+                                  Text(
+                                    "TODAY'S WORKOUT COMPLETED",
+                                    style: AppTypography.labelSmall.copyWith(
+                                      color: const Color(0xFF10B981),
+                                      fontWeight: FontWeight.w700,
+                                      letterSpacing: 0.5,
+                                    ),
+                                  ),
+                                ] else ...[
+                                  Text(
+                                    "TODAY'S WORKOUT PLAN",
+                                    style: AppTypography.labelSmall.copyWith(
+                                      fontWeight: FontWeight.w700,
+                                      letterSpacing: 0.5,
+                                    ),
+                                  ),
+                                ],
                               ],
                             ),
                             const SizedBox(height: AppSpacing.smd),
                             Text(
-                              'Start your $planTitle',
+                              isCompleted
+                                  ? '$planTitle Completed!'
+                                  : 'Start your $planTitle',
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               style: AppTypography.titleSmall.copyWith(
-                                color: AppColors.pinkDark,
+                                color: isCompleted
+                                    ? const Color(0xFF0F766E)
+                                    : AppColors.pinkDark,
+                                fontWeight: FontWeight.bold,
                               ),
                             ),
+                            if (isCompleted) ...[
+                              const SizedBox(height: 3),
+                              Text(
+                                'Great job! Progress logged & synced with Coach.',
+                                style: AppTypography.bodySmall.copyWith(
+                                  color: Colors.black54,
+                                  fontSize: 11,
+                                ),
+                              ),
+                            ],
                             const SizedBox(height: AppSpacing.md),
                             ElevatedButton.icon(
                               onPressed: () {
@@ -104,13 +138,17 @@ class TodaysWorkoutSection extends StatelessWidget {
                                   extra: assignedProgram,
                                 );
                               },
-                              icon: const Icon(
-                                Icons.play_circle_fill_outlined,
+                              icon: Icon(
+                                isCompleted
+                                    ? Icons.check_rounded
+                                    : Icons.play_circle_fill_outlined,
                                 size: 18,
                               ),
-                              label: const Text(
-                                'Begin Workout',
-                                style: TextStyle(
+                              label: Text(
+                                isCompleted
+                                    ? 'View Logged Workout'
+                                    : 'Begin Workout',
+                                style: const TextStyle(
                                   fontSize: 12,
                                   fontWeight: FontWeight.w600,
                                   fontFamily: 'ClashDisplay',
@@ -118,7 +156,9 @@ class TodaysWorkoutSection extends StatelessWidget {
                               ),
                               style: ElevatedButton.styleFrom(
                                 foregroundColor: AppColors.white,
-                                backgroundColor: AppColors.pinkDark,
+                                backgroundColor: isCompleted
+                                    ? const Color(0xFF059669)
+                                    : AppColors.pinkDark,
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: AppSpacing.lg,
                                   vertical: 10,

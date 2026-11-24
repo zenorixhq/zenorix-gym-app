@@ -19,16 +19,24 @@ class WorkoutService {
   static final ValueNotifier<int> todayCaloriesBurnedNotifier =
       ValueNotifier<int>(0);
 
+  /// Reactive notifier holding whether a workout has been completed today
+  static final ValueNotifier<bool> isTodayWorkoutCompletedNotifier =
+      ValueNotifier<bool>(false);
+
+  /// Synchronous getter for today's workout completion
+  static bool get isTodayWorkoutCompleted => isTodayWorkoutCompletedNotifier.value;
+
   /// Initialize and load cached workouts from SharedPreferences and Supabase
   static Future<void> initialize() async {
     await _loadFromLocal();
     fetchRecentWorkouts();
   }
 
-  /// Recompute calories burned from today's completed workouts
+  /// Recompute calories burned and completion state from today's completed workouts
   static void _recomputeBurned(List<Map<String, dynamic>> list) {
     final now = DateTime.now();
     int total = 0;
+    bool completedToday = false;
     for (final w in list) {
       final rawDt = DateTime.tryParse(w['created_at']?.toString() ?? '');
       final calNum = w['calories_burnt'] ??
@@ -43,14 +51,17 @@ class WorkoutService {
             localDt.month == now.month &&
             localDt.day == now.day) {
           total += cal;
+          completedToday = true;
         }
       } else {
         total += cal;
+        completedToday = true;
       }
     }
     todayCaloriesBurnedNotifier.value = total;
+    isTodayWorkoutCompletedNotifier.value = completedToday;
     debugPrint(
-      'WorkoutService: Recomputed today calories burned: $total kcal across ${list.length} workout logs',
+      'WorkoutService: Recomputed today calories burned: $total kcal (completed today: $completedToday) across ${list.length} workout logs',
     );
   }
 
@@ -236,6 +247,7 @@ class WorkoutService {
       recentWorkoutsNotifier.value = [];
       totalWorkoutsCountNotifier.value = 0;
       todayCaloriesBurnedNotifier.value = 0;
+      isTodayWorkoutCompletedNotifier.value = false;
       final prefs = await SharedPreferences.getInstance();
       await prefs.remove(_storageKey);
       debugPrint('WorkoutService: Cleared all local workout logs');

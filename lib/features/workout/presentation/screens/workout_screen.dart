@@ -11,6 +11,7 @@ import 'package:fitnessapp/features/workout/presentation/widgets/workout_list_se
 import 'package:fitnessapp/features/workout/presentation/widgets/workout_report_section.dart';
 import 'package:fitnessapp/features/workout/presentation/widgets/workouts_library_section.dart';
 import 'package:fitnessapp/features/workout/services/workout_library_service.dart';
+import 'package:fitnessapp/features/workout/services/workout_service.dart';
 import 'package:fitnessapp/shared/widgets/icon_text_badge.dart';
 import 'package:fitnessapp/shared/widgets/weekly_calendar.dart';
 import 'package:flutter/material.dart';
@@ -40,6 +41,9 @@ class WorkoutScreen extends StatelessWidget {
     CoachMember member,
     CoachWorkoutPlan plan,
   ) {
+    final isCompleted = WorkoutService.isTodayWorkoutCompleted ||
+        CoachStudioService.isMemberWorkoutCompletedToday(member.id);
+
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
@@ -117,15 +121,15 @@ class WorkoutScreen extends StatelessWidget {
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(color: const Color(0xFF10B981)),
                 ),
-                child: const Row(
+                child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.check_circle,
+                    const Icon(Icons.check_circle,
                         size: 10, color: Color(0xFF10B981)),
-                    SizedBox(width: 4),
+                    const SizedBox(width: 4),
                     Text(
-                      'ACTIVE',
-                      style: TextStyle(
+                      isCompleted ? 'COMPLETED' : 'ACTIVE',
+                      style: const TextStyle(
                         fontSize: 9,
                         fontWeight: FontWeight.w800,
                         color: Color(0xFF10B981),
@@ -184,18 +188,27 @@ class WorkoutScreen extends StatelessWidget {
                   extra: program,
                 );
               },
-              icon: const Icon(Icons.play_circle_fill, size: 18),
-              label: const Text(
-                'Start Today\'s Session',
-                style: TextStyle(
+              icon: Icon(
+                isCompleted ? Icons.check_circle_rounded : Icons.play_circle_fill,
+                size: 18,
+              ),
+              label: Text(
+                isCompleted
+                    ? 'Workout Logged Today ✓'
+                    : 'Start Today\'s Session',
+                style: const TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
                   fontFamily: 'ClashDisplay',
                 ),
               ),
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFD4B151),
-                foregroundColor: const Color(0xFF1B0B2E),
+                backgroundColor: isCompleted
+                    ? const Color(0xFF10B981)
+                    : const Color(0xFFD4B151),
+                foregroundColor: isCompleted
+                    ? Colors.white
+                    : const Color(0xFF1B0B2E),
                 padding: const EdgeInsets.symmetric(vertical: 12),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
@@ -215,9 +228,14 @@ class WorkoutScreen extends StatelessWidget {
 
     return Scaffold(
       body: SafeArea(
-        child: ValueListenableBuilder<List<CoachMember>>(
-          valueListenable: CoachStudioService.membersNotifier,
-          builder: (context, members, _) {
+        child: AnimatedBuilder(
+          animation: Listenable.merge([
+            CoachStudioService.membersNotifier,
+            CoachStudioService.completedMembersTodayNotifier,
+            WorkoutService.isTodayWorkoutCompletedNotifier,
+          ]),
+          builder: (context, _) {
+            final members = CoachStudioService.membersNotifier.value;
             final client = members.isNotEmpty
                 ? members.firstWhere((m) => m.id == 0,
                     orElse: () => members.first)
@@ -315,9 +333,10 @@ class WorkoutScreen extends StatelessWidget {
                   const SizedBox(height: AppSpacing.xxl),
                   WorkoutListSection(
                     title: upcomingList.isNotEmpty
-                        ? "Upcoming workouts (${upcomingList.length} scheduled)"
-                        : "Upcoming workouts",
+                        ? "Upcoming plans (${upcomingList.length} scheduled)"
+                        : "Upcoming plans",
                     exercises: upcomingExercises,
+                    isCoachAssigned: true,
                   ),
                   const SizedBox(height: AppSpacing.xxl),
                   const WorkoutsLibrarySection(),

@@ -133,7 +133,7 @@ class _CoachAddUpcomingDialogState extends State<CoachAddUpcomingDialog> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            'Added "${_selectedExercise.title}" ($sets sets × $reps reps @ $weight) to upcoming workouts!',
+            'Added "${_selectedExercise.title}" ($sets sets × $reps reps @ $weight) to upcoming plans!',
           ),
           backgroundColor: const Color(0xFF10B981),
           behavior: SnackBarBehavior.floating,
@@ -178,7 +178,7 @@ class _CoachAddUpcomingDialogState extends State<CoachAddUpcomingDialog> {
                       ),
                       SizedBox(height: 2),
                       Text(
-                        'Add Upcoming Workout',
+                        'Add Upcoming Plan',
                         style: TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.w700,
@@ -570,7 +570,7 @@ class _CoachAddUpcomingDialogState extends State<CoachAddUpcomingDialog> {
                             borderRadius: BorderRadius.circular(12)),
                       ),
                       child: const Text(
-                        'Add Workout',
+                        'Add Plan',
                         style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w700,
