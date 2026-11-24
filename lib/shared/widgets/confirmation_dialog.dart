@@ -173,6 +173,7 @@ class ConfirmationDialog extends StatelessWidget {
                               style: const TextStyle(
                                 fontSize: 15,
                                 fontWeight: FontWeight.w600,
+                                fontFamily: 'ClashDisplay',
                               ),
                             ),
                           ),

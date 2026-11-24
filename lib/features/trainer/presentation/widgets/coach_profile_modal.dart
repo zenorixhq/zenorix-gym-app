@@ -252,6 +252,7 @@ class CoachProfileModal extends StatelessWidget {
                           style: TextStyle(
                             color: Color(0xFFEF4444),
                             fontWeight: FontWeight.w600,
+                            fontFamily: 'ClashDisplay',
                             fontSize: 13,
                           ),
                         ),
