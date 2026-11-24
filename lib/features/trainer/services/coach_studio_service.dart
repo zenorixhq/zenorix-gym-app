@@ -587,6 +587,48 @@ class CoachStudioService {
     await _persist();
   }
 
+  /// Delete upcoming workout/plan for a client
+  static Future<void> deleteUpcomingWorkout({
+    required int memberId,
+    required int workoutIndex,
+  }) async {
+    final list = List<CoachMember>.from(membersNotifier.value);
+    final idx = list.indexWhere((m) => m.id == memberId);
+    if (idx == -1) return;
+
+    final upcoming = List<CoachUpcomingWorkout>.from(list[idx].upcomingWorkouts);
+    if (workoutIndex < 0 || workoutIndex >= upcoming.length) return;
+    upcoming.removeAt(workoutIndex);
+
+    list[idx] = list[idx].copyWith(upcomingWorkouts: upcoming);
+    membersNotifier.value = list;
+    await _persist();
+  }
+
+  /// Remove/reset assigned workout plan for a member
+  static Future<void> removeMemberAssignedPlan(int memberId) async {
+    final list = List<CoachMember>.from(membersNotifier.value);
+    final idx = list.indexWhere((m) => m.id == memberId);
+    if (idx == -1) return;
+
+    list[idx] = list[idx].copyWith(
+      customPlan: null,
+      assignedProgramId: null,
+    );
+    membersNotifier.value = list;
+
+    // Also update any scheduled sessions for this member
+    final sList = List<CoachSession>.from(sessionsNotifier.value);
+    for (int i = 0; i < sList.length; i++) {
+      if (sList[i].memberIndex == memberId && sList[i].type == '1-on-1 PT') {
+        sList[i] = sList[i].copyWith(customPlan: templatePlans[0]);
+      }
+    }
+    sessionsNotifier.value = sList;
+
+    await _persist();
+  }
+
   /// Update diet plan for a member
   static Future<void> setMemberDietPlan(int memberId, CoachDietPlan dietPlan) async {
     final list = List<CoachMember>.from(membersNotifier.value);

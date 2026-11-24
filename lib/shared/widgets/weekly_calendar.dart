@@ -15,23 +15,23 @@ class _WeeklyCalendarState extends State<WeeklyCalendar> {
   late int selectedIndex;
   late final List<DateTime> weekDates;
   static const List<String> _dayNames = [
-    'Sun',
     'Mon',
     'Tue',
     'Wed',
     'Thu',
     'Fri',
     'Sat',
+    'Sun',
   ];
 
   @override
   void initState() {
     super.initState();
     final now = DateTime.now();
-    // Week starting Sunday
-    final sunday = now.subtract(Duration(days: now.weekday % 7));
-    weekDates = List.generate(7, (i) => sunday.add(Duration(days: i)));
-    selectedIndex = now.weekday % 7;
+    // Week starting Monday to Sunday
+    final monday = now.subtract(Duration(days: now.weekday - 1));
+    weekDates = List.generate(7, (i) => monday.add(Duration(days: i)));
+    selectedIndex = (now.weekday - 1).clamp(0, 6);
     RecoveryScheduleService.selectedDateNotifier.value = now;
     NutritionService.setSelectedDate(now);
   }

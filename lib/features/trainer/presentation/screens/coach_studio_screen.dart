@@ -29,9 +29,13 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
   int? _activeMemberId; // When non-null, shows full member profile
 
   // Schedule Tab state
-  int _selectedDayIndex = 0; // 0 to 6
+  int _selectedDayIndex = 0; // 0 (Mon) to 6 (Sun)
   String _sessionFilter = 'All'; // 'All', '1-on-1 PT', 'Group class'
-  final List<String> _weekDays = ['Fri', 'Sat', 'Sun', 'Mon', 'Tue', 'Wed', 'Thu'];
+  static const List<String> _weekDays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  static const List<String> _monthNames = [
+    'January', 'February', 'March', 'April', 'May', 'June',
+    'July', 'August', 'September', 'October', 'November', 'December'
+  ];
 
   // Members Tab state
   String _memberSearchQuery = '';
@@ -45,6 +49,7 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
   void initState() {
     super.initState();
     _currentTab = widget.initialTab;
+    _selectedDayIndex = (DateTime.now().weekday - 1).clamp(0, 6);
     CoachStudioService.initialize();
   }
 
@@ -723,6 +728,13 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
           return s.type == _sessionFilter;
         }).toList();
 
+        final now = DateTime.now();
+        final monday = now.subtract(Duration(days: now.weekday - 1));
+        final weekDates = List.generate(7, (i) => monday.add(Duration(days: i)));
+        final todayIndex = (now.weekday - 1).clamp(0, 6);
+        final selectedDate = weekDates[_selectedDayIndex.clamp(0, 6)];
+        final monthYearTitle = '${_monthNames[selectedDate.month - 1]} ${selectedDate.year}';
+
         return SingleChildScrollView(
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: 8),
           child: Column(
@@ -751,12 +763,14 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('November 2026', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, fontFamily: 'ClashDisplay')),
+                    Text(monthYearTitle, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, fontFamily: 'ClashDisplay')),
                     const SizedBox(height: 12),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: List.generate(7, (i) {
                         final isSelected = _selectedDayIndex == i;
+                        final dayDate = weekDates[i];
+                        final isToday = i == todayIndex;
                         return GestureDetector(
                           onTap: () => setState(() => _selectedDayIndex = i),
                           child: Container(
@@ -765,16 +779,23 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
                             decoration: BoxDecoration(
                               color: isSelected ? const Color(0xFF7039C9) : const Color(0xFFF7F5FA),
                               borderRadius: BorderRadius.circular(12),
+                              border: isToday && !isSelected
+                                  ? Border.all(color: const Color(0xFF7039C9), width: 1.2)
+                                  : null,
                             ),
                             child: Column(
                               children: [
                                 Text(
                                   _weekDays[i],
-                                  style: TextStyle(fontSize: 11, color: isSelected ? Colors.white : const Color(0xFF64748B)),
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: isToday ? FontWeight.w700 : FontWeight.normal,
+                                    color: isSelected ? Colors.white : const Color(0xFF64748B),
+                                  ),
                                 ),
                                 const SizedBox(height: 2),
                                 Text(
-                                  '${20 + i}',
+                                  '${dayDate.day}',
                                   style: TextStyle(
                                     fontSize: 15,
                                     fontWeight: FontWeight.w700,
@@ -827,12 +848,12 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
 
               // Agenda Section
               Text(
-                '${_weekDays[_selectedDayIndex].toUpperCase()}, ${20 + _selectedDayIndex} NOVEMBER',
+                '${_weekDays[_selectedDayIndex].toUpperCase()}, ${selectedDate.day} ${_monthNames[selectedDate.month - 1].toUpperCase()}',
                 style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFF777777), letterSpacing: 0.8),
               ),
               const SizedBox(height: 8),
 
-              if (_selectedDayIndex != 0 || filtered.isEmpty)
+              if (_selectedDayIndex != todayIndex || filtered.isEmpty)
                 Container(
                   width: double.infinity,
                   padding: const EdgeInsets.all(20),

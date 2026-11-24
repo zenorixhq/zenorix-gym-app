@@ -1,6 +1,7 @@
 import 'package:fitnessapp/app/routes.dart';
 import 'package:fitnessapp/app/theme/app_radii.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
+import 'package:fitnessapp/features/nutrition/services/nutrition_service.dart';
 import 'package:fitnessapp/features/trainer/data/gym_classes_data.dart';
 import 'package:fitnessapp/features/trainer/models/coach_studio_models.dart';
 import 'package:fitnessapp/features/trainer/presentation/widgets/coach_add_upcoming_dialog.dart';
@@ -407,6 +408,60 @@ class _CoachMemberProfileViewState extends State<CoachMemberProfileView> {
                           ),
                         ],
                       ),
+                      if (member.customPlan != null || (member.assignedProgramId != null && member.assignedProgramId!.isNotEmpty)) ...[
+                        const SizedBox(height: 8),
+                        SizedBox(
+                          width: double.infinity,
+                          child: OutlinedButton.icon(
+                            onPressed: () async {
+                              final confirm = await showDialog<bool>(
+                                context: context,
+                                builder: (ctx) => AlertDialog(
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                                  title: const Text('Reset Assigned Workout?', style: TextStyle(fontFamily: 'ClashDisplay', fontWeight: FontWeight.bold)),
+                                  content: Text('Are you sure you want to remove and delete the assigned workout for ${member.name}? The client will revert to standard routine.'),
+                                  actions: [
+                                    TextButton(
+                                      onPressed: () => Navigator.pop(ctx, false),
+                                      child: const Text('Cancel', style: TextStyle(color: Color(0xFF64748B))),
+                                    ),
+                                    ElevatedButton(
+                                      onPressed: () => Navigator.pop(ctx, true),
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: const Color(0xFFDC2626),
+                                        foregroundColor: Colors.white,
+                                      ),
+                                      child: const Text('Delete / Reset'),
+                                    ),
+                                  ],
+                                ),
+                              );
+                              if (confirm == true) {
+                                await CoachStudioService.removeMemberAssignedPlan(member.id);
+                                if (context.mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text('Removed assigned workout plan for ${member.name}'),
+                                      backgroundColor: const Color(0xFFDC2626),
+                                      behavior: SnackBarBehavior.floating,
+                                    ),
+                                  );
+                                }
+                              }
+                            },
+                            icon: const Icon(Icons.delete_outline_rounded, size: 16, color: Color(0xFFDC2626)),
+                            label: const Text(
+                              'Delete Assigned Plan',
+                              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFFDC2626)),
+                            ),
+                            style: OutlinedButton.styleFrom(
+                              side: const BorderSide(color: Color(0xFFFCA5A5)),
+                              padding: const EdgeInsets.symmetric(vertical: 8),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                            ),
+                          ),
+                        ),
+                      ],
                     ],
                   ],
                 ),
@@ -566,6 +621,50 @@ class _CoachMemberProfileViewState extends State<CoachMemberProfileView> {
                 ),
               ),
 
+              const SizedBox(height: 20),
+
+              // Live Client Calorie & Nutrition Intake Tracker
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text(
+                    'CLIENT CALORIE INTAKE TRACKER',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF64748B),
+                      letterSpacing: 0.8,
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF10B981).withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: const Color(0xFF10B981), width: 1),
+                    ),
+                    child: const Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.circle, size: 7, color: Color(0xFF10B981)),
+                        SizedBox(width: 4),
+                        Text(
+                          'LIVE INTAKE',
+                          style: TextStyle(
+                            fontSize: 9,
+                            fontWeight: FontWeight.w800,
+                            color: Color(0xFF047857),
+                            letterSpacing: 0.5,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              _buildClientIntakeTracker(context, member),
+
               // Upcoming Plans Section (PT Clients)
               if (member.isPTClient) ...[
                 const SizedBox(height: 20),
@@ -612,7 +711,9 @@ class _CoachMemberProfileViewState extends State<CoachMemberProfileView> {
                     ),
                   )
                 else
-                  ...member.upcomingWorkouts.map((w) {
+                  ...member.upcomingWorkouts.asMap().entries.map((entry) {
+                    final index = entry.key;
+                    final w = entry.value;
                     return Container(
                       margin: const EdgeInsets.only(bottom: 8),
                       padding: const EdgeInsets.all(14),
@@ -658,7 +759,49 @@ class _CoachMemberProfileViewState extends State<CoachMemberProfileView> {
                               ],
                             ),
                           ),
-                          const Icon(Icons.fitness_center_rounded, size: 28, color: Color(0xFFCBD5E1)),
+                          IconButton(
+                            onPressed: () async {
+                              final confirm = await showDialog<bool>(
+                                context: context,
+                                builder: (ctx) => AlertDialog(
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                                  title: const Text('Delete Upcoming Plan?', style: TextStyle(fontFamily: 'ClashDisplay', fontWeight: FontWeight.bold)),
+                                  content: Text('Remove "${w.name}" from ${member.name}\'s upcoming schedule?'),
+                                  actions: [
+                                    TextButton(
+                                      onPressed: () => Navigator.pop(ctx, false),
+                                      child: const Text('Cancel', style: TextStyle(color: Color(0xFF64748B))),
+                                    ),
+                                    ElevatedButton(
+                                      onPressed: () => Navigator.pop(ctx, true),
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: const Color(0xFFDC2626),
+                                        foregroundColor: Colors.white,
+                                      ),
+                                      child: const Text('Delete'),
+                                    ),
+                                  ],
+                                ),
+                              );
+                              if (confirm == true) {
+                                await CoachStudioService.deleteUpcomingWorkout(
+                                  memberId: member.id,
+                                  workoutIndex: index,
+                                );
+                                if (context.mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text('Deleted "${w.name}" from upcoming plans!'),
+                                      backgroundColor: const Color(0xFFDC2626),
+                                      behavior: SnackBarBehavior.floating,
+                                    ),
+                                  );
+                                }
+                              }
+                            },
+                            icon: const Icon(Icons.delete_outline_rounded, size: 20, color: Color(0xFFDC2626)),
+                            tooltip: 'Delete workout',
+                          ),
                         ],
                       ),
                     );
@@ -1254,6 +1397,330 @@ class _CoachMemberProfileViewState extends State<CoachMemberProfileView> {
           ),
         );
       },
+    );
+  }
+
+  Widget _buildClientIntakeTracker(BuildContext context, CoachMember member) {
+    if (member.id == 0) {
+      // Live client intake from NutritionService
+      return AnimatedBuilder(
+        animation: Listenable.merge([
+          NutritionService.todayTotalsNotifier,
+          NutritionService.mealLogsNotifier,
+        ]),
+        builder: (context, _) {
+          final totals = NutritionService.todayTotalsNotifier.value;
+          final consumedCal = (totals['calories'] ?? 0).toInt();
+          final targetCal = member.assignedDietPlan.calories;
+          final consumedProtein = (totals['protein'] ?? 0).toInt();
+          final consumedCarbs = (totals['carbs'] ?? 0).toInt();
+          final consumedFat = (totals['fat'] ?? 0).toInt();
+          final mealLogs = NutritionService.mealLogsNotifier.value;
+
+          return _buildIntakeCard(
+            targetCal: targetCal,
+            consumedCal: consumedCal,
+            targetProtein: member.assignedDietPlan.protein,
+            consumedProtein: consumedProtein,
+            targetCarbs: member.assignedDietPlan.carbs,
+            consumedCarbs: consumedCarbs,
+            targetFat: member.assignedDietPlan.fat,
+            consumedFat: consumedFat,
+            mealLogs: mealLogs,
+            isLive: true,
+          );
+        },
+      );
+    } else {
+      // Tracked client nutrition intake based on member profile
+      final int consumedCal;
+      final int consumedProtein;
+      final int consumedCarbs;
+      final int consumedFat;
+      final List<Map<String, dynamic>> mealLogs;
+
+      switch (member.id) {
+        case 1: // Sneha Patel
+          consumedCal = 1480;
+          consumedProtein = 110;
+          consumedCarbs = 160;
+          consumedFat = 42;
+          mealLogs = [
+            {'title': 'Greek Yogurt & Berries', 'calories': 320, 'meal_type': 'Breakfast'},
+            {'title': 'Grilled Paneer & Quinoa Salad', 'calories': 680, 'meal_type': 'Lunch'},
+            {'title': 'Whey Protein & Almonds', 'calories': 480, 'meal_type': 'Snack'},
+          ];
+          break;
+        case 2: // Arjun Menon
+          consumedCal = 1920;
+          consumedProtein = 138;
+          consumedCarbs = 205;
+          consumedFat = 56;
+          mealLogs = [
+            {'title': 'Oats, Peanut Butter & Banana', 'calories': 520, 'meal_type': 'Breakfast'},
+            {'title': 'Brown Rice, Dal & Chicken Breast', 'calories': 780, 'meal_type': 'Lunch'},
+            {'title': 'Protein Shake & Apple', 'calories': 340, 'meal_type': 'Pre-workout'},
+            {'title': 'Boiled Eggs & Toast', 'calories': 280, 'meal_type': 'Dinner'},
+          ];
+          break;
+        case 3: // Rohan Varma
+          consumedCal = 1640;
+          consumedProtein = 142;
+          consumedCarbs = 140;
+          consumedFat = 48;
+          mealLogs = [
+            {'title': 'Egg White Omelette & Avocado', 'calories': 440, 'meal_type': 'Breakfast'},
+            {'title': 'Grilled Fish & Steamed Broccoli', 'calories': 650, 'meal_type': 'Lunch'},
+            {'title': 'Isolate Whey with Water', 'calories': 150, 'meal_type': 'Post-workout'},
+            {'title': 'Tofu Stir-fry', 'calories': 400, 'meal_type': 'Dinner'},
+          ];
+          break;
+        default: // Pooja Hegde & others
+          consumedCal = 1250;
+          consumedProtein = 95;
+          consumedCarbs = 130;
+          consumedFat = 36;
+          mealLogs = [
+            {'title': 'Chia Pudding & Strawberries', 'calories': 380, 'meal_type': 'Breakfast'},
+            {'title': 'Chickpea Mediterranean Bowl', 'calories': 570, 'meal_type': 'Lunch'},
+            {'title': 'Green Smoothie with Collagen', 'calories': 300, 'meal_type': 'Snack'},
+          ];
+      }
+
+      return _buildIntakeCard(
+        targetCal: member.assignedDietPlan.calories,
+        consumedCal: consumedCal,
+        targetProtein: member.assignedDietPlan.protein,
+        consumedProtein: consumedProtein,
+        targetCarbs: member.assignedDietPlan.carbs,
+        consumedCarbs: consumedCarbs,
+        targetFat: member.assignedDietPlan.fat,
+        consumedFat: consumedFat,
+        mealLogs: mealLogs,
+        isLive: false,
+      );
+    }
+  }
+
+  Widget _buildIntakeCard({
+    required int targetCal,
+    required int consumedCal,
+    required int targetProtein,
+    required int consumedProtein,
+    required int targetCarbs,
+    required int consumedCarbs,
+    required int targetFat,
+    required int consumedFat,
+    required List<Map<String, dynamic>> mealLogs,
+    required bool isLive,
+  }) {
+    final pct = targetCal > 0 ? (consumedCal / targetCal).clamp(0.0, 1.0) : 0.0;
+    final diff = targetCal - consumedCal;
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Text(
+                        '$consumedCal',
+                        style: const TextStyle(
+                          fontSize: 22,
+                          fontWeight: FontWeight.w700,
+                          fontFamily: 'ClashDisplay',
+                          color: Color(0xFF0F172A),
+                        ),
+                      ),
+                      Text(
+                        ' / $targetCal kcal',
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          color: Color(0xFF64748B),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    'Client Intake Today (${(pct * 100).toInt()}% of target)',
+                    style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                  ),
+                ],
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: diff >= 0
+                      ? const Color(0xFFECFDF5)
+                      : const Color(0xFFFEF2F2),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(
+                    color: diff >= 0
+                        ? const Color(0xFFA7F3D0)
+                        : const Color(0xFFFECACA),
+                  ),
+                ),
+                child: Text(
+                  diff >= 0 ? '$diff kcal left' : '+${-diff} kcal surplus',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    color: diff >= 0
+                        ? const Color(0xFF047857)
+                        : const Color(0xFFDC2626),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          // Calorie progress bar
+          ClipRRect(
+            borderRadius: BorderRadius.circular(6),
+            child: LinearProgressIndicator(
+              value: pct,
+              minHeight: 8,
+              backgroundColor: const Color(0xFFF1F5F9),
+              valueColor: AlwaysStoppedAnimation<Color>(
+                pct > 1.0
+                    ? const Color(0xFFDC2626)
+                    : (pct >= 0.8
+                        ? const Color(0xFF10B981)
+                        : const Color(0xFFF59E0B)),
+              ),
+            ),
+          ),
+          const SizedBox(height: 14),
+          // Macro Intake Row
+          Row(
+            children: [
+              Expanded(
+                child: _buildMiniMacroTrack(
+                  'Protein',
+                  '$consumedProtein / ${targetProtein}g',
+                  targetProtein > 0 ? (consumedProtein / targetProtein).clamp(0.0, 1.0) : 0.0,
+                  const Color(0xFF7039C9),
+                  const Color(0xFFF1EAFA),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _buildMiniMacroTrack(
+                  'Carbs',
+                  '$consumedCarbs / ${targetCarbs}g',
+                  targetCarbs > 0 ? (consumedCarbs / targetCarbs).clamp(0.0, 1.0) : 0.0,
+                  const Color(0xFF2563EB),
+                  const Color(0xFFEFF6FF),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _buildMiniMacroTrack(
+                  'Fat',
+                  '$consumedFat / ${targetFat}g',
+                  targetFat > 0 ? (consumedFat / targetFat).clamp(0.0, 1.0) : 0.0,
+                  const Color(0xFFD97706),
+                  const Color(0xFFFFFBEB),
+                ),
+              ),
+            ],
+          ),
+          if (mealLogs.isNotEmpty) ...[
+            const SizedBox(height: 14),
+            const Text(
+              'TODAY\'S LOGGED MEALS',
+              style: TextStyle(
+                fontSize: 10,
+                fontWeight: FontWeight.w700,
+                color: Color(0xFF94A3B8),
+                letterSpacing: 0.6,
+              ),
+            ),
+            const SizedBox(height: 6),
+            ...mealLogs.take(4).map((m) {
+              final title = m['title'] ?? m['name'] ?? 'Meal';
+              final cal = (m['calories'] as num?)?.toInt() ?? 0;
+              final mealType = m['meal_type'] ?? 'Snack';
+              return Padding(
+                padding: const EdgeInsets.symmetric(vertical: 3),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Row(
+                      children: [
+                        const Icon(Icons.check_circle_outline_rounded, size: 14, color: Color(0xFF10B981)),
+                        const SizedBox(width: 6),
+                        Text(
+                          '$mealType · $title',
+                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: Color(0xFF334155)),
+                        ),
+                      ],
+                    ),
+                    Text(
+                      '$cal kcal',
+                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF64748B)),
+                    ),
+                  ],
+                ),
+              );
+            }),
+          ] else ...[
+            const SizedBox(height: 10),
+            Text(
+              isLive
+                  ? 'Client has not logged any meals in their app today yet.'
+                  : 'No client meal entries recorded for today.',
+              style: const TextStyle(fontSize: 11, fontStyle: FontStyle.italic, color: Color(0xFF94A3B8)),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMiniMacroTrack(String label, String value, double progress, Color fg, Color bg) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label, style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: fg)),
+          const SizedBox(height: 2),
+          Text(
+            value,
+            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: fg),
+          ),
+          const SizedBox(height: 4),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(3),
+            child: LinearProgressIndicator(
+              value: progress,
+              minHeight: 4,
+              backgroundColor: Colors.white.withValues(alpha: 0.6),
+              valueColor: AlwaysStoppedAnimation<Color>(fg),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

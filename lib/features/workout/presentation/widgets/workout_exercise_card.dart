@@ -17,6 +17,7 @@ class WorkoutExerciseCard extends StatelessWidget {
   final String image;
   final WorkoutExercise? exercise;
   final bool isCoachAssigned;
+  final VoidCallback? onDelete;
 
   const WorkoutExerciseCard({
     super.key,
@@ -24,6 +25,7 @@ class WorkoutExerciseCard extends StatelessWidget {
     required this.image,
     this.exercise,
     this.isCoachAssigned = false,
+    this.onDelete,
   });
 
   WorkoutExercise _resolveExercise() {
@@ -116,6 +118,21 @@ class WorkoutExerciseCard extends StatelessWidget {
                                   ),
                                 ),
                               ),
+                              if (onDelete != null) ...[
+                                InkWell(
+                                  onTap: onDelete,
+                                  borderRadius: BorderRadius.circular(12),
+                                  child: const Padding(
+                                    padding: EdgeInsets.all(4),
+                                    child: Icon(
+                                      Icons.delete_outline_rounded,
+                                      size: 18,
+                                      color: Color(0xFFEF4444),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 4),
+                              ],
                               const HugeIcon(
                                 icon: HugeIcons.strokeRoundedInformationCircle,
                                 size: 18,

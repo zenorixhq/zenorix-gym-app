@@ -8,12 +8,14 @@ class WorkoutListSection extends StatelessWidget {
   final List<WorkoutExercise> exercises;
   final String title;
   final bool isCoachAssigned;
+  final ValueChanged<int>? onDelete;
 
   const WorkoutListSection({
     super.key,
     required this.exercises,
     this.title = "WORKOUT FLOW",
     this.isCoachAssigned = false,
+    this.onDelete,
   });
 
   @override
@@ -24,12 +26,13 @@ class WorkoutListSection extends StatelessWidget {
       children: [
         Text(title.toUpperCase(), style: AppTypography.sectionLabel),
 
-        ...exercises.map(
-          (exercise) => WorkoutExerciseCard(
-            title: exercise.title,
-            image: exercise.image,
-            exercise: exercise,
+        ...exercises.asMap().entries.map(
+          (entry) => WorkoutExerciseCard(
+            title: entry.value.title,
+            image: entry.value.image,
+            exercise: entry.value,
             isCoachAssigned: isCoachAssigned,
+            onDelete: onDelete != null ? () => onDelete!(entry.key) : null,
           ),
         ),
       ],

@@ -337,6 +337,48 @@ class WorkoutScreen extends StatelessWidget {
                         : "Upcoming plans",
                     exercises: upcomingExercises,
                     isCoachAssigned: true,
+                    onDelete: upcomingList.isNotEmpty
+                        ? (index) async {
+                            final wName = upcomingList[index].name;
+                            final confirm = await showDialog<bool>(
+                              context: context,
+                              builder: (ctx) => AlertDialog(
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                                title: const Text('Delete Workout Plan?', style: TextStyle(fontFamily: 'ClashDisplay', fontWeight: FontWeight.bold)),
+                                content: Text('Are you sure you want to delete "$wName" from your upcoming plans?'),
+                                actions: [
+                                  TextButton(
+                                    onPressed: () => Navigator.pop(ctx, false),
+                                    child: const Text('Cancel', style: TextStyle(color: Color(0xFF64748B))),
+                                  ),
+                                  ElevatedButton(
+                                    onPressed: () => Navigator.pop(ctx, true),
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: const Color(0xFFDC2626),
+                                      foregroundColor: Colors.white,
+                                    ),
+                                    child: const Text('Delete'),
+                                  ),
+                                ],
+                              ),
+                            );
+                            if (confirm == true) {
+                              await CoachStudioService.deleteUpcomingWorkout(
+                                memberId: 0,
+                                workoutIndex: index,
+                              );
+                              if (context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text('Removed "$wName" from upcoming plans'),
+                                    backgroundColor: const Color(0xFFDC2626),
+                                    behavior: SnackBarBehavior.floating,
+                                  ),
+                                );
+                              }
+                            }
+                          }
+                        : null,
                   ),
                   const SizedBox(height: AppSpacing.xxl),
                   const WorkoutsLibrarySection(),
