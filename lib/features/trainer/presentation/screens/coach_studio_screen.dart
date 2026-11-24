@@ -125,6 +125,50 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
             ),
           ],
         ),
+        actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: AppSpacing.lg),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                GestureDetector(
+                  onTap: () => _switchTab(1),
+                  child: Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(AppRadii.full),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Color(0x0F000000),
+                          blurRadius: 8,
+                          offset: Offset(0, 2),
+                        ),
+                      ],
+                      border: Border.all(
+                        color: const Color(0xFFEDE9FE),
+                        width: 1.5,
+                      ),
+                    ),
+                    child: const Center(
+                      child: HugeIcon(
+                        icon: HugeIcons.strokeRoundedCalendar03,
+                        size: 20.0,
+                        color: Color(0xFF7C3AED),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                GestureDetector(
+                  onTap: () => CoachAlertsDialog.show(context),
+                  child: const NotificationIcon(hasNotification: true),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
       body: Stack(
         fit: StackFit.expand,
@@ -293,45 +337,6 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
                         ),
                       ],
                     ),
-                  ),
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      GestureDetector(
-                        onTap: () => _switchTab(1),
-                        child: Container(
-                          width: 44,
-                          height: 44,
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(AppRadii.full),
-                            boxShadow: const [
-                              BoxShadow(
-                                color: Color(0x0F000000),
-                                blurRadius: 8,
-                                offset: Offset(0, 2),
-                              ),
-                            ],
-                            border: Border.all(
-                              color: const Color(0xFFEDE9FE),
-                              width: 1.5,
-                            ),
-                          ),
-                          child: const Center(
-                            child: HugeIcon(
-                              icon: HugeIcons.strokeRoundedCalendar03,
-                              size: 20.0,
-                              color: Color(0xFF7C3AED),
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: AppSpacing.sm),
-                      GestureDetector(
-                        onTap: () => CoachAlertsDialog.show(context),
-                        child: const NotificationIcon(hasNotification: true),
-                      ),
-                    ],
                   ),
                 ],
               ),
