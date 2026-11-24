@@ -1,6 +1,7 @@
 import 'package:fitnessapp/app/theme/app_radii.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
 import 'package:fitnessapp/features/auth/services/auth_service.dart';
+import 'package:fitnessapp/features/home/presentation/widgets/notification_icon.dart';
 import 'package:fitnessapp/features/trainer/models/coach_studio_models.dart';
 import 'package:fitnessapp/features/trainer/presentation/widgets/coach_add_upcoming_dialog.dart';
 import 'package:fitnessapp/features/trainer/presentation/widgets/coach_alerts_dialog.dart';
@@ -12,6 +13,7 @@ import 'package:fitnessapp/features/trainer/presentation/widgets/coach_session_d
 import 'package:fitnessapp/features/trainer/services/coach_studio_service.dart';
 import 'package:fitnessapp/features/workout/services/workout_library_service.dart';
 import 'package:flutter/material.dart';
+import 'package:hugeicons/hugeicons.dart';
 
 class CoachStudioScreen extends StatefulWidget {
   final int initialTab;
@@ -118,35 +120,6 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
             ),
           ],
         ),
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: AppSpacing.lg),
-            child: InkWell(
-              onTap: () => CoachProfileModal.show(context, onSelectTab: _switchTab),
-              borderRadius: BorderRadius.circular(AppRadii.full),
-              child: Container(
-                width: 38,
-                height: 38,
-                decoration: BoxDecoration(
-                  color: const Color(0xFFECE5FF),
-                  shape: BoxShape.circle,
-                  border: Border.all(color: const Color(0xFF8440DF), width: 1.5),
-                ),
-                child: const Center(
-                  child: Text(
-                    'AS',
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w800,
-                      color: Color(0xFF6941AF),
-                      fontFamily: 'ClashDisplay',
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
       ),
       body: Stack(
         fit: StackFit.expand,
@@ -316,13 +289,44 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
                       ],
                     ),
                   ),
-                  IconButton(
-                    onPressed: () => _switchTab(1),
-                    icon: const Icon(Icons.calendar_month_outlined, size: 20, color: Color(0xFF7135C7)),
-                  ),
-                  IconButton(
-                    onPressed: () => CoachAlertsDialog.show(context),
-                    icon: const Icon(Icons.notifications_none_rounded, size: 20, color: Color(0xFF64748B)),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      GestureDetector(
+                        onTap: () => _switchTab(1),
+                        child: Container(
+                          width: 44,
+                          height: 44,
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(AppRadii.full),
+                            boxShadow: const [
+                              BoxShadow(
+                                color: Color(0x0F000000),
+                                blurRadius: 8,
+                                offset: Offset(0, 2),
+                              ),
+                            ],
+                            border: Border.all(
+                              color: const Color(0xFFEDE9FE),
+                              width: 1.5,
+                            ),
+                          ),
+                          child: const Center(
+                            child: HugeIcon(
+                              icon: HugeIcons.strokeRoundedCalendar03,
+                              size: 20.0,
+                              color: Color(0xFF7C3AED),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: AppSpacing.sm),
+                      GestureDetector(
+                        onTap: () => CoachAlertsDialog.show(context),
+                        child: const NotificationIcon(hasNotification: true),
+                      ),
+                    ],
                   ),
                 ],
               ),
