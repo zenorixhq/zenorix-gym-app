@@ -7,7 +7,6 @@ import 'package:fitnessapp/features/trainer/models/coach_studio_models.dart';
 import 'package:fitnessapp/features/trainer/presentation/widgets/coach_add_upcoming_dialog.dart';
 import 'package:fitnessapp/features/trainer/presentation/widgets/coach_assign_program_dialog.dart';
 import 'package:fitnessapp/features/trainer/presentation/widgets/coach_diet_editor_dialog.dart';
-import 'package:fitnessapp/features/trainer/presentation/widgets/coach_workout_editor_dialog.dart';
 import 'package:fitnessapp/features/trainer/services/coach_studio_service.dart';
 import 'package:fitnessapp/features/workout/services/workout_library_service.dart';
 import 'package:fitnessapp/features/workout/services/workout_service.dart';
@@ -389,11 +388,18 @@ class _CoachMemberProfileViewState extends State<CoachMemberProfileView> {
                           Expanded(
                             child: ElevatedButton(
                               onPressed: () {
-                                CoachWorkoutEditorDialog.show(
-                                  context,
-                                  memberId: member.id,
-                                  memberName: member.name,
-                                  initialPlan: plan,
+                                final prog = (member.assignedProgramId != null && member.assignedProgramId!.isNotEmpty)
+                                    ? WorkoutLibraryService.getProgramById(member.assignedProgramId!)
+                                    : WorkoutLibraryService.programFromCoachPlan(plan);
+                                context.push(
+                                  AppRoutes.workoutDetails,
+                                  extra: {
+                                    'program': prog,
+                                    'isTrainerMode': true,
+                                    'targetMemberId': member.id,
+                                    'targetMemberName': member.name,
+                                    'coachPlan': plan,
+                                  },
                                 );
                               },
                               style: ElevatedButton.styleFrom(
@@ -403,7 +409,7 @@ class _CoachMemberProfileViewState extends State<CoachMemberProfileView> {
                                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                               ),
                               child: const Text(
-                                'Set plan',
+                                'View & Edit Plan',
                                 style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, fontFamily: 'ClashDisplay'),
                               ),
                             ),
@@ -1280,13 +1286,27 @@ class _CoachMemberProfileViewState extends State<CoachMemberProfileView> {
                     separatorBuilder: (context, index) => const SizedBox(height: 10),
                     itemBuilder: (context, i) {
                       final p = WorkoutLibraryService.programs[i];
-                      return Container(
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFF8FAFC),
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: const Color(0xFFE2E8F0)),
-                        ),
+                      return InkWell(
+                        onTap: () {
+                          Navigator.pop(ctx);
+                          context.push(
+                            AppRoutes.workoutDetails,
+                            extra: {
+                              'program': p,
+                              'isTrainerMode': true,
+                              'targetMemberId': member.id,
+                              'targetMemberName': member.name,
+                            },
+                          );
+                        },
+                        borderRadius: BorderRadius.circular(14),
+                        child: Container(
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF8FAFC),
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(color: const Color(0xFFE2E8F0)),
+                          ),
                         child: Row(
                           children: [
                             Container(
@@ -1335,7 +1355,8 @@ class _CoachMemberProfileViewState extends State<CoachMemberProfileView> {
                             ),
                           ],
                         ),
-                      );
+                      ),
+                    );
                     },
                   ),
                 ),

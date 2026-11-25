@@ -16,13 +16,13 @@ class CoachWorkoutEditorDialog extends StatefulWidget {
     required this.initialPlan,
   });
 
-  static Future<void> show(
+  static Future<CoachWorkoutPlan?> show(
     BuildContext context, {
     required int memberId,
     required String memberName,
     required CoachWorkoutPlan initialPlan,
   }) {
-    return showDialog(
+    return showDialog<CoachWorkoutPlan>(
       context: context,
       builder: (ctx) => CoachWorkoutEditorDialog(
         memberId: memberId,
@@ -116,7 +116,7 @@ class _CoachWorkoutEditorDialogState extends State<CoachWorkoutEditorDialog> {
     await CoachStudioService.setMemberCustomPlan(widget.memberId, updatedPlan);
 
     if (mounted) {
-      Navigator.pop(context);
+      Navigator.pop(context, updatedPlan);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Updated workout plan for ${widget.memberName}!'),

@@ -12,6 +12,7 @@ import 'package:fitnessapp/features/nutrition/presentation/screens/food_details_
 import 'package:fitnessapp/features/nutrition/presentation/screens/food_scanner_screen.dart';
 import 'package:fitnessapp/features/profile/presentation/screens/profile_screen.dart';
 import 'package:fitnessapp/features/trainer/data/gym_classes_data.dart';
+import 'package:fitnessapp/features/trainer/models/coach_studio_models.dart';
 import 'package:fitnessapp/features/trainer/presentation/screens/coach_studio_screen.dart';
 import 'package:fitnessapp/features/trainer/presentation/screens/trainer_chat_screen.dart';
 import 'package:fitnessapp/features/trainer/presentation/screens/trainer_details_screen.dart';
@@ -83,6 +84,19 @@ class AppRoutes {
       GoRoute(
         path: workoutDetails,
         builder: (context, state) {
+          if (state.extra is WorkoutProgram) {
+            final program = state.extra as WorkoutProgram;
+            return WorkoutDetailsScreen(program: program);
+          } else if (state.extra is Map<String, dynamic>) {
+            final map = state.extra as Map<String, dynamic>;
+            return WorkoutDetailsScreen(
+              program: map['program'] as WorkoutProgram?,
+              isTrainerMode: map['isTrainerMode'] as bool? ?? false,
+              targetMemberId: map['targetMemberId'] as int?,
+              targetMemberName: map['targetMemberName'] as String?,
+              coachPlan: map['coachPlan'] as CoachWorkoutPlan?,
+            );
+          }
           final program = state.extra as WorkoutProgram?;
           return WorkoutDetailsScreen(program: program);
         },

@@ -2,6 +2,9 @@ import 'package:fitnessapp/app/theme/app_colors.dart';
 import 'package:fitnessapp/app/theme/app_radii.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
 import 'package:fitnessapp/app/routes.dart';
+import 'package:fitnessapp/features/trainer/models/coach_studio_models.dart';
+import 'package:fitnessapp/features/trainer/presentation/widgets/coach_workout_editor_dialog.dart';
+import 'package:fitnessapp/features/trainer/services/coach_studio_service.dart';
 import 'package:fitnessapp/features/workout/models/workout_program.dart';
 import 'package:fitnessapp/features/workout/presentation/widgets/workout_list_section.dart';
 import 'package:fitnessapp/features/workout/services/workout_library_service.dart';
@@ -11,15 +14,114 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hugeicons/hugeicons.dart';
 
-class WorkoutDetailsScreen extends StatelessWidget {
+class WorkoutDetailsScreen extends StatefulWidget {
   final WorkoutProgram? program;
+  final bool isTrainerMode;
+  final int? targetMemberId;
+  final String? targetMemberName;
+  final CoachWorkoutPlan? coachPlan;
 
-  const WorkoutDetailsScreen({super.key, this.program});
+  const WorkoutDetailsScreen({
+    super.key,
+    this.program,
+    this.isTrainerMode = false,
+    this.targetMemberId,
+    this.targetMemberName,
+    this.coachPlan,
+  });
+
+  @override
+  State<WorkoutDetailsScreen> createState() => _WorkoutDetailsScreenState();
+}
+
+class _WorkoutDetailsScreenState extends State<WorkoutDetailsScreen> {
+  late WorkoutProgram _currentProgram;
+  late int _targetMemberId;
+  late String _targetMemberName;
+  bool _isAssigned = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _currentProgram = widget.program ??
+        (widget.coachPlan != null
+            ? WorkoutLibraryService.programFromCoachPlan(widget.coachPlan!)
+            : WorkoutLibraryService.defaultWorkout);
+
+    _targetMemberId = widget.targetMemberId ?? 0;
+    _resolveTargetMember();
+    _checkIfAssigned();
+  }
+
+  void _resolveTargetMember() {
+    final members = CoachStudioService.membersNotifier.value;
+    if (widget.targetMemberName != null && widget.targetMemberName!.isNotEmpty) {
+      _targetMemberName = widget.targetMemberName!;
+    } else if (members.isNotEmpty) {
+      final found = members.firstWhere(
+        (m) => m.id == _targetMemberId,
+        orElse: () => members.first,
+      );
+      _targetMemberName = found.name;
+    } else {
+      _targetMemberName = 'Client';
+    }
+  }
+
+  void _checkIfAssigned() {
+    final members = CoachStudioService.membersNotifier.value;
+    if (members.isEmpty) {
+      _isAssigned = false;
+      return;
+    }
+    final member = members.firstWhere(
+      (m) => m.id == _targetMemberId,
+      orElse: () => members.first,
+    );
+    _isAssigned = member.assignedProgramId == _currentProgram.id ||
+        (member.customPlan != null &&
+            member.customPlan!.title.trim().toLowerCase() ==
+                _currentProgram.title.trim().toLowerCase());
+  }
+
+  Future<void> _openPlanEditor() async {
+    final coachPlan = CoachStudioService.coachPlanFromProgram(_currentProgram);
+    final updated = await CoachWorkoutEditorDialog.show(
+      context,
+      memberId: _targetMemberId,
+      memberName: _targetMemberName,
+      initialPlan: coachPlan,
+    );
+
+    if (updated != null && mounted) {
+      setState(() {
+        _currentProgram = WorkoutLibraryService.programFromCoachPlan(updated);
+        _isAssigned = true;
+      });
+    }
+  }
+
+  Future<void> _assignPlan() async {
+    await CoachStudioService.assignWorkoutProgram(
+      _currentProgram,
+      _targetMemberId,
+    );
+    if (mounted) {
+      setState(() => _isAssigned = true);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Assigned "${_currentProgram.title}" to $_targetMemberName! Plan is now live on client dashboard.',
+          ),
+          backgroundColor: const Color(0xFF10B981),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    final activeProgram = program ?? WorkoutLibraryService.defaultWorkout;
-
     return Scaffold(
       extendBodyBehindAppBar: true,
       appBar: AppBar(
@@ -34,27 +136,83 @@ class WorkoutDetailsScreen extends StatelessWidget {
             size: 24,
           ),
         ),
-        actions: [
-          ValueListenableBuilder<Set<String>>(
-            valueListenable: WorkoutLibraryService.bookmarkedIdsNotifier,
-            builder: (context, bookmarked, _) {
-              final isBookmarked = bookmarked.contains(activeProgram.id);
-              return IconButton(
-                onPressed: () {
-                  WorkoutLibraryService.toggleBookmark(activeProgram.id);
-                },
-                icon: HugeIcon(
-                  icon: isBookmarked
-                      ? HugeIcons.strokeRoundedBookmark02
-                      : HugeIcons.strokeRoundedBookmark01,
-                  size: 22,
-                  color: isBookmarked ? AppColors.purpleBright : Colors.white,
+        title: widget.isTrainerMode
+            ? Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: Colors.black.withValues(alpha: 0.55),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(
+                    color: const Color(0xFF8B5CF6).withValues(alpha: 0.5),
+                  ),
                 ),
-                tooltip: isBookmarked ? 'Bookmarked' : 'Bookmark routine',
-              );
-            },
-          ),
-          const SizedBox(width: 8),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.person_outline_rounded,
+                        size: 14, color: Color(0xFFC4B5FD)),
+                    const SizedBox(width: 5),
+                    Text(
+                      'For $_targetMemberName',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ],
+                ),
+              )
+            : null,
+        centerTitle: true,
+        actions: [
+          if (widget.isTrainerMode) ...[
+            TextButton.icon(
+              onPressed: _openPlanEditor,
+              icon: const Icon(Icons.edit_note_rounded,
+                  size: 18, color: Colors.white),
+              label: const Text(
+                'Edit Plan',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  fontFamily: 'ClashDisplay',
+                ),
+              ),
+              style: TextButton.styleFrom(
+                backgroundColor: const Color(0xFF7C3AED),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(20)),
+              ),
+            ),
+            const SizedBox(width: 8),
+          ] else ...[
+            ValueListenableBuilder<Set<String>>(
+              valueListenable: WorkoutLibraryService.bookmarkedIdsNotifier,
+              builder: (context, bookmarked, _) {
+                final isBookmarked =
+                    bookmarked.contains(_currentProgram.id);
+                return IconButton(
+                  onPressed: () {
+                    WorkoutLibraryService.toggleBookmark(_currentProgram.id);
+                  },
+                  icon: HugeIcon(
+                    icon: isBookmarked
+                        ? HugeIcons.strokeRoundedBookmark02
+                        : HugeIcons.strokeRoundedBookmark01,
+                    size: 22,
+                    color:
+                        isBookmarked ? AppColors.purpleBright : Colors.white,
+                  ),
+                  tooltip: isBookmarked ? 'Bookmarked' : 'Bookmark routine',
+                );
+              },
+            ),
+            const SizedBox(width: 8),
+          ],
         ],
       ),
       body: Stack(
@@ -70,7 +228,7 @@ class WorkoutDetailsScreen extends StatelessWidget {
                     decoration: BoxDecoration(
                       color: Colors.black,
                       image: DecorationImage(
-                        image: AssetImage(activeProgram.imageBanner),
+                        image: AssetImage(_currentProgram.imageBanner),
                         fit: BoxFit.cover,
                       ),
                     ),
@@ -108,7 +266,7 @@ class WorkoutDetailsScreen extends StatelessWidget {
                                           BorderRadius.circular(AppRadii.sm),
                                     ),
                                     child: Text(
-                                      activeProgram.category,
+                                      _currentProgram.category,
                                       style: const TextStyle(
                                         color: Colors.white,
                                         fontSize: 11,
@@ -130,7 +288,7 @@ class WorkoutDetailsScreen extends StatelessWidget {
                                           color: Colors.white.withValues(alpha: 0.15)),
                                     ),
                                     child: Text(
-                                      activeProgram.difficulty,
+                                      _currentProgram.difficulty,
                                       style: const TextStyle(
                                         color: Colors.white70,
                                         fontSize: 11,
@@ -142,7 +300,7 @@ class WorkoutDetailsScreen extends StatelessWidget {
                               ),
                               const SizedBox(height: 8),
                               Text(
-                                activeProgram.title,
+                                _currentProgram.title,
                                 style: const TextStyle(
                                   color: AppColors.white,
                                   fontSize: 20,
@@ -159,14 +317,15 @@ class WorkoutDetailsScreen extends StatelessWidget {
                                     child: _WorkoutStat(
                                       icon: "assets/icons/squat.svg",
                                       value:
-                                          '${activeProgram.exercises.length}',
+                                          '${_currentProgram.exercises.length}',
                                       label: 'Exercises',
                                     ),
                                   ),
                                   Expanded(
                                     child: _WorkoutStat(
                                       icon: "assets/icons/clock.svg",
-                                      value: '${activeProgram.durationMinutes}',
+                                      value:
+                                          '${_currentProgram.durationMinutes}',
                                       label: 'min',
                                     ),
                                   ),
@@ -174,7 +333,7 @@ class WorkoutDetailsScreen extends StatelessWidget {
                                     child: _WorkoutStat(
                                       icon: "assets/icons/fire.svg",
                                       value:
-                                          '${activeProgram.estimatedCalories}',
+                                          '${_currentProgram.estimatedCalories}',
                                       label: 'kcal',
                                     ),
                                   ),
@@ -188,7 +347,7 @@ class WorkoutDetailsScreen extends StatelessWidget {
                   ),
 
                   // Routine Description / Focus
-                  if (activeProgram.description.isNotEmpty)
+                  if (_currentProgram.description.isNotEmpty)
                     Padding(
                       padding: const EdgeInsets.symmetric(
                         horizontal: AppSpacing.xl,
@@ -213,7 +372,7 @@ class WorkoutDetailsScreen extends StatelessWidget {
                             const SizedBox(width: 10),
                             Expanded(
                               child: Text(
-                                activeProgram.description,
+                                _currentProgram.description,
                                 style: const TextStyle(
                                   color: AppColors.textPrimary,
                                   fontSize: 13,
@@ -229,11 +388,11 @@ class WorkoutDetailsScreen extends StatelessWidget {
                   Padding(
                     padding: const EdgeInsets.all(AppSpacing.xl),
                     child: WorkoutListSection(
-                      exercises: activeProgram.exercises,
+                      exercises: _currentProgram.exercises,
                       title: "WORKOUT FLOW",
                     ),
                   ),
-                  const SizedBox(height: 90),
+                  const SizedBox(height: 100),
                 ],
               ),
             ),
@@ -244,21 +403,34 @@ class WorkoutDetailsScreen extends StatelessWidget {
             bottom: 30,
             child: SafeArea(
               top: false,
-              child: ProActionButton(
-                text: 'Start Workout',
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.xxl,
-                  vertical: AppSpacing.lg,
-                ),
-                fontSize: 16,
-                radius: AppRadii.lg,
-                onTap: () {
-                  context.push(
-                    AppRoutes.workoutSession,
-                    extra: activeProgram,
-                  );
-                },
-              ),
+              child: widget.isTrainerMode
+                  ? ProActionButton(
+                      text: _isAssigned
+                          ? 'Assigned to $_targetMemberName (Active)'
+                          : 'Assign to $_targetMemberName',
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.xxl,
+                        vertical: AppSpacing.lg,
+                      ),
+                      fontSize: 16,
+                      radius: AppRadii.lg,
+                      onTap: _assignPlan,
+                    )
+                  : ProActionButton(
+                      text: 'Start Workout',
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.xxl,
+                        vertical: AppSpacing.lg,
+                      ),
+                      fontSize: 16,
+                      radius: AppRadii.lg,
+                      onTap: () {
+                        context.push(
+                          AppRoutes.workoutSession,
+                          extra: _currentProgram,
+                        );
+                      },
+                    ),
             ),
           ),
         ],

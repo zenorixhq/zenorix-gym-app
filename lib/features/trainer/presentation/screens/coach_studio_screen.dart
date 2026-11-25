@@ -1,3 +1,4 @@
+import 'package:fitnessapp/app/routes.dart';
 import 'package:fitnessapp/app/theme/app_radii.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
 import 'package:fitnessapp/features/auth/services/auth_service.dart';
@@ -14,6 +15,7 @@ import 'package:fitnessapp/features/trainer/services/coach_studio_service.dart';
 import 'package:fitnessapp/features/workout/models/workout_program.dart';
 import 'package:fitnessapp/features/workout/services/workout_library_service.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:hugeicons/hugeicons.dart';
 
 class CoachStudioScreen extends StatefulWidget {
@@ -2226,40 +2228,75 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
                             Row(
                               children: [
                                 Expanded(
-                                  child: OutlinedButton.icon(
+                                  child: ElevatedButton.icon(
                                     onPressed: () {
-                                      final defaultProg = assignedProg ?? WorkoutLibraryService.programs.first;
-                                      CoachAssignProgramDialog.show(
-                                        context,
-                                        program: defaultProg,
-                                        initialMemberId: selectedMember.id,
+                                      final prog = assignedProg ??
+                                          (customPlan != null
+                                              ? WorkoutLibraryService.programFromCoachPlan(customPlan)
+                                              : WorkoutLibraryService.defaultWorkout);
+                                      context.push(
+                                        AppRoutes.workoutDetails,
+                                        extra: {
+                                          'program': prog,
+                                          'isTrainerMode': true,
+                                          'targetMemberId': selectedMember.id,
+                                          'targetMemberName': selectedMember.name,
+                                          'coachPlan': customPlan,
+                                        },
                                       );
                                     },
-                                    icon: const Icon(Icons.swap_horiz_rounded, size: 16),
+                                    icon: const Icon(Icons.edit_note_rounded, size: 16),
                                     label: const Text(
-                                      'Change Routine',
-                                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                                      'View & Edit Plan',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w700,
+                                        fontFamily: 'ClashDisplay',
+                                      ),
                                     ),
-                                    style: OutlinedButton.styleFrom(
-                                      foregroundColor: const Color(0xFF683AD1),
-                                      side: const BorderSide(color: Color(0xFF683AD1)),
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: const Color(0xFF683AD1),
+                                      foregroundColor: Colors.white,
                                       padding: const EdgeInsets.symmetric(vertical: 10),
                                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                      elevation: 0,
                                     ),
                                   ),
                                 ),
-                                const SizedBox(width: 10),
+                                const SizedBox(width: 8),
+                                OutlinedButton.icon(
+                                  onPressed: () {
+                                    final defaultProg = assignedProg ?? WorkoutLibraryService.programs.first;
+                                    CoachAssignProgramDialog.show(
+                                      context,
+                                      program: defaultProg,
+                                      initialMemberId: selectedMember.id,
+                                    );
+                                  },
+                                  icon: const Icon(Icons.swap_horiz_rounded, size: 15),
+                                  label: const Text(
+                                    'Change',
+                                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
+                                  ),
+                                  style: OutlinedButton.styleFrom(
+                                    foregroundColor: const Color(0xFF683AD1),
+                                    side: const BorderSide(color: Color(0xFF683AD1)),
+                                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
                                 OutlinedButton.icon(
                                   onPressed: () => _confirmDeleteAssignedPlan(context, selectedMember, planTitle),
-                                  icon: const Icon(Icons.delete_outline_rounded, size: 16, color: Color(0xFFDC2626)),
+                                  icon: const Icon(Icons.delete_outline_rounded, size: 15, color: Color(0xFFDC2626)),
                                   label: const Text(
                                     'Delete',
-                                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFFDC2626)),
+                                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFFDC2626)),
                                   ),
                                   style: OutlinedButton.styleFrom(
                                     foregroundColor: const Color(0xFFDC2626),
                                     side: const BorderSide(color: Color(0xFFFCA5A5)),
-                                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
                                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                                   ),
                                 ),
@@ -2497,11 +2534,17 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
                                 prog.title.trim().toLowerCase());
 
                     return GestureDetector(
-                      onTap: () => CoachAssignProgramDialog.show(
-                        context,
-                        program: prog,
-                        initialMemberId: selectedMember.id,
-                      ),
+                      onTap: () {
+                        context.push(
+                          AppRoutes.workoutDetails,
+                          extra: {
+                            'program': prog,
+                            'isTrainerMode': true,
+                            'targetMemberId': selectedMember.id,
+                            'targetMemberName': selectedMember.name,
+                          },
+                        );
+                      },
                       child: Container(
                         width: 250,
                         padding: const EdgeInsets.all(16),
@@ -2540,20 +2583,28 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
                                     ),
                                   ),
                                 ),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                                  decoration: BoxDecoration(
-                                    color: isAssignedToThis
-                                        ? const Color(0xFF10B981)
-                                        : Colors.white.withValues(alpha: 0.25),
-                                    borderRadius: BorderRadius.circular(7),
+                                InkWell(
+                                  onTap: () => CoachAssignProgramDialog.show(
+                                    context,
+                                    program: prog,
+                                    initialMemberId: selectedMember.id,
                                   ),
-                                  child: Text(
-                                    isAssignedToThis ? 'Active' : 'Assign',
-                                    style: const TextStyle(
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.w700,
-                                      color: Colors.white,
+                                  borderRadius: BorderRadius.circular(7),
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                    decoration: BoxDecoration(
+                                      color: isAssignedToThis
+                                          ? const Color(0xFF10B981)
+                                          : Colors.white.withValues(alpha: 0.25),
+                                      borderRadius: BorderRadius.circular(7),
+                                    ),
+                                    child: Text(
+                                      isAssignedToThis ? 'Active' : 'Assign',
+                                      style: const TextStyle(
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.w700,
+                                        color: Colors.white,
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -2701,11 +2752,17 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
                           ],
                         ),
                         child: InkWell(
-                          onTap: () => CoachAssignProgramDialog.show(
-                            context,
-                            program: prog,
-                            initialMemberId: selectedMember.id,
-                          ),
+                          onTap: () {
+                            context.push(
+                              AppRoutes.workoutDetails,
+                              extra: {
+                                'program': prog,
+                                'isTrainerMode': true,
+                                'targetMemberId': selectedMember.id,
+                                'targetMemberName': selectedMember.name,
+                              },
+                            );
+                          },
                           borderRadius: BorderRadius.circular(20),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -2897,6 +2954,34 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
                                                       ),
                                                     )),
                                         ),
+                                        OutlinedButton.icon(
+                                          onPressed: () {
+                                            context.push(
+                                              AppRoutes.workoutDetails,
+                                              extra: {
+                                                'program': prog,
+                                                'isTrainerMode': true,
+                                                'targetMemberId': selectedMember.id,
+                                                'targetMemberName': selectedMember.name,
+                                              },
+                                            );
+                                          },
+                                          icon: const Icon(Icons.visibility_outlined, size: 14),
+                                          label: const Text(
+                                            'View Plan',
+                                            style: TextStyle(
+                                              fontSize: 11,
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                          ),
+                                          style: OutlinedButton.styleFrom(
+                                            foregroundColor: const Color(0xFF683AD1),
+                                            side: const BorderSide(color: Color(0xFFDDD6FE)),
+                                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 8),
                                         ElevatedButton.icon(
                                           onPressed: () => CoachAssignProgramDialog.show(
                                             context,
