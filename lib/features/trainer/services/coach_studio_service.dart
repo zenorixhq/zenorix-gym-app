@@ -68,10 +68,10 @@ class CoachStudioService {
   ];
 
   static final ValueNotifier<List<CoachSession>> sessionsNotifier =
-      ValueNotifier<List<CoachSession>>([]);
+      ValueNotifier<List<CoachSession>>(_defaultSessions);
 
   static final ValueNotifier<List<CoachMember>> membersNotifier =
-      ValueNotifier<List<CoachMember>>([]);
+      ValueNotifier<List<CoachMember>>(_defaultMembers);
 
   static final ValueNotifier<Set<int>> completedMembersTodayNotifier =
       ValueNotifier<Set<int>>({});
@@ -309,37 +309,39 @@ class CoachStudioService {
       final prefs = await SharedPreferences.getInstance();
       final raw = prefs.getString(_prefKey);
       if (raw != null && raw.isNotEmpty) {
-        final decoded = jsonDecode(raw) as Map<String, dynamic>;
-
-        if (decoded['sessions'] is List) {
-          sessionsNotifier.value = (decoded['sessions'] as List)
-              .map((s) => CoachSession.fromJson(s as Map<String, dynamic>))
-              .toList();
-        } else {
-          sessionsNotifier.value = _defaultSessions;
-        }
-
-        if (decoded['members'] is List) {
-          membersNotifier.value = (decoded['members'] as List)
-              .map((m) => CoachMember.fromJson(m as Map<String, dynamic>))
-              .toList();
-        } else {
-          membersNotifier.value = _defaultMembers;
-        }
-
-        if (decoded['completedMembersToday'] is List) {
-          completedMembersTodayNotifier.value = (decoded['completedMembersToday'] as List)
-              .map((e) => (e as num).toInt())
-              .toSet();
-        } else {
-          // Infer from completed sessions
-          final compSet = <int>{};
-          for (final s in sessionsNotifier.value) {
-            if (s.isCompleted) compSet.add(s.memberIndex);
+        final decoded = jsonDecode(raw);
+        if (decoded is Map) {
+          final decodedMap = Map<String, dynamic>.from(decoded);
+          if (decodedMap['sessions'] is List) {
+            sessionsNotifier.value = (decodedMap['sessions'] as List)
+                .map((s) => CoachSession.fromJson(Map<String, dynamic>.from(s as Map)))
+                .toList();
+          } else {
+            sessionsNotifier.value = _defaultSessions;
           }
-          completedMembersTodayNotifier.value = compSet;
+
+          if (decodedMap['members'] is List) {
+            membersNotifier.value = (decodedMap['members'] as List)
+                .map((m) => CoachMember.fromJson(Map<String, dynamic>.from(m as Map)))
+                .toList();
+          } else {
+            membersNotifier.value = _defaultMembers;
+          }
+
+          if (decodedMap['completedMembersToday'] is List) {
+            completedMembersTodayNotifier.value = (decodedMap['completedMembersToday'] as List)
+                .map((e) => (e as num).toInt())
+                .toSet();
+          } else {
+            // Infer from completed sessions
+            final compSet = <int>{};
+            for (final s in sessionsNotifier.value) {
+              if (s.isCompleted) compSet.add(s.memberIndex);
+            }
+            completedMembersTodayNotifier.value = compSet;
+          }
+          return;
         }
-        return;
       }
     } catch (e) {
       debugPrint('CoachStudioService.initialize notice: $e');

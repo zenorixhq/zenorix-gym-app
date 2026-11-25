@@ -157,6 +157,10 @@ class WorkoutScreen extends StatelessWidget {
                   const RestDayRecoveryCard(),
                   const SizedBox(height: AppSpacing.xxl),
 
+                  // Report Section
+                  WorkoutReportSection(),
+                  const SizedBox(height: AppSpacing.xxl),
+
                   // Upcoming Plans Section (Coach Assigned Routines)
                   WorkoutListSection(
                     title: upcomingExercises.isNotEmpty
@@ -282,8 +286,6 @@ class WorkoutScreen extends StatelessWidget {
 
                   // Logged Workouts Section (Syncs with client logs)
                   const RecentWorkoutsSection(),
-                  const SizedBox(height: AppSpacing.xxl),
-                  WorkoutReportSection(),
                   const SizedBox(height: AppSpacing.xxl),
                   const WorkoutsLibrarySection(),
                   const SizedBox(height: 140),

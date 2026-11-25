@@ -51,7 +51,7 @@ class CoachWorkoutPlan {
       category: json['category'] as String? ?? 'Strength',
       duration: json['duration'] as String? ?? '45 min',
       exercises: (json['exercises'] as List? ?? [])
-          .map((e) => CoachExercise.fromJson(e as Map<String, dynamic>))
+          .map((e) => CoachExercise.fromJson(Map<String, dynamic>.from(e as Map)))
           .toList(),
     );
   }
@@ -122,7 +122,7 @@ class CoachSession {
       duration: json['duration'] as String? ?? '45 min',
       status: json['status'] as String? ?? 'Scheduled',
       customPlan: json['customPlan'] != null
-          ? CoachWorkoutPlan.fromJson(json['customPlan'] as Map<String, dynamic>)
+          ? CoachWorkoutPlan.fromJson(Map<String, dynamic>.from(json['customPlan'] as Map))
           : null,
     );
   }
@@ -339,10 +339,10 @@ class CoachMember {
       assignedPlanIndex: json['assignedPlanIndex'] as int? ?? 0,
       assignedProgramId: json['assignedProgramId'] as String?,
       customPlan: json['customPlan'] != null
-          ? CoachWorkoutPlan.fromJson(json['customPlan'] as Map<String, dynamic>)
+          ? CoachWorkoutPlan.fromJson(Map<String, dynamic>.from(json['customPlan'] as Map))
           : null,
       assignedDietPlan: json['assignedDietPlan'] != null
-          ? CoachDietPlan.fromJson(json['assignedDietPlan'] as Map<String, dynamic>)
+          ? CoachDietPlan.fromJson(Map<String, dynamic>.from(json['assignedDietPlan'] as Map))
           : const CoachDietPlan(),
       tags: (json['tags'] as List?)?.map((t) => t.toString()).toList() ??
           (json['isPTClient'] == false ? const ['Group Class', 'At-Risk'] : const ['1-on-1 PT', 'Fat Loss']),
@@ -350,7 +350,7 @@ class CoachMember {
       muscleMass: json['muscleMass'] as int? ?? 30,
       note: json['note'] as String? ?? '',
       upcomingWorkouts: (json['upcomingWorkouts'] as List? ?? [])
-          .map((w) => CoachUpcomingWorkout.fromJson(w as Map<String, dynamic>))
+          .map((w) => CoachUpcomingWorkout.fromJson(Map<String, dynamic>.from(w as Map)))
           .toList(),
       loggedWorkouts: (json['loggedWorkouts'] as List? ?? [])
           .map((l) => Map<String, dynamic>.from(l as Map))
