@@ -1,4 +1,5 @@
 import 'package:fitnessapp/core/constants/supabase_constants.dart';
+import 'package:fitnessapp/core/sync/gym_sync_service.dart';
 import 'package:fitnessapp/features/badges/services/achievement_notification_service.dart';
 import 'package:fitnessapp/features/badges/services/badges_service.dart';
 import 'package:fitnessapp/features/inbody/services/inbody_service.dart';
@@ -37,6 +38,7 @@ Future<void> main() async {
   await ProgressiveOverloadService.initialize();
   await WorkoutLibraryService.initialize();
   await CoachStudioService.initialize();
+  await GymSyncService.initialize();
   BadgesService.initialize();
   await AchievementNotificationService.initialize();
   await WearablesService.initialize();

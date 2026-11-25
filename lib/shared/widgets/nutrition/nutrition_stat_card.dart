@@ -3,6 +3,8 @@ import 'package:fitnessapp/app/theme/app_radii.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
 import 'package:fitnessapp/app/theme/app_typography.dart';
 import 'package:fitnessapp/features/nutrition/services/nutrition_service.dart';
+import 'package:fitnessapp/features/trainer/models/coach_studio_models.dart';
+import 'package:fitnessapp/features/trainer/services/coach_studio_service.dart';
 import 'package:fitnessapp/features/workout/services/workout_service.dart';
 import 'package:fitnessapp/shared/widgets/nutrition/macro_nutrient_card.dart';
 import 'package:fitnessapp/shared/widgets/nutrition/nutrition_stat_item.dart';
@@ -18,29 +20,48 @@ class NutritionStatCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const int dailyGoalCalories = 2050;
-    const int dailyCarbsGoal = 250;
-    const int dailyProteinGoal = 150;
-    const int dailyFatGoal = 65;
+    return ValueListenableBuilder<List<CoachMember>>(
+      valueListenable: CoachStudioService.membersNotifier,
+      builder: (context, members, _) {
+        final client = members.isNotEmpty
+            ? members.firstWhere((m) => m.id == 0, orElse: () => members.first)
+            : null;
+        final dietPlan = client?.assignedDietPlan ??
+            const CoachDietPlan(
+              calories: 2450,
+              protein: 175,
+              carbs: 260,
+              fat: 70,
+              waterLiters: 3.5,
+              notes: 'High carb pre-workout window; 5g creatine daily with meal 1.',
+            );
 
-    return ValueListenableBuilder<Map<String, double>>(
-      valueListenable: NutritionService.todayTotalsNotifier,
-      builder: (context, totals, _) {
-        final double loggedCalories = totals['calories'] ?? 0;
-        final int eatenCalories = loggedCalories.round();
-        final double loggedCarbs = totals['carbs'] ?? 0;
-        final int eatenCarbs = loggedCarbs.round();
-        final double loggedProtein = totals['protein'] ?? 0;
-        final int eatenProtein = loggedProtein.round();
-        final double loggedFat = totals['fat'] ?? 0;
-        final int eatenFat = loggedFat.round();
+        final int dailyGoalCalories = dietPlan.calories;
+        final int dailyCarbsGoal = dietPlan.carbs;
+        final int dailyProteinGoal = dietPlan.protein;
+        final int dailyFatGoal = dietPlan.fat;
 
-        final double carbsProgress =
-            (eatenCarbs / dailyCarbsGoal).clamp(0.0, 1.0);
-        final double proteinProgress =
-            (eatenProtein / dailyProteinGoal).clamp(0.0, 1.0);
-        final double fatProgress =
-            (eatenFat / dailyFatGoal).clamp(0.0, 1.0);
+        return ValueListenableBuilder<Map<String, double>>(
+          valueListenable: NutritionService.todayTotalsNotifier,
+          builder: (context, totals, _) {
+            final double loggedCalories = totals['calories'] ?? 0;
+            final int eatenCalories = loggedCalories.round();
+            final double loggedCarbs = totals['carbs'] ?? 0;
+            final int eatenCarbs = loggedCarbs.round();
+            final double loggedProtein = totals['protein'] ?? 0;
+            final int eatenProtein = loggedProtein.round();
+            final double loggedFat = totals['fat'] ?? 0;
+            final int eatenFat = loggedFat.round();
+
+            final double carbsProgress = dailyCarbsGoal > 0
+                ? (eatenCarbs / dailyCarbsGoal).clamp(0.0, 1.0)
+                : 0.0;
+            final double proteinProgress = dailyProteinGoal > 0
+                ? (eatenProtein / dailyProteinGoal).clamp(0.0, 1.0)
+                : 0.0;
+            final double fatProgress = dailyFatGoal > 0
+                ? (eatenFat / dailyFatGoal).clamp(0.0, 1.0)
+                : 0.0;
 
         return ValueListenableBuilder<int>(
           valueListenable: WorkoutService.todayCaloriesBurnedNotifier,
@@ -168,5 +189,7 @@ class NutritionStatCard extends StatelessWidget {
         );
       },
     );
+  },
+);
   }
 }

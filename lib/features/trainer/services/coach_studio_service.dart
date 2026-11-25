@@ -1,4 +1,6 @@
 import 'dart:convert';
+import 'package:fitnessapp/core/sync/gym_sync_service.dart';
+import 'package:fitnessapp/features/nutrition/services/water_service.dart';
 import 'package:fitnessapp/features/trainer/models/coach_studio_models.dart';
 import 'package:fitnessapp/features/workout/models/workout_program.dart';
 import 'package:fitnessapp/features/workout/services/workout_service.dart';
@@ -358,6 +360,9 @@ class CoachStudioService {
     if (_initialized) return;
     _initialized = true;
 
+    // Register with cross-tab / cross-window real-time sync service
+    GymSyncService.registerHandler(reloadFromPrefs);
+
     try {
       final prefs = await SharedPreferences.getInstance();
       final raw = prefs.getString(_prefKey) ?? prefs.getString('unit45_coach_studio_v1');
@@ -392,6 +397,9 @@ class CoachStudioService {
                   upcomingWorkouts: def0.upcomingWorkouts,
                 );
               }
+              // Sync prescribed hydration target to WaterService
+              WaterService.dailyTargetMlNotifier.value =
+                  (list[idx0].assignedDietPlan.waterLiters * 1000).round();
             }
             membersNotifier.value = list;
           } else {
@@ -421,7 +429,62 @@ class CoachStudioService {
     membersNotifier.value = _defaultMembers;
     completedMembersTodayNotifier.value = {};
     WorkoutService.isTodayWorkoutCompletedNotifier.value = false;
+    WaterService.dailyTargetMlNotifier.value =
+        (_defaultMembers.first.assignedDietPlan.waterLiters * 1000).round();
     await _persist();
+  }
+
+  /// Reload persisted state from SharedPreferences (called on cross-tab sync triggers)
+  static Future<void> reloadFromPrefs() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.reload();
+      final raw = prefs.getString(_prefKey) ?? prefs.getString('unit45_coach_studio_v1');
+      if (raw != null && raw.isNotEmpty) {
+        final decoded = jsonDecode(raw);
+        if (decoded is Map) {
+          final decodedMap = Map<String, dynamic>.from(decoded);
+          if (decodedMap['sessions'] is List) {
+            sessionsNotifier.value = (decodedMap['sessions'] as List)
+                .map((s) => CoachSession.fromJson(Map<String, dynamic>.from(s as Map)))
+                .toList();
+          }
+
+          if (decodedMap['members'] is List) {
+            final list = (decodedMap['members'] as List)
+                .map((m) => CoachMember.fromJson(Map<String, dynamic>.from(m as Map)))
+                .toList();
+
+            final idx0 = list.indexWhere((m) => m.id == 0);
+            if (idx0 != -1) {
+              final m0 = list[idx0];
+              final isOldPlan = m0.customPlan?.title == 'Upper body strength' ||
+                  m0.upcomingWorkouts.length < 5;
+              if (isOldPlan) {
+                final def0 = _defaultMembers.first;
+                list[idx0] = m0.copyWith(
+                  assignedProgramId: def0.assignedProgramId,
+                  customPlan: def0.customPlan,
+                  upcomingWorkouts: def0.upcomingWorkouts,
+                );
+              }
+              // Sync prescribed hydration target
+              WaterService.dailyTargetMlNotifier.value =
+                  (list[idx0].assignedDietPlan.waterLiters * 1000).round();
+            }
+            membersNotifier.value = list;
+          }
+
+          if (decodedMap['completedMembersToday'] is List) {
+            completedMembersTodayNotifier.value = (decodedMap['completedMembersToday'] as List)
+                .map((e) => (e as num).toInt())
+                .toSet();
+          }
+        }
+      }
+    } catch (e) {
+      debugPrint('CoachStudioService.reloadFromPrefs notice: $e');
+    }
   }
 
   static Future<void> _persist() async {
@@ -433,6 +496,7 @@ class CoachStudioService {
         'completedMembersToday': completedMembersTodayNotifier.value.toList(),
       };
       await prefs.setString(_prefKey, jsonEncode(map));
+      GymSyncService.broadcast('coach_studio_state_updated');
     } catch (e) {
       debugPrint('CoachStudioService._persist notice: $e');
     }
@@ -769,6 +833,30 @@ class CoachStudioService {
     await _persist();
   }
 
+  /// Add or update a session booked by a client
+  static Future<void> addOrUpdateSession(CoachSession session) async {
+    final list = List<CoachSession>.from(sessionsNotifier.value);
+    final idx = list.indexWhere((s) => s.id == session.id);
+    if (idx != -1) {
+      list[idx] = session;
+    } else {
+      list.insert(0, session);
+    }
+    sessionsNotifier.value = list;
+    await _persist();
+  }
+
+  /// Cancel a session by ID or matching identifier
+  static Future<void> cancelSession(String sessionId) async {
+    final list = List<CoachSession>.from(sessionsNotifier.value);
+    final idx = list.indexWhere((s) => s.id == sessionId);
+    if (idx != -1) {
+      list[idx] = list[idx].copyWith(status: 'Cancelled');
+      sessionsNotifier.value = list;
+      await _persist();
+    }
+  }
+
   /// Update diet plan for a member
   static Future<void> setMemberDietPlan(int memberId, CoachDietPlan dietPlan) async {
     final list = List<CoachMember>.from(membersNotifier.value);
@@ -777,6 +865,12 @@ class CoachStudioService {
 
     list[idx] = list[idx].copyWith(assignedDietPlan: dietPlan);
     membersNotifier.value = list;
+
+    // Immediately sync prescribed water goal if client is Anagh Sanil (id 0)
+    if (memberId == 0) {
+      WaterService.dailyTargetMlNotifier.value = (dietPlan.waterLiters * 1000).round();
+    }
+
     await _persist();
   }
 

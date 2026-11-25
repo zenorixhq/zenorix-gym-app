@@ -99,43 +99,47 @@ class _WaterIntakeCardState extends State<WaterIntakeCard> {
         ],
       ),
       child: ValueListenableBuilder<int>(
-        valueListenable: WaterService.todayWaterMlNotifier,
-        builder: (context, todayMl, _) {
-          final targetMl = WaterService.dailyTargetMl;
-          final currentLiters = (todayMl / 1000).toStringAsFixed(1);
-          final targetLiters = (targetMl / 1000).toStringAsFixed(0);
-          final widthFactor = (targetMl > 0 ? todayMl / targetMl : 0.0).clamp(0.0, 1.0);
+        valueListenable: WaterService.dailyTargetMlNotifier,
+        builder: (context, targetMl, _) {
+          return ValueListenableBuilder<int>(
+            valueListenable: WaterService.todayWaterMlNotifier,
+            builder: (context, todayMl, _) {
+              final currentLiters = (todayMl / 1000).toStringAsFixed(1);
+              final targetLiters = (targetMl % 1000 == 0)
+                  ? '${targetMl ~/ 1000}L'
+                  : '${(targetMl / 1000).toStringAsFixed(1)}L';
+              final widthFactor = (targetMl > 0 ? todayMl / targetMl : 0.0).clamp(0.0, 1.0);
 
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  RichText(
-                    text: TextSpan(
-                      children: [
-                        TextSpan(
-                          text: currentLiters,
-                          style: const TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w600,
-                            fontFamily: 'ClashDisplay',
-                            color: Color(0xCC000000),
-                          ),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      RichText(
+                        text: TextSpan(
+                          children: [
+                            TextSpan(
+                              text: currentLiters,
+                              style: const TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.w600,
+                                fontFamily: 'ClashDisplay',
+                                color: Color(0xCC000000),
+                              ),
+                            ),
+                            TextSpan(
+                              text: ' /$targetLiters',
+                              style: const TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w500,
+                                fontFamily: 'ClashDisplay',
+                                color: Color(0x80000000),
+                              ),
+                            ),
+                          ],
                         ),
-                        TextSpan(
-                          text: ' /${targetLiters}L',
-                          style: const TextStyle(
-                            fontSize: 10,
-                            fontWeight: FontWeight.w500,
-                            fontFamily: 'ClashDisplay',
-                            color: Color(0x80000000),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+                      ),
                   const HugeIcon(
                     icon: HugeIcons.strokeRoundedDroplet,
                     size: 19.0,
@@ -276,8 +280,10 @@ class _WaterIntakeCardState extends State<WaterIntakeCard> {
             ],
           );
         },
-      ),
-    );
+      );
+    },
+  ),
+);
   }
 }
 

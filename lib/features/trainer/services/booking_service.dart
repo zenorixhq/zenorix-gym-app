@@ -1,5 +1,8 @@
 import 'dart:convert';
+import 'package:fitnessapp/core/sync/gym_sync_service.dart';
 import 'package:fitnessapp/features/trainer/models/booking_model.dart';
+import 'package:fitnessapp/features/trainer/models/coach_studio_models.dart';
+import 'package:fitnessapp/features/trainer/services/coach_studio_service.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -32,8 +35,28 @@ class BookingService {
         _localBookingsCache.addAll(decoded);
       }
       _hasLoadedFromPrefs = true;
+      GymSyncService.registerHandler(reloadFromPrefs);
     } catch (e) {
       debugPrint('BookingService._loadFromPrefs notice: $e');
+    }
+  }
+
+  /// Reload persisted bookings from SharedPreferences
+  static Future<void> reloadFromPrefs() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.reload();
+      final raw = prefs.getString(_prefKey);
+      if (raw != null && raw.isNotEmpty) {
+        final decoded = (jsonDecode(raw) as List)
+            .map((item) => BookingModel.fromJson(item as Map<String, dynamic>))
+            .toList();
+        _localBookingsCache.clear();
+        _localBookingsCache.addAll(decoded);
+        myBookingsNotifier.value = List.from(_localBookingsCache);
+      }
+    } catch (e) {
+      debugPrint('BookingService.reloadFromPrefs notice: $e');
     }
   }
 
@@ -117,6 +140,22 @@ class BookingService {
     await _saveToPrefs();
     myBookingsNotifier.value = List.from(_localBookingsCache);
 
+    // Synchronize to Trainer / Coach Studio sessions in real-time
+    final isClass = bookingWithId.bookingType.toLowerCase().contains('class');
+    final sessionType = isClass ? 'Group class' : '1-on-1 PT';
+    await CoachStudioService.addOrUpdateSession(
+      CoachSession(
+        id: bookingWithId.id ?? 'sess_${DateTime.now().millisecondsSinceEpoch}',
+        time: bookingWithId.timeSlot,
+        memberIndex: 0, // Anagh Sanil
+        type: sessionType,
+        duration: '${bookingWithId.durationMinutes} min',
+        status: 'Scheduled',
+      ),
+    );
+
+    await GymSyncService.broadcast('client_booking_created');
+
     final user = _client.auth.currentUser;
     if (user == null) return true;
 
@@ -158,6 +197,10 @@ class BookingService {
       await _saveToPrefs();
       myBookingsNotifier.value = List.from(_localBookingsCache);
     }
+
+    // Also cancel or remove from Coach Studio sessions
+    await CoachStudioService.cancelSession(bookingId);
+    await GymSyncService.broadcast('client_booking_cancelled');
 
     final user = _client.auth.currentUser;
     if (user == null) return true;
