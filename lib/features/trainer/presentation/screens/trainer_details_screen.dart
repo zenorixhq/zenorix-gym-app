@@ -1,9 +1,5 @@
-import 'package:fitnessapp/app/theme/app_radii.dart';
-import 'package:fitnessapp/app/theme/app_spacing.dart';
 import 'package:fitnessapp/features/trainer/data/gym_classes_data.dart';
-import 'package:fitnessapp/features/trainer/presentation/widgets/gym_class_card.dart';
-import 'package:fitnessapp/features/trainer/presentation/widgets/trainer_card.dart';
-import 'package:fitnessapp/features/trainer/presentation/widgets/upcoming_bookings_section.dart';
+import 'package:fitnessapp/features/trainer/models/booking_model.dart';
 import 'package:fitnessapp/features/trainer/services/booking_service.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -19,12 +15,14 @@ class TrainerDetailsScreen extends StatefulWidget {
 
 class _TrainerDetailsScreenState extends State<TrainerDetailsScreen> {
   late int _selectedTabIndex; // 0: Classes, 1: Trainers, 2: My Bookings
-  String _selectedClassCategory = 'All';
+  late DateTime _selectedDate;
+  String _selectedCategory = 'All types';
 
-  final List<String> _classCategories = [
-    'All',
-    'Strength',
+  static const List<String> _classCategories = [
+    'All types',
+    'PT',
     'HIIT',
+    'Strength',
     'Yoga',
     'Cycling',
     'Boxing',
@@ -34,363 +32,1214 @@ class _TrainerDetailsScreenState extends State<TrainerDetailsScreen> {
   void initState() {
     super.initState();
     _selectedTabIndex = widget.initialTabIndex;
+    final now = DateTime.now();
+    _selectedDate = DateTime(now.year, now.month, now.day);
     BookingService.fetchMyBookings();
+  }
+
+  // Current week Monday through Sunday (7 days)
+  DateTime get _currentMonday {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    return today.subtract(Duration(days: today.weekday - 1));
+  }
+
+  List<DateTime> get _weekDays {
+    final monday = _currentMonday;
+    return List.generate(7, (i) => monday.add(Duration(days: i)));
+  }
+
+  String _shortWeekday(DateTime d) {
+    const names = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    return names[(d.weekday - 1).clamp(0, 6)];
+  }
+
+  String _fullWeekday(DateTime d) {
+    const names = [
+      'Monday',
+      'Tuesday',
+      'Wednesday',
+      'Thursday',
+      'Friday',
+      'Saturday',
+      'Sunday'
+    ];
+    return names[(d.weekday - 1).clamp(0, 6)];
+  }
+
+  String _shortMonth(DateTime d) {
+    const names = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec'
+    ];
+    return names[(d.month - 1).clamp(0, 11)];
+  }
+
+  String _formatDateHeading(DateTime d) {
+    return '${_fullWeekday(d)}, ${d.day} ${_shortMonth(d)}';
+  }
+
+  String _formatModalMeta(DateTime d, GymClassItem item) {
+    return '${_shortWeekday(d)}, ${d.day} ${_shortMonth(d)} · ${item.time} · ${item.durationMinutes} min';
+  }
+
+  bool _isBooked(GymClassItem item, DateTime date) {
+    final active = BookingService.activeBookings;
+    return active.any((b) =>
+        b.title.trim().toLowerCase() == item.title.trim().toLowerCase() &&
+        b.bookingDate.year == date.year &&
+        b.bookingDate.month == date.month &&
+        b.bookingDate.day == date.day);
+  }
+
+  BookingModel? _getBooking(GymClassItem item, DateTime date) {
+    final active = BookingService.activeBookings;
+    try {
+      return active.firstWhere((b) =>
+          b.title.trim().toLowerCase() == item.title.trim().toLowerCase() &&
+          b.bookingDate.year == date.year &&
+          b.bookingDate.month == date.month &&
+          b.bookingDate.day == date.day);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  int _getAvailableSpots(GymClassItem item, DateTime date) {
+    final bookedByUser = _isBooked(item, date);
+    final count = item.remainingSpots - (bookedByUser ? 1 : 0);
+    return count.clamp(0, item.maxCapacity);
   }
 
   @override
   Widget build(BuildContext context) {
-    final filteredClasses = availableGymClasses.where((c) {
-      if (_selectedClassCategory == 'All') return true;
-      return c.categoryTag.toLowerCase() ==
-          _selectedClassCategory.toLowerCase();
-    }).toList();
-
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        leading: IconButton(
-          onPressed: () => context.pop(),
-          icon: const Icon(
-            Icons.arrow_back_ios_new_rounded,
-            color: Color(0xFF0F172A),
-            size: 20,
-          ),
-        ),
-        title: const Text(
-          'Trainers & Classes',
-          style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.w700,
-            fontFamily: 'ClashDisplay',
-            color: Color(0xFF0F172A),
-          ),
-        ),
-        centerTitle: true,
-      ),
+      backgroundColor: const Color(0xFFF5F5F8),
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(AppSpacing.xl),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Segmented Tab Switcher
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(4),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFE2E8F0),
-                  borderRadius: BorderRadius.circular(AppRadii.full),
-                ),
-                child: Row(
-                  children: [
-                    _buildTabItem(0, 'Gym Classes', Icons.event_note_rounded),
-                    _buildTabItem(1, 'Our Trainers', Icons.sports_gymnastics_rounded),
-                    _buildTabItem(2, 'My Bookings', Icons.check_circle_outline_rounded),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 640),
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _buildHeader(),
+                  const SizedBox(height: 18),
+                  _buildSegmentedTabNav(),
+                  const SizedBox(height: 18),
+                  if (_selectedTabIndex == 0) ...[
+                    _buildCalendarStrip(),
+                    const SizedBox(height: 18),
+                    _buildDateAndFilterBar(),
+                    const SizedBox(height: 10),
+                    _buildClassesList(),
+                  ] else if (_selectedTabIndex == 1) ...[
+                    _buildTrainersTab(),
+                  ] else ...[
+                    _buildMyBookingsTab(),
                   ],
-                ),
+                  const SizedBox(height: 40),
+                ],
               ),
-
-              const SizedBox(height: AppSpacing.xl),
-
-              // TAB 0: CLASSES
-              if (_selectedTabIndex == 0) ...[
-                // Category Filter Pills
-                SizedBox(
-                  height: 36,
-                  child: ListView.separated(
-                    scrollDirection: Axis.horizontal,
-                    itemCount: _classCategories.length,
-                    separatorBuilder: (context, index) =>
-                        const SizedBox(width: 8),
-                    itemBuilder: (context, index) {
-                      final category = _classCategories[index];
-                      final isSelected = _selectedClassCategory == category;
-
-                      return GestureDetector(
-                        onTap: () {
-                          setState(() => _selectedClassCategory = category);
-                        },
-                        child: AnimatedContainer(
-                          duration: const Duration(milliseconds: 200),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 8,
-                          ),
-                          decoration: BoxDecoration(
-                            color: isSelected
-                                ? const Color(0xFF7C3AED)
-                                : Colors.white,
-                            borderRadius: BorderRadius.circular(AppRadii.full),
-                            border: Border.all(
-                              color: isSelected
-                                  ? const Color(0xFF7C3AED)
-                                  : const Color(0xFFCBD5E1),
-                            ),
-                          ),
-                          child: Center(
-                            child: Text(
-                              category,
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: isSelected
-                                    ? FontWeight.w700
-                                    : FontWeight.w500,
-                                color: isSelected
-                                    ? Colors.white
-                                    : const Color(0xFF475569),
-                                fontFamily: 'ClashDisplay',
-                              ),
-                            ),
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-                ),
-
-                const SizedBox(height: AppSpacing.lg),
-
-                // Classes count & subtitle
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      '${filteredClasses.length} Scheduled Sessions',
-                      style: const TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                        color: Color(0xFF64748B),
-                      ),
-                    ),
-                    const Row(
-                      children: [
-                        Icon(
-                          Icons.touch_app_rounded,
-                          size: 14,
-                          color: Color(0xFF7C3AED),
-                        ),
-                        SizedBox(width: 4),
-                        Text(
-                          'Tap Reserve Spot',
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                            color: Color(0xFF7C3AED),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-
-                const SizedBox(height: AppSpacing.md),
-
-                // Classes List
-                Column(
-                  children: filteredClasses.map((gymClass) {
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: AppSpacing.md),
-                      child: GymClassCard(classItem: gymClass),
-                    );
-                  }).toList(),
-                ),
-              ],
-
-              // TAB 1: TRAINERS
-              if (_selectedTabIndex == 1) ...[
-                // Banner
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(AppSpacing.lg),
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      colors: [Color(0xFF7C3AED), Color(0xFF4F46E5)],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    ),
-                    borderRadius: BorderRadius.circular(AppRadii.xl),
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Text(
-                              'Certified Master Coaches',
-                              style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w700,
-                                fontFamily: 'ClashDisplay',
-                                color: Colors.white,
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              'Book 1-on-1 private coaching or chat directly with our specialists.',
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: Colors.white.withValues(alpha: 0.9),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Container(
-                        padding: const EdgeInsets.all(10),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.2),
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Icon(
-                          Icons.verified_user_rounded,
-                          color: Colors.white,
-                          size: 24,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-
-                const SizedBox(height: AppSpacing.xl),
-
-                // Trainers List
-                Column(
-                  children: gymTrainers.map((trainer) {
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: AppSpacing.lg),
-                      child: TrainerCard(trainer: trainer),
-                    );
-                  }).toList(),
-                ),
-              ],
-
-              // TAB 2: MY BOOKINGS
-              if (_selectedTabIndex == 2) ...[
-                const UpcomingBookingsSection(),
-                const SizedBox(height: AppSpacing.xl),
-
-                // Quick Booking CTA
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(AppSpacing.lg),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(AppRadii.xl),
-                    border: Border.all(color: const Color(0xFFE2E8F0)),
-                  ),
-                  child: Column(
-                    children: [
-                      const Icon(
-                        Icons.add_circle_outline_rounded,
-                        size: 32,
-                        color: Color(0xFF7C3AED),
-                      ),
-                      const SizedBox(height: 8),
-                      const Text(
-                        'Want to schedule another session?',
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                          fontFamily: 'ClashDisplay',
-                          color: Color(0xFF0F172A),
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      const Text(
-                        'Browse our upcoming schedule or book private 1-on-1 coaching.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: Color(0xFF64748B),
-                        ),
-                      ),
-                      const SizedBox(height: AppSpacing.md),
-                      ElevatedButton(
-                        onPressed: () {
-                          setState(() => _selectedTabIndex = 0);
-                        },
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF7C3AED),
-                          foregroundColor: Colors.white,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(AppRadii.full),
-                          ),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 20,
-                            vertical: 10,
-                          ),
-                        ),
-                        child: const Text('View Class Schedule'),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-
-              const SizedBox(height: 80),
-            ],
+            ),
           ),
         ),
       ),
     );
   }
 
-  Widget _buildTabItem(int index, String title, IconData icon) {
-    final isSelected = _selectedTabIndex == index;
-
-    return Expanded(
-      child: GestureDetector(
-        onTap: () {
-          setState(() => _selectedTabIndex = index);
-        },
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
-          padding: const EdgeInsets.symmetric(vertical: 10),
-          decoration: BoxDecoration(
-            color: isSelected ? Colors.white : Colors.transparent,
-            borderRadius: BorderRadius.circular(AppRadii.full),
-            boxShadow: isSelected
-                ? const [
-                    BoxShadow(
-                      color: Color.fromRGBO(0, 0, 0, 0.08),
-                      blurRadius: 6,
-                      offset: Offset(0, 2),
-                    ),
-                  ]
-                : null,
+  // 1. Header with back button, ClashDisplay title, and "45" brand badge
+  Widget _buildHeader() {
+    return Row(
+      children: [
+        IconButton(
+          onPressed: () {
+            if (context.canPop()) {
+              context.pop();
+            } else {
+              context.go('/');
+            }
+          },
+          padding: EdgeInsets.zero,
+          constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+          icon: const Icon(
+            Icons.arrow_back_ios_new_rounded,
+            color: Color(0xFF211C2A),
+            size: 20,
           ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(
-                icon,
-                size: 15,
-                color: isSelected
-                    ? const Color(0xFF7C3AED)
-                    : const Color(0xFF64748B),
-              ),
-              const SizedBox(width: 6),
-              Text(
-                title,
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight:
-                      isSelected ? FontWeight.w700 : FontWeight.w500,
-                  fontFamily: 'ClashDisplay',
-                  color: isSelected
-                      ? const Color(0xFF0F172A)
-                      : const Color(0xFF64748B),
+        ),
+        const SizedBox(width: 8),
+        const Expanded(
+          child: Text(
+            'Trainers & Classes',
+            style: TextStyle(
+              fontSize: 24,
+              fontWeight: FontWeight.w700,
+              fontFamily: 'ClashDisplay',
+              color: Color(0xFF211C2A),
+              letterSpacing: -0.5,
+            ),
+          ),
+        ),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          decoration: BoxDecoration(
+            color: const Color(0xFF292330),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: const Text(
+            '45',
+            style: TextStyle(
+              fontFamily: 'ClashDisplay',
+              fontStyle: FontStyle.italic,
+              fontWeight: FontWeight.w700,
+              fontSize: 18,
+              color: Colors.white,
+              letterSpacing: -0.5,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  // 2. Segmented Pill Tab Switcher: Classes, Trainers, My bookings
+  Widget _buildSegmentedTabNav() {
+    final tabs = ['Classes', 'Trainers', 'My bookings'];
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: const Color(0xFFE9E7ED),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Row(
+        children: List.generate(tabs.length, (index) {
+          final isSelected = _selectedTabIndex == index;
+          return Expanded(
+            child: GestureDetector(
+              onTap: () => setState(() => _selectedTabIndex = index),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                height: 40,
+                decoration: BoxDecoration(
+                  color: isSelected ? Colors.white : Colors.transparent,
+                  borderRadius: BorderRadius.circular(12),
+                  boxShadow: isSelected
+                      ? const [
+                          BoxShadow(
+                            color: Color(0x14261733),
+                            blurRadius: 5,
+                            offset: Offset(0, 1),
+                          )
+                        ]
+                      : null,
+                ),
+                child: Center(
+                  child: Text(
+                    tabs[index],
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontFamily: isSelected ? 'ClashDisplay' : 'Satoshi',
+                      fontWeight:
+                          isSelected ? FontWeight.w700 : FontWeight.w600,
+                      color: isSelected
+                          ? const Color(0xFF211C2A)
+                          : const Color(0xFF656171),
+                    ),
+                  ),
                 ),
               ),
-            ],
+            ),
+          );
+        }),
+      ),
+    );
+  }
+
+  // 3. Mon to Sun 7-Day Calendar Strip
+  Widget _buildCalendarStrip() {
+    return Row(
+      children: _weekDays.map((day) {
+        final isSelected = day.year == _selectedDate.year &&
+            day.month == _selectedDate.month &&
+            day.day == _selectedDate.day;
+
+        return Expanded(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 2.5),
+            child: GestureDetector(
+              onTap: () => setState(() => _selectedDate = day),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                padding: const EdgeInsets.symmetric(vertical: 10),
+                decoration: BoxDecoration(
+                  color: isSelected ? const Color(0xFF443056) : Colors.white,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: isSelected
+                        ? const Color(0xFF443056)
+                        : const Color(0xFFEBE7EF),
+                    width: 1,
+                  ),
+                  boxShadow: isSelected
+                      ? [
+                          BoxShadow(
+                            color: const Color(0xFF443056).withOpacity(0.22),
+                            blurRadius: 6,
+                            offset: const Offset(0, 2),
+                          )
+                        ]
+                      : null,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      _shortWeekday(day),
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontFamily: 'Satoshi',
+                        fontWeight: FontWeight.w500,
+                        color: isSelected
+                            ? Colors.white.withOpacity(0.85)
+                            : const Color(0xFF656171),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      '${day.day}',
+                      style: TextStyle(
+                        fontSize: 19,
+                        fontWeight: FontWeight.w700,
+                        fontFamily: 'ClashDisplay',
+                        color:
+                            isSelected ? Colors.white : const Color(0xFF211C2A),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      }).toList(),
+    );
+  }
+
+  // 4. Section Bar below Calendar: Full Date + Category Filter Dropdown
+  Widget _buildDateAndFilterBar() {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(
+          _formatDateHeading(_selectedDate),
+          style: const TextStyle(
+            fontSize: 19,
+            fontWeight: FontWeight.w700,
+            fontFamily: 'ClashDisplay',
+            color: Color(0xFF211C2A),
+            letterSpacing: -0.3,
+          ),
+        ),
+        Container(
+          height: 36,
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: const Color(0xFFDDD7E5)),
+          ),
+          child: DropdownButtonHideUnderline(
+            child: DropdownButton<String>(
+              value: _selectedCategory,
+              icon: const Icon(
+                Icons.keyboard_arrow_down_rounded,
+                size: 18,
+                color: Color(0xFF656171),
+              ),
+              isDense: true,
+              style: const TextStyle(
+                fontSize: 13,
+                fontFamily: 'Satoshi',
+                fontWeight: FontWeight.w600,
+                color: Color(0xFF211C2A),
+              ),
+              items: _classCategories.map((c) {
+                return DropdownMenuItem(value: c, child: Text(c));
+              }).toList(),
+              onChanged: (val) {
+                if (val != null) {
+                  setState(() => _selectedCategory = val);
+                }
+              },
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  // 5. Classes Tab - List of Class Cards
+  Widget _buildClassesList() {
+    final filtered = availableGymClasses.where((c) {
+      if (_selectedCategory == 'All types') return true;
+      return c.categoryTag.toLowerCase() == _selectedCategory.toLowerCase();
+    }).toList();
+
+    if (filtered.isEmpty) {
+      return Container(
+        width: double.infinity,
+        margin: const EdgeInsets.only(top: 10),
+        padding: const EdgeInsets.all(24),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: const Color(0xFFEEEBF2)),
+        ),
+        child: Center(
+          child: Text(
+            'No classes found for "$_selectedCategory"',
+            style: const TextStyle(
+              fontSize: 14,
+              fontFamily: 'Satoshi',
+              color: Color(0xFF656171),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Column(
+      children: filtered.map((item) {
+        return _buildClassCard(item, _selectedDate);
+      }).toList(),
+    );
+  }
+
+  // Individual Class Card matching reference web app
+  Widget _buildClassCard(
+    GymClassItem item,
+    DateTime date, {
+    bool inModal = false,
+  }) {
+    final isBooked = _isBooked(item, date);
+    final spots = _getAvailableSpots(item, date);
+    final isLimited = spots <= 3 && spots > 0 && !isBooked;
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(17),
+        border: Border.all(color: const Color(0xFFEEEBF2)),
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(17),
+          onTap: () {
+            if (inModal) Navigator.pop(context);
+            _showClassDetailDialog(context, item, date);
+          },
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+            child: Row(
+              children: [
+                // Time column
+                SizedBox(
+                  width: 58,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        item.time,
+                        style: const TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w700,
+                          fontFamily: 'ClashDisplay',
+                          color: Color(0xFF211C2A),
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        '${item.durationMinutes} min',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontFamily: 'Satoshi',
+                          color: Color(0xFF656171),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Container(
+                  height: 38,
+                  width: 1,
+                  color: const Color(0xFFEAE6EF),
+                  margin: const EdgeInsets.only(right: 12),
+                ),
+                // Middle details
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        item.title,
+                        style: const TextStyle(
+                          fontSize: 15.5,
+                          fontWeight: FontWeight.w700,
+                          fontFamily: 'ClashDisplay',
+                          color: Color(0xFF211C2A),
+                          height: 1.15,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        item.instructor,
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontFamily: 'Satoshi',
+                          color: Color(0xFF656171),
+                        ),
+                      ),
+                      if (isLimited) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          '$spots ${spots == 1 ? "spot" : "spots"} left',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            fontFamily: 'Satoshi',
+                            color: Color(0xFF9B4B28), // Burnt orange
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                // Right Action Button
+                GestureDetector(
+                  onTap: () {
+                    if (inModal) Navigator.pop(context);
+                    _showClassDetailDialog(context, item, date);
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 9,
+                    ),
+                    decoration: BoxDecoration(
+                      color: isBooked
+                          ? const Color(0xFFD1FAE5) // Soft green
+                          : const Color(0xFFEEE7FB), // Soft purple
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Text(
+                      isBooked ? 'Booked' : 'Book',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        fontFamily: 'ClashDisplay',
+                        color: isBooked
+                            ? const Color(0xFF047857) // Deep emerald
+                            : const Color(0xFF6632A9), // Rich purple
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
+    );
+  }
+
+  // 6. Trainers Tab
+  Widget _buildTrainersTab() {
+    return Column(
+      children: gymTrainers.map((trainer) {
+        return Container(
+          margin: const EdgeInsets.only(bottom: 8),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(17),
+            border: Border.all(color: const Color(0xFFEEEBF2)),
+          ),
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(17),
+              onTap: () => _showTrainerRosterDialog(context, trainer, _selectedDate),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+                child: Row(
+                  children: [
+                    // Circular initials avatar
+                    Container(
+                      width: 46,
+                      height: 46,
+                      decoration: const BoxDecoration(
+                        color: Color(0xFFECE6F4),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Center(
+                        child: Text(
+                          trainer.initials,
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                            fontFamily: 'ClashDisplay',
+                            color: Color(0xFF623A89),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 14),
+                    // Trainer info
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            trainer.name,
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
+                              fontFamily: 'ClashDisplay',
+                              color: Color(0xFF211C2A),
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            trainer.specialization,
+                            style: const TextStyle(
+                              fontSize: 13,
+                              fontFamily: 'Satoshi',
+                              color: Color(0xFF656171),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    // "Classes" button
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 9,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFEEE7FB),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: const Text(
+                        'Classes',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          fontFamily: 'ClashDisplay',
+                          color: Color(0xFF6632A9),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      }).toList(),
+    );
+  }
+
+  // 7. My Bookings Tab (Reactive with ValueListenableBuilder)
+  Widget _buildMyBookingsTab() {
+    return ValueListenableBuilder<List<BookingModel>>(
+      valueListenable: BookingService.myBookingsNotifier,
+      builder: (context, bookings, _) {
+        final active = bookings.where((b) => b.isConfirmed).toList();
+
+        if (active.isEmpty) {
+          return Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(vertical: 36, horizontal: 20),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: const Color(0xFFEEEBF2)),
+            ),
+            child: Column(
+              children: [
+                const Text(
+                  'No upcoming bookings',
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                    fontFamily: 'ClashDisplay',
+                    color: Color(0xFF211C2A),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                const Text(
+                  'Your reserved classes will appear here.',
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontFamily: 'Satoshi',
+                    color: Color(0xFF656171),
+                  ),
+                ),
+                const SizedBox(height: 18),
+                ElevatedButton(
+                  onPressed: () => setState(() => _selectedTabIndex = 0),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFFEEE7FB),
+                    foregroundColor: const Color(0xFF6632A9),
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 10,
+                    ),
+                  ),
+                  child: const Text(
+                    'Browse classes',
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      fontFamily: 'ClashDisplay',
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          );
+        }
+
+        // Sort active by date
+        active.sort((a, b) => a.bookingDate.compareTo(b.bookingDate));
+
+        // Group by day heading
+        final Map<String, List<BookingModel>> grouped = {};
+        for (final b in active) {
+          final key = _formatDateHeading(b.bookingDate);
+          grouped.putIfAbsent(key, () => []).add(b);
+        }
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: grouped.entries.map((entry) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 10),
+                  child: Text(
+                    entry.key,
+                    style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
+                      fontFamily: 'ClashDisplay',
+                      color: Color(0xFF211C2A),
+                    ),
+                  ),
+                ),
+                ...entry.value.map((b) => _buildBookingCard(b)),
+              ],
+            );
+          }).toList(),
+        );
+      },
+    );
+  }
+
+  // Booking Card in My Bookings
+  Widget _buildBookingCard(BookingModel b) {
+    // Find corresponding GymClassItem for rich modal data
+    GymClassItem? matchedClass;
+    try {
+      matchedClass = availableGymClasses.firstWhere(
+        (c) => c.title.trim().toLowerCase() == b.title.trim().toLowerCase(),
+      );
+    } catch (_) {
+      matchedClass = GymClassItem(
+        id: b.id ?? 'bk_item',
+        title: b.title,
+        instructor: b.instructor,
+        category: b.bookingType,
+        categoryTag: b.bookingType.toUpperCase(),
+        time: b.timeSlot,
+        durationMinutes: b.durationMinutes,
+        intensity: 'Moderate',
+        caloriesBurn: '',
+        description: 'Scheduled gym session.',
+        availableSlots: [b.timeSlot],
+      );
+    }
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(17),
+        border: Border.all(color: const Color(0xFFEEEBF2)),
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(17),
+          onTap: () => _showClassDetailDialog(context, matchedClass!, b.bookingDate),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+            child: Row(
+              children: [
+                SizedBox(
+                  width: 58,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        b.timeSlot,
+                        style: const TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w700,
+                          fontFamily: 'ClashDisplay',
+                          color: Color(0xFF211C2A),
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        '${b.durationMinutes} min',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontFamily: 'Satoshi',
+                          color: Color(0xFF656171),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Container(
+                  height: 38,
+                  width: 1,
+                  color: const Color(0xFFEAE6EF),
+                  margin: const EdgeInsets.only(right: 12),
+                ),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        b.title,
+                        style: const TextStyle(
+                          fontSize: 15.5,
+                          fontWeight: FontWeight.w700,
+                          fontFamily: 'ClashDisplay',
+                          color: Color(0xFF211C2A),
+                          height: 1.15,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        b.instructor,
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontFamily: 'Satoshi',
+                          color: Color(0xFF656171),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 9,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFD1FAE5),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Text(
+                    'Booked',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      fontFamily: 'ClashDisplay',
+                      color: Color(0xFF047857),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  // 8. Class Detail Modal Dialog
+  void _showClassDetailDialog(
+    BuildContext context,
+    GymClassItem item,
+    DateTime date,
+  ) {
+    showDialog(
+      context: context,
+      barrierColor: const Color(0x66211C2A),
+      builder: (dialogCtx) {
+        return StatefulBuilder(
+          builder: (context, setModalState) {
+            final isBooked = _isBooked(item, date);
+            final availableSpots = _getAvailableSpots(item, date);
+
+            return Dialog(
+              backgroundColor: Colors.white,
+              surfaceTintColor: Colors.transparent,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(22),
+              ),
+              insetPadding: const EdgeInsets.symmetric(
+                horizontal: 20,
+                vertical: 24,
+              ),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 440),
+                child: Padding(
+                  padding: const EdgeInsets.all(22),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // Top Row: Category tag + Close button
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            item.categoryTag.toUpperCase(),
+                            style: const TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                              fontFamily: 'ClashDisplay',
+                              color: Color(0xFF6F3ABD),
+                              letterSpacing: 0.5,
+                            ),
+                          ),
+                          InkWell(
+                            onTap: () => Navigator.pop(dialogCtx),
+                            borderRadius: BorderRadius.circular(18),
+                            child: Container(
+                              width: 34,
+                              height: 34,
+                              decoration: const BoxDecoration(
+                                color: Color(0xFFF0EEF4),
+                                shape: BoxShape.circle,
+                              ),
+                              child: const Icon(
+                                Icons.close_rounded,
+                                size: 18,
+                                color: Color(0xFF211C2A),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      // Title
+                      Text(
+                        item.title,
+                        style: const TextStyle(
+                          fontSize: 22,
+                          fontWeight: FontWeight.w700,
+                          fontFamily: 'ClashDisplay',
+                          color: Color(0xFF211C2A),
+                          height: 1.15,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      // Meta: Wed, 25 Nov · 07:00 · 60 min
+                      Text(
+                        _formatModalMeta(date, item),
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontFamily: 'Satoshi',
+                          fontWeight: FontWeight.w500,
+                          color: Color(0xFF655E70),
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      // Description
+                      Text(
+                        item.description,
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontFamily: 'Satoshi',
+                          height: 1.45,
+                          color: Color(0xFF475569),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      // Facts table
+                      _buildFactRow('Trainer', item.instructor),
+                      _buildFactRow('Intensity', item.intensity),
+                      if (item.caloriesBurn.trim().isNotEmpty)
+                        _buildFactRow('Estimated burn', item.caloriesBurn),
+                      _buildFactRow('Availability', '$availableSpots open'),
+                      const SizedBox(height: 20),
+                      // Reserve / Cancel CTA
+                      SizedBox(
+                        width: double.infinity,
+                        height: 46,
+                        child: isBooked
+                            ? ElevatedButton(
+                                onPressed: () async {
+                                  final existing = _getBooking(item, date);
+                                  if (existing != null && existing.id != null) {
+                                    await BookingService.cancelBooking(existing.id!);
+                                  }
+                                  if (context.mounted) {
+                                    Navigator.pop(dialogCtx);
+                                    ScaffoldMessenger.of(this.context).showSnackBar(
+                                      const SnackBar(
+                                        content: Text('Reservation cancelled'),
+                                        backgroundColor: Color(0xFFDC2626),
+                                        behavior: SnackBarBehavior.floating,
+                                      ),
+                                    );
+                                    setState(() {});
+                                  }
+                                },
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: const Color(0xFFFEE2E2),
+                                  foregroundColor: const Color(0xFFDC2626),
+                                  elevation: 0,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                ),
+                                child: const Text(
+                                  'Cancel reservation',
+                                  style: TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w700,
+                                    fontFamily: 'ClashDisplay',
+                                  ),
+                                ),
+                              )
+                            : ElevatedButton(
+                                onPressed: () async {
+                                  final newBooking = BookingModel(
+                                    id: 'bk_${DateTime.now().millisecondsSinceEpoch}',
+                                    userId: 'client_me',
+                                    bookingType: item.category.toLowerCase() == 'pt'
+                                        ? 'pt'
+                                        : 'class',
+                                    title: item.title,
+                                    instructor: item.instructor,
+                                    bookingDate: date,
+                                    timeSlot: item.time,
+                                    durationMinutes: item.durationMinutes,
+                                    location: 'Unit 45 Gym',
+                                    status: 'confirmed',
+                                  );
+                                  await BookingService.createBooking(newBooking);
+                                  if (context.mounted) {
+                                    Navigator.pop(dialogCtx);
+                                    ScaffoldMessenger.of(this.context).showSnackBar(
+                                      SnackBar(
+                                        content: Text('Spot reserved for ${item.title}!'),
+                                        backgroundColor: const Color(0xFF6F3ABD),
+                                        behavior: SnackBarBehavior.floating,
+                                      ),
+                                    );
+                                    setState(() {});
+                                  }
+                                },
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: const Color(0xFF6F3ABD),
+                                  foregroundColor: Colors.white,
+                                  elevation: 0,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                ),
+                                child: const Text(
+                                  'Reserve spot',
+                                  style: TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w700,
+                                    fontFamily: 'ClashDisplay',
+                                  ),
+                                ),
+                              ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Widget _buildFactRow(String label, String value) {
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 9),
+      decoration: const BoxDecoration(
+        border: Border(
+          top: BorderSide(color: Color(0xFFECE9F0), width: 1),
+        ),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(
+            label,
+            style: const TextStyle(
+              fontSize: 14,
+              fontFamily: 'Satoshi',
+              color: Color(0xFF656171),
+            ),
+          ),
+          Text(
+            value,
+            style: const TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
+              fontFamily: 'Satoshi',
+              color: Color(0xFF211C2A),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // 9. Trainer Roster Modal Dialog
+  void _showTrainerRosterDialog(
+    BuildContext context,
+    TrainerProfile trainer,
+    DateTime date,
+  ) {
+    final trainerClasses = availableGymClasses.where((c) {
+      final tName = trainer.name.toLowerCase();
+      final cName = c.instructor.toLowerCase();
+      return tName.contains(cName) ||
+          cName.contains(trainer.shortName.toLowerCase());
+    }).toList();
+
+    showDialog(
+      context: context,
+      barrierColor: const Color(0x66211C2A),
+      builder: (dialogCtx) {
+        return Dialog(
+          backgroundColor: Colors.white,
+          surfaceTintColor: Colors.transparent,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(22),
+          ),
+          insetPadding: const EdgeInsets.symmetric(
+            horizontal: 20,
+            vertical: 24,
+          ),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 440),
+            child: Padding(
+              padding: const EdgeInsets.all(22),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              trainer.name,
+                              style: const TextStyle(
+                                fontSize: 20,
+                                fontWeight: FontWeight.w700,
+                                fontFamily: 'ClashDisplay',
+                                color: Color(0xFF211C2A),
+                              ),
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              _formatDateHeading(date),
+                              style: const TextStyle(
+                                fontSize: 13,
+                                fontFamily: 'Satoshi',
+                                color: Color(0xFF655E70),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      InkWell(
+                        onTap: () => Navigator.pop(dialogCtx),
+                        borderRadius: BorderRadius.circular(18),
+                        child: Container(
+                          width: 34,
+                          height: 34,
+                          decoration: const BoxDecoration(
+                            color: Color(0xFFF0EEF4),
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(
+                            Icons.close_rounded,
+                            size: 18,
+                            color: Color(0xFF211C2A),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  if (trainerClasses.isEmpty)
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 24),
+                      child: Center(
+                        child: Text(
+                          'No classes scheduled for this trainer on this day.',
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontFamily: 'Satoshi',
+                            color: Color(0xFF656171),
+                          ),
+                        ),
+                      ),
+                    )
+                  else
+                    ...trainerClasses.map((item) {
+                      return _buildClassCard(item, date, inModal: true);
+                    }),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 }

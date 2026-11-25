@@ -34,6 +34,14 @@ class TrainerProfile {
     required this.bio,
     required this.badgeText,
   });
+
+  String get initials => name
+      .split(' ')
+      .where((p) => p.isNotEmpty)
+      .map((p) => p[0])
+      .take(2)
+      .join('')
+      .toUpperCase();
 }
 
 const List<TrainerProfile> gymTrainers = [
@@ -47,7 +55,7 @@ const List<TrainerProfile> gymTrainers = [
     imageUrl:
         'https://images.unsplash.com/photo-1594381898411-846e7d193883?auto=format&fit=crop&w=600&q=80',
     experience: '6+ years',
-    specialization: 'Strength & Hypertrophy',
+    specialization: 'PT · Strength',
     trainingFocus: 'Barbell Compound & Glute Hypertrophy',
     certification: 'ACE Certified PT, CSCS',
     rating: 4.9,
@@ -56,52 +64,49 @@ const List<TrainerProfile> gymTrainers = [
     bio:
         'Specializing in progressive overload, biomechanics, and sustainable nutrition. Passionate about empowering athletes to shatter PRs safely.',
     availableSlots: [
-      '06:30 AM',
-      '08:00 AM',
-      '10:30 AM',
+      '07:00 AM',
+      '10:00 AM',
       '04:30 PM',
       '06:00 PM',
-      '07:30 PM',
     ],
   ),
   TrainerProfile(
     id: 'trainer-alex',
     name: 'Alex Rivera',
-    shortName: 'Coach Alex',
-    role: 'Head of HIIT & Functional Conditioning',
+    shortName: 'Alex',
+    role: 'Head of HIIT, Cycling & Boxing',
     email: 'alex@unit45gym.com',
     phone: '+91 98765 43211',
     imageUrl:
         'https://images.unsplash.com/photo-1567013127542-490d757e51fc?auto=format&fit=crop&w=600&q=80',
     experience: '8+ years',
-    specialization: 'HIIT & Calisthenics',
+    specialization: 'HIIT · Cycling · Boxing',
     trainingFocus: 'VO2 Max, Agility & Core Power',
     certification: 'NSCA-CSCS, EXOS Performance',
     rating: 4.8,
     reviewsCount: 98,
-    badgeText: 'HIIT Master',
+    badgeText: 'HIIT & Conditioning Master',
     bio:
         'Former collegiate track athlete dedicated to torching fat, building relentless stamina, and sharpening athletic reflexes.',
     availableSlots: [
-      '07:00 AM',
-      '09:00 AM',
+      '08:00 AM',
       '11:30 AM',
       '05:00 PM',
       '06:30 PM',
     ],
   ),
   TrainerProfile(
-    id: 'trainer-elena',
-    name: 'Elena Smith',
-    shortName: 'Elena',
+    id: 'trainer-maya',
+    name: 'Maya Nair',
+    shortName: 'Maya',
     role: 'Master Yoga & Joint Mobility Specialist',
-    email: 'elena@unit45gym.com',
+    email: 'maya@unit45gym.com',
     phone: '+91 98765 43212',
     imageUrl:
         'https://images.unsplash.com/photo-1518611012118-696072aa579a?auto=format&fit=crop&w=600&q=80',
     experience: '7+ years',
-    specialization: 'Vinyasa & Mobility',
-    trainingFocus: 'Deep Hip Openers, Spine Health & Recovery',
+    specialization: 'Yoga',
+    trainingFocus: 'Deep Hip Openers, Spine Health & Breathwork',
     certification: 'RYT-500 Yoga Alliance, FRC Coach',
     rating: 4.95,
     reviewsCount: 116,
@@ -111,22 +116,21 @@ const List<TrainerProfile> gymTrainers = [
     availableSlots: [
       '06:30 AM',
       '08:30 AM',
-      '12:00 PM',
+      '12:30 PM',
       '06:00 PM',
-      '07:30 PM',
     ],
   ),
   TrainerProfile(
     id: 'trainer-marcus',
     name: 'Marcus Vance',
-    shortName: 'Coach Marcus',
+    shortName: 'Marcus',
     role: 'Director of Cardio Endurance & Cycling',
     email: 'marcus@unit45gym.com',
     phone: '+91 98765 43213',
     imageUrl:
         'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=600&q=80',
     experience: '5+ years',
-    specialization: 'Indoor Cycling & Thresholds',
+    specialization: 'Cycling & Cardio',
     trainingFocus: 'Heart Rate Zone Training & Lactate Threshold',
     certification: 'NASM-CPT, Schwinn Master Trainer',
     rating: 4.85,
@@ -137,9 +141,7 @@ const List<TrainerProfile> gymTrainers = [
     availableSlots: [
       '07:30 AM',
       '09:30 AM',
-      '04:00 PM',
-      '05:30 PM',
-      '07:00 PM',
+      '05:00 PM',
     ],
   ),
 ];
@@ -149,7 +151,8 @@ class GymClassItem {
   final String title;
   final String instructor;
   final String category; // 'PT' or 'Class'
-  final String categoryTag; // 'Strength', 'HIIT', 'Yoga', 'Cycling', 'Boxing'
+  final String categoryTag; // 'PT', 'Strength', 'HIIT', 'Yoga', 'Cycling', 'Boxing'
+  final String time;
   final int durationMinutes;
   final String intensity;
   final String caloriesBurn;
@@ -165,6 +168,7 @@ class GymClassItem {
     required this.instructor,
     required this.category,
     this.categoryTag = 'Strength',
+    this.time = '08:00',
     required this.durationMinutes,
     required this.intensity,
     required this.caloriesBurn,
@@ -177,7 +181,7 @@ class GymClassItem {
 
   int get remainingSpots => (maxCapacity - bookedCount).clamp(0, maxCapacity);
   bool get isFull => remainingSpots <= 0;
-  bool get isFillingFast => remainingSpots <= 4 && remainingSpots > 0;
+  bool get isFillingFast => remainingSpots <= 3 && remainingSpots > 0;
 }
 
 const List<GymClassItem> availableGymClasses = [
@@ -186,23 +190,17 @@ const List<GymClassItem> availableGymClasses = [
     title: '1-on-1 PT Coaching',
     instructor: 'Georgia Miller',
     category: 'PT',
-    categoryTag: 'Strength',
+    categoryTag: 'PT',
+    time: '07:00',
     durationMinutes: 60,
     intensity: 'High',
-    caloriesBurn: '450 - 600 kcal',
+    caloriesBurn: '450–600 kcal',
     description:
-        'Personalized strength & hypertrophy workout with Georgia. Form coaching, progressive overload, and tailored recovery.',
-    availableSlots: [
-      '06:30 AM',
-      '08:00 AM',
-      '10:30 AM',
-      '04:30 PM',
-      '06:00 PM',
-      '07:30 PM',
-    ],
+        'Personalized strength and hypertrophy work with individual form coaching.',
+    availableSlots: ['07:00'],
     imageTag: 'pt',
-    maxCapacity: 1,
-    bookedCount: 0,
+    maxCapacity: 2,
+    bookedCount: 1, // 1 spot left
   ),
   GymClassItem(
     id: 'hiit-blast',
@@ -210,102 +208,83 @@ const List<GymClassItem> availableGymClasses = [
     instructor: 'Alex Rivera',
     category: 'Class',
     categoryTag: 'HIIT',
+    time: '08:00',
     durationMinutes: 45,
-    intensity: 'Very High',
-    caloriesBurn: '500 - 650 kcal',
+    intensity: 'Very high',
+    caloriesBurn: '500–650 kcal',
     description:
-        'Fast-paced circuit training with plyometrics, kettlebells, and bodyweight intervals to push your VO2 max.',
-    availableSlots: [
-      '07:00 AM',
-      '09:00 AM',
-      '05:00 PM',
-      '06:30 PM',
-    ],
+        'A circuit of plyometrics, kettlebells and bodyweight intervals.',
+    availableSlots: ['08:00'],
     imageTag: 'hiit',
-    maxCapacity: 20,
-    bookedCount: 17,
+    maxCapacity: 10,
+    bookedCount: 7, // 3 spots left
   ),
   GymClassItem(
     id: 'strength-cond',
-    title: 'Strength & Conditioning Group',
+    title: 'Strength & Conditioning',
     instructor: 'Georgia Miller',
     category: 'Class',
     categoryTag: 'Strength',
+    time: '10:00',
     durationMinutes: 60,
     intensity: 'High',
-    caloriesBurn: '400 - 550 kcal',
+    caloriesBurn: '400–550 kcal',
     description:
-        'Compound barbell movements (squat, bench, deadlift) combined with functional accessory work.',
-    availableSlots: [
-      '08:00 AM',
-      '11:00 AM',
-      '05:30 PM',
-      '07:00 PM',
-    ],
+        'Practice compound barbell lifts followed by conditioning work.',
+    availableSlots: ['10:00'],
     imageTag: 'strength',
-    maxCapacity: 16,
-    bookedCount: 14,
+    maxCapacity: 12,
+    bookedCount: 4, // 8 open
   ),
   GymClassItem(
-    id: 'power-yoga',
-    title: 'Power Yoga & Deep Mobility',
-    instructor: 'Elena Smith',
+    id: 'midday-flow',
+    title: 'Midday Flow',
+    instructor: 'Maya Nair',
     category: 'Class',
     categoryTag: 'Yoga',
-    durationMinutes: 60,
-    intensity: 'Moderate',
-    caloriesBurn: '250 - 350 kcal',
+    time: '12:30',
+    durationMinutes: 45,
+    intensity: 'Low',
+    caloriesBurn: '',
     description:
-        'Athletic Vinyasa flow focusing on joint mobility, hip openers, hamstring flexibility, and mental calm.',
-    availableSlots: [
-      '06:30 AM',
-      '08:30 AM',
-      '06:00 PM',
-    ],
+        'Move through a sequence of poses with guided breathwork.',
+    availableSlots: ['12:30'],
     imageTag: 'yoga',
-    maxCapacity: 24,
-    bookedCount: 22,
+    maxCapacity: 15,
+    bookedCount: 6, // 9 open
   ),
   GymClassItem(
-    id: 'spin-cycle',
-    title: 'Spin & Cardio Cycling',
-    instructor: 'Marcus Vance',
+    id: 'ride-club',
+    title: 'Ride Club',
+    instructor: 'Alex Rivera',
     category: 'Class',
     categoryTag: 'Cycling',
+    time: '17:00',
     durationMinutes: 45,
     intensity: 'High',
-    caloriesBurn: '450 - 600 kcal',
+    caloriesBurn: '',
     description:
-        'Rhythmic indoor cycling with climb simulations, sprint intervals, and cardio endurance beats.',
-    availableSlots: [
-      '07:30 AM',
-      '09:30 AM',
-      '05:00 PM',
-      '06:30 PM',
-    ],
+        'A coached indoor ride with climbs and recovery intervals.',
+    availableSlots: ['17:00'],
     imageTag: 'spin',
-    maxCapacity: 25,
-    bookedCount: 21,
+    maxCapacity: 16,
+    bookedCount: 10, // 6 open
   ),
   GymClassItem(
-    id: 'boxing-agility',
-    title: 'Boxing & Functional Agility',
-    instructor: 'Georgia Miller',
+    id: 'boxing-basics',
+    title: 'Boxing Basics',
+    instructor: 'Alex Rivera',
     category: 'Class',
     categoryTag: 'Boxing',
+    time: '18:30',
     durationMinutes: 50,
-    intensity: 'High',
-    caloriesBurn: '480 - 620 kcal',
+    intensity: 'Moderate',
+    caloriesBurn: '',
     description:
-        'Punching combinations on heavy bags, jump rope footwork, reaction drills, and rotational core work.',
-    availableSlots: [
-      '08:00 AM',
-      '10:00 AM',
-      '06:00 PM',
-      '07:30 PM',
-    ],
+        'Work on footwork, combinations and pad drills.',
+    availableSlots: ['18:30'],
     imageTag: 'boxing',
-    maxCapacity: 18,
-    bookedCount: 11,
+    maxCapacity: 14,
+    bookedCount: 9, // 5 open
   ),
 ];
