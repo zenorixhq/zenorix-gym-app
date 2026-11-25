@@ -34,6 +34,15 @@ class WorkoutScreen extends StatelessWidget {
     'December'
   ];
 
+  static String _formatStartButton(String title) {
+    final clean = title.trim();
+    final words = clean.split(' ');
+    if (words.length >= 3 && (words[1] == '&' || words[1].toLowerCase() == 'and')) {
+      return 'Start ${words[0]} ${words[1]} ${words[2]}';
+    }
+    return 'Start ${words.take(2).join(' ')}';
+  }
+
   @override
   Widget build(BuildContext context) {
     final currentMonth = _months[DateTime.now().month - 1];
@@ -169,14 +178,14 @@ class WorkoutScreen extends StatelessWidget {
                     exercises: upcomingExercises,
                     isCoachAssigned: true,
                     startButtonText: activeCoachPlan != null
-                        ? 'Start ${activeCoachPlan.title.split(' ').take(2).join(' ')}'
+                        ? _formatStartButton(activeCoachPlan.title)
                         : 'Start Plan',
                     onStart: upcomingExercises.isNotEmpty
                         ? () {
-                            final prog = (hasAssignedProg
-                                ? WorkoutLibraryService.getProgramById(assignedProgId)
-                                : (activeCoachPlan != null
-                                    ? WorkoutLibraryService.programFromCoachPlan(activeCoachPlan)
+                            final prog = (customPlan != null
+                                ? WorkoutLibraryService.programFromCoachPlan(customPlan)
+                                : (hasAssignedProg
+                                    ? WorkoutLibraryService.getProgramById(assignedProgId)
                                     : WorkoutLibraryService.defaultWorkout));
                             context.push(AppRoutes.workoutDetails, extra: prog);
                           }

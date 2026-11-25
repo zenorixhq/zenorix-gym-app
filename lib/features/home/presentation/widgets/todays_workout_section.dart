@@ -30,11 +30,11 @@ class TodaysWorkoutSection extends StatelessWidget {
         final assignedProgId = client?.assignedProgramId;
         final hasAssignedProg = assignedProgId != null && assignedProgId.isNotEmpty;
 
-        final assignedProgram = hasAssignedProg
-            ? WorkoutLibraryService.getProgramById(assignedProgId)
-            : (customPlan != null
-                ? WorkoutLibraryService.programFromCoachPlan(customPlan)
-                : WorkoutLibraryService.defaultWorkout);
+        final assignedProgram = (customPlan != null
+            ? WorkoutLibraryService.programFromCoachPlan(customPlan)
+            : (hasAssignedProg
+                ? WorkoutLibraryService.getProgramById(assignedProgId)
+                : WorkoutLibraryService.defaultWorkout));
 
         final planTitle = assignedProgram.title;
         final isCompleted = WorkoutService.isTodayWorkoutCompleted ||
@@ -131,43 +131,76 @@ class TodaysWorkoutSection extends StatelessWidget {
                               ),
                             ],
                             const SizedBox(height: AppSpacing.md),
-                            ElevatedButton.icon(
-                              onPressed: () {
-                                context.push(
-                                  AppRoutes.workoutDetails,
-                                  extra: assignedProgram,
-                                );
-                              },
-                              icon: Icon(
-                                isCompleted
-                                    ? Icons.check_rounded
-                                    : Icons.play_circle_fill_outlined,
-                                size: 18,
-                              ),
-                              label: Text(
-                                isCompleted
-                                    ? 'View Logged Workout'
-                                    : 'Begin Workout',
-                                style: const TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w600,
-                                  fontFamily: 'ClashDisplay',
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                ElevatedButton.icon(
+                                  onPressed: () {
+                                    context.push(
+                                      AppRoutes.workoutDetails,
+                                      extra: assignedProgram,
+                                    );
+                                  },
+                                  icon: Icon(
+                                    isCompleted
+                                        ? Icons.check_rounded
+                                        : Icons.play_circle_fill_outlined,
+                                    size: 18,
+                                  ),
+                                  label: Text(
+                                    isCompleted
+                                        ? 'View Logged Workout'
+                                        : 'Begin Workout',
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                      fontFamily: 'ClashDisplay',
+                                    ),
+                                  ),
+                                  style: ElevatedButton.styleFrom(
+                                    foregroundColor: AppColors.white,
+                                    backgroundColor: isCompleted
+                                        ? const Color(0xFF059669)
+                                        : AppColors.pinkDark,
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: AppSpacing.lg,
+                                      vertical: 10,
+                                    ),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                    elevation: 0,
+                                  ),
                                 ),
-                              ),
-                              style: ElevatedButton.styleFrom(
-                                foregroundColor: AppColors.white,
-                                backgroundColor: isCompleted
-                                    ? const Color(0xFF059669)
-                                    : AppColors.pinkDark,
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: AppSpacing.lg,
-                                  vertical: 10,
-                                ),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(10),
-                                ),
-                                elevation: 0,
-                              ),
+                                if (isCompleted) ...[
+                                  const SizedBox(width: 8),
+                                  OutlinedButton.icon(
+                                    onPressed: () {
+                                      CoachStudioService.clearMemberWorkoutCompletedToday(client?.id ?? 0);
+                                    },
+                                    icon: const Icon(
+                                      Icons.refresh_rounded,
+                                      size: 14,
+                                      color: Color(0xFF0F766E),
+                                    ),
+                                    label: const Text(
+                                      'Restart',
+                                      style: TextStyle(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w700,
+                                        color: Color(0xFF0F766E),
+                                      ),
+                                    ),
+                                    style: OutlinedButton.styleFrom(
+                                      side: const BorderSide(color: Color(0xFF10B981)),
+                                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(10),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ],
                             ),
                           ],
                         ),

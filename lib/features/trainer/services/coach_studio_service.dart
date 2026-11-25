@@ -6,7 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class CoachStudioService {
-  static const String _prefKey = 'unit45_coach_studio_v1';
+  static const String _prefKey = 'unit45_coach_studio_v2';
 
   static final List<CoachWorkoutPlan> templatePlans = [
     const CoachWorkoutPlan(
@@ -80,6 +80,16 @@ class CoachStudioService {
     return completedMembersTodayNotifier.value.contains(memberId);
   }
 
+  static void clearMemberWorkoutCompletedToday(int memberId) {
+    final set = Set<int>.from(completedMembersTodayNotifier.value);
+    set.remove(memberId);
+    completedMembersTodayNotifier.value = set;
+    if (memberId == 0) {
+      WorkoutService.isTodayWorkoutCompletedNotifier.value = false;
+    }
+    _persist();
+  }
+
   static bool _initialized = false;
 
   static List<CoachSession> get _defaultSessions => [
@@ -88,9 +98,20 @@ class CoachStudioService {
           time: '09:00',
           memberIndex: 0,
           type: '1-on-1 PT',
-          duration: '45 min',
+          duration: '50 min',
           status: 'Scheduled',
-          customPlan: templatePlans[0],
+          customPlan: const CoachWorkoutPlan(
+            title: 'Chest & Shoulders Hypertrophy',
+            category: 'Chest',
+            duration: '50 min',
+            exercises: [
+              CoachExercise(name: 'Bench Press', target: '3 × 10', cue: 'Full stretch at bottom, drive up'),
+              CoachExercise(name: 'Incline Dumbbell Press', target: '3 × 12', cue: '30 degree incline, flared elbows at 45'),
+              CoachExercise(name: 'Chest Fly', target: '3 × 12', cue: 'Deep pec stretch, squeeze at top'),
+              CoachExercise(name: 'Pec Deck Fly', target: '3 × 15', cue: 'Lock arms, feel chest contraction'),
+              CoachExercise(name: 'Dumbbell Lateral Raise', target: '4 × 15', cue: 'Lead with elbows, strict control'),
+            ],
+          ),
         ),
         CoachSession(
           id: 's_1',
@@ -147,8 +168,19 @@ class CoachStudioService {
           trainingFocus: 'Strength & Hypertrophy',
           tags: const ['1-on-1 PT', 'Hypertrophy', 'Active'],
           assignedPlanIndex: 0,
-          assignedProgramId: 'chest_shoulders_hypertrophy',
-          customPlan: templatePlans[0],
+          assignedProgramId: 'chest_shoulders_blast',
+          customPlan: const CoachWorkoutPlan(
+            title: 'Chest & Shoulders Hypertrophy',
+            category: 'Chest',
+            duration: '50 min',
+            exercises: [
+              CoachExercise(name: 'Bench Press', target: '3 × 10', cue: 'Full stretch at bottom, drive up'),
+              CoachExercise(name: 'Incline Dumbbell Press', target: '3 × 12', cue: '30 degree incline, flared elbows at 45'),
+              CoachExercise(name: 'Chest Fly', target: '3 × 12', cue: 'Deep pec stretch, squeeze at top'),
+              CoachExercise(name: 'Pec Deck Fly', target: '3 × 15', cue: 'Lock arms, feel chest contraction'),
+              CoachExercise(name: 'Dumbbell Lateral Raise', target: '4 × 15', cue: 'Lead with elbows, strict control'),
+            ],
+          ),
           assignedDietPlan: const CoachDietPlan(
             calories: 2450,
             protein: 175,
@@ -170,10 +202,31 @@ class CoachStudioService {
             ),
             CoachUpcomingWorkout(
               name: 'Incline Dumbbell Press',
-              date: _dateOffset(2),
+              date: _dateOffset(1),
               sets: '3',
               reps: '12',
               weight: '22',
+            ),
+            CoachUpcomingWorkout(
+              name: 'Chest Fly',
+              date: _dateOffset(2),
+              sets: '3',
+              reps: '12',
+              weight: '14',
+            ),
+            CoachUpcomingWorkout(
+              name: 'Pec Deck Fly',
+              date: _dateOffset(3),
+              sets: '3',
+              reps: '15',
+              weight: '45',
+            ),
+            CoachUpcomingWorkout(
+              name: 'Dumbbell Lateral Raise',
+              date: _dateOffset(4),
+              sets: '4',
+              reps: '15',
+              weight: '10',
             ),
           ],
         ),
@@ -307,7 +360,7 @@ class CoachStudioService {
 
     try {
       final prefs = await SharedPreferences.getInstance();
-      final raw = prefs.getString(_prefKey);
+      final raw = prefs.getString(_prefKey) ?? prefs.getString('unit45_coach_studio_v1');
       if (raw != null && raw.isNotEmpty) {
         final decoded = jsonDecode(raw);
         if (decoded is Map) {
@@ -321,25 +374,42 @@ class CoachStudioService {
           }
 
           if (decodedMap['members'] is List) {
-            membersNotifier.value = (decodedMap['members'] as List)
+            final list = (decodedMap['members'] as List)
                 .map((m) => CoachMember.fromJson(Map<String, dynamic>.from(m as Map)))
                 .toList();
+
+            // Upgrade member 0 (Anagh Sanil) if still on old 'Upper body strength' or only 2 upcoming workouts
+            final idx0 = list.indexWhere((m) => m.id == 0);
+            if (idx0 != -1) {
+              final m0 = list[idx0];
+              final isOldPlan = m0.customPlan?.title == 'Upper body strength' ||
+                  m0.upcomingWorkouts.length < 5;
+              if (isOldPlan) {
+                final def0 = _defaultMembers.first;
+                list[idx0] = m0.copyWith(
+                  assignedProgramId: def0.assignedProgramId,
+                  customPlan: def0.customPlan,
+                  upcomingWorkouts: def0.upcomingWorkouts,
+                );
+              }
+            }
+            membersNotifier.value = list;
           } else {
             membersNotifier.value = _defaultMembers;
           }
 
           if (decodedMap['completedMembersToday'] is List) {
-            completedMembersTodayNotifier.value = (decodedMap['completedMembersToday'] as List)
+            final compSet = (decodedMap['completedMembersToday'] as List)
                 .map((e) => (e as num).toInt())
                 .toSet();
-          } else {
-            // Infer from completed sessions
-            final compSet = <int>{};
-            for (final s in sessionsNotifier.value) {
-              if (s.isCompleted) compSet.add(s.memberIndex);
-            }
+            compSet.remove(0);
             completedMembersTodayNotifier.value = compSet;
+          } else {
+            completedMembersTodayNotifier.value = {};
           }
+
+          WorkoutService.isTodayWorkoutCompletedNotifier.value = false;
+          await _persist();
           return;
         }
       }
@@ -350,6 +420,7 @@ class CoachStudioService {
     sessionsNotifier.value = _defaultSessions;
     membersNotifier.value = _defaultMembers;
     completedMembersTodayNotifier.value = {};
+    WorkoutService.isTodayWorkoutCompletedNotifier.value = false;
     await _persist();
   }
 
@@ -498,11 +569,17 @@ class CoachStudioService {
     );
     membersNotifier.value = list;
 
+    // Reset completed today state so client can do their newly edited plan
+    clearMemberWorkoutCompletedToday(memberId);
+
     // Also update any scheduled sessions for this member
     final sList = List<CoachSession>.from(sessionsNotifier.value);
     for (int i = 0; i < sList.length; i++) {
       if (sList[i].memberIndex == memberId && sList[i].type == '1-on-1 PT') {
-        sList[i] = sList[i].copyWith(customPlan: plan);
+        sList[i] = sList[i].copyWith(
+          customPlan: plan,
+          status: 'Scheduled',
+        );
       }
     }
     sessionsNotifier.value = sList;
@@ -557,11 +634,17 @@ class CoachStudioService {
     );
     membersNotifier.value = list;
 
+    // Reset completed today state so client can start their new workout
+    clearMemberWorkoutCompletedToday(memberId);
+
     // Update scheduled sessions
     final sList = List<CoachSession>.from(sessionsNotifier.value);
     for (int i = 0; i < sList.length; i++) {
       if (sList[i].memberIndex == memberId && sList[i].type == '1-on-1 PT') {
-        sList[i] = sList[i].copyWith(customPlan: coachPlan);
+        sList[i] = sList[i].copyWith(
+          customPlan: coachPlan,
+          status: 'Scheduled',
+        );
       }
     }
     sessionsNotifier.value = sList;
@@ -594,11 +677,17 @@ class CoachStudioService {
     );
     membersNotifier.value = list;
 
+    // Reset completed today state
+    clearMemberWorkoutCompletedToday(memberId);
+
     // Update scheduled sessions
     final sList = List<CoachSession>.from(sessionsNotifier.value);
     for (int i = 0; i < sList.length; i++) {
       if (sList[i].memberIndex == memberId && sList[i].type == '1-on-1 PT') {
-        sList[i] = sList[i].copyWith(customPlan: plan);
+        sList[i] = sList[i].copyWith(
+          customPlan: plan,
+          status: 'Scheduled',
+        );
       }
     }
     sessionsNotifier.value = sList;
@@ -673,6 +762,9 @@ class CoachStudioService {
       }
     }
     sessionsNotifier.value = sList;
+
+    // Reset completed today state
+    clearMemberWorkoutCompletedToday(memberId);
 
     await _persist();
   }
