@@ -1,9 +1,7 @@
 import 'package:fitnessapp/app/routes.dart';
 import 'package:fitnessapp/app/theme/app_colors.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
-import 'package:fitnessapp/features/trainer/models/coach_studio_models.dart';
 import 'package:fitnessapp/features/trainer/services/coach_studio_service.dart';
-import 'package:fitnessapp/features/workout/data/workout_dummy_data.dart';
 import 'package:fitnessapp/features/workout/models/workout_exercise.dart';
 import 'package:fitnessapp/features/workout/presentation/widgets/recent_workouts_section.dart';
 import 'package:fitnessapp/features/workout/presentation/widgets/rest_day_recovery_card.dart';
@@ -35,192 +33,6 @@ class WorkoutScreen extends StatelessWidget {
     'November',
     'December'
   ];
-
-  Widget _buildCoachPlanCard(
-    BuildContext context,
-    CoachMember member,
-    CoachWorkoutPlan plan,
-  ) {
-    final isCompleted = WorkoutService.isTodayWorkoutCompleted ||
-        CoachStudioService.isMemberWorkoutCompletedToday(member.id);
-
-    return Container(
-      width: double.infinity,
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFF2E1A47), Color(0xFF1B0B2E)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFFD4B151), width: 1.2),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFFDAB72E).withValues(alpha: 0.15),
-            blurRadius: 16,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      padding: const EdgeInsets.all(18),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Row(
-                children: [
-                  Container(
-                    width: 32,
-                    height: 32,
-                    decoration: const BoxDecoration(
-                      color: Color(0xFFE9E2FA),
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Center(
-                      child: Text(
-                        'AS',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w800,
-                          color: Color(0xFF6941AF),
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  const Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'COACH ASSIGNED PLAN',
-                        style: TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.w700,
-                          color: Color(0xFFD4B151),
-                          letterSpacing: 0.8,
-                        ),
-                      ),
-                      Text(
-                        'Coach A. Shah',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: Colors.white70,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF10B981).withValues(alpha: 0.2),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: const Color(0xFF10B981)),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(Icons.check_circle,
-                        size: 10, color: Color(0xFF10B981)),
-                    const SizedBox(width: 4),
-                    Text(
-                      isCompleted ? 'COMPLETED' : 'ACTIVE',
-                      style: const TextStyle(
-                        fontSize: 9,
-                        fontWeight: FontWeight.w800,
-                        color: Color(0xFF10B981),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Text(
-            plan.title,
-            style: const TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.w700,
-              fontFamily: 'ClashDisplay',
-              color: Colors.white,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            '${plan.category} · ${plan.duration} · ${plan.exercises.length} Exercises',
-            style: const TextStyle(fontSize: 12, color: Colors.white70),
-          ),
-          if (member.note.isNotEmpty) ...[
-            const SizedBox(height: 8),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.08),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Text(
-                'Coach cue: "${member.note}"',
-                style: const TextStyle(
-                  fontSize: 11,
-                  fontStyle: FontStyle.italic,
-                  color: Color(0xFFDFD6C8),
-                ),
-              ),
-            ),
-          ],
-          const SizedBox(height: 14),
-          SizedBox(
-            width: double.infinity,
-            child: ElevatedButton.icon(
-              onPressed: () {
-                final program = (member.assignedProgramId != null &&
-                        member.assignedProgramId!.isNotEmpty)
-                    ? WorkoutLibraryService.getProgramById(
-                        member.assignedProgramId!)
-                    : WorkoutLibraryService.programFromCoachPlan(plan);
-                context.push(
-                  AppRoutes.workoutDetails,
-                  extra: program,
-                );
-              },
-              icon: Icon(
-                isCompleted ? Icons.check_circle_rounded : Icons.play_circle_fill,
-                size: 18,
-              ),
-              label: Text(
-                isCompleted
-                    ? 'Workout Logged Today ✓'
-                    : 'Start Today\'s Session',
-                style: const TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                  fontFamily: 'ClashDisplay',
-                ),
-              ),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: isCompleted
-                    ? const Color(0xFF10B981)
-                    : const Color(0xFFD4B151),
-                foregroundColor: isCompleted
-                    ? Colors.white
-                    : const Color(0xFF1B0B2E),
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                elevation: 0,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -286,7 +98,31 @@ class WorkoutScreen extends StatelessWidget {
                           : match.recommendedWeight,
                     );
                   }).toList()
-                : WorkoutDummyData.chestWorkout;
+                : (activeCoachPlan != null
+                    ? activeCoachPlan.exercises.map((e) {
+                        final rawSets = e.target.contains('×')
+                            ? e.target.split('×').first.trim()
+                            : (e.target.contains('·')
+                                ? e.target.split('·').first.trim()
+                                : '3');
+                        final rawReps = e.target.contains('×')
+                            ? e.target.split('×').last.trim()
+                            : (e.target.contains('·')
+                                ? e.target.split('·').last.trim()
+                                : '10');
+                        return WorkoutExercise(
+                          title: e.name,
+                          image: 'assets/images/workout/exercise_card_image.png',
+                          sets: rawSets.contains('Set') ? rawSets : '$rawSets Sets',
+                          reps: rawReps.contains('Rep') ? rawReps : '$rawReps Reps',
+                          recommendedWeight: 'Bodyweight',
+                          primaryMuscle: 'Strength',
+                          equipment: 'Gym',
+                          difficulty: 'Intermediate',
+                          category: 'Coach Prescribed',
+                        );
+                      }).toList()
+                    : <WorkoutExercise>[]);
 
             return SingleChildScrollView(
               physics: const AlwaysScrollableScrollPhysics(
@@ -318,25 +154,87 @@ class WorkoutScreen extends StatelessWidget {
                   const SizedBox(height: AppSpacing.lg),
                   const WeeklyCalendar(),
                   const SizedBox(height: AppSpacing.lg),
-
-                  // Coach Assigned Plan Card (if available)
-                  if (activeCoachPlan != null && client != null) ...[
-                    _buildCoachPlanCard(context, client, activeCoachPlan),
-                    const SizedBox(height: AppSpacing.lg),
-                  ],
-
                   const RestDayRecoveryCard(),
                   const SizedBox(height: AppSpacing.xxl),
-                  WorkoutReportSection(),
-                  const SizedBox(height: AppSpacing.xxl),
-                  const RecentWorkoutsSection(),
-                  const SizedBox(height: AppSpacing.xxl),
+
+                  // Upcoming Plans Section (Coach Assigned Routines)
                   WorkoutListSection(
-                    title: upcomingList.isNotEmpty
-                        ? "Upcoming plans (${upcomingList.length} scheduled)"
+                    title: upcomingExercises.isNotEmpty
+                        ? "Upcoming plans (${upcomingExercises.length} scheduled)"
                         : "Upcoming plans",
                     exercises: upcomingExercises,
                     isCoachAssigned: true,
+                    startButtonText: activeCoachPlan != null
+                        ? 'Start ${activeCoachPlan.title.split(' ').take(2).join(' ')}'
+                        : 'Start Plan',
+                    onStart: upcomingExercises.isNotEmpty
+                        ? () {
+                            final prog = (hasAssignedProg
+                                ? WorkoutLibraryService.getProgramById(assignedProgId)
+                                : (activeCoachPlan != null
+                                    ? WorkoutLibraryService.programFromCoachPlan(activeCoachPlan)
+                                    : WorkoutLibraryService.defaultWorkout));
+                            context.push(AppRoutes.workoutDetails, extra: prog);
+                          }
+                        : null,
+                    onLogProgress: upcomingExercises.isNotEmpty
+                        ? () async {
+                            final planTitle = activeCoachPlan?.title ??
+                                (upcomingList.isNotEmpty
+                                    ? upcomingList.first.name
+                                    : 'Coach Assigned Workout');
+                            final confirm = await showDialog<bool>(
+                              context: context,
+                              builder: (ctx) => AlertDialog(
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                                title: const Text(
+                                  'Log Workout Progress?',
+                                  style: TextStyle(fontFamily: 'ClashDisplay', fontWeight: FontWeight.bold),
+                                ),
+                                content: Text('Log "$planTitle" as completed today? This will record 360 kcal and sync directly with your coach.'),
+                                actions: [
+                                  TextButton(
+                                    onPressed: () => Navigator.pop(ctx, false),
+                                    child: const Text('Cancel', style: TextStyle(color: Color(0xFF64748B))),
+                                  ),
+                                  ElevatedButton(
+                                    onPressed: () => Navigator.pop(ctx, true),
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: const Color(0xFF10B981),
+                                      foregroundColor: Colors.white,
+                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                    ),
+                                    child: const Text('Log Progress', style: TextStyle(fontWeight: FontWeight.w700)),
+                                  ),
+                                ],
+                              ),
+                            );
+                            if (confirm == true) {
+                              await WorkoutService.saveWorkoutLog(
+                                title: planTitle,
+                                caloriesBurnt: 360,
+                                durationMinutes: 45,
+                                exercisesCompleted: upcomingExercises.length,
+                              );
+                              await CoachStudioService.completeWorkoutFromClient(
+                                memberId: 0,
+                                workoutTitle: planTitle,
+                                calories: 360,
+                                durationMinutes: 45,
+                                exercisesCount: upcomingExercises.length,
+                              );
+                              if (context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text('Logged "$planTitle" to your workout history!'),
+                                    backgroundColor: const Color(0xFF10B981),
+                                    behavior: SnackBarBehavior.floating,
+                                  ),
+                                );
+                              }
+                            }
+                          }
+                        : null,
                     onDelete: upcomingList.isNotEmpty
                         ? (index) async {
                             final wName = upcomingList[index].name;
@@ -380,6 +278,12 @@ class WorkoutScreen extends StatelessWidget {
                           }
                         : null,
                   ),
+                  const SizedBox(height: AppSpacing.xxl),
+
+                  // Logged Workouts Section (Syncs with client logs)
+                  const RecentWorkoutsSection(),
+                  const SizedBox(height: AppSpacing.xxl),
+                  WorkoutReportSection(),
                   const SizedBox(height: AppSpacing.xxl),
                   const WorkoutsLibrarySection(),
                   const SizedBox(height: 140),

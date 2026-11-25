@@ -10,8 +10,10 @@ import 'package:fitnessapp/features/trainer/presentation/widgets/coach_diet_edit
 import 'package:fitnessapp/features/trainer/presentation/widgets/coach_workout_editor_dialog.dart';
 import 'package:fitnessapp/features/trainer/services/coach_studio_service.dart';
 import 'package:fitnessapp/features/workout/services/workout_library_service.dart';
+import 'package:fitnessapp/features/workout/services/workout_service.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:hugeicons/hugeicons.dart';
 
 class CoachMemberProfileView extends StatefulWidget {
   final int memberId;
@@ -664,6 +666,254 @@ class _CoachMemberProfileViewState extends State<CoachMemberProfileView> {
               ),
               const SizedBox(height: 8),
               _buildClientIntakeTracker(context, member),
+
+              // ==========================================
+              // LOGGED WORKOUTS SECTION
+              // ==========================================
+              ValueListenableBuilder<List<Map<String, dynamic>>>(
+                valueListenable: WorkoutService.recentWorkoutsNotifier,
+                builder: (context, recentLogs, _) {
+                  final logs = member.id == 0
+                      ? (recentLogs.isNotEmpty ? recentLogs : member.loggedWorkouts)
+                      : member.loggedWorkouts;
+
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const SizedBox(height: 20),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          const Text(
+                            'LOGGED WORKOUTS',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xFF64748B),
+                              letterSpacing: 0.8,
+                            ),
+                          ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFEDE9FE),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Text(
+                              '${logs.length} Logged',
+                              style: const TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w700,
+                                color: Color(0xFF7C3AED),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      if (logs.isEmpty)
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(20),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(18),
+                            border: Border.all(color: const Color(0xFFE2E8F0)),
+                          ),
+                          child: Column(
+                            children: [
+                              Container(
+                                width: 44,
+                                height: 44,
+                                decoration: const BoxDecoration(
+                                  color: Color(0xFFF3E8FF),
+                                  shape: BoxShape.circle,
+                                ),
+                                child: const Center(
+                                  child: HugeIcon(
+                                    icon: HugeIcons.strokeRoundedDumbbell01,
+                                    size: 22,
+                                    color: Color(0xFF7C3AED),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 10),
+                              Text(
+                                'No logged workouts yet for ${member.name}',
+                                style: const TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w700,
+                                  color: Color(0xFF0F172A),
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              const Text(
+                                'Workouts completed and logged by the client from their app will sync and appear here automatically.',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                              ),
+                            ],
+                          ),
+                        )
+                      else
+                        ...logs.map((item) {
+                          final title = item['title'] as String? ?? 'Workout Session';
+                          final calories = item['calories_burnt'] ?? item['calories'] ?? 0;
+                          final duration = item['duration_minutes'] ?? item['duration'] ?? 0;
+                          final exercises = item['exercises_completed'] ?? item['exercises'] ?? 0;
+                          final pr = item['personal_record'] as String?;
+                          final dateStr = _formatLogDate(item['created_at']);
+
+                          return Container(
+                            margin: const EdgeInsets.only(bottom: 10),
+                            padding: const EdgeInsets.all(16),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(18),
+                              border: Border.all(color: const Color(0xFFE2E8F0)),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withValues(alpha: 0.02),
+                                  blurRadius: 6,
+                                  offset: const Offset(0, 2),
+                                ),
+                              ],
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        title,
+                                        style: const TextStyle(
+                                          fontSize: 16,
+                                          fontWeight: FontWeight.w700,
+                                          fontFamily: 'ClashDisplay',
+                                          color: Color(0xFF0F172A),
+                                        ),
+                                      ),
+                                    ),
+                                    if (dateStr.isNotEmpty)
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 8,
+                                          vertical: 3,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: const Color(0xFFF1F5F9),
+                                          borderRadius: BorderRadius.circular(10),
+                                        ),
+                                        child: Text(
+                                          dateStr,
+                                          style: const TextStyle(
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.w600,
+                                            color: Color(0xFF64748B),
+                                          ),
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                                const SizedBox(height: 12),
+                                Row(
+                                  children: [
+                                    Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        const HugeIcon(
+                                          icon: HugeIcons.strokeRoundedFire,
+                                          size: 14,
+                                          color: Color(0xFFEF4444),
+                                        ),
+                                        const SizedBox(width: 4),
+                                        Text(
+                                          '$calories kcal',
+                                          style: const TextStyle(
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w600,
+                                            color: Color(0xFF475569),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    const SizedBox(width: 14),
+                                    Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        const HugeIcon(
+                                          icon: HugeIcons.strokeRoundedClock01,
+                                          size: 14,
+                                          color: Color(0xFF3B82F6),
+                                        ),
+                                        const SizedBox(width: 4),
+                                        Text(
+                                          '$duration min',
+                                          style: const TextStyle(
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w600,
+                                            color: Color(0xFF475569),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    const SizedBox(width: 14),
+                                    Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        const HugeIcon(
+                                          icon: HugeIcons.strokeRoundedBodyPartMuscle,
+                                          size: 14,
+                                          color: Color(0xFF10B981),
+                                        ),
+                                        const SizedBox(width: 4),
+                                        Text(
+                                          '$exercises exercises',
+                                          style: const TextStyle(
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w600,
+                                            color: Color(0xFF475569),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ],
+                                ),
+                                if (pr != null && pr.isNotEmpty) ...[
+                                  const SizedBox(height: 10),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFFFEF3C7),
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        const Icon(Icons.emoji_events, size: 14, color: Color(0xFFD97706)),
+                                        const SizedBox(width: 4),
+                                        Text(
+                                          'PR: $pr',
+                                          style: const TextStyle(
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.w700,
+                                            color: Color(0xFF92400E),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          );
+                        }),
+                    ],
+                  );
+                },
+              ),
 
               // Upcoming Plans Section (PT Clients)
               if (member.isPTClient) ...[
@@ -1398,6 +1648,31 @@ class _CoachMemberProfileViewState extends State<CoachMemberProfileView> {
         );
       },
     );
+  }
+
+  String _formatLogDate(dynamic createdAt) {
+    if (createdAt == null) return '';
+    try {
+      final date = DateTime.parse(createdAt.toString()).toLocal();
+      final now = DateTime.now();
+      final diff = now.difference(date);
+
+      if (diff.inMinutes < 60) {
+        return diff.inMinutes <= 1 ? 'Just now' : '${diff.inMinutes}m ago';
+      } else if (diff.inHours < 24 && date.day == now.day) {
+        return 'Today, ${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}';
+      } else if (diff.inDays < 2) {
+        return 'Yesterday';
+      } else {
+        const months = [
+          'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+          'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
+        ];
+        return '${date.day} ${months[date.month - 1]}';
+      }
+    } catch (_) {
+      return '';
+    }
   }
 
   Widget _buildClientIntakeTracker(BuildContext context, CoachMember member) {

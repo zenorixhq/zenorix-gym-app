@@ -429,6 +429,39 @@ class CoachStudioService {
     set.add(memberId);
     completedMembersTodayNotifier.value = set;
 
+    // 3. Add to member's loggedWorkouts and advance upcoming workouts
+    final mList = List<CoachMember>.from(membersNotifier.value);
+    final mIdx = mList.indexWhere((m) => m.id == memberId);
+    if (mIdx != -1) {
+      final upcoming = List<CoachUpcomingWorkout>.from(mList[mIdx].upcomingWorkouts);
+      final removeIdx = upcoming.indexWhere((u) =>
+          u.name.toLowerCase().contains(workoutTitle.toLowerCase()) ||
+          workoutTitle.toLowerCase().contains(u.name.toLowerCase()) ||
+          u.date.toLowerCase() == 'today');
+      if (removeIdx != -1) {
+        upcoming.removeAt(removeIdx);
+      } else if (upcoming.isNotEmpty) {
+        upcoming.removeAt(0);
+      }
+
+      final newLog = <String, dynamic>{
+        'id': 'log_${DateTime.now().millisecondsSinceEpoch}',
+        'title': workoutTitle,
+        'calories_burnt': calories,
+        'duration_minutes': durationMinutes,
+        'exercises_completed': exercisesCount,
+        'created_at': DateTime.now().toUtc().toIso8601String(),
+      };
+      final existingLogs = List<Map<String, dynamic>>.from(mList[mIdx].loggedWorkouts);
+      existingLogs.insert(0, newLog);
+
+      mList[mIdx] = mList[mIdx].copyWith(
+        upcomingWorkouts: upcoming,
+        loggedWorkouts: existingLogs,
+      );
+      membersNotifier.value = mList;
+    }
+
     await _persist();
   }
 
@@ -449,7 +482,18 @@ class CoachStudioService {
     final idx = list.indexWhere((m) => m.id == memberId);
     if (idx == -1) return;
 
-    list[idx] = list[idx].copyWith(customPlan: plan);
+    final upcoming = plan.exercises.map((e) => CoachUpcomingWorkout(
+      name: e.name,
+      date: _dateToday(),
+      sets: e.target.contains('×') ? e.target.split('×').first.trim() : '3',
+      reps: e.target.contains('×') ? e.target.split('×').last.trim() : '10',
+      weight: 'Bodyweight',
+    )).toList();
+
+    list[idx] = list[idx].copyWith(
+      customPlan: plan,
+      upcomingWorkouts: upcoming,
+    );
     membersNotifier.value = list;
 
     // Also update any scheduled sessions for this member
@@ -486,9 +530,9 @@ class CoachStudioService {
 
     final coachPlan = coachPlanFromProgram(program);
 
-    // Populate upcoming workouts with exercises from this program
+    // Populate upcoming workouts with all exercises from this program
     final upcoming = <CoachUpcomingWorkout>[];
-    for (int i = 0; i < program.exercises.length && i < 4; i++) {
+    for (int i = 0; i < program.exercises.length; i++) {
       final ex = program.exercises[i];
       final offsetDays = i == 0 ? 0 : (i <= 2 ? 1 : 2);
       final rawSets = ex.sets.replaceAll(RegExp(r'[^0-9/]'), '').split('/').last;
@@ -496,7 +540,7 @@ class CoachStudioService {
       final rawWeight = ex.recommendedWeight.split(' ').first;
       upcoming.add(CoachUpcomingWorkout(
         name: ex.title,
-        date: _dateOffset(offsetDays),
+        date: i == 0 ? _dateToday() : _dateOffset(offsetDays),
         sets: rawSets.isNotEmpty ? rawSets : '3',
         reps: rawReps.isNotEmpty ? rawReps : '10',
         weight: rawWeight.isNotEmpty ? rawWeight : 'Bodyweight',
@@ -532,7 +576,7 @@ class CoachStudioService {
     final idx = list.indexWhere((m) => m.id == memberId);
     if (idx == -1) return;
 
-    final upcoming = plan.exercises.take(4).map((e) => CoachUpcomingWorkout(
+    final upcoming = plan.exercises.map((e) => CoachUpcomingWorkout(
       name: e.name,
       date: _dateToday(),
       sets: e.target.contains('×') ? e.target.split('×').first.trim() : '3',

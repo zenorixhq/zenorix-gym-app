@@ -249,6 +249,7 @@ class CoachMember {
   final int muscleMass;
   final String note;
   final List<CoachUpcomingWorkout> upcomingWorkouts;
+  final List<Map<String, dynamic>> loggedWorkouts;
   final String subscriptionTier; // 'Elite 1-on-1 PT', 'Pro Coaching', 'Basic Member'
   final String trainingFocus; // 'Strength & Hypertrophy', 'Fat Loss & Shred', 'Mobility & Rehab', 'Endurance & Cardio'
 
@@ -267,6 +268,7 @@ class CoachMember {
     required this.muscleMass,
     this.note = '',
     this.upcomingWorkouts = const [],
+    this.loggedWorkouts = const [],
     this.subscriptionTier = 'Elite 1-on-1 PT',
     this.trainingFocus = 'Strength & Hypertrophy',
   });
@@ -282,6 +284,7 @@ class CoachMember {
     List<String>? tags,
     String? note,
     List<CoachUpcomingWorkout>? upcomingWorkouts,
+    List<Map<String, dynamic>>? loggedWorkouts,
     String? subscriptionTier,
     String? trainingFocus,
   }) {
@@ -300,6 +303,7 @@ class CoachMember {
       muscleMass: muscleMass,
       note: note ?? this.note,
       upcomingWorkouts: upcomingWorkouts ?? this.upcomingWorkouts,
+      loggedWorkouts: loggedWorkouts ?? this.loggedWorkouts,
       subscriptionTier: subscriptionTier ?? this.subscriptionTier,
       trainingFocus: trainingFocus ?? this.trainingFocus,
     );
@@ -320,6 +324,7 @@ class CoachMember {
         'muscleMass': muscleMass,
         'note': note,
         'upcomingWorkouts': upcomingWorkouts.map((w) => w.toJson()).toList(),
+        'loggedWorkouts': loggedWorkouts,
         'subscriptionTier': subscriptionTier,
         'trainingFocus': trainingFocus,
       };
@@ -346,6 +351,9 @@ class CoachMember {
       note: json['note'] as String? ?? '',
       upcomingWorkouts: (json['upcomingWorkouts'] as List? ?? [])
           .map((w) => CoachUpcomingWorkout.fromJson(w as Map<String, dynamic>))
+          .toList(),
+      loggedWorkouts: (json['loggedWorkouts'] as List? ?? [])
+          .map((l) => Map<String, dynamic>.from(l as Map))
           .toList(),
       subscriptionTier: json['subscriptionTier'] as String? ??
           (json['isPTClient'] == false ? 'Basic Member' : 'Elite 1-on-1 PT'),
