@@ -100,6 +100,14 @@ class ExerciseProgression {
   /// Estimated 1RM of previous lift
   double get previous1RM => previousWeight * (1 + (previousReps / 30.0));
 
+  /// Recommended next weight increment for progressive overload (e.g. 2.5 kg or positive weight delta)
+  double get nextWeightIncrement {
+    if (weightDelta > 0) return weightDelta;
+    if (currentWeight >= 60) return 2.5;
+    if (currentWeight >= 20) return 2.0;
+    return 1.25;
+  }
+
   ExerciseProgression copyWith({
     String? exerciseTitle,
     double? previousWeight,

@@ -5,6 +5,7 @@ import 'package:fitnessapp/features/trainer/data/gym_classes_data.dart';
 import 'package:fitnessapp/features/trainer/models/booking_model.dart';
 import 'package:fitnessapp/features/trainer/models/coach_studio_models.dart';
 import 'package:fitnessapp/features/trainer/services/coach_studio_service.dart';
+import 'package:fitnessapp/features/workout/models/exercise_progression.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -181,6 +182,38 @@ void main() {
       final fromJson = CoachExercise.fromJson(json);
       expect(fromJson.weight, '22');
       expect(fromJson.name, 'Incline Dumbbell Press');
+    });
+
+    test('ExerciseProgression nextWeightIncrement provides valid progressive overload increment', () {
+      const overloadProgression = ExerciseProgression(
+        exerciseTitle: 'Bench Press',
+        previousWeight: 60,
+        previousReps: 10,
+        currentWeight: 62.5,
+        currentReps: 10,
+        history: [],
+      );
+      expect(overloadProgression.nextWeightIncrement, 2.5);
+
+      const matchedProgression = ExerciseProgression(
+        exerciseTitle: 'Bench Press',
+        previousWeight: 60,
+        previousReps: 10,
+        currentWeight: 60,
+        currentReps: 10,
+        history: [],
+      );
+      expect(matchedProgression.nextWeightIncrement, 2.5);
+
+      const dumbbellProgression = ExerciseProgression(
+        exerciseTitle: 'Dumbbell Curl',
+        previousWeight: 14,
+        previousReps: 12,
+        currentWeight: 14,
+        currentReps: 12,
+        history: [],
+      );
+      expect(dumbbellProgression.nextWeightIncrement, 1.25);
     });
   });
 }

@@ -1,3 +1,4 @@
+import 'package:fitnessapp/features/workout/models/exercise_progression.dart';
 import 'package:fitnessapp/features/workout/models/workout_exercise.dart';
 import 'package:fitnessapp/features/workout/presentation/widgets/exercise_progression_modal.dart';
 import 'package:fitnessapp/features/workout/services/progressive_overload_service.dart';
@@ -335,7 +336,7 @@ class _ExerciseDetailModalState extends State<ExerciseDetailModal> {
   Widget _buildOverviewContent(
     BuildContext context,
     WorkoutExercise ex,
-    dynamic progression,
+    ExerciseProgression progression,
     String displaySet,
     String displayReps,
   ) {
