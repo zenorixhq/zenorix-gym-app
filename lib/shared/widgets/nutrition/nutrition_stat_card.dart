@@ -76,16 +76,52 @@ class NutritionStatCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      HugeIcon(
-                        icon: HugeIcons.strokeRoundedLeaf01,
-                        size: 14.0,
-                        color: AppColors.textMuted,
-                        strokeWidth: 1.5,
+                      Row(
+                        children: [
+                          HugeIcon(
+                            icon: HugeIcons.strokeRoundedLeaf01,
+                            size: 14.0,
+                            color: AppColors.textMuted,
+                            strokeWidth: 1.5,
+                          ),
+                          Text(
+                            ' Calorie Intake'.toUpperCase(),
+                            style: AppTypography.labelSmall,
+                          ),
+                        ],
                       ),
-                      Text(
-                        ' Calorie Intake'.toUpperCase(),
-                        style: AppTypography.labelSmall,
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF8B5CF6).withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(5),
+                          border: Border.all(
+                            color: const Color(0xFF8B5CF6).withValues(alpha: 0.3),
+                            width: 0.8,
+                          ),
+                        ),
+                        child: const Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.verified_rounded,
+                              size: 10,
+                              color: Color(0xFF7C3AED),
+                            ),
+                            SizedBox(width: 3),
+                            Text(
+                              'Coach Assigned Diet',
+                              style: TextStyle(
+                                fontSize: 9.5,
+                                fontWeight: FontWeight.w700,
+                                color: Color(0xFF7C3AED),
+                                letterSpacing: 0.2,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ],
                   ),
@@ -180,6 +216,36 @@ class NutritionStatCard extends StatelessWidget {
                         ),
                       ],
                     ),
+                    if (dietPlan.notes.isNotEmpty) ...[
+                      const SizedBox(height: AppSpacing.md),
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFAF5FF),
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(
+                            color: const Color(0xFFE9D5FF),
+                            width: 0.8,
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            const Text('💬 ', style: TextStyle(fontSize: 11)),
+                            Expanded(
+                              child: Text(
+                                'Coach note: "${dietPlan.notes}"',
+                                style: const TextStyle(
+                                  fontSize: 10.5,
+                                  color: Color(0xFF581C87),
+                                  fontStyle: FontStyle.italic,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                     const SizedBox(height: AppSpacing.lg),
                   ],
                 ],
