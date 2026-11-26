@@ -11,7 +11,7 @@
     <uses-permission android:name="android.permission.health.READ_EXERCISE"/>
     <uses-permission android:name="android.permission.health.WRITE_EXERCISE"/>
     <application
-        android:label="fitnessapp"
+        android:label="Unit 45"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

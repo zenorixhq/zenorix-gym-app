@@ -22,7 +22,7 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp.router(
       debugShowCheckedModeBanner: false,
-      title: 'Fitness App',
+      title: 'Unit 45',
       theme: AppTheme.lightTheme,
       scrollBehavior: const AppScrollBehavior(),
       routerConfig: AppRoutes.router,
