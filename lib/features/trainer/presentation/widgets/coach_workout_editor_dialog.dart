@@ -76,8 +76,8 @@ class _CoachWorkoutEditorDialogState extends State<CoachWorkoutEditorDialog> {
     setState(() {
       _exerciseControllers.add(_ExerciseRowControllers(
         nameCtrl: TextEditingController(text: ''),
-        targetCtrl: TextEditingController(text: '3 × 10'),
-        weightCtrl: TextEditingController(text: 'Bodyweight'),
+        targetCtrl: TextEditingController(text: '3 × 12'),
+        weightCtrl: TextEditingController(text: ''),
         cueCtrl: TextEditingController(text: ''),
       ));
     });
@@ -102,7 +102,7 @@ class _CoachWorkoutEditorDialogState extends State<CoachWorkoutEditorDialog> {
     for (final c in _exerciseControllers) {
       final name = c.nameCtrl.text.trim();
       final target = c.targetCtrl.text.trim();
-      final weight = c.weightCtrl.text.trim().isEmpty
+      final weight = c.weightCtrl.text.trim().isEmpty || c.weightCtrl.text.trim().toLowerCase() == 'bodyweight'
           ? CoachStudioService.resolveDefaultWeightForExercise(name)
           : c.weightCtrl.text.trim();
       final cue = c.cueCtrl.text.trim();

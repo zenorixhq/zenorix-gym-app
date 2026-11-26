@@ -1,6 +1,7 @@
 import 'package:fitnessapp/app/theme/app_colors.dart';
 import 'package:fitnessapp/app/theme/app_radii.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
+import 'package:fitnessapp/features/trainer/services/coach_studio_service.dart';
 import 'package:fitnessapp/features/workout/models/exercise_progression.dart';
 import 'package:fitnessapp/features/workout/models/workout_exercise.dart';
 import 'package:fitnessapp/features/workout/presentation/widgets/exercise_detail_modal.dart';
@@ -157,6 +158,13 @@ class WorkoutExerciseCard extends StatelessWidget {
                                   .trim();
                               final setsSuffix = rawSets.isNotEmpty ? rawSets : '3';
 
+                              final rawReps = resolvedExercise.reps
+                                  .replaceAll(RegExp(r'[^0-9]'), '')
+                                  .trim();
+                              final repsValue = rawReps.isNotEmpty
+                                  ? rawReps
+                                  : '${progression.currentReps}';
+
                               final isBodyweight = resolvedExercise.recommendedWeight
                                   .toLowerCase()
                                   .contains('bodyweight');
@@ -167,19 +175,22 @@ class WorkoutExerciseCard extends StatelessWidget {
                               if (isBodyweight) {
                                 targetValue = 'Bodyweight';
                                 targetSuffix = null;
-                              } else if (weightNum != null &&
-                                  weightNum > 0 &&
-                                  progression.currentWeight == 22.5 &&
-                                  !ProgressiveOverloadService.progressionsNotifier.value
-                                      .containsKey(title)) {
+                              } else if (weightNum != null && weightNum > 0) {
                                 targetValue = weightNum % 1 == 0
                                     ? weightNum.toInt().toString()
                                     : weightNum.toStringAsFixed(1);
                                 targetSuffix = 'kg';
-                              } else {
+                              } else if (isCoachAssigned &&
+                                  CoachStudioService.resolveDefaultWeightForExercise(title) != 'Bodyweight') {
+                                targetValue = CoachStudioService.resolveDefaultWeightForExercise(title);
+                                targetSuffix = 'kg';
+                              } else if (progression.currentWeight > 0) {
                                 targetValue = progression.currentWeight.toStringAsFixed(
                                     progression.currentWeight % 1 == 0 ? 0 : 1);
                                 targetSuffix = 'kg';
+                              } else {
+                                targetValue = 'Bodyweight';
+                                targetSuffix = null;
                               }
 
                               return Row(
@@ -188,7 +199,7 @@ class WorkoutExerciseCard extends StatelessWidget {
                                     child: _WorkoutStat(
                                       icon: "assets/icons/dumbbell_small.svg",
                                       label: 'Reps/Set',
-                                      value: '${progression.currentReps}/',
+                                      value: '$repsValue/',
                                       suffix: setsSuffix,
                                     ),
                                   ),

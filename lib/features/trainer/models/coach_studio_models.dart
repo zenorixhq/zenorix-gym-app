@@ -82,6 +82,9 @@ class CoachSession {
   final String duration;
   final String status; // 'Scheduled', 'In progress', 'Completed'
   final CoachWorkoutPlan? customPlan;
+  final String date; // YYYY-MM-DD
+  final String clientName;
+  final String title;
 
   const CoachSession({
     required this.id,
@@ -91,6 +94,9 @@ class CoachSession {
     required this.duration,
     this.status = 'Scheduled',
     this.customPlan,
+    this.date = '',
+    this.clientName = '',
+    this.title = '',
   });
 
   bool get isCompleted => status == 'Completed';
@@ -101,6 +107,9 @@ class CoachSession {
     String? status,
     CoachWorkoutPlan? customPlan,
     bool clearCustomPlan = false,
+    String? date,
+    String? clientName,
+    String? title,
   }) {
     return CoachSession(
       id: id,
@@ -110,6 +119,9 @@ class CoachSession {
       duration: duration,
       status: status ?? this.status,
       customPlan: clearCustomPlan ? null : (customPlan ?? this.customPlan),
+      date: date ?? this.date,
+      clientName: clientName ?? this.clientName,
+      title: title ?? this.title,
     );
   }
 
@@ -121,6 +133,9 @@ class CoachSession {
         'duration': duration,
         'status': status,
         if (customPlan != null) 'customPlan': customPlan!.toJson(),
+        if (date.isNotEmpty) 'date': date,
+        if (clientName.isNotEmpty) 'clientName': clientName,
+        if (title.isNotEmpty) 'title': title,
       };
 
   factory CoachSession.fromJson(Map<String, dynamic> json) {
@@ -134,6 +149,9 @@ class CoachSession {
       customPlan: json['customPlan'] != null
           ? CoachWorkoutPlan.fromJson(Map<String, dynamic>.from(json['customPlan'] as Map))
           : null,
+      date: json['date'] as String? ?? '',
+      clientName: json['clientName'] as String? ?? '',
+      title: json['title'] as String? ?? '',
     );
   }
 }

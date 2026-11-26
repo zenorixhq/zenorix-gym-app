@@ -104,6 +104,9 @@ class CoachStudioService {
           type: '1-on-1 PT',
           duration: '50 min',
           status: 'Scheduled',
+          date: _dateToday(),
+          clientName: 'Anagh Sanil',
+          title: 'Chest & Shoulders Hypertrophy',
           customPlan: const CoachWorkoutPlan(
             title: 'Chest & Shoulders Hypertrophy',
             category: 'Chest',
@@ -124,6 +127,9 @@ class CoachStudioService {
           type: '1-on-1 PT',
           duration: '30 min',
           status: 'Scheduled',
+          date: _dateToday(),
+          clientName: 'Meera Nair',
+          title: 'Mobility foundations',
           customPlan: templatePlans[1],
         ),
         CoachSession(
@@ -133,6 +139,9 @@ class CoachStudioService {
           type: 'Group class',
           duration: '50 min',
           status: 'Scheduled',
+          date: _dateToday(),
+          clientName: 'Group Class (8 booked)',
+          title: 'Endurance circuit',
           customPlan: templatePlans[2],
         ),
       ];
@@ -460,21 +469,17 @@ class CoachStudioService {
     String targetSets = w.sets.trim();
     String targetReps = w.reps.trim();
 
+    final resolvedW = resolveDefaultWeightForExercise(w.name, fallback: 'Bodyweight');
     if (targetWeight.isEmpty || targetWeight.toLowerCase() == 'bodyweight') {
-      final resolvedW = resolveDefaultWeightForExercise(w.name, fallback: 'Bodyweight');
-      if (resolvedW != 'Bodyweight') {
-        targetWeight = resolvedW;
-      } else if (targetWeight.isEmpty) {
-        targetWeight = 'Bodyweight';
-      }
+      targetWeight = resolvedW;
     }
 
-    if (targetSets.isEmpty || targetReps.isEmpty || (targetSets == '3' && targetReps == '10')) {
-      final (s, r) = resolveDefaultSetsRepsForExercise(w.name);
-      if (s != '3' || r != '10') {
-        targetSets = s;
-        targetReps = r;
-      }
+    final (defSets, defReps) = resolveDefaultSetsRepsForExercise(w.name);
+    if (targetSets.isEmpty) targetSets = defSets;
+    if (targetReps.isEmpty) targetReps = defReps;
+    if (targetSets == '3' && targetReps == '10') {
+      targetSets = defSets;
+      targetReps = defReps;
     }
 
     return CoachUpcomingWorkout(
@@ -1037,12 +1042,15 @@ class CoachStudioService {
 
   /// Add or update a session booked by a client
   static Future<void> addOrUpdateSession(CoachSession session) async {
+    final sessionWithDate = session.date.isEmpty
+        ? session.copyWith(date: _dateToday())
+        : session;
     final list = List<CoachSession>.from(sessionsNotifier.value);
-    final idx = list.indexWhere((s) => s.id == session.id);
+    final idx = list.indexWhere((s) => s.id == sessionWithDate.id);
     if (idx != -1) {
-      list[idx] = session;
+      list[idx] = sessionWithDate;
     } else {
-      list.insert(0, session);
+      list.insert(0, sessionWithDate);
     }
     sessionsNotifier.value = list;
     await _persist();

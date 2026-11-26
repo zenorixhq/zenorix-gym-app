@@ -24,6 +24,32 @@ class BookingService {
 
   static Future<void> initialize() => _loadFromPrefs();
 
+  static String formatDate(DateTime d) {
+    return '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+  }
+
+  /// Syncs all bookings into CoachStudioService sessions
+  static Future<void> syncBookingsToCoachSessions(List<BookingModel> bookings) async {
+    for (final b in bookings) {
+      final isClass = b.bookingType.toLowerCase().contains('class');
+      final sessionType = isClass ? 'Group class' : '1-on-1 PT';
+      final dateStr = formatDate(b.bookingDate);
+      await CoachStudioService.addOrUpdateSession(
+        CoachSession(
+          id: b.id ?? 'sess_${b.bookingDate.millisecondsSinceEpoch}_${b.timeSlot}',
+          time: b.timeSlot,
+          memberIndex: 0, // Anagh Sanil
+          type: sessionType,
+          duration: '${b.durationMinutes} min',
+          status: b.isCancelled ? 'Cancelled' : 'Scheduled',
+          date: dateStr,
+          clientName: 'Anagh Sanil',
+          title: b.title,
+        ),
+      );
+    }
+  }
+
   static List<Map<String, dynamic>> exportStateList() {
     return _localBookingsCache.map((b) => b.toJson()).toList();
   }
@@ -38,6 +64,7 @@ class BookingService {
       _localBookingsCache.addAll(decoded);
       myBookingsNotifier.value = List.from(_localBookingsCache);
       await _saveToPrefs();
+      await syncBookingsToCoachSessions(decoded);
     } catch (e) {
       debugPrint('BookingService.importStateList error: $e');
     }
@@ -54,6 +81,7 @@ class BookingService {
             .toList();
         _localBookingsCache.clear();
         _localBookingsCache.addAll(decoded);
+        await syncBookingsToCoachSessions(decoded);
       }
       _hasLoadedFromPrefs = true;
       GymSyncService.registerModule(
@@ -81,6 +109,7 @@ class BookingService {
         _localBookingsCache.clear();
         _localBookingsCache.addAll(decoded);
         myBookingsNotifier.value = List.from(_localBookingsCache);
+        await syncBookingsToCoachSessions(decoded);
       }
     } catch (e) {
       debugPrint('BookingService.reloadFromPrefs notice: $e');
@@ -170,6 +199,7 @@ class BookingService {
     // Synchronize to Trainer / Coach Studio sessions in real-time
     final isClass = bookingWithId.bookingType.toLowerCase().contains('class');
     final sessionType = isClass ? 'Group class' : '1-on-1 PT';
+    final dateStr = formatDate(bookingWithId.bookingDate);
     await CoachStudioService.addOrUpdateSession(
       CoachSession(
         id: bookingWithId.id ?? 'sess_${DateTime.now().millisecondsSinceEpoch}',
@@ -178,6 +208,9 @@ class BookingService {
         type: sessionType,
         duration: '${bookingWithId.durationMinutes} min',
         status: 'Scheduled',
+        date: dateStr,
+        clientName: 'Anagh Sanil',
+        title: bookingWithId.title,
       ),
     );
 

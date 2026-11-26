@@ -22,6 +22,8 @@ class GymSyncService {
   static int _localSyncTimestamp = 0;
   static String _deviceId = '';
   static bool _initialized = false;
+  static bool _isCloudSubscribed = false;
+  static bool _pendingBroadcast = false;
   static Timer? _heartbeatTimer;
   static RealtimeChannel? _cloudChannel;
 
@@ -109,12 +111,19 @@ class GymSyncService {
         callback: (payload) async {
           await _handleIncomingCloudPayload(payload);
         },
-      ).subscribe((status, [error]) {
+      ).subscribe((status, [error]) async {
         debugPrint(
             'GymSyncService: Cloud Channel status: $status (error: $error)');
         if (status == RealtimeSubscribeStatus.subscribed) {
+          _isCloudSubscribed = true;
           // Connected to cloud cluster! Request latest state in case peer device made changes
-          _requestCatchupFromPeers();
+          await _requestCatchupFromPeers();
+          if (_pendingBroadcast) {
+            _pendingBroadcast = false;
+            await _broadcastFullCloudState(reason: 'queued_subscription_broadcast');
+          }
+        } else if (status == RealtimeSubscribeStatus.closed || status == RealtimeSubscribeStatus.channelError) {
+          _isCloudSubscribed = false;
         }
       });
     } catch (e) {
@@ -135,7 +144,7 @@ class GymSyncService {
         // Another physical device joined and requested current state
         debugPrint(
             'GymSyncService: Responding to catchup request from peer ($senderId)');
-        _broadcastFullCloudState(reason: 'catchup_response');
+        await _broadcastFullCloudState(reason: 'catchup_response');
         return;
       }
 
@@ -170,10 +179,10 @@ class GymSyncService {
     }
   }
 
-  static void _requestCatchupFromPeers() {
-    if (_cloudChannel == null) return;
+  static Future<void> _requestCatchupFromPeers() async {
+    if (_cloudChannel == null || !_isCloudSubscribed) return;
     try {
-      _cloudChannel!.sendBroadcastMessage(
+      await _cloudChannel!.sendBroadcastMessage(
         event: _cloudEventName,
         payload: {
           'type': 'catchup_request',
@@ -202,11 +211,16 @@ class GymSyncService {
     GymSyncPlatform.postMessage(reason);
 
     // 3. Broadcast to all physical devices over Supabase Realtime WebSocket
-    _broadcastFullCloudState(reason: reason);
+    await _broadcastFullCloudState(reason: reason);
   }
 
-  static void _broadcastFullCloudState({required String reason}) {
+  static Future<void> _broadcastFullCloudState({required String reason}) async {
     if (_cloudChannel == null) return;
+    if (!_isCloudSubscribed) {
+      _pendingBroadcast = true;
+      debugPrint('GymSyncService: Cloud channel not yet subscribed, queuing broadcast ($reason)');
+      return;
+    }
     try {
       final exportedModules = <String, dynamic>{};
       for (final entry in _stateExporters.entries) {
@@ -225,7 +239,7 @@ class GymSyncService {
         'modules': exportedModules,
       };
 
-      _cloudChannel!.sendBroadcastMessage(
+      await _cloudChannel!.sendBroadcastMessage(
         event: _cloudEventName,
         payload: payload,
       );

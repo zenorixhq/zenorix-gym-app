@@ -292,7 +292,7 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
       valueListenable: CoachStudioService.sessionsNotifier,
       builder: (context, sessions, _) {
         final completedCount = sessions.where((s) => s.isCompleted).length;
-        final nextIndex = sessions.indexWhere((s) => !s.isCompleted);
+        // nextIndex removed
         final members = CoachStudioService.membersNotifier.value;
 
         return SingleChildScrollView(
@@ -456,15 +456,25 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
               // Today's Session Plan (Hero Banner with Dumbbell Graphic)
               Builder(
                 builder: (context) {
-                  final activeSession = nextIndex >= 0 ? sessions[nextIndex] : null;
+                  final now = DateTime.now();
+                  final todayStr = '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+                  final todaySessions = sessions.where((s) => s.status != 'Cancelled' && (s.date.isEmpty || s.date == todayStr)).toList();
+                  final todayNextIndex = todaySessions.indexWhere((s) => !s.isCompleted);
+
+                  final activeSession = todayNextIndex >= 0 ? todaySessions[todayNextIndex] : null;
                   final activeMember = (activeSession != null && activeSession.memberIndex < members.length)
                       ? members[activeSession.memberIndex]
                       : null;
-                  final sessionTitle = activeSession?.customPlan?.title ??
-                      activeMember?.customPlan?.title ??
-                      (activeMember?.assignedProgramId != null && activeMember!.assignedProgramId!.isNotEmpty
-                          ? WorkoutLibraryService.getProgramById(activeMember.assignedProgramId!).title
-                          : 'Upper body strength');
+                  final sessionTitle = (activeSession != null && activeSession.title.isNotEmpty)
+                      ? activeSession.title
+                      : (activeSession?.customPlan?.title ??
+                          activeMember?.customPlan?.title ??
+                          (activeMember?.assignedProgramId != null && activeMember!.assignedProgramId!.isNotEmpty
+                              ? WorkoutLibraryService.getProgramById(activeMember.assignedProgramId!).title
+                              : '1-on-1 PT Session'));
+                  final activeClientName = (activeSession != null && activeSession.clientName.isNotEmpty)
+                      ? activeSession.clientName
+                      : (activeSession?.memberIndex == 2 ? 'Group class' : (activeMember?.name ?? 'Anagh Sanil'));
 
                   return Container(
                     width: double.infinity,
@@ -491,7 +501,7 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
                               ),
                               const SizedBox(height: 6),
                               Text(
-                                nextIndex < 0 ? 'All sessions complete' : sessionTitle,
+                                todayNextIndex < 0 ? 'All sessions complete' : sessionTitle,
                                 style: const TextStyle(
                                   fontSize: 18,
                                   fontWeight: FontWeight.w700,
@@ -501,25 +511,23 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
                               ),
                               const SizedBox(height: 4),
                               Text(
-                                nextIndex < 0
+                                todayNextIndex < 0
                                     ? 'Today’s coaching is complete.'
-                                    : '${sessions[nextIndex].time} · ${sessions[nextIndex].memberIndex == 2 ? 'Group class' : members[sessions[nextIndex].memberIndex].name}',
+                                    : '${activeSession?.time ?? ''} · $activeClientName',
                                 style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
                               ),
                               const SizedBox(height: 14),
                               ElevatedButton(
                                 onPressed: () {
-                                  if (nextIndex < 0) {
+                                  if (todayNextIndex < 0 || activeSession == null) {
                                     _switchTab(1);
                                   } else {
-                                    final clientName = sessions[nextIndex].memberIndex == 2
-                                        ? 'Group Class'
-                                        : members[sessions[nextIndex].memberIndex].name;
+                                    final origIndex = sessions.indexOf(activeSession);
                                     CoachSessionDialog.show(
                                       context,
-                                      sessionIndex: nextIndex,
-                                      session: sessions[nextIndex],
-                                      clientName: clientName,
+                                      sessionIndex: origIndex >= 0 ? origIndex : 0,
+                                      session: activeSession,
+                                      clientName: activeClientName,
                                     );
                                   }
                                 },
@@ -531,7 +539,7 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
                                   elevation: 0,
                                 ),
                                 child: Text(
-                                  nextIndex < 0 ? 'View schedule' : 'Open session',
+                                  todayNextIndex < 0 ? 'View schedule' : 'Open session',
                                   style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, fontFamily: 'ClashDisplay'),
                                 ),
                               ),
@@ -592,7 +600,14 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text('${sessions.length} sessions today', style: const TextStyle(fontSize: 13, color: Color(0xFF334155))),
+                        Builder(
+                          builder: (context) {
+                            final now = DateTime.now();
+                            final todayStr = '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+                            final count = sessions.where((s) => s.status != 'Cancelled' && (s.date.isEmpty || s.date == todayStr)).length;
+                            return Text('$count sessions today', style: const TextStyle(fontSize: 13, color: Color(0xFF334155)));
+                          },
+                        ),
                         ElevatedButton(
                           onPressed: () => _switchTab(1),
                           style: ElevatedButton.styleFrom(
@@ -732,17 +747,21 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
       valueListenable: CoachStudioService.sessionsNotifier,
       builder: (context, sessions, _) {
         final members = CoachStudioService.membersNotifier.value;
-        final filtered = sessions.where((s) {
-          if (_sessionFilter == 'All') return true;
-          return s.type == _sessionFilter;
-        }).toList();
-
         final now = DateTime.now();
         final monday = now.subtract(Duration(days: now.weekday - 1));
         final weekDates = List.generate(7, (i) => monday.add(Duration(days: i)));
         final todayIndex = (now.weekday - 1).clamp(0, 6);
         final selectedDate = weekDates[_selectedDayIndex.clamp(0, 6)];
+        final selectedDateStr = '${selectedDate.year}-${selectedDate.month.toString().padLeft(2, '0')}-${selectedDate.day.toString().padLeft(2, '0')}';
+        
         final monthYearTitle = '${_monthNames[selectedDate.month - 1]} ${selectedDate.year}';
+
+        final filtered = sessions.where((s) {
+          if (_sessionFilter != 'All' && s.type != _sessionFilter) return false;
+          if (s.status == 'Cancelled') return false;
+          if (s.date.isNotEmpty) return s.date == selectedDateStr;
+          return _selectedDayIndex == todayIndex;
+        }).toList();
 
         return SingleChildScrollView(
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: 8),
@@ -862,7 +881,7 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
               ),
               const SizedBox(height: 8),
 
-              if (_selectedDayIndex != todayIndex || filtered.isEmpty)
+              if (filtered.isEmpty)
                 Container(
                   width: double.infinity,
                   padding: const EdgeInsets.all(20),
@@ -888,11 +907,15 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
                   child: Column(
                     children: filtered.map((s) {
                       final sIdx = sessions.indexOf(s);
-                      final clientName = s.memberIndex == 2
-                          ? 'Group · 8 booked'
-                          : members[s.memberIndex].name;
-                      final plan = s.customPlan ??
-                          CoachStudioService.templatePlans[s.memberIndex.clamp(0, 2)];
+                      final clientName = s.clientName.isNotEmpty
+                          ? s.clientName
+                          : (s.memberIndex == 2
+                              ? 'Group · 8 booked'
+                              : (s.memberIndex < members.length ? members[s.memberIndex].name : 'Client'));
+                      final planTitle = s.title.isNotEmpty
+                          ? s.title
+                          : (s.customPlan?.title ??
+                              CoachStudioService.templatePlans[s.memberIndex.clamp(0, 2)].title);
 
                       return InkWell(
                         onTap: () {
@@ -900,7 +923,9 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
                             context,
                             sessionIndex: sIdx,
                             session: s,
-                            clientName: s.memberIndex == 2 ? 'Group Class' : members[s.memberIndex].name,
+                            clientName: s.clientName.isNotEmpty
+                                ? s.clientName
+                                : (s.memberIndex == 2 ? 'Group Class' : (s.memberIndex < members.length ? members[s.memberIndex].name : 'Client')),
                           );
                         },
                         child: Padding(
@@ -917,7 +942,7 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
-                                      plan.title,
+                                      planTitle,
                                       style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Color(0xFF0F172A)),
                                     ),
                                     Text('$clientName · ${s.duration}', style: const TextStyle(fontSize: 12, color: Color(0xFF64748B))),
@@ -2461,12 +2486,18 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
                                   builder: (context) {
                                     final weightStr = item.weight.trim();
                                     final weightDisplay = weightStr.isEmpty || weightStr.toLowerCase() == 'bodyweight'
-                                        ? 'Bodyweight'
+                                        ? (CoachStudioService.resolveDefaultWeightForExercise(item.name) != 'Bodyweight'
+                                            ? '${CoachStudioService.resolveDefaultWeightForExercise(item.name)} kg'
+                                            : 'Bodyweight')
                                         : (weightStr.toLowerCase().contains('kg')
                                             ? weightStr
                                             : '$weightStr kg');
+                                    final (defSets, defReps) = CoachStudioService.resolveDefaultSetsRepsForExercise(item.name);
+                                    final isGeneric = (item.sets == '3' && item.reps == '10') || item.sets.isEmpty || item.reps.isEmpty;
+                                    final displaySets = !isGeneric && item.sets.isNotEmpty ? item.sets : defSets;
+                                    final displayReps = !isGeneric && item.reps.isNotEmpty ? item.reps : defReps;
                                     return Text(
-                                      '${item.sets} sets · ${item.reps} reps · $weightDisplay',
+                                      '$displaySets sets · $displayReps reps · $weightDisplay',
                                       style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
                                     );
                                   },

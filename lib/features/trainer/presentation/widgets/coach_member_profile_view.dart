@@ -999,18 +999,34 @@ class _CoachMemberProfileViewState extends State<CoachMemberProfileView> {
                                   ),
                                 ),
                                 const SizedBox(height: 4),
-                                Row(
-                                  children: [
-                                    Text(
-                                      'Reps/sets: ${w.reps} / ${w.sets}',
-                                      style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
-                                    ),
-                                    const SizedBox(width: 14),
-                                    Text(
-                                      'Target: ${w.weight == 'Bodyweight' || w.weight.isEmpty ? 'Bodyweight' : '${w.weight} kg'}',
-                                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF334155)),
-                                    ),
-                                  ],
+                                Builder(
+                                  builder: (context) {
+                                    final weightStr = w.weight.trim();
+                                    final weightDisplay = weightStr.isEmpty || weightStr.toLowerCase() == 'bodyweight'
+                                        ? (CoachStudioService.resolveDefaultWeightForExercise(w.name) != 'Bodyweight'
+                                            ? '${CoachStudioService.resolveDefaultWeightForExercise(w.name)} kg'
+                                            : 'Bodyweight')
+                                        : (weightStr.toLowerCase().contains('kg')
+                                            ? weightStr
+                                            : '$weightStr kg');
+                                    final (defSets, defReps) = CoachStudioService.resolveDefaultSetsRepsForExercise(w.name);
+                                    final isGeneric = (w.sets == '3' && w.reps == '10') || w.sets.isEmpty || w.reps.isEmpty;
+                                    final displaySets = !isGeneric && w.sets.isNotEmpty ? w.sets : defSets;
+                                    final displayReps = !isGeneric && w.reps.isNotEmpty ? w.reps : defReps;
+                                    return Row(
+                                      children: [
+                                        Text(
+                                          'Reps/sets: $displayReps / $displaySets',
+                                          style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                                        ),
+                                        const SizedBox(width: 14),
+                                        Text(
+                                          'Target: $weightDisplay',
+                                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF334155)),
+                                        ),
+                                      ],
+                                    );
+                                  },
                                 ),
                               ],
                             ),

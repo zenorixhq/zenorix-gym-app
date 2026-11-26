@@ -79,11 +79,15 @@ class CoachAlertsDialog extends StatelessWidget {
                   return Column(
                     children: pending.map((s) {
                       final sIdx = sessions.indexOf(s);
-                      final clientName = s.memberIndex == 2
-                          ? 'Group Class (8 booked)'
-                          : members.firstWhere((m) => m.id == s.memberIndex).name;
-                      final plan = s.customPlan ??
-                          CoachStudioService.templatePlans[s.memberIndex.clamp(0, 2)];
+                      final clientName = s.clientName.isNotEmpty
+                          ? s.clientName
+                          : (s.memberIndex == 2
+                              ? 'Group Class (8 booked)'
+                              : members.firstWhere((m) => m.id == s.memberIndex, orElse: () => members.first).name);
+                      final planTitle = s.title.isNotEmpty
+                          ? s.title
+                          : (s.customPlan?.title ??
+                              CoachStudioService.templatePlans[s.memberIndex.clamp(0, 2)].title);
 
                       return Container(
                         margin: const EdgeInsets.only(bottom: 8),
@@ -117,7 +121,7 @@ class CoachAlertsDialog extends StatelessWidget {
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
                                       Text(
-                                        plan.title,
+                                        planTitle,
                                         style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF0F172A)),
                                       ),
                                       Text(
