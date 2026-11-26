@@ -899,6 +899,7 @@ class _TrainerDetailsScreenState extends State<TrainerDetailsScreen> {
     GymClassItem item,
     DateTime date,
   ) {
+    bool isSubmitting = false;
     showDialog(
       context: context,
       barrierColor: const Color(0x66211C2A),
@@ -1007,23 +1008,32 @@ class _TrainerDetailsScreenState extends State<TrainerDetailsScreen> {
                         height: 46,
                         child: isBooked
                             ? ElevatedButton(
-                                onPressed: () async {
-                                  final existing = _getBooking(item, date);
-                                  if (existing != null && existing.id != null) {
-                                    await BookingService.cancelBooking(existing.id!);
-                                  }
-                                  if (context.mounted) {
-                                    Navigator.pop(dialogCtx);
-                                    ScaffoldMessenger.of(this.context).showSnackBar(
-                                      const SnackBar(
-                                        content: Text('Reservation cancelled'),
-                                        backgroundColor: Color(0xFFDC2626),
-                                        behavior: SnackBarBehavior.floating,
-                                      ),
-                                    );
-                                    setState(() {});
-                                  }
-                                },
+                                onPressed: isSubmitting
+                                    ? null
+                                    : () async {
+                                        setModalState(() => isSubmitting = true);
+                                        try {
+                                          final existing = _getBooking(item, date);
+                                          if (existing != null && existing.id != null) {
+                                            await BookingService.cancelBooking(existing.id!);
+                                          }
+                                          if (context.mounted) {
+                                            Navigator.pop(dialogCtx);
+                                            ScaffoldMessenger.of(this.context).showSnackBar(
+                                              const SnackBar(
+                                                content: Text('Reservation cancelled'),
+                                                backgroundColor: Color(0xFFDC2626),
+                                                behavior: SnackBarBehavior.floating,
+                                              ),
+                                            );
+                                            setState(() {});
+                                          }
+                                        } finally {
+                                          if (dialogCtx.mounted) {
+                                            setModalState(() => isSubmitting = false);
+                                          }
+                                        }
+                                      },
                                 style: ElevatedButton.styleFrom(
                                   backgroundColor: const Color(0xFFFEE2E2),
                                   foregroundColor: const Color(0xFFDC2626),
@@ -1042,34 +1052,43 @@ class _TrainerDetailsScreenState extends State<TrainerDetailsScreen> {
                                 ),
                               )
                             : ElevatedButton(
-                                onPressed: () async {
-                                  final newBooking = BookingModel(
-                                    id: 'bk_${DateTime.now().millisecondsSinceEpoch}',
-                                    userId: 'client_me',
-                                    bookingType: item.category.toLowerCase() == 'pt'
-                                        ? 'pt'
-                                        : 'class',
-                                    title: item.title,
-                                    instructor: item.instructor,
-                                    bookingDate: date,
-                                    timeSlot: item.time,
-                                    durationMinutes: item.durationMinutes,
-                                    location: 'Unit 45 Gym',
-                                    status: 'confirmed',
-                                  );
-                                  await BookingService.createBooking(newBooking);
-                                  if (context.mounted) {
-                                    Navigator.pop(dialogCtx);
-                                    ScaffoldMessenger.of(this.context).showSnackBar(
-                                      SnackBar(
-                                        content: Text('Spot reserved for ${item.title}!'),
-                                        backgroundColor: const Color(0xFF6F3ABD),
-                                        behavior: SnackBarBehavior.floating,
-                                      ),
-                                    );
-                                    setState(() {});
-                                  }
-                                },
+                                onPressed: isSubmitting
+                                    ? null
+                                    : () async {
+                                        setModalState(() => isSubmitting = true);
+                                        try {
+                                          final newBooking = BookingModel(
+                                            id: 'bk_${DateTime.now().millisecondsSinceEpoch}',
+                                            userId: 'client_me',
+                                            bookingType: item.category.toLowerCase() == 'pt'
+                                                ? 'pt'
+                                                : 'class',
+                                            title: item.title,
+                                            instructor: item.instructor,
+                                            bookingDate: date,
+                                            timeSlot: item.time,
+                                            durationMinutes: item.durationMinutes,
+                                            location: 'Unit 45 Gym',
+                                            status: 'confirmed',
+                                          );
+                                          await BookingService.createBooking(newBooking);
+                                          if (context.mounted) {
+                                            Navigator.pop(dialogCtx);
+                                            ScaffoldMessenger.of(this.context).showSnackBar(
+                                              SnackBar(
+                                                content: Text('Spot reserved for ${item.title}!'),
+                                                backgroundColor: const Color(0xFF6F3ABD),
+                                                behavior: SnackBarBehavior.floating,
+                                              ),
+                                            );
+                                            setState(() {});
+                                          }
+                                        } finally {
+                                          if (dialogCtx.mounted) {
+                                            setModalState(() => isSubmitting = false);
+                                          }
+                                        }
+                                      },
                                 style: ElevatedButton.styleFrom(
                                   backgroundColor: const Color(0xFF6F3ABD),
                                   foregroundColor: Colors.white,
@@ -1078,14 +1097,23 @@ class _TrainerDetailsScreenState extends State<TrainerDetailsScreen> {
                                     borderRadius: BorderRadius.circular(12),
                                   ),
                                 ),
-                                child: const Text(
-                                  'Reserve spot',
-                                  style: TextStyle(
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.w700,
-                                    fontFamily: 'ClashDisplay',
-                                  ),
-                                ),
+                                child: isSubmitting
+                                    ? const SizedBox(
+                                        width: 20,
+                                        height: 20,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                          color: Colors.white,
+                                        ),
+                                      )
+                                    : const Text(
+                                        'Reserve spot',
+                                        style: TextStyle(
+                                          fontSize: 15,
+                                          fontWeight: FontWeight.w700,
+                                          fontFamily: 'ClashDisplay',
+                                        ),
+                                      ),
                               ),
                       ),
                     ],

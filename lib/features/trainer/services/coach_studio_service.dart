@@ -661,7 +661,7 @@ class CoachStudioService {
     }
   }
 
-  static Future<void> _persist() async {
+  static Future<void> _persist({bool broadcast = true}) async {
     try {
       final prefs = await SharedPreferences.getInstance();
       final map = {
@@ -670,7 +670,9 @@ class CoachStudioService {
         'completedMembersToday': completedMembersTodayNotifier.value.toList(),
       };
       await prefs.setString(_prefKey, jsonEncode(map));
-      GymSyncService.broadcast('coach_studio_state_updated');
+      if (broadcast) {
+        GymSyncService.broadcast('coach_studio_state_updated');
+      }
     } catch (e) {
       debugPrint('CoachStudioService._persist notice: $e');
     }
@@ -1041,7 +1043,11 @@ class CoachStudioService {
   }
 
   /// Add or update a session booked by a client
-  static Future<void> addOrUpdateSession(CoachSession session) async {
+  static Future<void> addOrUpdateSession(
+    CoachSession session, {
+    bool persist = true,
+    bool broadcast = true,
+  }) async {
     final sessionWithDate = session.date.isEmpty
         ? session.copyWith(date: _dateToday())
         : session;
@@ -1053,7 +1059,36 @@ class CoachStudioService {
       list.insert(0, sessionWithDate);
     }
     sessionsNotifier.value = list;
-    await _persist();
+    if (persist) {
+      await _persist(broadcast: broadcast);
+    }
+  }
+
+  /// Bulk sync incoming sessions from client bookings without triggering broadcast recursion
+  static Future<void> syncSessionsFromBookings(List<CoachSession> incomingSessions) async {
+    final list = List<CoachSession>.from(sessionsNotifier.value);
+    bool changed = false;
+    for (final session in incomingSessions) {
+      final sessionWithDate = session.date.isEmpty
+          ? session.copyWith(date: _dateToday())
+          : session;
+      final idx = list.indexWhere((s) => s.id == sessionWithDate.id);
+      if (idx != -1) {
+        if (list[idx].status != sessionWithDate.status ||
+            list[idx].time != sessionWithDate.time ||
+            list[idx].date != sessionWithDate.date) {
+          list[idx] = sessionWithDate;
+          changed = true;
+        }
+      } else {
+        list.insert(0, sessionWithDate);
+        changed = true;
+      }
+    }
+    if (changed) {
+      sessionsNotifier.value = list;
+      await _persist(broadcast: false);
+    }
   }
 
   /// Cancel a session by ID or matching identifier

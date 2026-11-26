@@ -55,7 +55,7 @@ class _HomeScreenState extends State<HomeScreen> {
             children: [
               HomeHeader(
                 hasNotification: hasNotification,
-                userName: AuthService.isTrainer ? 'Anagh Sanil' : AuthService.displayName,
+                userName: AuthService.isTrainer ? 'Coach Georgia Miller' : 'Anagh Sanil',
                 profileImage: mockUser.profileImage,
               ),
               const SizedBox(height: AppSpacing.xl),

@@ -250,14 +250,32 @@ class GymSyncService {
     }
   }
 
+  static bool _isReloading = false;
+  static DateTime _lastReloadTime = DateTime.fromMillisecondsSinceEpoch(0);
+
   static void _triggerReloads(String source) {
-    debugPrint('GymSyncService triggered: $source');
-    for (final handler in _syncHandlers) {
-      try {
-        handler();
-      } catch (e) {
-        debugPrint('GymSyncService handler error: $e');
+    if (_isReloading) {
+      debugPrint('GymSyncService: Suppressed recursive reload trigger ($source)');
+      return;
+    }
+    final now = DateTime.now();
+    if (now.difference(_lastReloadTime).inMilliseconds < 100) {
+      debugPrint('GymSyncService: Throttled reload trigger ($source)');
+      return;
+    }
+    _lastReloadTime = now;
+    _isReloading = true;
+    try {
+      debugPrint('GymSyncService triggered: $source');
+      for (final handler in _syncHandlers) {
+        try {
+          handler();
+        } catch (e) {
+          debugPrint('GymSyncService handler error: $e');
+        }
       }
+    } finally {
+      _isReloading = false;
     }
   }
 

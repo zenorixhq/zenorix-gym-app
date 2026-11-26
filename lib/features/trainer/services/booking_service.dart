@@ -30,11 +30,12 @@ class BookingService {
 
   /// Syncs all bookings into CoachStudioService sessions
   static Future<void> syncBookingsToCoachSessions(List<BookingModel> bookings) async {
+    final sessions = <CoachSession>[];
     for (final b in bookings) {
       final isClass = b.bookingType.toLowerCase().contains('class');
       final sessionType = isClass ? 'Group class' : '1-on-1 PT';
       final dateStr = formatDate(b.bookingDate);
-      await CoachStudioService.addOrUpdateSession(
+      sessions.add(
         CoachSession(
           id: b.id ?? 'sess_${b.bookingDate.millisecondsSinceEpoch}_${b.timeSlot}',
           time: b.timeSlot,
@@ -48,6 +49,7 @@ class BookingService {
         ),
       );
     }
+    await CoachStudioService.syncSessionsFromBookings(sessions);
   }
 
   static List<Map<String, dynamic>> exportStateList() {
@@ -109,7 +111,8 @@ class BookingService {
         _localBookingsCache.clear();
         _localBookingsCache.addAll(decoded);
         myBookingsNotifier.value = List.from(_localBookingsCache);
-        await syncBookingsToCoachSessions(decoded);
+        // Do NOT invoke syncBookingsToCoachSessions here;
+        // reloadFromPrefs is triggered by broadcast events and peer syncs.
       }
     } catch (e) {
       debugPrint('BookingService.reloadFromPrefs notice: $e');
@@ -212,6 +215,7 @@ class BookingService {
         clientName: 'Anagh Sanil',
         title: bookingWithId.title,
       ),
+      broadcast: false,
     );
 
     await GymSyncService.broadcast('client_booking_created');
@@ -225,7 +229,10 @@ class BookingService {
         payload['user_id'] = user.id;
       }
 
-      await _client.from('bookings').insert(payload);
+      await _client
+          .from('bookings')
+          .insert(payload)
+          .timeout(const Duration(seconds: 4));
       return true;
     } catch (e) {
       debugPrint('BookingService.createBooking notice: $e');
@@ -270,7 +277,8 @@ class BookingService {
           .from('bookings')
           .update({'status': 'cancelled'})
           .eq('id', bookingId)
-          .eq('user_id', user.id);
+          .eq('user_id', user.id)
+          .timeout(const Duration(seconds: 4));
       return true;
     } catch (e) {
       debugPrint('BookingService.cancelBooking notice: $e');

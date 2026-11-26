@@ -164,27 +164,6 @@ class ProfileImageService {
       final isTrainerUser = activeUser?.email != null &&
           activeUser!.email!.toLowerCase().endsWith('@unit45gym.com');
 
-      if (!isTrainerUser) {
-        // Self-heal: If client avatar in storage was contaminated with coach photo, restore clean client avatar
-        if (savedAvatar != null &&
-            (savedAvatar == defaultCoachAvatar ||
-                savedAvatar.contains('photo-1594381898411-846e7d193883'))) {
-          savedAvatar = defaultAvatar;
-          await prefs.setString(_avatarStorageKey, defaultAvatar);
-          if (userId != null) {
-            await prefs.setString(_userAvatarKey(userId), defaultAvatar);
-          }
-        }
-        if (savedAvatar != null && savedAvatar.trim().isNotEmpty) {
-          avatarNotifier.value = savedAvatar.trim();
-        } else {
-          avatarNotifier.value = defaultAvatar;
-        }
-      } else {
-        // When trainer is logged in, preserve client avatar as clean default
-        avatarNotifier.value = defaultAvatar;
-      }
-
       // 3. Sync coach avatar
       String? savedCoachAvatar = prefs.getString(_coachAvatarStorageKey);
       if (activeUser != null && isTrainerUser) {
@@ -202,6 +181,28 @@ class ProfileImageService {
         coachAvatarNotifier.value = savedCoachAvatar.trim();
       } else {
         coachAvatarNotifier.value = defaultCoachAvatar;
+      }
+
+      if (!isTrainerUser) {
+        // Self-heal: If client avatar in storage was contaminated with coach photo, restore clean client avatar
+        if (savedAvatar != null &&
+            (savedAvatar == defaultCoachAvatar ||
+                savedAvatar == savedCoachAvatar ||
+                savedAvatar.contains('photo-1594381898411-846e7d193883'))) {
+          savedAvatar = defaultAvatar;
+          await prefs.setString(_avatarStorageKey, defaultAvatar);
+          if (userId != null) {
+            await prefs.setString(_userAvatarKey(userId), defaultAvatar);
+          }
+        }
+        if (savedAvatar != null && savedAvatar.trim().isNotEmpty) {
+          avatarNotifier.value = savedAvatar.trim();
+        } else {
+          avatarNotifier.value = defaultAvatar;
+        }
+      } else {
+        // When trainer is logged in, preserve client avatar as clean default
+        avatarNotifier.value = defaultAvatar;
       }
     } catch (e) {
       debugPrint('ProfileImageService.syncForCurrentUser error: $e');
