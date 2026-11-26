@@ -3,11 +3,14 @@ import 'package:fitnessapp/app/theme/app_radii.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
 import 'package:fitnessapp/features/auth/services/auth_service.dart';
 import 'package:fitnessapp/features/profile/presentation/widgets/avatar_upload_modal.dart';
+import 'package:fitnessapp/features/profile/presentation/widgets/profile_menu_tile.dart';
 import 'package:fitnessapp/features/profile/services/profile_image_service.dart';
 import 'package:fitnessapp/features/trainer/presentation/widgets/coach_earnings_dialog.dart';
 import 'package:fitnessapp/features/trainer/services/coach_studio_service.dart';
+import 'package:fitnessapp/shared/widgets/confirmation_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:hugeicons/hugeicons.dart';
 
 class CoachProfileModal extends StatelessWidget {
   final ValueChanged<int> onSelectTab;
@@ -272,170 +275,114 @@ class CoachProfileModal extends StatelessWidget {
 
                     const SizedBox(height: 12),
 
-                    // Navigation list tiles
-                    _buildRowTile(
-                      icon: Icons.calendar_today_rounded,
-                      title: 'My Schedule',
-                      subtitle: '1-on-1 PT and group classes',
-                      onTap: () {
-                        Navigator.pop(context);
-                        onSelectTab(1);
-                      },
-                    ),
-                    const SizedBox(height: 8),
-                    _buildRowTile(
-                      icon: Icons.groups_rounded,
-                      title: 'Assigned Members',
-                      subtitle: 'Check-ins, progress and notes',
-                      onTap: () {
-                        Navigator.pop(context);
-                        onSelectTab(2);
-                      },
-                    ),
-                    const SizedBox(height: 8),
-                    _buildRowTile(
-                      icon: Icons.fitness_center_rounded,
-                      title: 'Workout Plans',
-                      subtitle: 'Exercises, sets and reps',
-                      onTap: () {
-                        Navigator.pop(context);
-                        onSelectTab(3);
-                      },
-                    ),
-                    const SizedBox(height: 8),
-                    _buildRowTile(
-                      icon: Icons.payments_rounded,
-                      title: 'Earnings & Commissions',
-                      subtitle: 'Monthly payouts, splits and session rates',
-                      onTap: () {
-                        Navigator.pop(context);
-                        CoachEarningsDialog.show(context);
-                      },
-                    ),
-
-                    const SizedBox(height: 16),
-
-                    // Switch to Client View (Anagh Sanil)
-                    SizedBox(
-                      width: double.infinity,
-                      child: OutlinedButton.icon(
-                        onPressed: () async {
-                          Navigator.pop(context);
-                          await AuthService.signIn(
-                            email: 'member@unit45.com',
-                            password: 'Password123',
-                          );
-                          await ProfileImageService.syncForCurrentUser();
-                          if (context.mounted) {
-                            context.go(AppRoutes.home);
-                          }
-                        },
-                        icon: const Icon(Icons.swap_horiz_rounded, size: 16, color: Color(0xFF8440DF)),
-                        label: const Text(
-                          'Switch to Client View (Anagh Sanil)',
-                          style: TextStyle(
-                            color: Color(0xFF8440DF),
-                            fontWeight: FontWeight.w700,
-                            fontFamily: 'ClashDisplay',
-                            fontSize: 13,
-                          ),
-                        ),
-                        style: OutlinedButton.styleFrom(
-                          side: const BorderSide(color: Color(0xFFDDD6FE)),
-                          backgroundColor: const Color(0xFFF5F3FF),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadii.lg)),
-                          padding: const EdgeInsets.symmetric(vertical: 12),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-
-                    // Sign Out / Switch to Member Mode Button
-                    SizedBox(
-                      width: double.infinity,
-                      child: OutlinedButton.icon(
-                        onPressed: () async {
-                          await AuthService.signOut();
-                          if (context.mounted) {
+                    // Navigation list tiles matching client ProfileMenuTile exactly
+                    Column(
+                      spacing: AppSpacing.sm,
+                      children: [
+                        ProfileMenuTile(
+                          icon: Icons.calendar_today_rounded,
+                          iconColor: const Color(0xFF7C3AED),
+                          iconBg: const Color(0xFFEDE9FE),
+                          title: 'My Schedule',
+                          subtitle: '1-on-1 PT and group classes',
+                          onTap: () {
                             Navigator.pop(context);
-                            context.go(AppRoutes.login);
-                          }
-                        },
-                        icon: const Icon(Icons.logout_rounded, size: 16, color: Color(0xFFEF4444)),
-                        label: const Text(
-                          'Sign Out from Coach Studio',
-                          style: TextStyle(
-                            color: Color(0xFFEF4444),
-                            fontWeight: FontWeight.w600,
-                            fontFamily: 'ClashDisplay',
-                            fontSize: 13,
-                          ),
+                            onSelectTab(1);
+                          },
                         ),
-                        style: OutlinedButton.styleFrom(
-                          side: const BorderSide(color: Color(0xFFFECACA)),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadii.lg)),
-                          padding: const EdgeInsets.symmetric(vertical: 12),
+                        ProfileMenuTile(
+                          icon: Icons.groups_rounded,
+                          iconColor: const Color(0xFF7C3AED),
+                          iconBg: const Color(0xFFEDE9FE),
+                          title: 'Assigned Members',
+                          subtitle: 'Check-ins, progress and notes',
+                          onTap: () {
+                            Navigator.pop(context);
+                            onSelectTab(2);
+                          },
                         ),
-                      ),
+                        ProfileMenuTile(
+                          icon: Icons.fitness_center_rounded,
+                          iconColor: const Color(0xFF7C3AED),
+                          iconBg: const Color(0xFFEDE9FE),
+                          title: 'Workout Plans',
+                          subtitle: 'Exercises, sets and reps',
+                          onTap: () {
+                            Navigator.pop(context);
+                            onSelectTab(3);
+                          },
+                        ),
+                        ProfileMenuTile(
+                          icon: Icons.payments_rounded,
+                          iconColor: const Color(0xFFD97706),
+                          iconBg: const Color(0xFFFEF3C7),
+                          title: 'Earnings & Commissions',
+                          subtitle: 'Monthly payouts, splits and session rates',
+                          onTap: () {
+                            Navigator.pop(context);
+                            CoachEarningsDialog.show(context);
+                          },
+                        ),
+                        ProfileMenuTile(
+                          icon: HugeIcons.strokeRoundedNotification01,
+                          iconColor: const Color(0xFFF59E0B),
+                          iconBg: const Color(0xFFEEF2FF),
+                          title: 'Notifications',
+                          subtitle: 'Manage client and class alerts',
+                          switchValue: true,
+                          onSwitchChanged: (_) {},
+                        ),
+                        ProfileMenuTile(
+                          icon: Icons.person_rounded,
+                          iconColor: const Color(0xFF7C3AED),
+                          iconBg: const Color(0xFFEDE9FE),
+                          title: 'Switch to Client View',
+                          subtitle: 'Access workouts and schedule as Anagh Sanil',
+                          onTap: () async {
+                            Navigator.pop(context);
+                            await AuthService.signIn(
+                              email: 'member@unit45.com',
+                              password: 'Password123',
+                            );
+                            await ProfileImageService.syncForCurrentUser();
+                            if (context.mounted) {
+                              context.go(AppRoutes.home);
+                            }
+                          },
+                        ),
+                        ProfileMenuTile(
+                          icon: HugeIcons.strokeRoundedLogoutSquare01,
+                          iconColor: const Color(0xFFC10000),
+                          iconBg: const Color(0xFFFFEFEF),
+                          title: 'Logout',
+                          showChevron: false,
+                          onTap: () {
+                            ConfirmationDialog.show(
+                              context: context,
+                              imagePath: 'assets/images/toast/logout.png',
+                              title: 'Logout?',
+                              description:
+                                  'Are you sure you want to log out of your account?',
+                              primaryButtonText: 'Stay Logged In',
+                              secondaryButtonText: 'Logout',
+                              onPrimary: () {},
+                              onSecondary: () async {
+                                await AuthService.signOut();
+                                if (context.mounted) {
+                                  Navigator.pop(context);
+                                  context.go(AppRoutes.login);
+                                }
+                              },
+                            );
+                          },
+                        ),
+                      ],
                     ),
                     const SizedBox(height: 8),
                   ],
                 ),
               ),
             ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildRowTile({
-    required IconData icon,
-    required String title,
-    required String subtitle,
-    required VoidCallback onTap,
-  }) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: const Color(0xFFE2E8F0)),
-        ),
-        child: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: const Color(0xFFF0EAFA),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Icon(icon, size: 18, color: const Color(0xFF813ADB)),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: const TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                      color: Color(0xFF0F172A),
-                    ),
-                  ),
-                  Text(
-                    subtitle,
-                    style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
-                  ),
-                ],
-              ),
-            ),
-            const Icon(Icons.chevron_right_rounded, size: 20, color: Color(0xFF94A3B8)),
           ],
         ),
       ),

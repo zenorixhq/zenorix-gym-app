@@ -2,14 +2,12 @@ import 'package:fitnessapp/app/routes.dart';
 import 'package:fitnessapp/app/theme/app_radii.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
 import 'package:fitnessapp/features/auth/services/auth_service.dart';
-import 'package:fitnessapp/features/home/presentation/widgets/notification_icon.dart';
-import 'package:fitnessapp/features/profile/presentation/widgets/avatar_upload_modal.dart';
-import 'package:fitnessapp/features/profile/services/profile_image_service.dart';
 import 'package:fitnessapp/features/trainer/models/coach_studio_models.dart';
 import 'package:fitnessapp/features/trainer/presentation/widgets/coach_add_upcoming_dialog.dart';
 import 'package:fitnessapp/features/trainer/presentation/widgets/coach_alerts_dialog.dart';
 import 'package:fitnessapp/features/trainer/presentation/widgets/coach_assign_program_dialog.dart';
 import 'package:fitnessapp/features/trainer/presentation/widgets/coach_earnings_dialog.dart';
+import 'package:fitnessapp/features/trainer/presentation/widgets/coach_header.dart';
 import 'package:fitnessapp/features/trainer/presentation/widgets/coach_member_profile_view.dart';
 import 'package:fitnessapp/features/trainer/presentation/widgets/coach_profile_modal.dart';
 import 'package:fitnessapp/features/trainer/presentation/widgets/coach_session_dialog.dart';
@@ -18,7 +16,6 @@ import 'package:fitnessapp/features/workout/models/workout_program.dart';
 import 'package:fitnessapp/features/workout/services/workout_library_service.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:hugeicons/hugeicons.dart';
 
 class CoachStudioScreen extends StatefulWidget {
   final int initialTab;
@@ -96,138 +93,107 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
 
     return Scaffold(
       backgroundColor: const Color(0xFFF7F7F7),
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        automaticallyImplyLeading: false,
-        titleSpacing: AppSpacing.lg,
-        title: Row(
-          mainAxisSize: MainAxisSize.min,
+      body: SafeArea(
+        child: Stack(
+          fit: StackFit.expand,
           children: [
-            Image.asset(
-              'assets/images/unit45_emblem_dark.png',
-              height: 34,
-              width: 34,
-              fit: BoxFit.contain,
+            Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(AppSpacing.xl, AppSpacing.lg, AppSpacing.xl, AppSpacing.xs),
+                  child: CoachHeader(
+                    coachName: coachName,
+                    onTapProfile: () => CoachProfileModal.show(context, onSelectTab: _switchTab),
+                    onTapCalendar: () => _switchTab(1),
+                    onTapAlerts: () => CoachAlertsDialog.show(context),
+                  ),
+                ),
+                Expanded(
+                  child: _activeMemberId != null
+                      ? CoachMemberProfileView(
+                          memberId: _activeMemberId!,
+                          onBack: () => setState(() => _activeMemberId = null),
+                        )
+                      : _buildTabContent(coachName),
+                ),
+              ],
             ),
-            const SizedBox(width: 8),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-              decoration: BoxDecoration(
-                color: const Color(0xFF8440DF).withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(6),
-                border: Border.all(color: const Color(0xFF8440DF), width: 1),
-              ),
-              child: const Text(
-                'COACH STUDIO',
-                style: TextStyle(
-                  fontSize: 10,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 0.6,
-                  color: Color(0xFF8440DF),
+
+            // Floating Bottom Navigation Dock (Aligned with Client AppBottomNavbar)
+            Positioned(
+              left: AppSpacing.xl,
+              right: AppSpacing.xl,
+              bottom: 0,
+              child: SafeArea(
+                minimum: const EdgeInsets.only(bottom: AppSpacing.xl),
+                child: Center(
+                  child: Container(
+                    constraints: const BoxConstraints(maxWidth: 480),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(AppRadii.xl),
+                      // Golden Outer Glow matching client AppBottomNavbar
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Color.fromRGBO(182, 164, 47, 0.25),
+                          blurRadius: 9.33,
+                          spreadRadius: 1,
+                        ),
+                        BoxShadow(
+                          color: Color.fromRGBO(219, 203, 96, 0.45),
+                          blurRadius: 18,
+                          spreadRadius: 2,
+                        ),
+                      ],
+                    ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(AppRadii.xl),
+                      child: Container(
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(AppRadii.xl),
+                          border: Border.all(
+                            color: const Color.fromRGBO(206, 190, 85, 1),
+                            width: 2,
+                          ),
+                          image: const DecorationImage(
+                            image: AssetImage('assets/images/navbar_bg.png'),
+                            fit: BoxFit.fill,
+                            opacity: 0.4,
+                            colorFilter: ColorFilter.mode(
+                              Color(0xFF432600),
+                              BlendMode.darken,
+                            ),
+                          ),
+                        ),
+                        child: Container(
+                          padding: const EdgeInsets.all(5),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(AppRadii.xl),
+                            gradient: LinearGradient(
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                              colors: [
+                                Colors.white.withValues(alpha: 0.06),
+                                Colors.black.withValues(alpha: 0.08),
+                              ],
+                            ),
+                          ),
+                          child: Row(
+                            children: [
+                              _buildDockItem(0, 'Home', Icons.dashboard_rounded),
+                              _buildDockItem(1, 'Schedule', Icons.calendar_month_rounded),
+                              _buildDockItem(2, 'Members', Icons.groups_rounded),
+                              _buildDockItem(3, 'Plans', Icons.fitness_center_rounded),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ),
           ],
         ),
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: AppSpacing.lg),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                GestureDetector(
-                  onTap: () => _switchTab(1),
-                  child: Container(
-                    width: 44,
-                    height: 44,
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(AppRadii.full),
-                      boxShadow: const [
-                        BoxShadow(
-                          color: Color(0x0F000000),
-                          blurRadius: 8,
-                          offset: Offset(0, 2),
-                        ),
-                      ],
-                      border: Border.all(
-                        color: const Color(0xFFEDE9FE),
-                        width: 1.5,
-                      ),
-                    ),
-                    child: const Center(
-                      child: HugeIcon(
-                        icon: HugeIcons.strokeRoundedCalendar03,
-                        size: 20.0,
-                        color: Color(0xFF7C3AED),
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.sm),
-                GestureDetector(
-                  onTap: () => CoachAlertsDialog.show(context),
-                  child: const NotificationIcon(hasNotification: true),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-      body: Stack(
-        fit: StackFit.expand,
-        children: [
-          // Content
-          Positioned.fill(
-            child: _activeMemberId != null
-                ? CoachMemberProfileView(
-                    memberId: _activeMemberId!,
-                    onBack: () => setState(() => _activeMemberId = null),
-                  )
-                : _buildTabContent(coachName),
-          ),
-
-          // Floating Bottom Navigation Dock
-          Positioned(
-            left: 16,
-            right: 16,
-            bottom: 20,
-            child: SafeArea(
-              child: Center(
-                child: Container(
-                  constraints: const BoxConstraints(maxWidth: 480),
-                  padding: const EdgeInsets.all(5),
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      colors: [Color(0xFF54420F), Color(0xFF251815), Color(0xFF39220B)],
-                      begin: Alignment.centerLeft,
-                      end: Alignment.centerRight,
-                    ),
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: const Color(0xFFD4B151), width: 1.2),
-                    boxShadow: [
-                      BoxShadow(
-                        color: const Color(0xFFDAB72E).withValues(alpha: 0.25),
-                        blurRadius: 18,
-                        offset: const Offset(0, 4),
-                      ),
-                    ],
-                  ),
-                  child: Row(
-                    children: [
-                      _buildDockItem(0, 'Home', Icons.dashboard_rounded),
-                      _buildDockItem(1, 'Schedule', Icons.calendar_month_rounded),
-                      _buildDockItem(2, 'Members', Icons.groups_rounded),
-                      _buildDockItem(3, 'Plans', Icons.fitness_center_rounded),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
       ),
     );
   }
@@ -298,88 +264,10 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
         final members = CoachStudioService.membersNotifier.value;
 
         return SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: 8),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl, vertical: 8),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Greet Row
-              Row(
-                children: [
-                  ValueListenableBuilder<String>(
-                    valueListenable: ProfileImageService.coachAvatarNotifier,
-                    builder: (context, activeAvatar, _) {
-                      return GestureDetector(
-                        onTap: () => CoachProfileModal.show(context, onSelectTab: _switchTab),
-                        child: Stack(
-                          clipBehavior: Clip.none,
-                          children: [
-                            Container(
-                              width: 44,
-                              height: 44,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                border: Border.all(color: const Color(0xFF8440DF), width: 2),
-                              ),
-                              child: ClipOval(
-                                child: ProfileImageService.buildAvatarWidget(
-                                  activeAvatar,
-                                  size: 44,
-                                  fallback: const CircleAvatar(
-                                    backgroundColor: Color(0xFF7C3AED),
-                                    child: Text('GM', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-                                  ),
-                                ),
-                              ),
-                            ),
-                            Positioned(
-                              right: -1,
-                              bottom: -1,
-                              child: GestureDetector(
-                                onTap: () => AvatarUploadModal.show(context, isCoach: true),
-                                child: Container(
-                                  width: 17,
-                                  height: 17,
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFF8440DF),
-                                    shape: BoxShape.circle,
-                                    border: Border.all(color: Colors.white, width: 1.5),
-                                  ),
-                                  child: const Icon(
-                                    Icons.camera_alt_rounded,
-                                    size: 9,
-                                    color: Colors.white,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      );
-                    },
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text('Good Morning,', style: TextStyle(fontSize: 12, color: Color(0xFF64748B))),
-                        Text(
-                          '$coachName 👋',
-                          style: const TextStyle(
-                            fontSize: 17,
-                            fontWeight: FontWeight.w700,
-                            fontFamily: 'ClashDisplay',
-                            color: Color(0xFF0F172A),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-
-              const SizedBox(height: 20),
-
               // Trainer Overview 2x2 Grid
               const Text(
                 'TRAINER OVERVIEW',
