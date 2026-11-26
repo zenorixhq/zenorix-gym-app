@@ -161,18 +161,36 @@ class ProfileImageService {
         }
       }
 
-      if (savedAvatar != null && savedAvatar.trim().isNotEmpty) {
-        avatarNotifier.value = savedAvatar.trim();
+      final isTrainerUser = activeUser?.email != null &&
+          activeUser!.email!.toLowerCase().endsWith('@unit45gym.com');
+
+      if (!isTrainerUser) {
+        // Self-heal: If client avatar in storage was contaminated with coach photo, restore clean client avatar
+        if (savedAvatar != null &&
+            (savedAvatar == defaultCoachAvatar ||
+                savedAvatar.contains('photo-1594381898411-846e7d193883'))) {
+          savedAvatar = defaultAvatar;
+          await prefs.setString(_avatarStorageKey, defaultAvatar);
+          if (userId != null) {
+            await prefs.setString(_userAvatarKey(userId), defaultAvatar);
+          }
+        }
+        if (savedAvatar != null && savedAvatar.trim().isNotEmpty) {
+          avatarNotifier.value = savedAvatar.trim();
+        } else {
+          avatarNotifier.value = defaultAvatar;
+        }
       } else {
+        // When trainer is logged in, preserve client avatar as clean default
         avatarNotifier.value = defaultAvatar;
       }
 
       // 3. Sync coach avatar
       String? savedCoachAvatar = prefs.getString(_coachAvatarStorageKey);
-      if (activeUser != null) {
+      if (activeUser != null && isTrainerUser) {
         final meta = activeUser.userMetadata;
         if (meta != null) {
-          final remoteCoach = meta['coach_avatar_url'] as String?;
+          final remoteCoach = (meta['coach_avatar_url'] ?? meta['avatar_url']) as String?;
           if (remoteCoach != null && remoteCoach.trim().isNotEmpty) {
             savedCoachAvatar = remoteCoach.trim();
             await prefs.setString(_coachAvatarStorageKey, savedCoachAvatar);
@@ -210,7 +228,9 @@ class ProfileImageService {
       final user = Supabase.instance.client.auth.currentUser;
 
       await prefs.setString(_avatarStorageKey, urlOrPath);
-      if (user != null) {
+      final isTrainer = user?.email != null &&
+          user!.email!.toLowerCase().endsWith('@unit45gym.com');
+      if (user != null && !isTrainer) {
         await prefs.setString(_userAvatarKey(user.id), urlOrPath);
         _syncMetadata({'avatar_url': urlOrPath});
       }
@@ -228,7 +248,9 @@ class ProfileImageService {
       final user = Supabase.instance.client.auth.currentUser;
 
       await prefs.setString(_coachAvatarStorageKey, urlOrPath);
-      if (user != null) {
+      final isTrainer = user?.email != null &&
+          user!.email!.toLowerCase().endsWith('@unit45gym.com');
+      if (user != null && isTrainer) {
         await prefs.setString(_userAvatarKey(user.id), urlOrPath);
         _syncMetadata({
           'avatar_url': urlOrPath,

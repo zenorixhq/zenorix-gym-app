@@ -13,15 +13,22 @@ class AuthService {
   /// Returns the user's name or fallback
   static String get displayName {
     final user = currentUser;
-    if (user == null) return 'Member';
+    if (user == null) return 'Anagh Sanil';
+    if (isTrainer) {
+      final fullName = user.userMetadata?['full_name'] as String?;
+      if (fullName != null && fullName.trim().isNotEmpty) {
+        return fullName.trim();
+      }
+      return 'Coach Georgia Miller';
+    }
     final fullName = user.userMetadata?['full_name'] as String?;
-    if (fullName != null && fullName.trim().isNotEmpty) {
+    if (fullName != null &&
+        fullName.trim().isNotEmpty &&
+        fullName != 'Georgia Miller' &&
+        fullName != 'Member') {
       return fullName.trim();
     }
-    if (user.email != null && user.email!.contains('@')) {
-      return user.email!.split('@').first;
-    }
-    return 'Member';
+    return 'Anagh Sanil';
   }
 
   /// Returns the user's email or fallback

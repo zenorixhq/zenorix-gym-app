@@ -315,6 +315,41 @@ class CoachProfileModal extends StatelessWidget {
 
                     const SizedBox(height: 16),
 
+                    // Switch to Client View (Anagh Sanil)
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
+                        onPressed: () async {
+                          Navigator.pop(context);
+                          await AuthService.signIn(
+                            email: 'member@unit45.com',
+                            password: 'Password123',
+                          );
+                          await ProfileImageService.syncForCurrentUser();
+                          if (context.mounted) {
+                            context.go(AppRoutes.home);
+                          }
+                        },
+                        icon: const Icon(Icons.swap_horiz_rounded, size: 16, color: Color(0xFF8440DF)),
+                        label: const Text(
+                          'Switch to Client View (Anagh Sanil)',
+                          style: TextStyle(
+                            color: Color(0xFF8440DF),
+                            fontWeight: FontWeight.w700,
+                            fontFamily: 'ClashDisplay',
+                            fontSize: 13,
+                          ),
+                        ),
+                        style: OutlinedButton.styleFrom(
+                          side: const BorderSide(color: Color(0xFFDDD6FE)),
+                          backgroundColor: const Color(0xFFF5F3FF),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadii.lg)),
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+
                     // Sign Out / Switch to Member Mode Button
                     SizedBox(
                       width: double.infinity,

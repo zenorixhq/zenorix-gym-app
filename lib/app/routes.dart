@@ -58,6 +58,12 @@ class AppRoutes {
     routes: [
       GoRoute(
         path: coachStudio,
+        redirect: (context, state) {
+          if (AuthService.isAuthenticated && !AuthService.isTrainer) {
+            return AppRoutes.home;
+          }
+          return null;
+        },
         builder: (context, state) {
           final initialTab = state.extra as int? ?? 0;
           return CoachStudioScreen(initialTab: initialTab);
@@ -73,6 +79,12 @@ class AppRoutes {
       ),
       GoRoute(
         path: '/',
+        redirect: (context, state) {
+          if (AuthService.isAuthenticated && AuthService.isTrainer) {
+            return AppRoutes.coachStudio;
+          }
+          return null;
+        },
         builder: (context, state) {
           final initialIndex = state.extra as int? ?? 0;
           return MainScreen(

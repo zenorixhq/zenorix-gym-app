@@ -276,6 +276,23 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     },
                   ),
                   ProfileMenuTile(
+                    icon: Icons.sports_rounded,
+                    iconColor: const Color(0xFF7C3AED),
+                    iconBg: const Color(0xFFEDE9FE),
+                    title: 'Switch to Coach Studio',
+                    subtitle: 'Manage client plans as Coach Georgia',
+                    onTap: () async {
+                      await AuthService.signIn(
+                        email: 'georgia@unit45gym.com',
+                        password: 'Password123',
+                      );
+                      await ProfileImageService.syncForCurrentUser();
+                      if (context.mounted) {
+                        context.go(AppRoutes.coachStudio);
+                      }
+                    },
+                  ),
+                  ProfileMenuTile(
                     icon: HugeIcons.strokeRoundedLogoutSquare01,
                     iconColor: Color(0xFFC10000),
                     iconBg: Color(0xFFFFEFEF),
