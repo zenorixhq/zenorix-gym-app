@@ -8,14 +8,28 @@ import 'package:fitnessapp/shared/widgets/pro_action_button.dart';
 import 'package:flutter/material.dart';
 
 class AvatarUploadModal extends StatefulWidget {
-  const AvatarUploadModal({super.key});
+  final bool isCoach;
+  final String? title;
 
-  static Future<void> show(BuildContext context) {
+  const AvatarUploadModal({
+    super.key,
+    this.isCoach = false,
+    this.title,
+  });
+
+  static Future<void> show(
+    BuildContext context, {
+    bool isCoach = false,
+    String? title,
+  }) {
     return showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => const AvatarUploadModal(),
+      builder: (_) => AvatarUploadModal(
+        isCoach: isCoach,
+        title: title,
+      ),
     );
   }
 
@@ -30,7 +44,9 @@ class _AvatarUploadModalState extends State<AvatarUploadModal> {
   @override
   void initState() {
     super.initState();
-    _currentAvatar = ProfileImageService.avatarNotifier.value;
+    _currentAvatar = widget.isCoach
+        ? ProfileImageService.coachAvatarNotifier.value
+        : ProfileImageService.avatarNotifier.value;
   }
 
   Future<void> _handleCamera() async {
@@ -43,10 +59,16 @@ class _AvatarUploadModalState extends State<AvatarUploadModal> {
     final cropped = await ProfilePhotoCropScreen.open(
       context,
       imageBytes: bytes,
+      title: widget.isCoach ? 'Crop Coach Photo' : 'Crop Profile Photo',
+      onSave: widget.isCoach
+          ? (b64) => ProfileImageService.setCoachAvatar(b64)
+          : (b64) => ProfileImageService.setAvatar(b64),
     );
 
     if (cropped == true && mounted) {
-      setState(() => _currentAvatar = ProfileImageService.avatarNotifier.value);
+      setState(() => _currentAvatar = widget.isCoach
+          ? ProfileImageService.coachAvatarNotifier.value
+          : ProfileImageService.avatarNotifier.value);
       Navigator.of(context).pop();
     }
   }
@@ -61,10 +83,16 @@ class _AvatarUploadModalState extends State<AvatarUploadModal> {
     final cropped = await ProfilePhotoCropScreen.open(
       context,
       imageBytes: bytes,
+      title: widget.isCoach ? 'Crop Coach Photo' : 'Crop Profile Photo',
+      onSave: widget.isCoach
+          ? (b64) => ProfileImageService.setCoachAvatar(b64)
+          : (b64) => ProfileImageService.setAvatar(b64),
     );
 
     if (cropped == true && mounted) {
-      setState(() => _currentAvatar = ProfileImageService.avatarNotifier.value);
+      setState(() => _currentAvatar = widget.isCoach
+          ? ProfileImageService.coachAvatarNotifier.value
+          : ProfileImageService.avatarNotifier.value);
       Navigator.of(context).pop();
     }
   }
@@ -89,17 +117,27 @@ class _AvatarUploadModalState extends State<AvatarUploadModal> {
     final cropped = await ProfilePhotoCropScreen.open(
       context,
       imageBytes: bytes,
+      title: widget.isCoach ? 'Crop Coach Photo' : 'Crop Profile Photo',
+      onSave: widget.isCoach
+          ? (b64) => ProfileImageService.setCoachAvatar(b64)
+          : (b64) => ProfileImageService.setAvatar(b64),
     );
 
     if (cropped == true && mounted) {
-      setState(() => _currentAvatar = ProfileImageService.avatarNotifier.value);
+      setState(() => _currentAvatar = widget.isCoach
+          ? ProfileImageService.coachAvatarNotifier.value
+          : ProfileImageService.avatarNotifier.value);
       Navigator.of(context).pop();
     }
   }
 
   void _selectPreset(String url) {
     setState(() => _currentAvatar = url);
-    ProfileImageService.setAvatar(url);
+    if (widget.isCoach) {
+      ProfileImageService.setCoachAvatar(url);
+    } else {
+      ProfileImageService.setAvatar(url);
+    }
   }
 
   Widget _buildAvatarImage(String source, {double size = 88}) {
@@ -162,9 +200,9 @@ class _AvatarUploadModalState extends State<AvatarUploadModal> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text(
-                    'Profile Photo',
-                    style: TextStyle(
+                  Text(
+                    widget.title ?? (widget.isCoach ? 'Coach Photo' : 'Profile Photo'),
+                    style: const TextStyle(
                       fontSize: 20,
                       fontWeight: FontWeight.w600,
                       fontFamily: 'ClashDisplay',
@@ -284,11 +322,11 @@ class _AvatarUploadModalState extends State<AvatarUploadModal> {
               const SizedBox(height: AppSpacing.xl),
 
               // Presets Section
-              const Align(
+              Align(
                 alignment: Alignment.centerLeft,
                 child: Text(
-                  'OR CHOOSE A GYM AVATAR',
-                  style: TextStyle(
+                  widget.isCoach ? 'OR CHOOSE A GYM COACH AVATAR' : 'OR CHOOSE A GYM AVATAR',
+                  style: const TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
                     letterSpacing: 0.8,
@@ -302,10 +340,16 @@ class _AvatarUploadModalState extends State<AvatarUploadModal> {
                 height: 64,
                 child: ListView.separated(
                   scrollDirection: Axis.horizontal,
-                  itemCount: ProfileImageService.avatarPresets.length,
+                  itemCount: (widget.isCoach
+                          ? ProfileImageService.coachAvatarPresets
+                          : ProfileImageService.avatarPresets)
+                      .length,
                   separatorBuilder: (_, _) => const SizedBox(width: 12),
                   itemBuilder: (context, index) {
-                    final preset = ProfileImageService.avatarPresets[index];
+                    final presets = widget.isCoach
+                        ? ProfileImageService.coachAvatarPresets
+                        : ProfileImageService.avatarPresets;
+                    final preset = presets[index];
                     final isSelected = _currentAvatar == preset;
 
                     return GestureDetector(
@@ -336,7 +380,11 @@ class _AvatarUploadModalState extends State<AvatarUploadModal> {
               ProActionButton(
                 text: 'Save Photo',
                 onTap: () {
-                  ProfileImageService.setAvatar(_currentAvatar);
+                  if (widget.isCoach) {
+                    ProfileImageService.setCoachAvatar(_currentAvatar);
+                  } else {
+                    ProfileImageService.setAvatar(_currentAvatar);
+                  }
                   Navigator.of(context).pop();
                 },
                 fontSize: 15,

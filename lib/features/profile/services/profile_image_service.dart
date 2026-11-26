@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
-import 'package:flutter/foundation.dart';
+import 'dart:typed_data';
+import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -48,6 +49,12 @@ class ProfileImageService {
   static const String defaultAvatar =
       'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80';
 
+  /// Default coach avatar (Georgia Miller)
+  static const String defaultCoachAvatar =
+      'https://images.unsplash.com/photo-1594381898411-846e7d193883?auto=format&fit=crop&w=400&q=80';
+
+  static const String _coachAvatarStorageKey = 'u45_coach_avatar_url';
+
   /// Curated member presets
   static const List<String> avatarPresets = [
     'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80',
@@ -58,8 +65,21 @@ class ProfileImageService {
     'https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?auto=format&fit=crop&w=400&q=80',
   ];
 
+  /// Curated coach presets
+  static const List<String> coachAvatarPresets = [
+    'https://images.unsplash.com/photo-1594381898411-846e7d193883?auto=format&fit=crop&w=400&q=80',
+    'https://images.unsplash.com/photo-1567013127542-490d757e51fc?auto=format&fit=crop&w=400&q=80',
+    'https://images.unsplash.com/photo-1517838277536-f5f99be501cd?auto=format&fit=crop&w=400&q=80',
+    'https://images.unsplash.com/photo-1583454110551-21f2fa2afe61?auto=format&fit=crop&w=400&q=80',
+    'https://images.unsplash.com/photo-1548690312-e3b507d8c110?auto=format&fit=crop&w=400&q=80',
+    'https://images.unsplash.com/photo-1571019614242-c5c5dee9f50b?auto=format&fit=crop&w=400&q=80',
+  ];
+
   static final ValueNotifier<String> avatarNotifier =
       ValueNotifier<String>(defaultAvatar);
+
+  static final ValueNotifier<String> coachAvatarNotifier =
+      ValueNotifier<String>(defaultCoachAvatar);
 
   static final ValueNotifier<bool> kycVerifiedNotifier =
       ValueNotifier<bool>(false);
@@ -146,6 +166,25 @@ class ProfileImageService {
       } else {
         avatarNotifier.value = defaultAvatar;
       }
+
+      // 3. Sync coach avatar
+      String? savedCoachAvatar = prefs.getString(_coachAvatarStorageKey);
+      if (activeUser != null) {
+        final meta = activeUser.userMetadata;
+        if (meta != null) {
+          final remoteCoach = meta['coach_avatar_url'] as String?;
+          if (remoteCoach != null && remoteCoach.trim().isNotEmpty) {
+            savedCoachAvatar = remoteCoach.trim();
+            await prefs.setString(_coachAvatarStorageKey, savedCoachAvatar);
+          }
+        }
+      }
+
+      if (savedCoachAvatar != null && savedCoachAvatar.trim().isNotEmpty) {
+        coachAvatarNotifier.value = savedCoachAvatar.trim();
+      } else {
+        coachAvatarNotifier.value = defaultCoachAvatar;
+      }
     } catch (e) {
       debugPrint('ProfileImageService.syncForCurrentUser error: $e');
     }
@@ -154,6 +193,7 @@ class ProfileImageService {
   /// Reset to default avatar on logout
   static Future<void> resetToDefault() async {
     avatarNotifier.value = defaultAvatar;
+    coachAvatarNotifier.value = defaultCoachAvatar;
     kycVerifiedNotifier.value = false;
     kycIdTypeNotifier.value = 'Passport';
     kycIdNumberNotifier.value = '';
@@ -177,6 +217,64 @@ class ProfileImageService {
     } catch (e) {
       debugPrint('ProfileImageService.setAvatar error: $e');
     }
+  }
+
+  /// Update coach avatar URL or base64 data
+  static Future<void> setCoachAvatar(String urlOrPath) async {
+    coachAvatarNotifier.value = urlOrPath;
+
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final user = Supabase.instance.client.auth.currentUser;
+
+      await prefs.setString(_coachAvatarStorageKey, urlOrPath);
+      if (user != null) {
+        await prefs.setString(_userAvatarKey(user.id), urlOrPath);
+        _syncMetadata({
+          'avatar_url': urlOrPath,
+          'coach_avatar_url': urlOrPath,
+        });
+      }
+    } catch (e) {
+      debugPrint('ProfileImageService.setCoachAvatar error: $e');
+    }
+  }
+
+  /// Universal avatar builder supporting base64 data URLs, network URLs, and fallbacks
+  static Widget buildAvatarWidget(
+    String source, {
+    double size = 50,
+    Widget? fallback,
+  }) {
+    if (source.startsWith('data:image')) {
+      try {
+        final commaIdx = source.indexOf(',');
+        final base64Str =
+            commaIdx != -1 ? source.substring(commaIdx + 1) : source;
+        return Image.memory(
+          base64Decode(base64Str),
+          width: size,
+          height: size,
+          fit: BoxFit.cover,
+        );
+      } catch (_) {}
+    }
+
+    final targetUrl = source.isNotEmpty ? source : defaultCoachAvatar;
+    return Image.network(
+      targetUrl,
+      width: size,
+      height: size,
+      fit: BoxFit.cover,
+      errorBuilder: (context, error, stackTrace) =>
+          fallback ??
+          Container(
+            width: size,
+            height: size,
+            color: const Color(0xFFF1F5F9),
+            child: const Icon(Icons.person, color: Color(0xFF94A3B8)),
+          ),
+    );
   }
 
   /// Pick image bytes from device gallery for cropping without immediately setting avatar

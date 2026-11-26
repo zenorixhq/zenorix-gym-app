@@ -2,6 +2,8 @@ import 'package:fitnessapp/app/routes.dart';
 import 'package:fitnessapp/app/theme/app_radii.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
 import 'package:fitnessapp/features/auth/services/auth_service.dart';
+import 'package:fitnessapp/features/profile/presentation/widgets/avatar_upload_modal.dart';
+import 'package:fitnessapp/features/profile/services/profile_image_service.dart';
 import 'package:fitnessapp/features/trainer/presentation/widgets/coach_earnings_dialog.dart';
 import 'package:fitnessapp/features/trainer/services/coach_studio_service.dart';
 import 'package:flutter/material.dart';
@@ -95,58 +97,136 @@ class CoachProfileModal extends StatelessWidget {
                         borderRadius: BorderRadius.circular(18),
                         border: Border.all(color: const Color(0xFFE2E8F0)),
                       ),
-                      child: Column(
-                        children: [
-                          Container(
-                            width: 72,
-                            height: 72,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              border: Border.all(color: const Color(0xFF8440DF), width: 2.5),
-                            ),
-                            child: ClipOval(
-                              child: Image.network(
-                                'https://images.unsplash.com/photo-1594381898411-846e7d193883?auto=format&fit=crop&w=400&q=80',
-                                fit: BoxFit.cover,
-                                errorBuilder: (context, error, stackTrace) => const CircleAvatar(
-                                  backgroundColor: Color(0xFF7C3AED),
-                                  child: Text('GM', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                      child: ValueListenableBuilder<String>(
+                        valueListenable: ProfileImageService.coachAvatarNotifier,
+                        builder: (context, activeAvatar, _) {
+                          return Column(
+                            children: [
+                              GestureDetector(
+                                onTap: () => AvatarUploadModal.show(context, isCoach: true),
+                                child: Stack(
+                                  clipBehavior: Clip.none,
+                                  children: [
+                                    Container(
+                                      width: 80,
+                                      height: 80,
+                                      decoration: BoxDecoration(
+                                        shape: BoxShape.circle,
+                                        border: Border.all(color: const Color(0xFF8440DF), width: 2.5),
+                                        boxShadow: [
+                                          BoxShadow(
+                                            color: const Color(0xFF8440DF).withValues(alpha: 0.2),
+                                            blurRadius: 12,
+                                            offset: const Offset(0, 4),
+                                          ),
+                                        ],
+                                      ),
+                                      child: ClipOval(
+                                        child: ProfileImageService.buildAvatarWidget(
+                                          activeAvatar,
+                                          size: 80,
+                                          fallback: const CircleAvatar(
+                                            backgroundColor: Color(0xFF7C3AED),
+                                            child: Text('GM', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                    Positioned(
+                                      right: -2,
+                                      bottom: -2,
+                                      child: Container(
+                                        width: 28,
+                                        height: 28,
+                                        decoration: BoxDecoration(
+                                          color: const Color(0xFF8440DF),
+                                          shape: BoxShape.circle,
+                                          border: Border.all(color: Colors.white, width: 2),
+                                          boxShadow: const [
+                                            BoxShadow(
+                                              color: Color(0x33000000),
+                                              blurRadius: 4,
+                                              offset: Offset(0, 2),
+                                            ),
+                                          ],
+                                        ),
+                                        child: const Icon(
+                                          Icons.camera_alt_rounded,
+                                          size: 13,
+                                          color: Colors.white,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ),
-                            ),
-                          ),
-                          const SizedBox(height: 10),
-                          Text(
-                            coachName,
-                            style: const TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.w700,
-                              fontFamily: 'ClashDisplay',
-                              color: Color(0xFF0F172A),
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          const Text(
-                            'Unit45 Fitness Academy · Kochi',
-                            style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
-                          ),
-                          const SizedBox(height: 8),
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFFFF1C3),
-                              borderRadius: BorderRadius.circular(AppRadii.full),
-                            ),
-                            child: const Text(
-                              'Personal Trainer',
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w700,
-                                color: Color(0xFF965D10),
+                              const SizedBox(height: 12),
+                              Text(
+                                coachName,
+                                style: const TextStyle(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w700,
+                                  fontFamily: 'ClashDisplay',
+                                  color: Color(0xFF0F172A),
+                                ),
                               ),
-                            ),
-                          ),
-                        ],
+                              const SizedBox(height: 2),
+                              const Text(
+                                'Unit45 Fitness Academy · Kochi',
+                                style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                              ),
+                              const SizedBox(height: 10),
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFFFFF1C3),
+                                      borderRadius: BorderRadius.circular(AppRadii.full),
+                                    ),
+                                    child: const Text(
+                                      'Personal Trainer',
+                                      style: TextStyle(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w700,
+                                        color: Color(0xFF965D10),
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  InkWell(
+                                    onTap: () => AvatarUploadModal.show(context, isCoach: true),
+                                    borderRadius: BorderRadius.circular(AppRadii.full),
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFFF3E8FF),
+                                        borderRadius: BorderRadius.circular(AppRadii.full),
+                                        border: Border.all(color: const Color(0xFFDDD6FE), width: 1),
+                                      ),
+                                      child: const Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Icon(Icons.crop_rotate_rounded, size: 13, color: Color(0xFF7C3AED)),
+                                          SizedBox(width: 4),
+                                          Text(
+                                            'Photo & Crop',
+                                            style: TextStyle(
+                                              fontSize: 11,
+                                              fontWeight: FontWeight.w700,
+                                              color: Color(0xFF7C3AED),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          );
+                        },
                       ),
                     ),
 

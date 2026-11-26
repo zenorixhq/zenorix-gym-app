@@ -3,6 +3,8 @@ import 'package:fitnessapp/app/theme/app_radii.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
 import 'package:fitnessapp/features/auth/services/auth_service.dart';
 import 'package:fitnessapp/features/home/presentation/widgets/notification_icon.dart';
+import 'package:fitnessapp/features/profile/presentation/widgets/avatar_upload_modal.dart';
+import 'package:fitnessapp/features/profile/services/profile_image_service.dart';
 import 'package:fitnessapp/features/trainer/models/coach_studio_models.dart';
 import 'package:fitnessapp/features/trainer/presentation/widgets/coach_add_upcoming_dialog.dart';
 import 'package:fitnessapp/features/trainer/presentation/widgets/coach_alerts_dialog.dart';
@@ -303,26 +305,57 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
               // Greet Row
               Row(
                 children: [
-                  GestureDetector(
-                    onTap: () => CoachProfileModal.show(context, onSelectTab: _switchTab),
-                    child: Container(
-                      width: 44,
-                      height: 44,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        border: Border.all(color: const Color(0xFF8440DF), width: 2),
-                      ),
-                      child: ClipOval(
-                        child: Image.network(
-                          'https://images.unsplash.com/photo-1594381898411-846e7d193883?auto=format&fit=crop&w=400&q=80',
-                          fit: BoxFit.cover,
-                          errorBuilder: (context, error, stackTrace) => const CircleAvatar(
-                            backgroundColor: Color(0xFF7C3AED),
-                            child: Text('AS', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-                          ),
+                  ValueListenableBuilder<String>(
+                    valueListenable: ProfileImageService.coachAvatarNotifier,
+                    builder: (context, activeAvatar, _) {
+                      return GestureDetector(
+                        onTap: () => CoachProfileModal.show(context, onSelectTab: _switchTab),
+                        child: Stack(
+                          clipBehavior: Clip.none,
+                          children: [
+                            Container(
+                              width: 44,
+                              height: 44,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                border: Border.all(color: const Color(0xFF8440DF), width: 2),
+                              ),
+                              child: ClipOval(
+                                child: ProfileImageService.buildAvatarWidget(
+                                  activeAvatar,
+                                  size: 44,
+                                  fallback: const CircleAvatar(
+                                    backgroundColor: Color(0xFF7C3AED),
+                                    child: Text('GM', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                                  ),
+                                ),
+                              ),
+                            ),
+                            Positioned(
+                              right: -1,
+                              bottom: -1,
+                              child: GestureDetector(
+                                onTap: () => AvatarUploadModal.show(context, isCoach: true),
+                                child: Container(
+                                  width: 17,
+                                  height: 17,
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFF8440DF),
+                                    shape: BoxShape.circle,
+                                    border: Border.all(color: Colors.white, width: 1.5),
+                                  ),
+                                  child: const Icon(
+                                    Icons.camera_alt_rounded,
+                                    size: 9,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
-                      ),
-                    ),
+                      );
+                    },
                   ),
                   const SizedBox(width: 12),
                   Expanded(

@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 import 'package:fitnessapp/app/theme/app_radii.dart';
+import 'package:fitnessapp/features/auth/services/auth_service.dart';
 import 'package:fitnessapp/features/profile/services/profile_image_service.dart';
 import 'package:fitnessapp/shared/widgets/pro_action_button.dart';
 import 'package:flutter/material.dart';
@@ -12,12 +13,14 @@ class ProfilePhotoCropScreen extends StatefulWidget {
   final Uint8List? imageBytes;
   final String? imageSource;
   final String title;
+  final Future<void> Function(String base64Image)? onSave;
 
   const ProfilePhotoCropScreen({
     super.key,
     this.imageBytes,
     this.imageSource,
     this.title = 'Crop Profile Photo',
+    this.onSave,
   });
 
   /// Static helper to launch the cropper screen and return true if saved
@@ -26,6 +29,7 @@ class ProfilePhotoCropScreen extends StatefulWidget {
     Uint8List? imageBytes,
     String? imageSource,
     String title = 'Crop Profile Photo',
+    Future<void> Function(String base64Image)? onSave,
   }) {
     return Navigator.of(context).push<bool>(
       MaterialPageRoute(
@@ -34,6 +38,7 @@ class ProfilePhotoCropScreen extends StatefulWidget {
           imageBytes: imageBytes,
           imageSource: imageSource,
           title: title,
+          onSave: onSave,
         ),
       ),
     );
@@ -190,7 +195,13 @@ class _ProfilePhotoCropScreenState extends State<ProfilePhotoCropScreen> {
     try {
       final base64Image = await _captureCroppedImage();
       if (base64Image != null) {
-        await ProfileImageService.setAvatar(base64Image);
+        if (widget.onSave != null) {
+          await widget.onSave!(base64Image);
+        } else if (AuthService.isTrainer) {
+          await ProfileImageService.setCoachAvatar(base64Image);
+        } else {
+          await ProfileImageService.setAvatar(base64Image);
+        }
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
