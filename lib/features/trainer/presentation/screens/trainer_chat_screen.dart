@@ -1,5 +1,8 @@
+import 'dart:convert';
 import 'package:fitnessapp/app/theme/app_radii.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
+import 'package:fitnessapp/features/auth/services/auth_service.dart';
+import 'package:fitnessapp/features/profile/services/profile_image_service.dart';
 import 'package:fitnessapp/features/trainer/data/gym_classes_data.dart';
 import 'package:fitnessapp/features/trainer/presentation/widgets/booking_bottom_sheet.dart';
 import 'package:fitnessapp/features/trainer/services/trainer_chat_service.dart';
@@ -24,19 +27,35 @@ class _TrainerChatScreenState extends State<TrainerChatScreen> {
   final TextEditingController _msgController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
 
+  bool get _isCoach => widget.clientName != null || AuthService.isTrainer;
+
+  String get _conversationId {
+    if (widget.clientName != null && widget.clientName!.trim().isNotEmpty) {
+      final slug = widget.clientName!.toLowerCase().replaceAll(' ', '_');
+      if (slug.contains('anagh')) {
+        // Shared conversation between Coach Georgia and client Anagh Sanil
+        return widget.trainer.id;
+      }
+      return '${widget.trainer.id}_$slug';
+    }
+    return widget.trainer.id;
+  }
+
   final List<String> _quickPrompts = [
     'Can you review my form?',
     'What should I eat before our session?',
-    'My legs feel really sore today',
+    'My legs feel really sore today.',
     'Ready for our slot! 💪',
+    'Can we adjust the workout schedule?',
   ];
 
-  List<String> get _prompts => widget.clientName != null
+  List<String> get _prompts => _isCoach
       ? [
           'Great form on your session today! 🔥',
           'Make sure you hit your protein target.',
           'Take rest tomorrow to let muscles recover.',
           'Ready for our next session! 💪',
+          'Check out your updated workout plan in the app.',
         ]
       : _quickPrompts;
 
@@ -73,9 +92,20 @@ class _TrainerChatScreenState extends State<TrainerChatScreen> {
       _msgController.clear();
     }
 
+    final myName = _isCoach
+        ? 'Coach Georgia'
+        : (AuthService.displayName.contains('Georgia')
+            ? 'Anagh Sanil'
+            : AuthService.displayName);
+
+    final otherName = _isCoach ? (widget.clientName ?? 'Member') : widget.trainer.name;
+
     await TrainerChatService.sendMessage(
-      trainerId: widget.trainer.id,
+      trainerId: _conversationId,
       text: text,
+      sender: _isCoach ? 'trainer' : 'user',
+      senderName: myName,
+      otherPartyName: otherName,
     );
     _scrollToBottom();
   }
@@ -85,6 +115,145 @@ class _TrainerChatScreenState extends State<TrainerChatScreen> {
     final minute = dt.minute.toString().padLeft(2, '0');
     final ampm = dt.hour >= 12 ? 'PM' : 'AM';
     return '$hour:$minute $ampm';
+  }
+
+  Widget _buildAvatarImage(String url, {double size = 38}) {
+    if (url.startsWith('data:image')) {
+      try {
+        final commaIdx = url.indexOf(',');
+        final b64 = commaIdx != -1 ? url.substring(commaIdx + 1) : url;
+        return Image.memory(
+          base64Decode(b64),
+          width: size,
+          height: size,
+          fit: BoxFit.cover,
+        );
+      } catch (_) {}
+    }
+    return Image.network(
+      url,
+      width: size,
+      height: size,
+      fit: BoxFit.cover,
+      errorBuilder: (context, error, stackTrace) => Container(
+        width: size,
+        height: size,
+        color: const Color(0xFF7C3AED),
+        child: Center(
+          child: Text(
+            widget.trainer.name[0],
+            style: const TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHeaderAvatar() {
+    if (_isCoach) {
+      final isAnagh = widget.clientName != null &&
+          widget.clientName!.toLowerCase().contains('anagh');
+      if (isAnagh) {
+        return ValueListenableBuilder<String>(
+          valueListenable: ProfileImageService.avatarNotifier,
+          builder: (context, avatarUrl, _) {
+            return ClipRRect(
+              borderRadius: BorderRadius.circular(AppRadii.full),
+              child: _buildAvatarImage(
+                avatarUrl.isNotEmpty
+                    ? avatarUrl
+                    : ProfileImageService.defaultAvatar,
+                size: 38,
+              ),
+            );
+          },
+        );
+      }
+
+      // Member initials
+      final initials = widget.clientName != null && widget.clientName!.isNotEmpty
+          ? widget.clientName!.split(' ').map((s) => s.isNotEmpty ? s[0] : '').take(2).join()
+          : 'M';
+
+      return Container(
+        width: 38,
+        height: 38,
+        decoration: const BoxDecoration(
+          color: Color(0xFFEDE9FE),
+          shape: BoxShape.circle,
+        ),
+        child: Center(
+          child: Text(
+            initials,
+            style: const TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
+              color: Color(0xFF7C3AED),
+              fontFamily: 'ClashDisplay',
+            ),
+          ),
+        ),
+      );
+    }
+
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(AppRadii.full),
+      child: _buildAvatarImage(widget.trainer.imageUrl, size: 38),
+    );
+  }
+
+  Widget _buildIncomingAvatar() {
+    if (_isCoach) {
+      final isAnagh = widget.clientName != null &&
+          widget.clientName!.toLowerCase().contains('anagh');
+      if (isAnagh) {
+        return ValueListenableBuilder<String>(
+          valueListenable: ProfileImageService.avatarNotifier,
+          builder: (context, avatarUrl, _) {
+            return ClipRRect(
+              borderRadius: BorderRadius.circular(AppRadii.full),
+              child: _buildAvatarImage(
+                avatarUrl.isNotEmpty
+                    ? avatarUrl
+                    : ProfileImageService.defaultAvatar,
+                size: 28,
+              ),
+            );
+          },
+        );
+      }
+
+      final initials = widget.clientName != null && widget.clientName!.isNotEmpty
+          ? widget.clientName!.split(' ').map((s) => s.isNotEmpty ? s[0] : '').take(2).join()
+          : 'M';
+
+      return Container(
+        width: 28,
+        height: 28,
+        decoration: const BoxDecoration(
+          color: Color(0xFFEDE9FE),
+          shape: BoxShape.circle,
+        ),
+        child: Center(
+          child: Text(
+            initials,
+            style: const TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+              color: Color(0xFF7C3AED),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(AppRadii.full),
+      child: _buildAvatarImage(widget.trainer.imageUrl, size: 28),
+    );
   }
 
   @override
@@ -108,29 +277,7 @@ class _TrainerChatScreenState extends State<TrainerChatScreen> {
           children: [
             Stack(
               children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(AppRadii.full),
-                  child: Image.network(
-                    widget.trainer.imageUrl,
-                    width: 38,
-                    height: 38,
-                    fit: BoxFit.cover,
-                    errorBuilder: (context, error, stackTrace) => Container(
-                      width: 38,
-                      height: 38,
-                      color: const Color(0xFF7C3AED),
-                      child: Center(
-                        child: Text(
-                          widget.trainer.name[0],
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
+                _buildHeaderAvatar(),
                 Positioned(
                   bottom: 0,
                   right: 0,
@@ -155,8 +302,8 @@ class _TrainerChatScreenState extends State<TrainerChatScreen> {
                     children: [
                       Flexible(
                         child: Text(
-                          widget.clientName != null
-                              ? 'Chat: ${widget.clientName}'
+                          _isCoach
+                              ? 'Chat: ${widget.clientName ?? 'Member'}'
                               : widget.trainer.name,
                           style: const TextStyle(
                             fontSize: 15,
@@ -176,8 +323,8 @@ class _TrainerChatScreenState extends State<TrainerChatScreen> {
                     ],
                   ),
                   Text(
-                    widget.clientName != null
-                        ? '1-on-1 PT Direct Line'
+                    _isCoach
+                        ? '1-on-1 PT Direct Line · Active Member'
                         : 'Online · ${widget.trainer.badgeText}',
                     style: const TextStyle(
                       fontSize: 11,
@@ -191,43 +338,56 @@ class _TrainerChatScreenState extends State<TrainerChatScreen> {
           ],
         ),
         actions: [
-          IconButton(
-            tooltip: 'Book PT Slot',
-            onPressed: () {
-              final ptClass = availableGymClasses.firstWhere(
-                (c) => c.category.toUpperCase() == 'PT',
-                orElse: () => availableGymClasses.first,
-              );
-              BookingBottomSheet.show(context: context, classItem: ptClass);
-            },
-            icon: const Icon(
-              Icons.calendar_month_rounded,
-              color: Color(0xFF7C3AED),
-              size: 22,
+          if (!_isCoach)
+            IconButton(
+              tooltip: 'Book PT Slot',
+              onPressed: () {
+                final ptClass = availableGymClasses.firstWhere(
+                  (c) => c.category.toUpperCase() == 'PT',
+                  orElse: () => availableGymClasses.first,
+                );
+                BookingBottomSheet.show(context: context, classItem: ptClass);
+              },
+              icon: const Icon(
+                Icons.calendar_month_rounded,
+                color: Color(0xFF7C3AED),
+                size: 22,
+              ),
+            )
+          else
+            IconButton(
+              tooltip: 'Member Details',
+              onPressed: () => context.pop(),
+              icon: const Icon(
+                Icons.person_outline_rounded,
+                color: Color(0xFF7C3AED),
+                size: 22,
+              ),
             ),
-          ),
           const SizedBox(width: 8),
         ],
       ),
       body: SafeArea(
         child: Column(
           children: [
-            // Coach Specialty Banner
+            // Specialty Banner
             Container(
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
               color: const Color(0xFFEDE9FE),
               child: Row(
                 children: [
-                  const Icon(
-                    Icons.fitness_center_rounded,
+                  Icon(
+                    _isCoach ? Icons.sports_rounded : Icons.fitness_center_rounded,
                     size: 14,
-                    color: Color(0xFF7C3AED),
+                    color: const Color(0xFF7C3AED),
                   ),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
-                      '${widget.trainer.role} • ${widget.trainer.experience}',
+                      _isCoach
+                          ? 'Coaching channel · Unit 45 Fitness Academy'
+                          : '${widget.trainer.role} • ${widget.trainer.experience}',
                       style: const TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
@@ -245,7 +405,7 @@ class _TrainerChatScreenState extends State<TrainerChatScreen> {
               child: ValueListenableBuilder<Map<String, List<ChatMessage>>>(
                 valueListenable: TrainerChatService.messagesNotifier,
                 builder: (context, allMap, _) {
-                  final messages = allMap[widget.trainer.id] ?? [];
+                  final messages = allMap[_conversationId] ?? [];
 
                   if (messages.isEmpty) {
                     return Center(
@@ -259,7 +419,9 @@ class _TrainerChatScreenState extends State<TrainerChatScreen> {
                           ),
                           const SizedBox(height: 8),
                           Text(
-                            'Start a conversation with ${widget.trainer.shortName}',
+                            _isCoach
+                                ? 'Start a conversation with ${widget.clientName ?? 'Member'}'
+                                : 'Start a conversation with ${widget.trainer.shortName}',
                             style: TextStyle(
                               fontSize: 13,
                               color: Colors.grey.shade600,
@@ -285,27 +447,20 @@ class _TrainerChatScreenState extends State<TrainerChatScreen> {
                     itemCount: messages.length,
                     itemBuilder: (context, index) {
                       final msg = messages[index];
-                      final isUser = msg.isUser;
+                      final isMe = _isCoach
+                          ? (msg.sender == 'trainer')
+                          : (msg.sender == 'user');
 
                       return Padding(
                         padding: const EdgeInsets.only(bottom: 12),
                         child: Row(
-                          mainAxisAlignment: isUser
+                          mainAxisAlignment: isMe
                               ? MainAxisAlignment.end
                               : MainAxisAlignment.start,
                           crossAxisAlignment: CrossAxisAlignment.end,
                           children: [
-                            if (!isUser) ...[
-                              ClipRRect(
-                                borderRadius:
-                                    BorderRadius.circular(AppRadii.full),
-                                child: Image.network(
-                                  widget.trainer.imageUrl,
-                                  width: 28,
-                                  height: 28,
-                                  fit: BoxFit.cover,
-                                ),
-                              ),
+                            if (!isMe) ...[
+                              _buildIncomingAvatar(),
                               const SizedBox(width: 8),
                             ],
                             Flexible(
@@ -319,17 +474,17 @@ class _TrainerChatScreenState extends State<TrainerChatScreen> {
                                   vertical: 10,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: isUser
+                                  color: isMe
                                       ? const Color(0xFF7C3AED)
                                       : Colors.white,
                                   borderRadius: BorderRadius.only(
                                     topLeft: const Radius.circular(AppRadii.lg),
                                     topRight: const Radius.circular(AppRadii.lg),
                                     bottomLeft: Radius.circular(
-                                      isUser ? AppRadii.lg : 2,
+                                      isMe ? AppRadii.lg : 2,
                                     ),
                                     bottomRight: Radius.circular(
-                                      isUser ? 2 : AppRadii.lg,
+                                      isMe ? 2 : AppRadii.lg,
                                     ),
                                   ),
                                   boxShadow: [
@@ -339,14 +494,14 @@ class _TrainerChatScreenState extends State<TrainerChatScreen> {
                                       offset: const Offset(0, 2),
                                     ),
                                   ],
-                                  border: isUser
+                                  border: isMe
                                       ? null
                                       : Border.all(
                                           color: const Color(0xFFE2E8F0),
                                         ),
                                 ),
                                 child: Column(
-                                  crossAxisAlignment: isUser
+                                  crossAxisAlignment: isMe
                                       ? CrossAxisAlignment.end
                                       : CrossAxisAlignment.start,
                                   children: [
@@ -356,7 +511,7 @@ class _TrainerChatScreenState extends State<TrainerChatScreen> {
                                         fontSize: 13.5,
                                         fontWeight: FontWeight.w400,
                                         height: 1.35,
-                                        color: isUser
+                                        color: isMe
                                             ? Colors.white
                                             : const Color(0xFF1E293B),
                                       ),
@@ -367,7 +522,7 @@ class _TrainerChatScreenState extends State<TrainerChatScreen> {
                                       style: TextStyle(
                                         fontSize: 10,
                                         fontWeight: FontWeight.w500,
-                                        color: isUser
+                                        color: isMe
                                             ? Colors.white.withValues(alpha: 0.7)
                                             : const Color(0xFF94A3B8),
                                       ),
@@ -443,7 +598,9 @@ class _TrainerChatScreenState extends State<TrainerChatScreen> {
                           color: Color(0xFF0F172A),
                         ),
                         decoration: InputDecoration(
-                          hintText: 'Message ${widget.trainer.shortName}...',
+                          hintText: _isCoach
+                              ? 'Message ${widget.clientName ?? 'Member'}...'
+                              : 'Message ${widget.trainer.shortName}...',
                           hintStyle: const TextStyle(
                             fontSize: 13,
                             color: Color(0xFF94A3B8),

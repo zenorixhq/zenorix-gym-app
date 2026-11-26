@@ -1,3 +1,4 @@
+import 'package:fitnessapp/app/routes.dart';
 import 'package:fitnessapp/features/trainer/data/gym_classes_data.dart';
 import 'package:fitnessapp/features/trainer/models/booking_model.dart';
 import 'package:fitnessapp/features/trainer/services/booking_service.dart';
@@ -639,25 +640,44 @@ class _TrainerDetailsScreenState extends State<TrainerDetailsScreen> {
                         ],
                       ),
                     ),
-                    // "Classes" button
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 9,
-                      ),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFEEE7FB),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: const Text(
-                        'Classes',
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                          fontFamily: 'ClashDisplay',
-                          color: Color(0xFF6632A9),
+                    // "Message" & "Classes" buttons
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconButton(
+                          onPressed: () {
+                            context.push(
+                              AppRoutes.trainerChat,
+                              extra: trainer,
+                            );
+                          },
+                          icon: const Icon(
+                            Icons.chat_bubble_outline_rounded,
+                            color: Color(0xFF7C3AED),
+                            size: 20,
+                          ),
+                          tooltip: 'Message ${trainer.shortName}',
                         ),
-                      ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 9,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFEEE7FB),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: const Text(
+                            'Classes',
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                              fontFamily: 'ClashDisplay',
+                              color: Color(0xFF6632A9),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
@@ -1266,6 +1286,39 @@ class _TrainerDetailsScreenState extends State<TrainerDetailsScreen> {
                     ...trainerClasses.map((item) {
                       return _buildClassCard(item, date, inModal: true);
                     }),
+                  const SizedBox(height: 14),
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      onPressed: () {
+                        Navigator.pop(dialogCtx);
+                        context.push(
+                          AppRoutes.trainerChat,
+                          extra: trainer,
+                        );
+                      },
+                      icon: const Icon(
+                        Icons.chat_bubble_outline_rounded,
+                        size: 16,
+                        color: Color(0xFF7C3AED),
+                      ),
+                      label: Text(
+                        'Message ${trainer.shortName}',
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF7C3AED),
+                          fontFamily: 'ClashDisplay',
+                        ),
+                      ),
+                      style: OutlinedButton.styleFrom(
+                        side: const BorderSide(color: Color(0xFFDDD6FE), width: 1.2),
+                        backgroundColor: const Color(0xFFFAF5FF),
+                        padding: const EdgeInsets.symmetric(vertical: 11),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      ),
+                    ),
+                  ),
                 ],
               ),
             ),

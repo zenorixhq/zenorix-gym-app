@@ -5,6 +5,7 @@ import 'package:fitnessapp/features/trainer/data/gym_classes_data.dart';
 import 'package:fitnessapp/features/trainer/models/booking_model.dart';
 import 'package:fitnessapp/features/trainer/models/coach_studio_models.dart';
 import 'package:fitnessapp/features/trainer/services/coach_studio_service.dart';
+import 'package:fitnessapp/features/trainer/services/trainer_chat_service.dart';
 import 'package:fitnessapp/features/workout/models/exercise_progression.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -214,6 +215,54 @@ void main() {
         history: [],
       );
       expect(dumbbellProgression.nextWeightIncrement, 1.25);
+    });
+  });
+
+  group('Category 3: Messaging Logic Tests', () {
+    test('ChatMessage json serialization and client/trainer sender detection', () {
+      final now = DateTime(2026, 11, 27, 2, 30);
+      final clientMsg = ChatMessage(
+        id: 'msg_101',
+        trainerId: 'trainer-georgia',
+        sender: 'user',
+        senderName: 'Anagh Sanil',
+        text: 'What time is our PT slot?',
+        timestamp: now,
+      );
+
+      expect(clientMsg.isUser, isTrue);
+      expect(clientMsg.conversationId, 'trainer-georgia');
+
+      final json = clientMsg.toJson();
+      expect(json['sender'], 'user');
+      expect(json['trainer_id'], 'trainer-georgia');
+      expect(json['sender_name'], 'Anagh Sanil');
+
+      final fromJson = ChatMessage.fromJson(json);
+      expect(fromJson.text, clientMsg.text);
+      expect(fromJson.isUser, isTrue);
+      expect(fromJson.senderName, 'Anagh Sanil');
+
+      final coachMsg = ChatMessage(
+        id: 'msg_102',
+        trainerId: 'trainer-georgia',
+        sender: 'trainer',
+        senderName: 'Coach Georgia',
+        text: 'Locked in for 10:00 AM!',
+        timestamp: now.add(const Duration(minutes: 1)),
+      );
+
+      expect(coachMsg.isUser, isFalse);
+      expect(coachMsg.sender, 'trainer');
+    });
+
+    test('TrainerChatService seed messages are populated for trainers', () {
+      final georgiaMessages = TrainerChatService.getSeedMessagesFor('trainer-georgia');
+      expect(georgiaMessages.isNotEmpty, isTrue);
+      expect(georgiaMessages.any((m) => m.sender == 'trainer'), isTrue);
+
+      final davidMessages = TrainerChatService.getSeedMessagesFor('trainer-georgia_david_kim');
+      expect(davidMessages.isNotEmpty, isTrue);
     });
   });
 }

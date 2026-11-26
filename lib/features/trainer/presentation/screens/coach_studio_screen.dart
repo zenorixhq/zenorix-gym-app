@@ -2,6 +2,7 @@ import 'package:fitnessapp/app/routes.dart';
 import 'package:fitnessapp/app/theme/app_radii.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
 import 'package:fitnessapp/features/nutrition/services/nutrition_service.dart';
+import 'package:fitnessapp/features/trainer/data/gym_classes_data.dart';
 import 'package:fitnessapp/features/trainer/models/coach_studio_models.dart';
 import 'package:fitnessapp/features/trainer/presentation/widgets/coach_add_upcoming_dialog.dart';
 import 'package:fitnessapp/features/trainer/presentation/widgets/coach_alerts_dialog.dart';
@@ -1713,6 +1714,19 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
                         ),
                       ],
                     ),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.chat_bubble_outline_rounded, size: 20, color: Color(0xFF7C3AED)),
+                    tooltip: 'Message ${m.name}',
+                    onPressed: () {
+                      context.push(
+                        AppRoutes.trainerChat,
+                        extra: {
+                          'trainer': gymTrainers.first,
+                          'clientName': m.name,
+                        },
+                      );
+                    },
                   ),
                   const Icon(Icons.chevron_right_rounded, size: 22, color: Color(0xFF877E91)),
                 ],
