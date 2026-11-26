@@ -1,28 +1,55 @@
 // ignore: avoid_web_libraries_in_flutter
 import 'dart:html' as html;
+import 'package:flutter/foundation.dart';
 
 class GymSyncPlatform {
   static html.BroadcastChannel? _channel;
+  static bool _initialized = false;
+
+  static html.BroadcastChannel get _getChannel =>
+      _channel ??= html.BroadcastChannel('unit45_gym_sync');
 
   static void init(void Function(String) onMessage) {
+    if (_initialized) return;
+    _initialized = true;
+
     try {
-      _channel = html.BroadcastChannel('unit45_gym_sync');
-      _channel?.onMessage.listen((event) {
-        if (event.data != null) {
-          onMessage(event.data.toString());
+      _getChannel.onMessage.listen((event) {
+        final data = event.data;
+        if (data != null) {
+          onMessage(data.toString());
         }
       });
+    } catch (e) {
+      debugPrint('GymSyncPlatform BroadcastChannel init notice: $e');
+    }
+
+    try {
       html.window.onStorage.listen((event) {
-        if (event.key != null && event.key!.startsWith('unit45_')) {
-          onMessage(event.key!);
+        final key = event.key ?? '';
+        if (key.contains('unit45') || key.startsWith('flutter.')) {
+          onMessage(key);
         }
       });
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('GymSyncPlatform onStorage init notice: $e');
+    }
   }
 
   static void postMessage(String message) {
     try {
-      _channel?.postMessage(message);
-    } catch (_) {}
+      _getChannel.postMessage(message);
+    } catch (e) {
+      debugPrint('GymSyncPlatform postMessage error: $e');
+    }
+
+    try {
+      // Direct write to window.localStorage guarantees that every other browser
+      // window/tab on this origin immediately receives an official StorageEvent!
+      html.window.localStorage['unit45_sync_ping'] =
+          '${DateTime.now().millisecondsSinceEpoch}_$message';
+    } catch (e) {
+      debugPrint('GymSyncPlatform postMessage localStorage error: $e');
+    }
   }
 }

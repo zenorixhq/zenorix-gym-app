@@ -383,20 +383,8 @@ class CoachStudioService {
                 .map((m) => CoachMember.fromJson(Map<String, dynamic>.from(m as Map)))
                 .toList();
 
-            // Upgrade member 0 (Anagh Sanil) if still on old 'Upper body strength' or only 2 upcoming workouts
             final idx0 = list.indexWhere((m) => m.id == 0);
             if (idx0 != -1) {
-              final m0 = list[idx0];
-              final isOldPlan = m0.customPlan?.title == 'Upper body strength' ||
-                  m0.upcomingWorkouts.length < 5;
-              if (isOldPlan) {
-                final def0 = _defaultMembers.first;
-                list[idx0] = m0.copyWith(
-                  assignedProgramId: def0.assignedProgramId,
-                  customPlan: def0.customPlan,
-                  upcomingWorkouts: def0.upcomingWorkouts,
-                );
-              }
               // Sync prescribed hydration target to WaterService
               WaterService.dailyTargetMlNotifier.value =
                   (list[idx0].assignedDietPlan.waterLiters * 1000).round();
@@ -457,17 +445,6 @@ class CoachStudioService {
 
             final idx0 = list.indexWhere((m) => m.id == 0);
             if (idx0 != -1) {
-              final m0 = list[idx0];
-              final isOldPlan = m0.customPlan?.title == 'Upper body strength' ||
-                  m0.upcomingWorkouts.length < 5;
-              if (isOldPlan) {
-                final def0 = _defaultMembers.first;
-                list[idx0] = m0.copyWith(
-                  assignedProgramId: def0.assignedProgramId,
-                  customPlan: def0.customPlan,
-                  upcomingWorkouts: def0.upcomingWorkouts,
-                );
-              }
               // Sync prescribed hydration target
               WaterService.dailyTargetMlNotifier.value =
                   (list[idx0].assignedDietPlan.waterLiters * 1000).round();

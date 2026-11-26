@@ -38,9 +38,9 @@ class GymSyncService {
       _triggerReloads('cross_tab_event: $message');
     });
 
-    // 2. Periodic heartbeat fallback (1.5s) to guarantee sync even across edge cases
+    // 2. Periodic heartbeat fallback (600ms) to guarantee sync even across backgrounded tabs
     _heartbeatTimer?.cancel();
-    _heartbeatTimer = Timer.periodic(const Duration(milliseconds: 1500), (_) async {
+    _heartbeatTimer = Timer.periodic(const Duration(milliseconds: 600), (_) async {
       try {
         final prefs = await SharedPreferences.getInstance();
         await prefs.reload();
@@ -61,7 +61,10 @@ class GymSyncService {
       await prefs.setInt(_syncTimestampKey, _localSyncTimestamp);
     } catch (_) {}
 
-    // Post to other tabs / windows
+    // 1. Instantly trigger reloads in local isolate / session
+    _triggerReloads('local_broadcast: $reason');
+
+    // 2. Post to other browser tabs / windows
     GymSyncPlatform.postMessage(reason);
   }
 
