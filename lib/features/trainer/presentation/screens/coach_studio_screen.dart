@@ -34,9 +34,11 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
   int _selectedDayIndex = 0; // 0 (Mon) to 6 (Sun)
   String _sessionFilter = 'All'; // 'All', '1-on-1 PT', 'Group class'
   static const List<String> _weekDays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-  static const List<String> _monthNames = [
-    'January', 'February', 'March', 'April', 'May', 'June',
-    'July', 'August', 'September', 'October', 'November', 'December'
+  static const List<String> _fullWeekDays = [
+    'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'
+  ];
+  static const List<String> _shortMonths = [
+    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
   ];
 
   // Members Tab state
@@ -673,239 +675,397 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
         final weekDates = List.generate(7, (i) => monday.add(Duration(days: i)));
         final todayIndex = (now.weekday - 1).clamp(0, 6);
         final selectedDate = weekDates[_selectedDayIndex.clamp(0, 6)];
-        final selectedDateStr = '${selectedDate.year}-${selectedDate.month.toString().padLeft(2, '0')}-${selectedDate.day.toString().padLeft(2, '0')}';
-        
-        final monthYearTitle = '${_monthNames[selectedDate.month - 1]} ${selectedDate.year}';
+        final selectedDateStr =
+            '${selectedDate.year}-${selectedDate.month.toString().padLeft(2, '0')}-${selectedDate.day.toString().padLeft(2, '0')}';
 
         final filtered = sessions.where((s) {
-          if (_sessionFilter != 'All' && s.type != _sessionFilter) return false;
+          if (_sessionFilter != 'All' &&
+              s.type.toLowerCase() != _sessionFilter.toLowerCase()) {
+            return false;
+          }
           if (s.status == 'Cancelled') return false;
           if (s.date.isNotEmpty) return s.date == selectedDateStr;
           return _selectedDayIndex == todayIndex;
         }).toList();
 
-        return SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: 8),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Header
-              const Text(
-                'Schedule',
-                style: TextStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.w700,
-                  fontFamily: 'ClashDisplay',
-                  color: Color(0xFF0F172A),
-                ),
+        return Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 640),
+            child: SingleChildScrollView(
+              physics: const AlwaysScrollableScrollPhysics(
+                parent: BouncingScrollPhysics(),
               ),
-              const SizedBox(height: 14),
-
-              // Calendar Week Selector
-              Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: const Color(0xFFE2E8F0)),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(monthYearTitle, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, fontFamily: 'ClashDisplay')),
-                    const SizedBox(height: 12),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: List.generate(7, (i) {
-                        final isSelected = _selectedDayIndex == i;
-                        final dayDate = weekDates[i];
-                        final isToday = i == todayIndex;
-                        return GestureDetector(
-                          onTap: () => setState(() => _selectedDayIndex = i),
-                          child: Container(
-                            width: 42,
-                            padding: const EdgeInsets.symmetric(vertical: 8),
-                            decoration: BoxDecoration(
-                              color: isSelected ? const Color(0xFF7039C9) : const Color(0xFFF7F5FA),
-                              borderRadius: BorderRadius.circular(12),
-                              border: isToday && !isSelected
-                                  ? Border.all(color: const Color(0xFF7039C9), width: 1.2)
-                                  : null,
-                            ),
-                            child: Column(
-                              children: [
-                                Text(
-                                  _weekDays[i],
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: isToday ? FontWeight.w700 : FontWeight.normal,
-                                    color: isSelected ? Colors.white : const Color(0xFF64748B),
-                                  ),
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  '${dayDate.day}',
-                                  style: TextStyle(
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.w700,
-                                    fontFamily: 'ClashDisplay',
-                                    color: isSelected ? Colors.white : const Color(0xFF0F172A),
-                                  ),
-                                ),
-                              ],
-                            ),
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.lg,
+                vertical: 8,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // 1. Header with ClashDisplay Title & 45 brand badge (aligned with Client View)
+                  Row(
+                    children: [
+                      const Expanded(
+                        child: Text(
+                          'Schedule',
+                          style: TextStyle(
+                            fontSize: 24,
+                            fontWeight: FontWeight.w700,
+                            fontFamily: 'ClashDisplay',
+                            color: Color(0xFF211C2A),
+                            letterSpacing: -0.5,
                           ),
-                        );
-                      }),
-                    ),
-                  ],
-                ),
-              ),
-
-              const SizedBox(height: 20),
-
-              // Filter Chips
-              const Text(
-                'SESSION TYPE',
-                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFF777777), letterSpacing: 0.8),
-              ),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                children: ['All', '1-on-1 PT', 'Group class'].map((type) {
-                  final isSelected = _sessionFilter == type;
-                  return ChoiceChip(
-                    label: Text(type),
-                    selected: isSelected,
-                    onSelected: (_) => setState(() => _sessionFilter = type),
-                    selectedColor: const Color(0xFF7039C9),
-                    backgroundColor: Colors.white,
-                    labelStyle: TextStyle(
-                      color: isSelected ? Colors.white : const Color(0xFF334155),
-                      fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                      fontSize: 12,
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(20),
-                      side: BorderSide(color: isSelected ? const Color(0xFF7039C9) : const Color(0xFFE7E3ED)),
-                    ),
-                  );
-                }).toList(),
-              ),
-
-              const SizedBox(height: 20),
-
-              // Agenda Section
-              Text(
-                '${_weekDays[_selectedDayIndex].toUpperCase()}, ${selectedDate.day} ${_monthNames[selectedDate.month - 1].toUpperCase()}',
-                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFF777777), letterSpacing: 0.8),
-              ),
-              const SizedBox(height: 8),
-
-              if (filtered.isEmpty)
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(20),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(18),
-                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                        ),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 6,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF292330),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: const Text(
+                          '45',
+                          style: TextStyle(
+                            fontFamily: 'ClashDisplay',
+                            fontStyle: FontStyle.italic,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 18,
+                            color: Colors.white,
+                            letterSpacing: -0.5,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                  child: const Center(
-                    child: Text(
-                      'No sessions scheduled for this selection.',
-                      style: TextStyle(fontSize: 13, color: Color(0xFF64748B)),
+                  const SizedBox(height: 18),
+
+                  // 2. Segmented Selecting Bar for Session Type (matching Image 1)
+                  _buildSegmentedSessionNav(),
+                  const SizedBox(height: 18),
+
+                  // 3. 7-Day Calendar Strip (matching Image 2)
+                  _buildScheduleCalendarStrip(weekDates, todayIndex),
+                  const SizedBox(height: 18),
+
+                  // 4. Date Header (matching Image 2 layout & font)
+                  Text(
+                    '${_fullWeekDays[selectedDate.weekday - 1]}, ${selectedDate.day} ${_shortMonths[selectedDate.month - 1]}',
+                    style: const TextStyle(
+                      fontSize: 19,
+                      fontWeight: FontWeight.w700,
+                      fontFamily: 'ClashDisplay',
+                      color: Color(0xFF211C2A),
+                      letterSpacing: -0.3,
                     ),
                   ),
-                )
-              else
-                Container(
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(18),
-                    border: Border.all(color: const Color(0xFFE2E8F0)),
-                  ),
-                  child: Column(
-                    children: filtered.map((s) {
+                  const SizedBox(height: 12),
+
+                  // 5. Individual Session Cards (matching Image 2)
+                  if (filtered.isEmpty)
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(28),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(17),
+                        border: Border.all(color: const Color(0xFFEEEBF2)),
+                      ),
+                      child: Center(
+                        child: Text(
+                          'No sessions scheduled for ${_fullWeekDays[selectedDate.weekday - 1]}, ${selectedDate.day} ${_shortMonths[selectedDate.month - 1]}.',
+                          style: const TextStyle(
+                            fontSize: 14,
+                            fontFamily: 'Satoshi',
+                            color: Color(0xFF656171),
+                          ),
+                        ),
+                      ),
+                    )
+                  else
+                    ...filtered.map((s) {
                       final sIdx = sessions.indexOf(s);
                       final clientName = s.clientName.isNotEmpty
                           ? s.clientName
                           : (s.memberIndex == 2
                               ? 'Group · 8 booked'
-                              : (s.memberIndex < members.length ? members[s.memberIndex].name : 'Client'));
+                              : (s.memberIndex < members.length
+                                  ? members[s.memberIndex].name
+                                  : 'Client'));
                       final planTitle = s.title.isNotEmpty
                           ? s.title
                           : (s.customPlan?.title ??
-                              CoachStudioService.templatePlans[s.memberIndex.clamp(0, 2)].title);
+                              CoachStudioService
+                                  .templatePlans[s.memberIndex.clamp(0, 2)]
+                                  .title);
 
-                      return InkWell(
-                        onTap: () {
-                          CoachSessionDialog.show(
-                            context,
-                            sessionIndex: sIdx,
-                            session: s,
-                            clientName: s.clientName.isNotEmpty
-                                ? s.clientName
-                                : (s.memberIndex == 2 ? 'Group Class' : (s.memberIndex < members.length ? members[s.memberIndex].name : 'Client')),
-                          );
-                        },
-                        child: Padding(
-                          padding: const EdgeInsets.all(14),
-                          child: Row(
-                            children: [
-                              Text(
-                                s.time,
-                                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Color(0xFF62596D)),
+                      final isCompleted = s.isCompleted;
+                      final isInProgress = s.isInProgress;
+
+                      final badgeBg = isCompleted
+                          ? const Color(0xFFDCFCE7)
+                          : isInProgress
+                              ? const Color(0xFFFEF3C7)
+                              : const Color(0xFFD1FAE5);
+                      final badgeFg = isCompleted
+                          ? const Color(0xFF15803D)
+                          : isInProgress
+                              ? const Color(0xFFB45309)
+                              : const Color(0xFF047857);
+                      final badgeText = isCompleted
+                          ? 'Completed'
+                          : isInProgress
+                              ? 'In progress'
+                              : 'Booked';
+
+                      return Container(
+                        margin: const EdgeInsets.only(bottom: 10),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(17),
+                          border: Border.all(color: const Color(0xFFEEEBF2)),
+                        ),
+                        child: Material(
+                          color: Colors.transparent,
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(17),
+                            onTap: () {
+                              CoachSessionDialog.show(
+                                context,
+                                sessionIndex: sIdx,
+                                session: s,
+                                clientName: clientName,
+                              );
+                            },
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 14,
                               ),
-                              const SizedBox(width: 14),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      planTitle,
-                                      style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Color(0xFF0F172A)),
+                              child: Row(
+                                children: [
+                                  SizedBox(
+                                    width: 58,
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          s.time,
+                                          style: const TextStyle(
+                                            fontSize: 17,
+                                            fontWeight: FontWeight.w700,
+                                            fontFamily: 'ClashDisplay',
+                                            color: Color(0xFF211C2A),
+                                          ),
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          s.duration,
+                                          style: const TextStyle(
+                                            fontSize: 12,
+                                            fontFamily: 'Satoshi',
+                                            color: Color(0xFF656171),
+                                          ),
+                                        ),
+                                      ],
                                     ),
-                                    Text('$clientName · ${s.duration}', style: const TextStyle(fontSize: 12, color: Color(0xFF64748B))),
-                                  ],
-                                ),
-                              ),
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                decoration: BoxDecoration(
-                                  color: s.isCompleted
-                                      ? const Color(0xFFDCFCE7)
-                                      : s.isInProgress
-                                          ? const Color(0xFFFEF3C7)
-                                          : const Color(0xFFF1EAFA),
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                                child: Text(
-                                  s.isScheduled ? s.type : s.status,
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w700,
-                                    color: s.isCompleted
-                                        ? const Color(0xFF15803D)
-                                        : s.isInProgress
-                                            ? const Color(0xFFB45309)
-                                            : const Color(0xFF64419D),
                                   ),
-                                ),
+                                  Container(
+                                    height: 38,
+                                    width: 1,
+                                    color: const Color(0xFFEAE6EF),
+                                    margin: const EdgeInsets.only(right: 12),
+                                  ),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          planTitle,
+                                          style: const TextStyle(
+                                            fontSize: 15.5,
+                                            fontWeight: FontWeight.w700,
+                                            fontFamily: 'ClashDisplay',
+                                            color: Color(0xFF211C2A),
+                                            height: 1.15,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          clientName,
+                                          style: const TextStyle(
+                                            fontSize: 13,
+                                            fontFamily: 'Satoshi',
+                                            color: Color(0xFF656171),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 14,
+                                      vertical: 9,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: badgeBg,
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                    child: Text(
+                                      badgeText,
+                                      style: TextStyle(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w700,
+                                        fontFamily: 'ClashDisplay',
+                                        color: badgeFg,
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ),
-                            ],
+                            ),
                           ),
                         ),
                       );
-                    }).toList(),
-                  ),
-                ),
+                    }),
 
-              const SizedBox(height: 120),
-            ],
+                  const SizedBox(height: 120),
+                ],
+              ),
+            ),
           ),
         );
       },
+    );
+  }
+
+  // Segmented Selecting Bar for Session Type (matching Image 1)
+  Widget _buildSegmentedSessionNav() {
+    final tabs = ['All', '1-on-1 PT', 'Group class'];
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: const Color(0xFFE9E7ED),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Row(
+        children: List.generate(tabs.length, (index) {
+          final type = tabs[index];
+          final isSelected = _sessionFilter.toLowerCase() == type.toLowerCase();
+          return Expanded(
+            child: GestureDetector(
+              onTap: () => setState(() => _sessionFilter = type),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                height: 40,
+                decoration: BoxDecoration(
+                  color: isSelected ? Colors.white : Colors.transparent,
+                  borderRadius: BorderRadius.circular(12),
+                  boxShadow: isSelected
+                      ? const [
+                          BoxShadow(
+                            color: Color(0x14261733),
+                            blurRadius: 5,
+                            offset: Offset(0, 1),
+                          )
+                        ]
+                      : null,
+                ),
+                child: Center(
+                  child: Text(
+                    type,
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontFamily: isSelected ? 'ClashDisplay' : 'Satoshi',
+                      fontWeight:
+                          isSelected ? FontWeight.w700 : FontWeight.w600,
+                      color: isSelected
+                          ? const Color(0xFF211C2A)
+                          : const Color(0xFF656171),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+        }),
+      ),
+    );
+  }
+
+  // 7-Day Calendar Strip (matching Image 2)
+  Widget _buildScheduleCalendarStrip(List<DateTime> weekDates, int todayIndex) {
+    return Row(
+      children: List.generate(7, (i) {
+        final isSelected = _selectedDayIndex == i;
+        final dayDate = weekDates[i];
+
+        return Expanded(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 2.5),
+            child: GestureDetector(
+              onTap: () => setState(() => _selectedDayIndex = i),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                padding: const EdgeInsets.symmetric(vertical: 10),
+                decoration: BoxDecoration(
+                  color: isSelected ? const Color(0xFF443056) : Colors.white,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: isSelected
+                        ? const Color(0xFF443056)
+                        : const Color(0xFFEBE7EF),
+                    width: 1,
+                  ),
+                  boxShadow: isSelected
+                      ? [
+                          BoxShadow(
+                            color: const Color(0xFF443056).withOpacity(0.22),
+                            blurRadius: 6,
+                            offset: const Offset(0, 2),
+                          )
+                        ]
+                      : null,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      _weekDays[i],
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontFamily: 'Satoshi',
+                        fontWeight: FontWeight.w500,
+                        color: isSelected
+                            ? Colors.white.withOpacity(0.85)
+                            : const Color(0xFF656171),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      '${dayDate.day}',
+                      style: TextStyle(
+                        fontSize: 19,
+                        fontWeight: FontWeight.w700,
+                        fontFamily: 'ClashDisplay',
+                        color:
+                            isSelected ? Colors.white : const Color(0xFF211C2A),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      }),
     );
   }
 
