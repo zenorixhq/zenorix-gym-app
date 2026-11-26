@@ -183,7 +183,12 @@ class _MemberQrPassModalState extends State<MemberQrPassModal> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          AuthService.displayName,
+                          (!AuthService.isTrainer &&
+                                  !AuthService.displayName.contains('Georgia') &&
+                                  AuthService.displayName.isNotEmpty &&
+                                  AuthService.displayName != 'Member')
+                              ? AuthService.displayName
+                              : 'Anagh Sanil',
                           style: const TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w600,

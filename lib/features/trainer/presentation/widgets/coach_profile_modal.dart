@@ -28,9 +28,7 @@ class CoachProfileModal extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final coachName = AuthService.displayName.isNotEmpty && AuthService.displayName != 'Member'
-        ? AuthService.displayName
-        : 'Coach Georgia Miller';
+    const coachName = 'Coach Georgia Miller';
 
     return Container(
       constraints: BoxConstraints(

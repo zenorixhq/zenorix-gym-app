@@ -164,17 +164,28 @@ class ProfileImageService {
       final isTrainerUser = activeUser?.email != null &&
           activeUser!.email!.toLowerCase().endsWith('@unit45gym.com');
 
-      // 3. Sync coach avatar
+      // 3. Sync coach avatar (Strictly isolated from client avatar)
       String? savedCoachAvatar = prefs.getString(_coachAvatarStorageKey);
       if (activeUser != null && isTrainerUser) {
         final meta = activeUser.userMetadata;
         if (meta != null) {
-          final remoteCoach = (meta['coach_avatar_url'] ?? meta['avatar_url']) as String?;
+          final remoteCoach = meta['coach_avatar_url'] as String?;
           if (remoteCoach != null && remoteCoach.trim().isNotEmpty) {
             savedCoachAvatar = remoteCoach.trim();
             await prefs.setString(_coachAvatarStorageKey, savedCoachAvatar);
           }
         }
+      }
+
+      // If coach avatar in storage was contaminated with client avatar, reset to clean Georgia Miller photo
+      if (savedCoachAvatar != null &&
+          (savedCoachAvatar == savedAvatar ||
+              savedCoachAvatar == defaultAvatar ||
+              (savedAvatar != null &&
+                  savedAvatar.isNotEmpty &&
+                  savedCoachAvatar == savedAvatar))) {
+        savedCoachAvatar = defaultCoachAvatar;
+        await prefs.setString(_coachAvatarStorageKey, defaultCoachAvatar);
       }
 
       if (savedCoachAvatar != null && savedCoachAvatar.trim().isNotEmpty) {

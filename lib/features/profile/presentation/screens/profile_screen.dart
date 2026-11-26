@@ -73,8 +73,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 spacing: AppSpacing.xxl,
                 children: [
                   ProfileHeader(
-                    name: AuthService.displayName,
-                    email: AuthService.displayEmail,
+                    name: (!AuthService.isTrainer &&
+                            !AuthService.displayName.contains('Georgia') &&
+                            AuthService.displayName.isNotEmpty &&
+                            AuthService.displayName != 'Member')
+                        ? AuthService.displayName
+                        : 'Anagh Sanil',
+                    email: AuthService.isTrainer
+                        ? 'member@unit45.com'
+                        : AuthService.displayEmail,
                     phone: '+91 8888888888',
                     badgeText: MembershipService.tierBadgeText(activeTier),
                     badgeIcon: MembershipService.tierBadgeIcon(activeTier),

@@ -1,7 +1,6 @@
 import 'package:fitnessapp/app/routes.dart';
 import 'package:fitnessapp/app/theme/app_radii.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
-import 'package:fitnessapp/features/auth/services/auth_service.dart';
 import 'package:fitnessapp/features/nutrition/services/nutrition_service.dart';
 import 'package:fitnessapp/features/trainer/models/coach_studio_models.dart';
 import 'package:fitnessapp/features/trainer/presentation/widgets/coach_add_upcoming_dialog.dart';
@@ -91,9 +90,7 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final coachName = AuthService.displayName.isNotEmpty && AuthService.displayName != 'Member'
-        ? AuthService.displayName
-        : 'Coach Georgia Miller';
+    const coachName = 'Coach Georgia Miller';
 
     return Scaffold(
       backgroundColor: const Color(0xFFF7F7F7),
