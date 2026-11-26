@@ -65699,7 +65699,7 @@ A.aop.prototype={
 gne(){return A.dt([B.bq,B.dl,B.cB,B.cC],t.Au)}}
 A.a46.prototype={
 C(a){var s=null,r=A.AV(s,s,"Satoshi",B.kK,A.AV(B.bs,s,s,s,s,s).ok.aNa(B.t,B.t).aOB(B.ia),s)
-return new A.EG($.bD6(),"Fitness App",r,!1,B.U8,s)}}
+return new A.EG($.bD6(),"Unit 45",r,!1,B.U8,s)}}
 A.ao6.prototype={
 $2(a,b){if($.oT().gbB().e.a!=null&&A.JR()!=="trainer")return"/"
 return null},
