@@ -1,11 +1,7 @@
-import 'package:fitnessapp/app/theme/app_colors.dart';
-import 'package:fitnessapp/app/theme/app_radii.dart';
-import 'package:fitnessapp/app/theme/app_spacing.dart';
-import 'package:fitnessapp/features/workout/models/exercise_progression.dart';
 import 'package:fitnessapp/features/workout/models/workout_exercise.dart';
 import 'package:fitnessapp/features/workout/presentation/widgets/exercise_progression_modal.dart';
 import 'package:fitnessapp/features/workout/services/progressive_overload_service.dart';
-import 'package:fitnessapp/shared/widgets/pro_action_button.dart';
+import 'package:fitnessapp/features/workout/services/workout_library_service.dart';
 import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
 
@@ -30,180 +26,195 @@ class ExerciseDetailModal extends StatefulWidget {
   State<ExerciseDetailModal> createState() => _ExerciseDetailModalState();
 }
 
-class _ExerciseDetailModalState extends State<ExerciseDetailModal>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _pulseController;
-  late final Animation<double> _pulseAnimation;
-
-  @override
-  void initState() {
-    super.initState();
-    _pulseController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 1800),
-    )..repeat(reverse: true);
-
-    _pulseAnimation = Tween<double>(begin: 0.96, end: 1.04).animate(
-      CurvedAnimation(parent: _pulseController, curve: Curves.easeInOut),
-    );
-  }
-
-  @override
-  void dispose() {
-    _pulseController.dispose();
-    super.dispose();
-  }
+class _ExerciseDetailModalState extends State<ExerciseDetailModal> {
+  int _selectedTab = 0; // 0: Overview, 1: Technique
+  bool _isExecutionExpanded = false;
+  bool _isMistakesExpanded = false;
 
   @override
   Widget build(BuildContext context) {
-    final ex = widget.exercise;
+    // Resolve full master exercise data if custom or partially populated
+    final masterEx = WorkoutLibraryService.allExercises
+        .cast<WorkoutExercise?>()
+        .firstWhere(
+          (e) =>
+              e!.title.toLowerCase().trim() ==
+              widget.exercise.title.toLowerCase().trim(),
+          orElse: () => null,
+        );
+
+    final ex = masterEx != null
+        ? widget.exercise.copyWith(
+            setupSteps: widget.exercise.setupSteps.isNotEmpty
+                ? widget.exercise.setupSteps
+                : masterEx.setupSteps,
+            executionSteps: widget.exercise.executionSteps.isNotEmpty
+                ? widget.exercise.executionSteps
+                : masterEx.executionSteps,
+            commonMistakes: widget.exercise.commonMistakes.isNotEmpty
+                ? widget.exercise.commonMistakes
+                : masterEx.commonMistakes,
+            proTip: widget.exercise.proTip.isNotEmpty
+                ? widget.exercise.proTip
+                : masterEx.proTip,
+            equipment: widget.exercise.equipment.isNotEmpty
+                ? widget.exercise.equipment
+                : masterEx.equipment,
+          )
+        : widget.exercise;
+
     final progression = ProgressiveOverloadService.getProgression(ex.title);
 
+    // Parse sets e.g. "Set 1/3" -> "1 of 3"
+    final rawSets = ex.sets.replaceAll(RegExp(r'[^0-9/]'), '').split('/').last.trim();
+    final displaySet = rawSets.isNotEmpty ? '1 of $rawSets' : '1 of 3';
+
+    // Parse reps e.g. "10 Reps" -> "10"
+    final rawReps = ex.reps.replaceAll(RegExp(r'[^0-9]'), '').trim();
+    final displayReps = rawReps.isNotEmpty ? rawReps : '10';
+
     return DraggableScrollableSheet(
-      initialChildSize: 0.88,
+      initialChildSize: 0.90,
       minChildSize: 0.5,
       maxChildSize: 0.95,
       builder: (context, scrollController) {
         return Container(
           decoration: const BoxDecoration(
-            color: AppColors.white,
-            borderRadius: BorderRadius.vertical(
-              top: Radius.circular(AppRadii.xxl),
-            ),
+            color: Colors.white,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
           ),
           child: Column(
             children: [
-              // Top drag pill & close button
+              // Top Drag Handle & Close Button
               Padding(
-                padding: const EdgeInsets.only(
-                  top: AppSpacing.sm,
-                  left: AppSpacing.xl,
-                  right: AppSpacing.xl,
-                  bottom: AppSpacing.xs,
-                ),
+                padding: const EdgeInsets.fromLTRB(20, 10, 14, 4),
                 child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     const SizedBox(width: 36),
-                    Container(
-                      width: 44,
-                      height: 4,
-                      decoration: BoxDecoration(
-                        color: Colors.grey.shade300,
-                        borderRadius: BorderRadius.circular(2),
+                    Expanded(
+                      child: Center(
+                        child: Container(
+                          width: 44,
+                          height: 4,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFCBD5E1),
+                            borderRadius: BorderRadius.circular(2),
+                          ),
+                        ),
                       ),
                     ),
                     IconButton(
                       onPressed: () => Navigator.of(context).pop(),
-                      icon: const HugeIcon(
-                        icon: HugeIcons.strokeRoundedCancel01,
-                        color: AppColors.textMuted,
-                        size: 20,
+                      icon: const Icon(
+                        Icons.close_rounded,
+                        size: 22,
+                        color: Color(0xFF334155),
                       ),
+                      splashRadius: 20,
+                      visualDensity: VisualDensity.compact,
                     ),
                   ],
                 ),
               ),
 
-              // Scrollable content
+              // Exercise Title & Subtitle Header
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        ex.title,
+                        style: const TextStyle(
+                          fontFamily: 'ClashDisplay',
+                          fontSize: 24,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF0F172A),
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        '${ex.category} · ${ex.difficulty}',
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w500,
+                          color: Color(0xFF64748B),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+
+              // In Technique tab: Tab bar is anchored directly beneath subtitle
+              if (_selectedTab == 1) ...[
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: _buildTabBar(),
+                ),
+                const SizedBox(height: 16),
+              ],
+
+              // Scrollable Tab View Content
               Expanded(
                 child: ListView(
                   controller: scrollController,
-                  padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
                   children: [
-                    // Exercise Visual Card with Muscle Focus Glow
-                    _buildVisualHeader(ex),
-                    const SizedBox(height: AppSpacing.lg),
-
-                    // Exercise Title & Tags
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                ex.title,
-                                style: const TextStyle(
-                                  fontFamily: 'ClashDisplay',
-                                  fontSize: 24,
-                                  fontWeight: FontWeight.w700,
-                                  color: AppColors.textPrimary,
-                                  letterSpacing: 0.2,
-                                ),
-                              ),
-                              const SizedBox(height: 8),
-                              Row(
-                                children: [
-                                  _buildTag(
-                                    ex.category,
-                                    const Color(0xFFF3E8FF),
-                                    textColor: const Color(0xFF7C3AED),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  _buildTag(
-                                    ex.difficulty,
-                                    const Color(0xFFF1F5F9),
-                                    textColor: const Color(0xFF475569),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  _buildTag(
-                                    '${ex.restSeconds}s Rest',
-                                    const Color(0xFFFFF7ED),
-                                    textColor: const Color(0xFFEA580C),
-                                  ),
-                                ],
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: AppSpacing.lg),
-
-                    // Target Muscles Card
-                    _buildTargetMusclesSection(ex),
-                    const SizedBox(height: AppSpacing.lg),
-
-                    // Progressive Overload & Weight History Banner
-                    _buildProgressiveOverloadBanner(context, progression, ex),
-                    const SizedBox(height: AppSpacing.lg),
-
-                    // Step-by-Step Form & Technique
-                    _buildSectionHeader('TECHNIQUE & EXECUTION',
-                        HugeIcons.strokeRoundedTask01),
-                    const SizedBox(height: AppSpacing.md),
-                    _buildSetupCard(ex),
-                    const SizedBox(height: AppSpacing.md),
-                    _buildExecutionStepsCard(ex),
-                    const SizedBox(height: AppSpacing.lg),
-
-                    // Common Mistakes to Avoid
-                    if (ex.commonMistakes.isNotEmpty) ...[
-                      _buildSectionHeader('COMMON FORM MISTAKES',
-                          HugeIcons.strokeRoundedAlertCircle),
-                      const SizedBox(height: AppSpacing.md),
-                      _buildCommonMistakesCard(ex),
-                      const SizedBox(height: AppSpacing.lg),
+                    if (_selectedTab == 0) ...[
+                      // =================== OVERVIEW TAB ===================
+                      _buildOverviewContent(context, ex, progression, displaySet, displayReps),
+                    ] else ...[
+                      // =================== TECHNIQUE TAB ===================
+                      _buildTechniqueContent(ex),
                     ],
-
-                    // Coach Georgia Pro Tip
-                    _buildCoachProTipCard(ex),
-                    const SizedBox(height: AppSpacing.xxl),
-
-                    // Action buttons
-                    ProActionButton(
-                      text: 'Log Weight & History',
-                      fontSize: 15,
-                      radius: AppRadii.lg,
-                      onTap: () {
-                        Navigator.of(context).pop();
-                        ExerciseProgressionModal.show(context, ex.title);
-                      },
-                    ),
-                    const SizedBox(height: AppSpacing.xxl),
+                    const SizedBox(height: 20),
                   ],
+                ),
+              ),
+
+              // Bottom Sticky Action Button
+              Container(
+                padding: const EdgeInsets.fromLTRB(20, 10, 20, 20),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.04),
+                      blurRadius: 8,
+                      offset: const Offset(0, -3),
+                    ),
+                  ],
+                ),
+                child: SizedBox(
+                  width: double.infinity,
+                  height: 52,
+                  child: ElevatedButton(
+                    onPressed: () {
+                      Navigator.of(context).pop();
+                      ExerciseProgressionModal.show(context, ex.title);
+                    },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF4C1D95), // Deep royal purple from client theme
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                    ),
+                    child: const Text(
+                      'Log weight & history',
+                      style: TextStyle(
+                        fontFamily: 'ClashDisplay',
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.3,
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ],
@@ -213,609 +224,766 @@ class _ExerciseDetailModalState extends State<ExerciseDetailModal>
     );
   }
 
-  Widget _buildVisualHeader(WorkoutExercise ex) {
-    return Container(
-      width: double.infinity,
-      height: 220,
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        color: const Color(0xFFF8FAFC),
-        borderRadius: BorderRadius.circular(AppRadii.xl),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
-      ),
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          // Background ambient muscle glow
-          ScaleTransition(
-            scale: _pulseAnimation,
-            child: Container(
-              width: 140,
-              height: 140,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: RadialGradient(
-                  colors: [
-                    AppColors.purpleBright.withValues(alpha: 0.14),
-                    Colors.transparent,
+  // ==========================================
+  // TAB BAR SWITCHER (Overview / Technique)
+  // ==========================================
+  Widget _buildTabBar() {
+    return Column(
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: InkWell(
+                onTap: () => setState(() => _selectedTab = 0),
+                borderRadius: BorderRadius.circular(10),
+                child: Column(
+                  children: [
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      decoration: BoxDecoration(
+                        color: _selectedTab == 0
+                            ? const Color(0xFFF3E8FF)
+                            : Colors.transparent,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      alignment: Alignment.center,
+                      child: Text(
+                        'Overview',
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: _selectedTab == 0
+                              ? FontWeight.w700
+                              : FontWeight.w500,
+                          color: _selectedTab == 0
+                              ? const Color(0xFF7C3AED)
+                              : const Color(0xFF475569),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Container(
+                      height: 2.5,
+                      width: 80,
+                      decoration: BoxDecoration(
+                        color: _selectedTab == 0
+                            ? const Color(0xFF7C3AED)
+                            : Colors.transparent,
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
                   ],
                 ),
               ),
             ),
-          ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: InkWell(
+                onTap: () => setState(() => _selectedTab = 1),
+                borderRadius: BorderRadius.circular(10),
+                child: Column(
+                  children: [
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      decoration: BoxDecoration(
+                        color: _selectedTab == 1
+                            ? const Color(0xFFF3E8FF)
+                            : Colors.transparent,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      alignment: Alignment.center,
+                      child: Text(
+                        'Technique',
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: _selectedTab == 1
+                              ? FontWeight.w700
+                              : FontWeight.w500,
+                          color: _selectedTab == 1
+                              ? const Color(0xFF7C3AED)
+                              : const Color(0xFF475569),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Container(
+                      height: 2.5,
+                      width: 80,
+                      decoration: BoxDecoration(
+                        color: _selectedTab == 1
+                            ? const Color(0xFF7C3AED)
+                            : Colors.transparent,
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 4),
+        const Divider(height: 1, color: Color(0xFFF1F5F9)),
+      ],
+    );
+  }
 
-          // Exercise illustration / image
-          Image.asset(
+  // ==========================================
+  // TAB 1: OVERVIEW CONTENT
+  // ==========================================
+  Widget _buildOverviewContent(
+    BuildContext context,
+    WorkoutExercise ex,
+    dynamic progression,
+    String displaySet,
+    String displayReps,
+  ) {
+    final equipmentText = ex.equipment.isNotEmpty
+        ? ex.equipment.toLowerCase()
+        : 'olympic barbell & flat bench';
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // 1. Hero Visual Photo Card
+        Container(
+          width: double.infinity,
+          height: 215,
+          clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(
+            color: const Color(0xFFF8FAFC),
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: const Color(0xFFE2E8F0)),
+          ),
+          child: Image.asset(
             ex.image,
             width: double.infinity,
-            height: 200,
-            fit: BoxFit.contain,
-            errorBuilder: (_, _, _) => const HugeIcon(
+            height: 215,
+            fit: BoxFit.cover,
+            errorBuilder: (_, _, _) => Image.asset(
+              'assets/images/workout/exercise_card_image.png',
+              width: double.infinity,
+              height: 215,
+              fit: BoxFit.cover,
+            ),
+          ),
+        ),
+        const SizedBox(height: 10),
+
+        // Equipment Tag Line
+        Row(
+          children: [
+            const HugeIcon(
               icon: HugeIcons.strokeRoundedDumbbell01,
-              size: 64,
-              color: AppColors.purpleBright,
+              size: 16,
+              color: Color(0xFF7C3AED),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                equipmentText,
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                  color: Color(0xFF0F172A),
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 14),
+
+        // 2. 3-Column Stats Row (SET | TARGET REPS | REST)
+        Container(
+          padding: const EdgeInsets.symmetric(vertical: 14),
+          decoration: const BoxDecoration(
+            border: Border(
+              top: BorderSide(color: Color(0xFFF1F5F9)),
+              bottom: BorderSide(color: Color(0xFFF1F5F9)),
             ),
           ),
-
-          // Equipment Badge Top Right
-          Positioned(
-            top: 12,
-            right: 12,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.95),
-                borderRadius: BorderRadius.circular(AppRadii.full),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.04),
-                    blurRadius: 6,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const HugeIcon(
-                    icon: HugeIcons.strokeRoundedDumbbell02,
-                    size: 14,
-                    color: AppColors.purpleBright,
-                  ),
-                  const SizedBox(width: 5),
-                  Text(
-                    ex.equipment,
-                    style: const TextStyle(
-                      color: AppColors.textPrimary,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  children: [
+                    const Text(
+                      'SET',
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.8,
+                        color: Color(0xFF64748B),
+                      ),
                     ),
-                  ),
-                ],
+                    const SizedBox(height: 6),
+                    Text(
+                      displaySet,
+                      style: const TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w700,
+                        fontFamily: 'ClashDisplay',
+                        color: Color(0xFF0F172A),
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
+              Container(width: 1, height: 36, color: const Color(0xFFE2E8F0)),
+              Expanded(
+                child: Column(
+                  children: [
+                    const Text(
+                      'TARGET REPS',
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.8,
+                        color: Color(0xFF64748B),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      displayReps,
+                      style: const TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w700,
+                        fontFamily: 'ClashDisplay',
+                        color: Color(0xFF0F172A),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Container(width: 1, height: 36, color: const Color(0xFFE2E8F0)),
+              Expanded(
+                child: Column(
+                  children: [
+                    const Text(
+                      'REST',
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.8,
+                        color: Color(0xFF64748B),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      '${ex.restSeconds} s',
+                      style: const TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w700,
+                        fontFamily: 'ClashDisplay',
+                        color: Color(0xFF0F172A),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
+        ),
+        const SizedBox(height: 14),
 
-          // Target Reps & Sets Bottom Left
-          Positioned(
-            bottom: 12,
-            left: 12,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.95),
-                borderRadius: BorderRadius.circular(AppRadii.full),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.04),
-                    blurRadius: 6,
-                    offset: const Offset(0, 2),
+        // 3. Working Weight & Progressive Overload Card
+        Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: const Color(0xFFFAF5FF),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: const Color(0xFFE9D5FF)),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF3E8FF),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Center(
+                  child: HugeIcon(
+                    icon: HugeIcons.strokeRoundedWeightScale,
+                    size: 20,
+                    color: Color(0xFF7C3AED),
                   ),
-                ],
+                ),
               ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    '${ex.sets}  •  ${ex.reps}',
-                    style: const TextStyle(
-                      color: AppColors.textPrimary,
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        const Text(
+                          'Working weight',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w500,
+                            color: Color(0xFF64748B),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFDCFCE7),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            '+${progression.nextWeightIncrement % 1 == 0 ? progression.nextWeightIncrement.toInt() : progression.nextWeightIncrement} kg',
+                            style: const TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xFF16A34A),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      '${progression.currentWeight % 1 == 0 ? progression.currentWeight.toInt() : progression.currentWeight} kg × ${progression.currentReps} reps',
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        fontFamily: 'ClashDisplay',
+                        color: Color(0xFF0F172A),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              InkWell(
+                onTap: () => ExerciseProgressionModal.show(context, ex.title),
+                borderRadius: BorderRadius.circular(10),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: const Color(0xFFDDD6FE)),
+                  ),
+                  child: const Text(
+                    'Edit',
+                    style: TextStyle(
                       fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      fontFamily: 'ClashDisplay',
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF7C3AED),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 18),
+
+        // 4. Tab Switcher (Overview / Technique)
+        _buildTabBar(),
+        const SizedBox(height: 16),
+
+        // 5. Target Muscles Section
+        const Text(
+          'Target muscles',
+          style: TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.w700,
+            fontFamily: 'ClashDisplay',
+            color: Color(0xFF0F172A),
+          ),
+        ),
+        const SizedBox(height: 12),
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: const Color(0xFFE2E8F0)),
+          ),
+          child: Column(
+            children: [
+              Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF3E8FF),
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: const Text(
+                      'Primary',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xFF7C3AED),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Text(
+                      ex.primaryMuscle,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w500,
+                        color: Color(0xFF334155),
+                      ),
                     ),
                   ),
                 ],
               ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildTag(String text, Color background, {Color textColor = const Color(0xFF475569)}) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(
-        color: background,
-        borderRadius: BorderRadius.circular(AppRadii.sm),
-      ),
-      child: Text(
-        text,
-        style: TextStyle(
-          color: textColor,
-          fontSize: 11,
-          fontWeight: FontWeight.w700,
-        ),
-      ),
-    );
-  }
-
-  Widget _buildSectionHeader(String title, dynamic icon) {
-    return Row(
-      children: [
-        HugeIcon(
-          icon: icon,
-          size: 16,
-          color: AppColors.purpleBright,
-        ),
-        const SizedBox(width: 8),
-        Text(
-          title,
-          style: const TextStyle(
-            color: Color(0xFF64748B),
-            fontSize: 12,
-            fontWeight: FontWeight.w700,
-            letterSpacing: 1.1,
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 10),
+                child: Divider(height: 1, color: Color(0xFFF1F5F9)),
+              ),
+              Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF1F5F9),
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: const Text(
+                      'Secondary',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xFF64748B),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Text(
+                      ex.secondaryMuscles.isNotEmpty
+                          ? ex.secondaryMuscles.join(', ')
+                          : 'Anterior deltoids, triceps',
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w500,
+                        color: Color(0xFF334155),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ),
         ),
       ],
     );
   }
 
-  Widget _buildTargetMusclesSection(WorkoutExercise ex) {
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: BoxDecoration(
-        color: const Color(0xFFF8FAFC),
-        borderRadius: BorderRadius.circular(AppRadii.lg),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              const HugeIcon(
-                icon: HugeIcons.strokeRoundedTarget01,
-                size: 16,
-                color: AppColors.purpleBright,
-              ),
-              const SizedBox(width: 8),
-              const Text(
-                'TARGET MUSCLE GROUPS',
-                style: TextStyle(
-                  color: Color(0xFF64748B),
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 0.8,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF3E8FF),
-                  borderRadius: BorderRadius.circular(AppRadii.sm),
-                  border: Border.all(color: const Color(0xFFDDD6FE)),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(Icons.flash_on,
-                        size: 13, color: Color(0xFF7C3AED)),
-                    const SizedBox(width: 4),
-                    Text(
-                      'Primary: ${ex.primaryMuscle}',
-                      style: const TextStyle(
-                        color: Color(0xFF6D28D9),
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          if (ex.secondaryMuscles.isNotEmpty) ...[
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 6,
-              runSpacing: 6,
-              children: ex.secondaryMuscles.map((muscle) {
-                return Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFF1F5F9),
-                    borderRadius: BorderRadius.circular(AppRadii.sm),
-                    border: Border.all(color: const Color(0xFFE2E8F0)),
-                  ),
-                  child: Text(
-                    'Secondary: $muscle',
-                    style: const TextStyle(
-                      color: Color(0xFF475569),
-                      fontSize: 11,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                );
-              }).toList(),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-
-  Widget _buildProgressiveOverloadBanner(
-      BuildContext context, ExerciseProgression progression, WorkoutExercise ex) {
-    final weight = progression.currentWeight;
-    final weightStr =
-        weight % 1 == 0 ? weight.toStringAsFixed(0) : weight.toStringAsFixed(1);
-    final delta = progression.weightDelta;
-    final isPositive = delta > 0;
-
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: BoxDecoration(
-        color: const Color(0xFFFAF5FF),
-        borderRadius: BorderRadius.circular(AppRadii.lg),
-        border: Border.all(color: const Color(0xFFDDD6FE)),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 42,
-            height: 42,
-            decoration: const BoxDecoration(
-              color: Color(0xFFEDE9FE),
-              shape: BoxShape.circle,
-            ),
-            child: const Center(
-              child: HugeIcon(
-                icon: HugeIcons.strokeRoundedAnalyticsUp,
-                color: Color(0xFF7C3AED),
-                size: 20,
-              ),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    const Text(
-                      'YOUR WORKING WEIGHT',
-                      style: TextStyle(
-                        color: Color(0xFF6B21A8),
-                        fontSize: 10,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 0.8,
-                      ),
-                    ),
-                    if (delta != 0) ...[
-                      const SizedBox(width: 6),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 6, vertical: 2),
-                        decoration: BoxDecoration(
-                          color: isPositive
-                              ? const Color(0xFFECFDF5)
-                              : const Color(0xFFFEF2F2),
-                          borderRadius: BorderRadius.circular(AppRadii.full),
-                        ),
-                        child: Text(
-                          '${isPositive ? '+' : ''}${delta.toStringAsFixed(1)}kg',
-                          style: TextStyle(
-                            color: isPositive ? const Color(0xFF059669) : const Color(0xFFDC2626),
-                            fontSize: 10,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  '$weightStr kg × ${progression.currentReps} Reps',
-                  style: const TextStyle(
-                    fontFamily: 'ClashDisplay',
-                    color: AppColors.textPrimary,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          TextButton(
-            onPressed: () {
-              Navigator.of(context).pop();
-              ExerciseProgressionModal.show(context, ex.title);
-            },
-            style: TextButton.styleFrom(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-              backgroundColor: Colors.white,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(AppRadii.sm),
-                side: const BorderSide(color: Color(0xFFC4B5FD)),
-              ),
-            ),
-            child: const Text(
-              'Edit',
-              style: TextStyle(
-                color: Color(0xFF7C3AED),
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildSetupCard(WorkoutExercise ex) {
-    final steps = ex.setupSteps.isNotEmpty
+  // ==========================================
+  // TAB 2: TECHNIQUE CONTENT
+  // ==========================================
+  Widget _buildTechniqueContent(WorkoutExercise ex) {
+    final setupSteps = ex.setupSteps.isNotEmpty
         ? ex.setupSteps
         : [
-            'Position body with proper joint alignment and feet anchored firmly.',
-            'Engage core and pack shoulder blades to protect spine and joints.',
-            'Select working resistance with clean biomechanics in mind.',
+            'Lie back with eyes under the bar.',
+            'Plant your feet and set your shoulder blades.',
+            'Grip just outside shoulder width.',
           ];
 
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: BoxDecoration(
-        color: const Color(0xFFF8FAFC),
-        borderRadius: BorderRadius.circular(AppRadii.lg),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'Starting Position & Setup',
-            style: TextStyle(
-              color: AppColors.textPrimary,
-              fontSize: 13,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          const SizedBox(height: 8),
-          ...steps.asMap().entries.map((entry) {
-            final index = entry.key + 1;
-            final text = entry.value;
-            return Padding(
-              padding: const EdgeInsets.only(bottom: 6),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    width: 18,
-                    height: 18,
-                    margin: const EdgeInsets.only(top: 2, right: 8),
-                    decoration: const BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: Color(0xFFEDE9FE),
-                    ),
-                    child: Center(
-                      child: Text(
-                        '$index',
-                        style: const TextStyle(
-                          color: Color(0xFF7C3AED),
-                          fontSize: 10,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                  ),
-                  Expanded(
-                    child: Text(
-                      text,
-                      style: const TextStyle(
-                        color: Color(0xFF334155),
-                        fontSize: 13,
-                        height: 1.45,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            );
-          }),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildExecutionStepsCard(WorkoutExercise ex) {
-    final steps = ex.executionSteps.isNotEmpty
+    final executionSteps = ex.executionSteps.isNotEmpty
         ? ex.executionSteps
         : [
-            'Inhale on the eccentric phase (lowering the load over 2-3 seconds).',
-            'Pause momentarily at full muscular stretch with zero bounce.',
-            'Exhale and contract target muscles forcefully back to lockout.',
+            'Inhale and unrack the weight with straight arms.',
+            'Lower the bar under control to your mid-chest.',
+            'Drive your feet into the floor and press up to full lockout.',
           ];
 
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: BoxDecoration(
-        color: const Color(0xFFF8FAFC),
-        borderRadius: BorderRadius.circular(AppRadii.lg),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'Repetition Execution',
-            style: TextStyle(
-              color: AppColors.textPrimary,
-              fontSize: 13,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          const SizedBox(height: 8),
-          ...steps.asMap().entries.map((entry) {
-            final index = entry.key + 1;
-            final text = entry.value;
-            return Padding(
-              padding: const EdgeInsets.only(bottom: 6),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    width: 18,
-                    height: 18,
-                    margin: const EdgeInsets.only(top: 2, right: 8),
-                    decoration: const BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: Color(0xFFEDE9FE),
-                    ),
-                    child: Center(
-                      child: Text(
-                        '$index',
-                        style: const TextStyle(
-                          color: Color(0xFF7C3AED),
-                          fontSize: 10,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                  ),
-                  Expanded(
-                    child: Text(
-                      text,
-                      style: const TextStyle(
-                        color: Color(0xFF334155),
-                        fontSize: 13,
-                        height: 1.45,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            );
-          }),
-        ],
-      ),
-    );
-  }
+    final commonMistakes = ex.commonMistakes.isNotEmpty
+        ? ex.commonMistakes
+        : [
+            'Bouncing the barbell abruptly off your chest.',
+            'Flaring your elbows out at 90 degrees relative to your torso.',
+            'Lifting your hips and lower back excessively off the bench.',
+          ];
 
-  Widget _buildCommonMistakesCard(WorkoutExercise ex) {
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: BoxDecoration(
-        color: const Color(0xFFFEF2F2),
-        borderRadius: BorderRadius.circular(AppRadii.lg),
-        border: Border.all(color: const Color(0xFFFECACA)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: ex.commonMistakes.map((mistake) {
+    final proTipText = ex.proTip.isNotEmpty
+        ? ex.proTip
+        : 'Keep your elbows roughly 45° from your torso.';
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // 1. Starting Position & Setup
+        const Text(
+          'Starting position & setup',
+          style: TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.w700,
+            fontFamily: 'ClashDisplay',
+            color: Color(0xFF0F172A),
+          ),
+        ),
+        const SizedBox(height: 14),
+        ...setupSteps.asMap().entries.map((entry) {
+          final idx = entry.key + 1;
+          final step = entry.value;
           return Padding(
-            padding: const EdgeInsets.only(bottom: 8),
+            padding: const EdgeInsets.only(bottom: 12),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(
-                  Icons.close_rounded,
-                  size: 16,
-                  color: Color(0xFFDC2626),
+                Container(
+                  width: 22,
+                  height: 22,
+                  decoration: const BoxDecoration(
+                    color: Color(0xFFF3E8FF),
+                    shape: BoxShape.circle,
+                  ),
+                  alignment: Alignment.center,
+                  child: Text(
+                    '$idx',
+                    style: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF7C3AED),
+                    ),
+                  ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: 12),
                 Expanded(
                   child: Text(
-                    mistake,
+                    step,
                     style: const TextStyle(
-                      color: Color(0xFF991B1B),
-                      fontSize: 12.5,
-                      height: 1.4,
+                      fontSize: 13,
                       fontWeight: FontWeight.w500,
+                      color: Color(0xFF1E293B),
+                      height: 1.4,
                     ),
                   ),
                 ),
               ],
             ),
           );
-        }).toList(),
-      ),
-    );
-  }
+        }),
+        const SizedBox(height: 10),
 
-  Widget _buildCoachProTipCard(WorkoutExercise ex) {
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: BoxDecoration(
-        color: const Color(0xFFFFFBEB),
-        borderRadius: BorderRadius.circular(AppRadii.lg),
-        border: Border.all(color: const Color(0xFFFDE68A)),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            padding: const EdgeInsets.all(6),
-            decoration: const BoxDecoration(
-              color: Color(0xFFFEF3C7),
-              shape: BoxShape.circle,
-            ),
-            child: const Icon(Icons.wb_incandescent_rounded,
-                size: 16, color: Color(0xFFD97706)),
+        // 2. Repetition Execution Accordion
+        Container(
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: const Color(0xFFE2E8F0)),
           ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'COACH GEORGIA\'S PRO TIP',
-                  style: TextStyle(
-                    color: Color(0xFFB45309),
-                    fontSize: 10,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.8,
+          child: Column(
+            children: [
+              InkWell(
+                onTap: () => setState(() => _isExecutionExpanded = !_isExecutionExpanded),
+                borderRadius: BorderRadius.circular(14),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text(
+                        'Repetition execution',
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                          fontFamily: 'ClashDisplay',
+                          color: Color(0xFF0F172A),
+                        ),
+                      ),
+                      AnimatedRotation(
+                        turns: _isExecutionExpanded ? 0.5 : 0,
+                        duration: const Duration(milliseconds: 200),
+                        child: const Icon(
+                          Icons.keyboard_arrow_down_rounded,
+                          size: 22,
+                          color: Color(0xFF0F172A),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  ex.proTip,
-                  style: const TextStyle(
-                    color: Color(0xFF78350F),
-                    fontSize: 12.5,
-                    fontStyle: FontStyle.italic,
-                    height: 1.4,
+              ),
+              if (_isExecutionExpanded) ...[
+                const Divider(height: 1, color: Color(0xFFF1F5F9)),
+                Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    children: executionSteps.map((step) {
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              '• ',
+                              style: TextStyle(
+                                color: Color(0xFF7C3AED),
+                                fontWeight: FontWeight.bold,
+                                fontSize: 16,
+                              ),
+                            ),
+                            Expanded(
+                              child: Text(
+                                step,
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  color: Color(0xFF334155),
+                                  height: 1.4,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    }).toList(),
                   ),
                 ),
               ],
-            ),
+            ],
           ),
-        ],
-      ),
+        ),
+        const SizedBox(height: 12),
+
+        // 3. Common Form Mistakes Accordion
+        Container(
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: const Color(0xFFE2E8F0)),
+          ),
+          child: Column(
+            children: [
+              InkWell(
+                onTap: () => setState(() => _isMistakesExpanded = !_isMistakesExpanded),
+                borderRadius: BorderRadius.circular(14),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text(
+                        'Common form mistakes',
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                          fontFamily: 'ClashDisplay',
+                          color: Color(0xFF0F172A),
+                        ),
+                      ),
+                      AnimatedRotation(
+                        turns: _isMistakesExpanded ? 0.5 : 0,
+                        duration: const Duration(milliseconds: 200),
+                        child: const Icon(
+                          Icons.keyboard_arrow_down_rounded,
+                          size: 22,
+                          color: Color(0xFF0F172A),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              if (_isMistakesExpanded) ...[
+                const Divider(height: 1, color: Color(0xFFF1F5F9)),
+                Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    children: commonMistakes.map((mistake) {
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Icon(
+                              Icons.close_rounded,
+                              size: 16,
+                              color: Color(0xFFEF4444),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                mistake,
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  color: Color(0xFF334155),
+                                  height: 1.4,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+
+        // 4. Coach Georgia's Tip Card
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: const Color(0xFFFAF5FF),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: const Color(0xFFE9D5FF), width: 0.8),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                decoration: const BoxDecoration(
+                  color: Color(0xFFF3E8FF),
+                  shape: BoxShape.circle,
+                ),
+                child: const Center(
+                  child: HugeIcon(
+                    icon: HugeIcons.strokeRoundedWorkoutSport,
+                    size: 18,
+                    color: Color(0xFF7C3AED),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'COACH GEORGIA\'S TIP',
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.8,
+                        color: Color(0xFF7C3AED),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      proTipText,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontStyle: FontStyle.italic,
+                        color: Color(0xFF1E293B),
+                        height: 1.4,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }
