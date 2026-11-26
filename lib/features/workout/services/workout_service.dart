@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:fitnessapp/core/sync/gym_sync_service.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -26,9 +27,34 @@ class WorkoutService {
   /// Synchronous getter for today's workout completion
   static bool get isTodayWorkoutCompleted => isTodayWorkoutCompletedNotifier.value;
 
+  static List<Map<String, dynamic>> exportStateList() {
+    return recentWorkoutsNotifier.value;
+  }
+
+  static Future<void> importStateList(List<dynamic> logs) async {
+    try {
+      final list = logs
+          .map((item) => Map<String, dynamic>.from(item as Map))
+          .toList();
+      recentWorkoutsNotifier.value = list;
+      totalWorkoutsCountNotifier.value = list.length;
+      _recomputeBurned(list);
+      await _saveToLocal(list);
+    } catch (e) {
+      debugPrint('WorkoutService.importStateList error: $e');
+    }
+  }
+
   /// Initialize and load cached workouts from SharedPreferences and Supabase
   static Future<void> initialize() async {
     await _loadFromLocal();
+    GymSyncService.registerModule(
+      key: 'workout_logs',
+      exporter: () => {'items': exportStateList()},
+      importer: (data) =>
+          importStateList(((data as Map)['items'] as List?) ?? []),
+    );
+    GymSyncService.registerHandler(_loadFromLocal);
     fetchRecentWorkouts();
   }
 
@@ -130,6 +156,7 @@ class WorkoutService {
 
       // 2. Persist to SharedPreferences
       await _saveToLocal(currentList);
+      GymSyncService.broadcast('workout_log_saved');
       debugPrint(
         'WorkoutService: Workout saved locally ($title, $caloriesBurnt kcal)',
       );
@@ -206,6 +233,7 @@ class WorkoutService {
       _recomputeBurned(currentList);
 
       await _saveToLocal(currentList);
+      GymSyncService.broadcast('workout_log_deleted');
       debugPrint('WorkoutService: Deleted workout log ($id)');
 
       final user = _client.auth.currentUser;

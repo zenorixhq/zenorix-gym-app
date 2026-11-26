@@ -22,6 +22,27 @@ class BookingService {
   static List<BookingModel> get activeBookings =>
       myBookingsNotifier.value.where((b) => b.isConfirmed).toList();
 
+  static Future<void> initialize() => _loadFromPrefs();
+
+  static List<Map<String, dynamic>> exportStateList() {
+    return _localBookingsCache.map((b) => b.toJson()).toList();
+  }
+
+  static Future<void> importStateList(List<dynamic> list) async {
+    try {
+      final decoded = list
+          .map((item) =>
+              BookingModel.fromJson(Map<String, dynamic>.from(item as Map)))
+          .toList();
+      _localBookingsCache.clear();
+      _localBookingsCache.addAll(decoded);
+      myBookingsNotifier.value = List.from(_localBookingsCache);
+      await _saveToPrefs();
+    } catch (e) {
+      debugPrint('BookingService.importStateList error: $e');
+    }
+  }
+
   static Future<void> _loadFromPrefs() async {
     if (_hasLoadedFromPrefs) return;
     try {
@@ -35,6 +56,12 @@ class BookingService {
         _localBookingsCache.addAll(decoded);
       }
       _hasLoadedFromPrefs = true;
+      GymSyncService.registerModule(
+        key: 'bookings',
+        exporter: () => {'items': exportStateList()},
+        importer: (data) =>
+            importStateList(((data as Map)['items'] as List?) ?? []),
+      );
       GymSyncService.registerHandler(reloadFromPrefs);
     } catch (e) {
       debugPrint('BookingService._loadFromPrefs notice: $e');

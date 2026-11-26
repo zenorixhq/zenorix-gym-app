@@ -361,6 +361,12 @@ class CoachStudioService {
     _initialized = true;
 
     // Register with cross-tab / cross-window real-time sync service
+    GymSyncService.registerModule(
+      key: 'coach_studio',
+      exporter: exportStateMap,
+      importer: (data) =>
+          importStateMap(Map<String, dynamic>.from(data as Map)),
+    );
     GymSyncService.registerHandler(reloadFromPrefs);
 
     try {
@@ -461,6 +467,49 @@ class CoachStudioService {
       }
     } catch (e) {
       debugPrint('CoachStudioService.reloadFromPrefs notice: $e');
+    }
+  }
+
+  static Map<String, dynamic> exportStateMap() {
+    return {
+      'sessions': sessionsNotifier.value.map((s) => s.toJson()).toList(),
+      'members': membersNotifier.value.map((m) => m.toJson()).toList(),
+      'completedMembersToday': completedMembersTodayNotifier.value.toList(),
+    };
+  }
+
+  static Future<void> importStateMap(Map<String, dynamic> decodedMap) async {
+    try {
+      if (decodedMap['sessions'] is List) {
+        sessionsNotifier.value = (decodedMap['sessions'] as List)
+            .map((s) => CoachSession.fromJson(Map<String, dynamic>.from(s as Map)))
+            .toList();
+      }
+
+      if (decodedMap['members'] is List) {
+        final list = (decodedMap['members'] as List)
+            .map((m) => CoachMember.fromJson(Map<String, dynamic>.from(m as Map)))
+            .toList();
+
+        final idx0 = list.indexWhere((m) => m.id == 0);
+        if (idx0 != -1) {
+          WaterService.dailyTargetMlNotifier.value =
+              (list[idx0].assignedDietPlan.waterLiters * 1000).round();
+        }
+        membersNotifier.value = list;
+      }
+
+      if (decodedMap['completedMembersToday'] is List) {
+        completedMembersTodayNotifier.value =
+            (decodedMap['completedMembersToday'] as List)
+                .map((e) => (e as num).toInt())
+                .toSet();
+      }
+
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_prefKey, jsonEncode(decodedMap));
+    } catch (e) {
+      debugPrint('CoachStudioService.importStateMap error: $e');
     }
   }
 

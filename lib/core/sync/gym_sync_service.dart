@@ -1,29 +1,55 @@
 import 'dart:async';
+import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'gym_sync_platform_stub.dart'
     if (dart.library.html) 'gym_sync_platform_web.dart';
 
-/// Cross-tab, cross-window, and inter-service synchronization coordinator.
-/// Ensures changes made in Coach Studio (diet plans, assigned workouts, sessions)
-/// reflect instantly in the Client view and vice-versa (PT/class bookings)
+typedef StateExporter = Map<String, dynamic> Function();
+typedef StateImporter = Future<void> Function(dynamic data);
+
+/// Cross-tab, cross-window, and multi-device cloud synchronization coordinator.
+/// Uses Supabase Realtime WebSockets to synchronize changes in real-time
+/// across any number of physical devices (Trainer phone, Client phone, Web browser)
 /// without requiring a manual page refresh.
 class GymSyncService {
   static const String _syncTimestampKey = 'unit45_last_sync_timestamp';
+  static const String _deviceIdKey = 'unit45_sync_device_id';
+  static const String _cloudChannelName = 'unit45_gym_cloud_sync';
+  static const String _cloudEventName = 'gym_sync';
+
   static int _localSyncTimestamp = 0;
+  static String _deviceId = '';
   static bool _initialized = false;
   static Timer? _heartbeatTimer;
+  static RealtimeChannel? _cloudChannel;
 
   static final List<Future<void> Function()> _syncHandlers = [];
+  static final Map<String, StateExporter> _stateExporters = {};
+  static final Map<String, StateImporter> _stateImporters = {};
 
-  /// Register a callback to reload data when another tab/window commits changes
+  /// Current unique device ID
+  static String get deviceId => _deviceId;
+
+  /// Register a module exporter and importer for cloud synchronization
+  static void registerModule({
+    required String key,
+    required StateExporter exporter,
+    required StateImporter importer,
+  }) {
+    _stateExporters[key] = exporter;
+    _stateImporters[key] = importer;
+  }
+
+  /// Register a callback to reload data when another tab/window/device commits changes
   static void registerHandler(Future<void> Function() handler) {
     if (!_syncHandlers.contains(handler)) {
       _syncHandlers.add(handler);
     }
   }
 
-  /// Initialize real-time cross-tab listeners and fallback heartbeat
+  /// Initialize real-time cross-device cloud sync and fallback local heartbeat
   static Future<void> initialize() async {
     if (_initialized) return;
     _initialized = true;
@@ -31,16 +57,30 @@ class GymSyncService {
     try {
       final prefs = await SharedPreferences.getInstance();
       _localSyncTimestamp = prefs.getInt(_syncTimestampKey) ?? 0;
-    } catch (_) {}
 
-    // 1. Browser BroadcastChannel / Storage listener (instant, <5ms)
+      var storedId = prefs.getString(_deviceIdKey);
+      if (storedId == null || storedId.isEmpty) {
+        storedId =
+            'dev_${DateTime.now().millisecondsSinceEpoch}_${Random().nextInt(999999)}';
+        await prefs.setString(_deviceIdKey, storedId);
+      }
+      _deviceId = storedId;
+    } catch (_) {
+      if (_deviceId.isEmpty) {
+        _deviceId =
+            'dev_${DateTime.now().millisecondsSinceEpoch}_${Random().nextInt(999999)}';
+      }
+    }
+
+    // 1. Browser BroadcastChannel / Storage listener (instant cross-tab on same browser)
     GymSyncPlatform.init((message) {
       _triggerReloads('cross_tab_event: $message');
     });
 
-    // 2. Periodic heartbeat fallback (600ms) to guarantee sync even across backgrounded tabs
+    // 2. Periodic heartbeat fallback (600ms) for backgrounded browser tabs on same machine
     _heartbeatTimer?.cancel();
-    _heartbeatTimer = Timer.periodic(const Duration(milliseconds: 600), (_) async {
+    _heartbeatTimer =
+        Timer.periodic(const Duration(milliseconds: 600), (_) async {
       try {
         final prefs = await SharedPreferences.getInstance();
         await prefs.reload();
@@ -51,9 +91,103 @@ class GymSyncService {
         }
       } catch (_) {}
     });
+
+    // 3. Connect to Supabase Realtime Cloud WebSocket for physical multi-device sync
+    _initCloudChannel();
   }
 
-  /// Notify all tabs, windows, and views that an update occurred
+  static void _initCloudChannel() {
+    try {
+      final client = Supabase.instance.client;
+      _cloudChannel = client.channel(
+        _cloudChannelName,
+        opts: const RealtimeChannelConfig(self: false),
+      );
+
+      _cloudChannel!.onBroadcast(
+        event: _cloudEventName,
+        callback: (payload) async {
+          await _handleIncomingCloudPayload(payload);
+        },
+      ).subscribe((status, [error]) {
+        debugPrint(
+            'GymSyncService: Cloud Channel status: $status (error: $error)');
+        if (status == RealtimeSubscribeStatus.subscribed) {
+          // Connected to cloud cluster! Request latest state in case peer device made changes
+          _requestCatchupFromPeers();
+        }
+      });
+    } catch (e) {
+      debugPrint('GymSyncService: Error initializing cloud channel: $e');
+    }
+  }
+
+  static Future<void> _handleIncomingCloudPayload(
+      Map<String, dynamic> payload) async {
+    try {
+      final senderId = payload['sender_id'] as String?;
+      if (senderId != null && senderId == _deviceId) {
+        return; // Ignore own broadcasts
+      }
+
+      final type = payload['type'] as String?;
+      if (type == 'catchup_request') {
+        // Another physical device joined and requested current state
+        debugPrint(
+            'GymSyncService: Responding to catchup request from peer ($senderId)');
+        _broadcastFullCloudState(reason: 'catchup_response');
+        return;
+      }
+
+      final reason = payload['reason'] as String? ?? 'cloud_update';
+      final remoteTs = (payload['timestamp'] as num?)?.toInt() ?? 0;
+      if (remoteTs > _localSyncTimestamp) {
+        _localSyncTimestamp = remoteTs;
+        try {
+          final prefs = await SharedPreferences.getInstance();
+          await prefs.setInt(_syncTimestampKey, _localSyncTimestamp);
+        } catch (_) {}
+      }
+
+      // Import modules payload
+      final modules = payload['modules'];
+      if (modules is Map) {
+        for (final entry in _stateImporters.entries) {
+          if (modules.containsKey(entry.key)) {
+            try {
+              await entry.value(modules[entry.key]);
+            } catch (e) {
+              debugPrint(
+                  'GymSyncService: Error importing module ${entry.key}: $e');
+            }
+          }
+        }
+      }
+
+      _triggerReloads('cloud_realtime: $reason');
+    } catch (e) {
+      debugPrint('GymSyncService: Error handling incoming cloud payload: $e');
+    }
+  }
+
+  static void _requestCatchupFromPeers() {
+    if (_cloudChannel == null) return;
+    try {
+      _cloudChannel!.sendBroadcastMessage(
+        event: _cloudEventName,
+        payload: {
+          'type': 'catchup_request',
+          'sender_id': _deviceId,
+          'timestamp': _localSyncTimestamp,
+        },
+      );
+      debugPrint('GymSyncService: Sent catchup request to cloud peers');
+    } catch (e) {
+      debugPrint('GymSyncService: Catchup request error: $e');
+    }
+  }
+
+  /// Notify all tabs, windows, and physical devices that an update occurred
   static Future<void> broadcast(String reason) async {
     _localSyncTimestamp = DateTime.now().millisecondsSinceEpoch;
     try {
@@ -64,8 +198,42 @@ class GymSyncService {
     // 1. Instantly trigger reloads in local isolate / session
     _triggerReloads('local_broadcast: $reason');
 
-    // 2. Post to other browser tabs / windows
+    // 2. Post to other browser tabs / windows on this device
     GymSyncPlatform.postMessage(reason);
+
+    // 3. Broadcast to all physical devices over Supabase Realtime WebSocket
+    _broadcastFullCloudState(reason: reason);
+  }
+
+  static void _broadcastFullCloudState({required String reason}) {
+    if (_cloudChannel == null) return;
+    try {
+      final exportedModules = <String, dynamic>{};
+      for (final entry in _stateExporters.entries) {
+        try {
+          exportedModules[entry.key] = entry.value();
+        } catch (e) {
+          debugPrint('GymSyncService: Error exporting module ${entry.key}: $e');
+        }
+      }
+
+      final payload = {
+        'type': 'sync_update',
+        'sender_id': _deviceId,
+        'reason': reason,
+        'timestamp': _localSyncTimestamp,
+        'modules': exportedModules,
+      };
+
+      _cloudChannel!.sendBroadcastMessage(
+        event: _cloudEventName,
+        payload: payload,
+      );
+      debugPrint(
+          'GymSyncService: Broadcasted cloud state ($reason) with ${exportedModules.keys.toList()}');
+    } catch (e) {
+      debugPrint('GymSyncService: Cloud broadcast error: $e');
+    }
   }
 
   static void _triggerReloads(String source) {
@@ -82,6 +250,8 @@ class GymSyncService {
   static void dispose() {
     _heartbeatTimer?.cancel();
     _heartbeatTimer = null;
+    _cloudChannel?.unsubscribe();
+    _cloudChannel = null;
     _initialized = false;
   }
 }
