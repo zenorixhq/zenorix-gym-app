@@ -46,11 +46,17 @@ class _CoachWorkoutEditorDialogState extends State<CoachWorkoutEditorDialog> {
     super.initState();
     _titleController = TextEditingController(text: widget.initialPlan.title);
     _exerciseControllers = widget.initialPlan.exercises
-        .map((e) => _ExerciseRowControllers(
-              nameCtrl: TextEditingController(text: e.name),
-              targetCtrl: TextEditingController(text: e.target),
-              cueCtrl: TextEditingController(text: e.cue),
-            ))
+        .map((e) {
+          final resolvedWeight = e.weight.isNotEmpty
+              ? e.weight
+              : CoachStudioService.resolveDefaultWeightForExercise(e.name);
+          return _ExerciseRowControllers(
+            nameCtrl: TextEditingController(text: e.name),
+            targetCtrl: TextEditingController(text: e.target),
+            weightCtrl: TextEditingController(text: resolvedWeight),
+            cueCtrl: TextEditingController(text: e.cue),
+          );
+        })
         .toList();
     if (_exerciseControllers.isEmpty) {
       _addExercise();
@@ -71,6 +77,7 @@ class _CoachWorkoutEditorDialogState extends State<CoachWorkoutEditorDialog> {
       _exerciseControllers.add(_ExerciseRowControllers(
         nameCtrl: TextEditingController(text: ''),
         targetCtrl: TextEditingController(text: '3 × 10'),
+        weightCtrl: TextEditingController(text: 'Bodyweight'),
         cueCtrl: TextEditingController(text: ''),
       ));
     });
@@ -95,9 +102,12 @@ class _CoachWorkoutEditorDialogState extends State<CoachWorkoutEditorDialog> {
     for (final c in _exerciseControllers) {
       final name = c.nameCtrl.text.trim();
       final target = c.targetCtrl.text.trim();
+      final weight = c.weightCtrl.text.trim().isEmpty
+          ? CoachStudioService.resolveDefaultWeightForExercise(name)
+          : c.weightCtrl.text.trim();
       final cue = c.cueCtrl.text.trim();
       if (name.isNotEmpty && target.isNotEmpty) {
-        exercises.add(CoachExercise(name: name, target: target, cue: cue));
+        exercises.add(CoachExercise(name: name, target: target, weight: weight, cue: cue));
       }
     }
 
@@ -264,11 +274,12 @@ class _CoachWorkoutEditorDialogState extends State<CoachWorkoutEditorDialog> {
                           Row(
                             children: [
                               Expanded(
-                                flex: 4,
+                                flex: 5,
                                 child: TextField(
                                   controller: row.targetCtrl,
                                   decoration: InputDecoration(
-                                    hintText: '3 × 10 or 5 min',
+                                    labelText: 'Sets × Reps',
+                                    hintText: '3 × 10',
                                     isDense: true,
                                     contentPadding:
                                         const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
@@ -278,11 +289,12 @@ class _CoachWorkoutEditorDialogState extends State<CoachWorkoutEditorDialog> {
                               ),
                               const SizedBox(width: 8),
                               Expanded(
-                                flex: 6,
+                                flex: 5,
                                 child: TextField(
-                                  controller: row.cueCtrl,
+                                  controller: row.weightCtrl,
                                   decoration: InputDecoration(
-                                    hintText: 'Coach cue (optional)',
+                                    labelText: 'Weight',
+                                    hintText: '60 / Bodyweight',
                                     isDense: true,
                                     contentPadding:
                                         const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
@@ -291,6 +303,18 @@ class _CoachWorkoutEditorDialogState extends State<CoachWorkoutEditorDialog> {
                                 ),
                               ),
                             ],
+                          ),
+                          const SizedBox(height: 6),
+                          TextField(
+                            controller: row.cueCtrl,
+                            decoration: InputDecoration(
+                              labelText: 'Coach cue (optional)',
+                              hintText: 'e.g. Full lockout, controlled negative',
+                              isDense: true,
+                              contentPadding:
+                                  const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                              border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                            ),
                           ),
                         ],
                       ),
@@ -355,17 +379,20 @@ class _CoachWorkoutEditorDialogState extends State<CoachWorkoutEditorDialog> {
 class _ExerciseRowControllers {
   final TextEditingController nameCtrl;
   final TextEditingController targetCtrl;
+  final TextEditingController weightCtrl;
   final TextEditingController cueCtrl;
 
   _ExerciseRowControllers({
     required this.nameCtrl,
     required this.targetCtrl,
+    required this.weightCtrl,
     required this.cueCtrl,
   });
 
   void dispose() {
     nameCtrl.dispose();
     targetCtrl.dispose();
+    weightCtrl.dispose();
     cueCtrl.dispose();
   }
 }

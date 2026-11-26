@@ -3,6 +3,8 @@ import 'package:fitnessapp/features/community/models/gym_challenge_model.dart';
 import 'package:fitnessapp/features/community/models/leaderboard_model.dart';
 import 'package:fitnessapp/features/trainer/data/gym_classes_data.dart';
 import 'package:fitnessapp/features/trainer/models/booking_model.dart';
+import 'package:fitnessapp/features/trainer/models/coach_studio_models.dart';
+import 'package:fitnessapp/features/trainer/services/coach_studio_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -137,6 +139,48 @@ void main() {
       expect(topEntry.rank < userEntry.rank, isTrue);
       expect(userEntry.isCurrentUser, isTrue);
       expect(topEntry.isCurrentUser, isFalse);
+    });
+  });
+
+  group('Category 2: Upcoming Workouts Dynamic Resolution Tests', () {
+    test('resolveDefaultWeightForExercise returns realistic weights for known exercises', () {
+      expect(CoachStudioService.resolveDefaultWeightForExercise('Bench Press'), '60');
+      expect(CoachStudioService.resolveDefaultWeightForExercise('Incline Dumbbell Press'), '22');
+      expect(CoachStudioService.resolveDefaultWeightForExercise('Dumbbell Lateral Raise'), '10');
+      expect(CoachStudioService.resolveDefaultWeightForExercise('dumbell raises'), '10');
+      expect(CoachStudioService.resolveDefaultWeightForExercise('Pec Deck Fly'), '45');
+      expect(CoachStudioService.resolveDefaultWeightForExercise('Chest Fly'), '14');
+      expect(CoachStudioService.resolveDefaultWeightForExercise('Hip rotations'), 'Bodyweight');
+    });
+
+    test('resolveDefaultSetsRepsForExercise parses explicit targets and library exercises', () {
+      final (s1, r1) = CoachStudioService.resolveDefaultSetsRepsForExercise('Bench Press', explicitTarget: '4 × 12');
+      expect(s1, '4');
+      expect(r1, '12');
+
+      final (s2, r2) = CoachStudioService.resolveDefaultSetsRepsForExercise('Dumbbell Lateral Raise');
+      expect(s2, '3');
+      expect(r2, '15');
+
+      final (s3, r3) = CoachStudioService.resolveDefaultSetsRepsForExercise('Incline Dumbbell Press');
+      expect(s3, '3');
+      expect(r3, '12');
+    });
+
+    test('CoachExercise weight property serialization round-trip', () {
+      const ex = CoachExercise(
+        name: 'Incline Dumbbell Press',
+        target: '3 × 12',
+        weight: '22',
+        cue: 'Slow eccentric',
+      );
+
+      final json = ex.toJson();
+      expect(json['weight'], '22');
+
+      final fromJson = CoachExercise.fromJson(json);
+      expect(fromJson.weight, '22');
+      expect(fromJson.name, 'Incline Dumbbell Press');
     });
   });
 }

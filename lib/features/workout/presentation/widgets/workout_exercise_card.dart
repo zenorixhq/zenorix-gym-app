@@ -148,30 +148,62 @@ class WorkoutExerciseCard extends StatelessWidget {
                                 ExerciseProgressionModal.show(context, title),
                           ),
                           const SizedBox(height: AppSpacing.md),
-                          Row(
-                            children: [
-                              Expanded(
-                                child: _WorkoutStat(
-                                  icon: "assets/icons/dumbbell_small.svg",
-                                  label: 'Reps/Set',
-                                  value: '${progression.currentReps}/',
-                                  suffix: '3',
-                                ),
-                              ),
-                              const SizedBox(width: AppSpacing.lg),
-                              Expanded(
-                                child: _WorkoutStat(
-                                  icon: "assets/icons/fire.svg",
-                                  label: 'Target',
-                                  value: progression.currentWeight
-                                      .toStringAsFixed(
-                                          progression.currentWeight % 1 == 0
-                                              ? 0
-                                              : 1),
-                                  suffix: 'kg',
-                                ),
-                              ),
-                            ],
+                          Builder(
+                            builder: (context) {
+                              final rawSets = resolvedExercise.sets
+                                  .replaceAll(RegExp(r'[^0-9/]'), '')
+                                  .split('/')
+                                  .last
+                                  .trim();
+                              final setsSuffix = rawSets.isNotEmpty ? rawSets : '3';
+
+                              final isBodyweight = resolvedExercise.recommendedWeight
+                                  .toLowerCase()
+                                  .contains('bodyweight');
+                              final weightNum = double.tryParse(resolvedExercise.recommendedWeight
+                                  .replaceAll(RegExp(r'[^0-9.]'), ''));
+                              final String targetValue;
+                              final String? targetSuffix;
+                              if (isBodyweight) {
+                                targetValue = 'Bodyweight';
+                                targetSuffix = null;
+                              } else if (weightNum != null &&
+                                  weightNum > 0 &&
+                                  progression.currentWeight == 22.5 &&
+                                  !ProgressiveOverloadService.progressionsNotifier.value
+                                      .containsKey(title)) {
+                                targetValue = weightNum % 1 == 0
+                                    ? weightNum.toInt().toString()
+                                    : weightNum.toStringAsFixed(1);
+                                targetSuffix = 'kg';
+                              } else {
+                                targetValue = progression.currentWeight.toStringAsFixed(
+                                    progression.currentWeight % 1 == 0 ? 0 : 1);
+                                targetSuffix = 'kg';
+                              }
+
+                              return Row(
+                                children: [
+                                  Expanded(
+                                    child: _WorkoutStat(
+                                      icon: "assets/icons/dumbbell_small.svg",
+                                      label: 'Reps/Set',
+                                      value: '${progression.currentReps}/',
+                                      suffix: setsSuffix,
+                                    ),
+                                  ),
+                                  const SizedBox(width: AppSpacing.lg),
+                                  Expanded(
+                                    child: _WorkoutStat(
+                                      icon: "assets/icons/fire.svg",
+                                      label: 'Target',
+                                      value: targetValue,
+                                      suffix: targetSuffix,
+                                    ),
+                                  ),
+                                ],
+                              );
+                            },
                           ),
                         ],
                       ),

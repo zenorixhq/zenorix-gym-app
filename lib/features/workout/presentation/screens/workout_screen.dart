@@ -73,58 +73,95 @@ class WorkoutScreen extends StatelessWidget {
 
             final upcomingExercises = upcomingList.isNotEmpty
                 ? upcomingList.map((w) {
-                    final match = WorkoutLibraryService.allExercises.firstWhere(
+                    final match = WorkoutLibraryService.allExercises.cast<WorkoutExercise?>().firstWhere(
                       (e) =>
-                          e.title.toLowerCase().trim() ==
-                              w.name.toLowerCase().trim() ||
+                          e!.title.toLowerCase().trim() == w.name.toLowerCase().trim() ||
                           e.title.toLowerCase().contains(w.name.toLowerCase()) ||
                           w.name.toLowerCase().contains(e.title.toLowerCase()),
-                      orElse: () => WorkoutExercise(
-                        title: w.name,
-                        image: 'assets/images/workout/exercise_card_image.png',
-                        sets: '${w.sets} Sets',
-                        reps: '${w.reps} Reps',
-                        recommendedWeight: w.weight.isNotEmpty
-                            ? (w.weight.toLowerCase().contains('kg') ||
-                                    w.weight.toLowerCase() == 'bodyweight'
-                                ? w.weight
-                                : '${w.weight} kg Recommended')
-                            : 'Bodyweight',
-                        primaryMuscle: 'Strength',
-                        equipment: 'Gym',
-                        difficulty: 'Intermediate',
-                        category: 'Coach Prescribed',
-                      ),
+                      orElse: () => null,
                     );
-                    return match.copyWith(
-                      sets: '${w.sets} Sets',
-                      reps: '${w.reps} Reps',
-                      recommendedWeight: w.weight.isNotEmpty
-                          ? (w.weight.toLowerCase().contains('kg') ||
-                                  w.weight.toLowerCase() == 'bodyweight'
-                              ? w.weight
-                              : '${w.weight} kg Recommended')
-                          : match.recommendedWeight,
+
+                    final hasExplicitWeight = w.weight.isNotEmpty && w.weight.toLowerCase() != 'bodyweight';
+                    final resolvedWeight = hasExplicitWeight
+                        ? (w.weight.toLowerCase().contains('kg')
+                            ? w.weight
+                            : '${w.weight} kg Recommended')
+                        : (match != null && match.recommendedWeight.isNotEmpty
+                            ? match.recommendedWeight
+                            : (CoachStudioService.resolveDefaultWeightForExercise(w.name) != 'Bodyweight'
+                                ? '${CoachStudioService.resolveDefaultWeightForExercise(w.name)} kg Recommended'
+                                : 'Bodyweight'));
+
+                    final (defSets, defReps) = CoachStudioService.resolveDefaultSetsRepsForExercise(w.name);
+                    final isGeneric3x10 = (w.sets == '3' && w.reps == '10') || w.sets.isEmpty || w.reps.isEmpty;
+                    final setsVal = isGeneric3x10 && match != null
+                        ? match.sets
+                        : (w.sets.isNotEmpty ? (w.sets.contains('Set') ? w.sets : '${w.sets} Sets') : '$defSets Sets');
+                    final repsVal = isGeneric3x10 && match != null
+                        ? match.reps
+                        : (w.reps.isNotEmpty ? (w.reps.contains('Rep') ? w.reps : '${w.reps} Reps') : '$defReps Reps');
+
+                    if (match != null) {
+                      return match.copyWith(
+                        sets: setsVal,
+                        reps: repsVal,
+                        recommendedWeight: resolvedWeight,
+                        category: 'Coach Prescribed',
+                      );
+                    }
+
+                    return WorkoutExercise(
+                      title: w.name,
+                      image: 'assets/images/workout/exercise_card_image.png',
+                      sets: setsVal,
+                      reps: repsVal,
+                      recommendedWeight: resolvedWeight,
+                      primaryMuscle: 'Strength',
+                      equipment: 'Gym',
+                      difficulty: 'Intermediate',
+                      category: 'Coach Prescribed',
                     );
                   }).toList()
                 : (activeCoachPlan != null
                     ? activeCoachPlan.exercises.map((e) {
-                        final rawSets = e.target.contains('×')
-                            ? e.target.split('×').first.trim()
-                            : (e.target.contains('·')
-                                ? e.target.split('·').first.trim()
-                                : '3');
-                        final rawReps = e.target.contains('×')
-                            ? e.target.split('×').last.trim()
-                            : (e.target.contains('·')
-                                ? e.target.split('·').last.trim()
-                                : '10');
+                        final match = WorkoutLibraryService.allExercises.cast<WorkoutExercise?>().firstWhere(
+                          (ex) =>
+                              ex!.title.toLowerCase().trim() == e.name.toLowerCase().trim() ||
+                              ex.title.toLowerCase().contains(e.name.toLowerCase()) ||
+                              e.name.toLowerCase().contains(ex.title.toLowerCase()),
+                          orElse: () => null,
+                        );
+
+                        final (defSets, defReps) = CoachStudioService.resolveDefaultSetsRepsForExercise(
+                          e.name,
+                          explicitTarget: e.target,
+                        );
+
+                        final resolvedWeight = e.weight.isNotEmpty && e.weight.toLowerCase() != 'bodyweight'
+                            ? (e.weight.toLowerCase().contains('kg')
+                                ? e.weight
+                                : '${e.weight} kg Recommended')
+                            : (match != null && match.recommendedWeight.isNotEmpty
+                                ? match.recommendedWeight
+                                : (CoachStudioService.resolveDefaultWeightForExercise(e.name) != 'Bodyweight'
+                                    ? '${CoachStudioService.resolveDefaultWeightForExercise(e.name)} kg Recommended'
+                                    : 'Bodyweight'));
+
+                        if (match != null) {
+                          return match.copyWith(
+                            sets: match.sets.isNotEmpty ? match.sets : '$defSets Sets',
+                            reps: match.reps.isNotEmpty ? match.reps : '$defReps Reps',
+                            recommendedWeight: resolvedWeight,
+                            category: 'Coach Prescribed',
+                          );
+                        }
+
                         return WorkoutExercise(
                           title: e.name,
                           image: 'assets/images/workout/exercise_card_image.png',
-                          sets: rawSets.contains('Set') ? rawSets : '$rawSets Sets',
-                          reps: rawReps.contains('Rep') ? rawReps : '$rawReps Reps',
-                          recommendedWeight: 'Bodyweight',
+                          sets: '$defSets Sets',
+                          reps: '$defReps Reps',
+                          recommendedWeight: resolvedWeight,
                           primaryMuscle: 'Strength',
                           equipment: 'Gym',
                           difficulty: 'Intermediate',

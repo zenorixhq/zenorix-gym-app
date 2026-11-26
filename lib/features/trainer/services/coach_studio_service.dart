@@ -2,7 +2,9 @@ import 'dart:convert';
 import 'package:fitnessapp/core/sync/gym_sync_service.dart';
 import 'package:fitnessapp/features/nutrition/services/water_service.dart';
 import 'package:fitnessapp/features/trainer/models/coach_studio_models.dart';
+import 'package:fitnessapp/features/workout/models/workout_exercise.dart';
 import 'package:fitnessapp/features/workout/models/workout_program.dart';
+import 'package:fitnessapp/features/workout/services/workout_library_service.dart';
 import 'package:fitnessapp/features/workout/services/workout_service.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -16,9 +18,9 @@ class CoachStudioService {
       category: 'Strength',
       duration: '45 min',
       exercises: [
-        CoachExercise(name: 'Dumbbell press', target: '3 × 10', cue: 'Controlled eccentric'),
-        CoachExercise(name: 'Seated row', target: '3 × 12', cue: 'Squeeze shoulder blades'),
-        CoachExercise(name: 'Lateral raise', target: '3 × 12', cue: 'Lead with elbows'),
+        CoachExercise(name: 'Dumbbell press', target: '3 × 10', cue: 'Controlled eccentric', weight: '22'),
+        CoachExercise(name: 'Seated row', target: '3 × 12', cue: 'Squeeze shoulder blades', weight: '50'),
+        CoachExercise(name: 'Lateral raise', target: '3 × 12', cue: 'Lead with elbows', weight: '10'),
       ],
     ),
     const CoachWorkoutPlan(
@@ -26,9 +28,9 @@ class CoachStudioService {
       category: 'Mobility',
       duration: '30 min',
       exercises: [
-        CoachExercise(name: 'Hip rotations', target: '2 × 8', cue: 'Full range of motion'),
-        CoachExercise(name: 'Thoracic rotations', target: '2 × 8', cue: 'Exhale into rotation'),
-        CoachExercise(name: 'Supported squat', target: '3 × 8', cue: 'Chest upright'),
+        CoachExercise(name: 'Hip rotations', target: '2 × 8', cue: 'Full range of motion', weight: 'Bodyweight'),
+        CoachExercise(name: 'Thoracic rotations', target: '2 × 8', cue: 'Exhale into rotation', weight: 'Bodyweight'),
+        CoachExercise(name: 'Supported squat', target: '3 × 8', cue: 'Chest upright', weight: 'Bodyweight'),
       ],
     ),
     const CoachWorkoutPlan(
@@ -36,9 +38,9 @@ class CoachStudioService {
       category: 'Conditioning',
       duration: '50 min',
       exercises: [
-        CoachExercise(name: 'Bike', target: '6 minutes', cue: 'Maintain 85+ RPM'),
-        CoachExercise(name: 'Step-ups', target: '3 × 12', cue: 'Drive through heels'),
-        CoachExercise(name: 'Row', target: '5 minutes', cue: 'Strong leg drive'),
+        CoachExercise(name: 'Bike', target: '6 minutes', cue: 'Maintain 85+ RPM', weight: 'Bodyweight'),
+        CoachExercise(name: 'Step-ups', target: '3 × 12', cue: 'Drive through heels', weight: '12'),
+        CoachExercise(name: 'Row', target: '5 minutes', cue: 'Strong leg drive', weight: 'Bodyweight'),
       ],
     ),
   ];
@@ -107,11 +109,11 @@ class CoachStudioService {
             category: 'Chest',
             duration: '50 min',
             exercises: [
-              CoachExercise(name: 'Bench Press', target: '3 × 10', cue: 'Full stretch at bottom, drive up'),
-              CoachExercise(name: 'Incline Dumbbell Press', target: '3 × 12', cue: '30 degree incline, flared elbows at 45'),
-              CoachExercise(name: 'Chest Fly', target: '3 × 12', cue: 'Deep pec stretch, squeeze at top'),
-              CoachExercise(name: 'Pec Deck Fly', target: '3 × 15', cue: 'Lock arms, feel chest contraction'),
-              CoachExercise(name: 'Dumbbell Lateral Raise', target: '4 × 15', cue: 'Lead with elbows, strict control'),
+              CoachExercise(name: 'Bench Press', target: '3 × 10', cue: 'Full stretch at bottom, drive up', weight: '60'),
+              CoachExercise(name: 'Incline Dumbbell Press', target: '3 × 12', cue: '30 degree incline, flared elbows at 45', weight: '22'),
+              CoachExercise(name: 'Chest Fly', target: '3 × 12', cue: 'Deep pec stretch, squeeze at top', weight: '14'),
+              CoachExercise(name: 'Pec Deck Fly', target: '3 × 15', cue: 'Lock arms, feel chest contraction', weight: '45'),
+              CoachExercise(name: 'Dumbbell Lateral Raise', target: '4 × 15', cue: 'Lead with elbows, strict control', weight: '10'),
             ],
           ),
         ),
@@ -176,11 +178,11 @@ class CoachStudioService {
             category: 'Chest',
             duration: '50 min',
             exercises: [
-              CoachExercise(name: 'Bench Press', target: '3 × 10', cue: 'Full stretch at bottom, drive up'),
-              CoachExercise(name: 'Incline Dumbbell Press', target: '3 × 12', cue: '30 degree incline, flared elbows at 45'),
-              CoachExercise(name: 'Chest Fly', target: '3 × 12', cue: 'Deep pec stretch, squeeze at top'),
-              CoachExercise(name: 'Pec Deck Fly', target: '3 × 15', cue: 'Lock arms, feel chest contraction'),
-              CoachExercise(name: 'Dumbbell Lateral Raise', target: '4 × 15', cue: 'Lead with elbows, strict control'),
+              CoachExercise(name: 'Bench Press', target: '3 × 10', cue: 'Full stretch at bottom, drive up', weight: '60'),
+              CoachExercise(name: 'Incline Dumbbell Press', target: '3 × 12', cue: '30 degree incline, flared elbows at 45', weight: '22'),
+              CoachExercise(name: 'Chest Fly', target: '3 × 12', cue: 'Deep pec stretch, squeeze at top', weight: '14'),
+              CoachExercise(name: 'Pec Deck Fly', target: '3 × 15', cue: 'Lock arms, feel chest contraction', weight: '45'),
+              CoachExercise(name: 'Dumbbell Lateral Raise', target: '4 × 15', cue: 'Lead with elbows, strict control', weight: '10'),
             ],
           ),
           assignedDietPlan: const CoachDietPlan(
@@ -356,6 +358,141 @@ class CoachStudioService {
     return '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
   }
 
+  /// Intelligently resolves realistic target weight for an exercise name
+  static String resolveDefaultWeightForExercise(
+    String exerciseName, {
+    String fallback = 'Bodyweight',
+  }) {
+    final lower = exerciseName.toLowerCase().trim();
+    if (lower.isEmpty) return fallback;
+
+    // Check WorkoutLibraryService master exercises first
+    final match = WorkoutLibraryService.allExercises.cast<WorkoutExercise?>().firstWhere(
+      (e) =>
+          e!.title.toLowerCase() == lower ||
+          lower.contains(e.title.toLowerCase()) ||
+          e.title.toLowerCase().contains(lower),
+      orElse: () => null,
+    );
+    if (match != null && match.recommendedWeight.isNotEmpty) {
+      final w = match.recommendedWeight.split(' ').first.trim();
+      if (w.isNotEmpty && w.toLowerCase() != 'bodyweight') {
+        return w;
+      }
+    }
+
+    // Pattern matching for gym exercises
+    if (lower.contains('bench press') || lower.contains('barbell bench')) return '60';
+    if (lower.contains('incline') && (lower.contains('dumbbell') || lower.contains('press'))) return '22';
+    if (lower.contains('lateral raise') ||
+        lower.contains('dumbell raise') ||
+        lower.contains('dumbbell raise') ||
+        lower.contains('side raise') ||
+        lower.contains('deltoid')) {
+      return '10';
+    }
+    if (lower.contains('pec deck') || lower.contains('pec fly') || lower.contains('peck deck')) return '45';
+    if (lower.contains('chest fly') || lower.contains('dumbbell fly')) return '14';
+    if (lower.contains('deadlift')) return '90';
+    if (lower.contains('squat') && !lower.contains('supported') && !lower.contains('bodyweight')) return '80';
+    if (lower.contains('lat pulldown') || lower.contains('pulldown')) return '55';
+    if (lower.contains('seated row') || lower.contains('cable row') || lower.contains('dumbbell row')) return '50';
+    if (lower.contains('barbell curl') || lower.contains('biceps curl') || lower.contains('curl')) return '15';
+    if (lower.contains('tricep') || lower.contains('pushdown') || lower.contains('skull')) return '25';
+    if (lower.contains('shoulder press') || lower.contains('overhead press') || lower.contains('military')) return '30';
+    if (lower.contains('leg press')) return '120';
+    if (lower.contains('leg curl') || lower.contains('leg extension')) return '40';
+    if (lower.contains('step-up') || lower.contains('step up') || lower.contains('lunge')) return '12';
+
+    return fallback;
+  }
+
+  /// Intelligently resolves realistic sets and reps for an exercise name
+  static (String, String) resolveDefaultSetsRepsForExercise(
+    String exerciseName, {
+    String? explicitTarget,
+  }) {
+    if (explicitTarget != null && explicitTarget.isNotEmpty) {
+      if (explicitTarget.contains('×')) {
+        final parts = explicitTarget.split('×');
+        final s = parts[0].replaceAll(RegExp(r'[^0-9]'), '').trim();
+        final r = parts[1].replaceAll(RegExp(r'[^0-9]'), '').trim();
+        if (s.isNotEmpty && r.isNotEmpty) return (s, r);
+      } else if (explicitTarget.contains('·')) {
+        final parts = explicitTarget.split('·');
+        final s = parts[0].replaceAll(RegExp(r'[^0-9]'), '').trim();
+        final r = parts[1].replaceAll(RegExp(r'[^0-9]'), '').trim();
+        if (s.isNotEmpty && r.isNotEmpty) return (s, r);
+      }
+    }
+
+    final lower = exerciseName.toLowerCase().trim();
+    final match = WorkoutLibraryService.allExercises.cast<WorkoutExercise?>().firstWhere(
+      (e) =>
+          e!.title.toLowerCase() == lower ||
+          lower.contains(e.title.toLowerCase()) ||
+          e.title.toLowerCase().contains(lower),
+      orElse: () => null,
+    );
+    if (match != null) {
+      final s = match.sets.replaceAll(RegExp(r'[^0-9/]'), '').split('/').last.trim();
+      final r = match.reps.replaceAll(RegExp(r'[^0-9]'), '').trim();
+      if (s.isNotEmpty && r.isNotEmpty) return (s, r);
+    }
+
+    if (lower.contains('lateral raise') ||
+        lower.contains('dumbell raise') ||
+        lower.contains('dumbbell raise') ||
+        lower.contains('side raise')) {
+      return ('4', '15');
+    }
+    if (lower.contains('incline dumbbell')) return ('3', '12');
+    if (lower.contains('pec deck')) return ('3', '15');
+    if (lower.contains('chest fly')) return ('3', '12');
+    if (lower.contains('bench press')) return ('3', '10');
+
+    return ('3', '10');
+  }
+
+  /// Sanitizes any CoachUpcomingWorkout that has missing or placeholder values
+  static CoachUpcomingWorkout _sanitizeUpcomingWorkout(CoachUpcomingWorkout w) {
+    String targetWeight = w.weight.trim();
+    String targetSets = w.sets.trim();
+    String targetReps = w.reps.trim();
+
+    if (targetWeight.isEmpty || targetWeight.toLowerCase() == 'bodyweight') {
+      final resolvedW = resolveDefaultWeightForExercise(w.name, fallback: 'Bodyweight');
+      if (resolvedW != 'Bodyweight') {
+        targetWeight = resolvedW;
+      } else if (targetWeight.isEmpty) {
+        targetWeight = 'Bodyweight';
+      }
+    }
+
+    if (targetSets.isEmpty || targetReps.isEmpty || (targetSets == '3' && targetReps == '10')) {
+      final (s, r) = resolveDefaultSetsRepsForExercise(w.name);
+      if (s != '3' || r != '10') {
+        targetSets = s;
+        targetReps = r;
+      }
+    }
+
+    return CoachUpcomingWorkout(
+      name: w.name,
+      date: w.date,
+      sets: targetSets,
+      reps: targetReps,
+      weight: targetWeight,
+    );
+  }
+
+  static List<CoachMember> _sanitizeMembersList(List<CoachMember> members) {
+    return members.map((m) {
+      final sanitizedUpcoming = m.upcomingWorkouts.map(_sanitizeUpcomingWorkout).toList();
+      return m.copyWith(upcomingWorkouts: sanitizedUpcoming);
+    }).toList();
+  }
+
   static Future<void> initialize() async {
     if (_initialized) return;
     _initialized = true;
@@ -389,15 +526,17 @@ class CoachStudioService {
                 .map((m) => CoachMember.fromJson(Map<String, dynamic>.from(m as Map)))
                 .toList();
 
-            final idx0 = list.indexWhere((m) => m.id == 0);
+            final sanitized = _sanitizeMembersList(list);
+
+            final idx0 = sanitized.indexWhere((m) => m.id == 0);
             if (idx0 != -1) {
               // Sync prescribed hydration target to WaterService
               WaterService.dailyTargetMlNotifier.value =
-                  (list[idx0].assignedDietPlan.waterLiters * 1000).round();
+                  (sanitized[idx0].assignedDietPlan.waterLiters * 1000).round();
             }
-            membersNotifier.value = list;
+            membersNotifier.value = sanitized;
           } else {
-            membersNotifier.value = _defaultMembers;
+            membersNotifier.value = _sanitizeMembersList(_defaultMembers);
           }
 
           if (decodedMap['completedMembersToday'] is List) {
@@ -420,7 +559,7 @@ class CoachStudioService {
     }
 
     sessionsNotifier.value = _defaultSessions;
-    membersNotifier.value = _defaultMembers;
+    membersNotifier.value = _sanitizeMembersList(_defaultMembers);
     completedMembersTodayNotifier.value = {};
     WorkoutService.isTodayWorkoutCompletedNotifier.value = false;
     WaterService.dailyTargetMlNotifier.value =
@@ -449,13 +588,15 @@ class CoachStudioService {
                 .map((m) => CoachMember.fromJson(Map<String, dynamic>.from(m as Map)))
                 .toList();
 
-            final idx0 = list.indexWhere((m) => m.id == 0);
+            final sanitized = _sanitizeMembersList(list);
+
+            final idx0 = sanitized.indexWhere((m) => m.id == 0);
             if (idx0 != -1) {
               // Sync prescribed hydration target
               WaterService.dailyTargetMlNotifier.value =
-                  (list[idx0].assignedDietPlan.waterLiters * 1000).round();
+                  (sanitized[idx0].assignedDietPlan.waterLiters * 1000).round();
             }
-            membersNotifier.value = list;
+            membersNotifier.value = sanitized;
           }
 
           if (decodedMap['completedMembersToday'] is List) {
@@ -491,12 +632,14 @@ class CoachStudioService {
             .map((m) => CoachMember.fromJson(Map<String, dynamic>.from(m as Map)))
             .toList();
 
-        final idx0 = list.indexWhere((m) => m.id == 0);
+        final sanitized = _sanitizeMembersList(list);
+
+        final idx0 = sanitized.indexWhere((m) => m.id == 0);
         if (idx0 != -1) {
           WaterService.dailyTargetMlNotifier.value =
-              (list[idx0].assignedDietPlan.waterLiters * 1000).round();
+              (sanitized[idx0].assignedDietPlan.waterLiters * 1000).round();
         }
-        membersNotifier.value = list;
+        membersNotifier.value = sanitized;
       }
 
       if (decodedMap['completedMembersToday'] is List) {
@@ -645,13 +788,19 @@ class CoachStudioService {
     final idx = list.indexWhere((m) => m.id == memberId);
     if (idx == -1) return;
 
-    final upcoming = plan.exercises.map((e) => CoachUpcomingWorkout(
-      name: e.name,
-      date: _dateToday(),
-      sets: e.target.contains('×') ? e.target.split('×').first.trim() : '3',
-      reps: e.target.contains('×') ? e.target.split('×').last.trim() : '10',
-      weight: 'Bodyweight',
-    )).toList();
+    final upcoming = plan.exercises.map((e) {
+      final (s, r) = resolveDefaultSetsRepsForExercise(e.name, explicitTarget: e.target);
+      final w = e.weight.trim().isNotEmpty && e.weight.trim().toLowerCase() != 'bodyweight'
+          ? e.weight.trim()
+          : resolveDefaultWeightForExercise(e.name);
+      return CoachUpcomingWorkout(
+        name: e.name,
+        date: _dateToday(),
+        sets: s,
+        reps: r,
+        weight: w,
+      );
+    }).toList();
 
     list[idx] = list[idx].copyWith(
       customPlan: plan,
@@ -683,11 +832,18 @@ class CoachStudioService {
       title: program.title,
       category: program.category,
       duration: '${program.durationMinutes} min',
-      exercises: program.exercises.map((e) => CoachExercise(
-        name: e.title,
-        target: '${e.sets} · ${e.reps}',
-        cue: e.proTip,
-      )).toList(),
+      exercises: program.exercises.map((e) {
+        final rawWeight = e.recommendedWeight.split(' ').first;
+        final w = rawWeight.isNotEmpty && rawWeight.toLowerCase() != 'bodyweight'
+            ? rawWeight
+            : resolveDefaultWeightForExercise(e.title);
+        return CoachExercise(
+          name: e.title,
+          target: '${e.sets} · ${e.reps}',
+          cue: e.proTip,
+          weight: w,
+        );
+      }).toList(),
     );
   }
 
@@ -707,12 +863,17 @@ class CoachStudioService {
       final rawSets = ex.sets.replaceAll(RegExp(r'[^0-9/]'), '').split('/').last;
       final rawReps = ex.reps.replaceAll(RegExp(r'[^0-9]'), '');
       final rawWeight = ex.recommendedWeight.split(' ').first;
+      final (defSets, defReps) = resolveDefaultSetsRepsForExercise(ex.title);
+      final defWeight = resolveDefaultWeightForExercise(ex.title);
+
       upcoming.add(CoachUpcomingWorkout(
         name: ex.title,
         date: i == 0 ? _dateToday() : _dateOffset(offsetDays),
-        sets: rawSets.isNotEmpty ? rawSets : '3',
-        reps: rawReps.isNotEmpty ? rawReps : '10',
-        weight: rawWeight.isNotEmpty ? rawWeight : 'Bodyweight',
+        sets: rawSets.isNotEmpty ? rawSets : defSets,
+        reps: rawReps.isNotEmpty ? rawReps : defReps,
+        weight: rawWeight.isNotEmpty && rawWeight.toLowerCase() != 'bodyweight'
+            ? rawWeight
+            : defWeight,
       ));
     }
 
@@ -751,13 +912,19 @@ class CoachStudioService {
     final idx = list.indexWhere((m) => m.id == memberId);
     if (idx == -1) return;
 
-    final upcoming = plan.exercises.map((e) => CoachUpcomingWorkout(
-      name: e.name,
-      date: _dateToday(),
-      sets: e.target.contains('×') ? e.target.split('×').first.trim() : '3',
-      reps: e.target.contains('×') ? e.target.split('×').last.trim() : '10',
-      weight: 'Bodyweight',
-    )).toList();
+    final upcoming = plan.exercises.map((e) {
+      final (s, r) = resolveDefaultSetsRepsForExercise(e.name, explicitTarget: e.target);
+      final w = e.weight.trim().isNotEmpty && e.weight.trim().toLowerCase() != 'bodyweight'
+          ? e.weight.trim()
+          : resolveDefaultWeightForExercise(e.name);
+      return CoachUpcomingWorkout(
+        name: e.name,
+        date: _dateToday(),
+        sets: s,
+        reps: r,
+        weight: w,
+      );
+    }).toList();
 
     list[idx] = list[idx].copyWith(
       assignedPlanIndex: planIndex,
@@ -798,13 +965,22 @@ class CoachStudioService {
     final idx = list.indexWhere((m) => m.id == memberId);
     if (idx == -1) return;
 
+    final trimmedWeight = weight.trim();
+    final resolvedWeight = trimmedWeight.isEmpty || trimmedWeight.toLowerCase() == 'bodyweight'
+        ? resolveDefaultWeightForExercise(name, fallback: 'Bodyweight')
+        : trimmedWeight;
+
+    final (defSets, defReps) = resolveDefaultSetsRepsForExercise(name);
+    final finalSets = sets.trim().isNotEmpty && sets.trim() != '3' ? sets.trim() : defSets;
+    final finalReps = reps.trim().isNotEmpty && reps.trim() != '10' ? reps.trim() : defReps;
+
     final upcoming = List<CoachUpcomingWorkout>.from(list[idx].upcomingWorkouts);
     upcoming.add(CoachUpcomingWorkout(
       name: name,
       date: date,
-      sets: sets,
-      reps: reps,
-      weight: weight.trim().isEmpty ? 'Bodyweight' : weight.trim(),
+      sets: finalSets,
+      reps: finalReps,
+      weight: resolvedWeight,
     ));
 
     list[idx] = list[idx].copyWith(upcomingWorkouts: upcoming);

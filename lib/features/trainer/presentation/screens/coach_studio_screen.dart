@@ -2457,9 +2457,19 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
                                   ),
                                 ),
                                 const SizedBox(height: 2),
-                                Text(
-                                  '${item.sets} sets · ${item.reps} reps · ${item.weight}',
-                                  style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                                Builder(
+                                  builder: (context) {
+                                    final weightStr = item.weight.trim();
+                                    final weightDisplay = weightStr.isEmpty || weightStr.toLowerCase() == 'bodyweight'
+                                        ? 'Bodyweight'
+                                        : (weightStr.toLowerCase().contains('kg')
+                                            ? weightStr
+                                            : '$weightStr kg');
+                                    return Text(
+                                      '${item.sets} sets · ${item.reps} reps · $weightDisplay',
+                                      style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                                    );
+                                  },
                                 ),
                               ],
                             ),

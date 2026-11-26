@@ -2,11 +2,13 @@ class CoachExercise {
   final String name;
   final String target;
   final String cue;
+  final String weight;
 
   const CoachExercise({
     required this.name,
     required this.target,
     this.cue = '',
+    this.weight = '',
   });
 
   factory CoachExercise.fromJson(Map<String, dynamic> json) {
@@ -14,6 +16,7 @@ class CoachExercise {
       name: json['name'] as String? ?? '',
       target: json['target'] as String? ?? '',
       cue: json['cue'] as String? ?? '',
+      weight: json['weight'] as String? ?? '',
     );
   }
 
@@ -21,13 +24,20 @@ class CoachExercise {
         'name': name,
         'target': target,
         'cue': cue,
+        'weight': weight,
       };
 
-  CoachExercise copyWith({String? name, String? target, String? cue}) {
+  CoachExercise copyWith({
+    String? name,
+    String? target,
+    String? cue,
+    String? weight,
+  }) {
     return CoachExercise(
       name: name ?? this.name,
       target: target ?? this.target,
       cue: cue ?? this.cue,
+      weight: weight ?? this.weight,
     );
   }
 }

@@ -77,14 +77,17 @@ class _CoachAddUpcomingDialogState extends State<CoachAddUpcomingDialog> {
 
   void _applyExerciseDefaults(WorkoutExercise ex) {
     _selectedExercise = ex;
+    final (defSets, defReps) = CoachStudioService.resolveDefaultSetsRepsForExercise(ex.title);
     final rawSets = ex.sets.replaceAll(RegExp(r'[^0-9/]'), '').split('/').last;
     final rawReps = ex.reps.replaceAll(RegExp(r'[^0-9]'), '');
     final rawWeight = ex.recommendedWeight.split(' ').first;
+    final resolvedWeight = rawWeight.isNotEmpty && rawWeight.toLowerCase() != 'bodyweight'
+        ? rawWeight
+        : CoachStudioService.resolveDefaultWeightForExercise(ex.title);
 
-    _setsCtrl.text = rawSets.isNotEmpty ? rawSets : '3';
-    _repsCtrl.text = rawReps.isNotEmpty ? rawReps : '10';
-    _weightCtrl.text =
-        rawWeight.toLowerCase() == 'bodyweight' ? 'Bodyweight' : rawWeight;
+    _setsCtrl.text = rawSets.isNotEmpty && rawSets != '3' ? rawSets : defSets;
+    _repsCtrl.text = rawReps.isNotEmpty && rawReps != '10' ? rawReps : defReps;
+    _weightCtrl.text = resolvedWeight;
   }
 
   @override
