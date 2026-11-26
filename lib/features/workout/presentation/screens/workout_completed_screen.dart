@@ -16,6 +16,7 @@ import 'package:fitnessapp/shared/widgets/pro_action_button.dart';
 import 'package:fitnessapp/features/profile/services/wearables_service.dart';
 import 'package:fitnessapp/features/trainer/services/coach_studio_service.dart';
 import 'package:fitnessapp/features/workout/services/workout_service.dart';
+import 'package:fitnessapp/shared/widgets/unit45_loading_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hugeicons/hugeicons.dart';
@@ -185,9 +186,12 @@ class _WorkoutCompletedScreenState extends State<WorkoutCompletedScreen> {
     final prInfo = _resolvePersonalBest(resolvedExercises);
 
     return Scaffold(
-      body: Stack(
-        children: [
-          SafeArea(
+      body: Unit45LoadingOverlay(
+        isLoading: _isSaving,
+        message: 'SYNCHRONIZING WORKOUT & PROGRESSION',
+        child: Stack(
+          children: [
+            SafeArea(
             top: false,
             child: SingleChildScrollView(
               child: Column(
@@ -462,6 +466,7 @@ class _WorkoutCompletedScreenState extends State<WorkoutCompletedScreen> {
             ),
           ),
         ],
+      ),
       ),
     );
   }

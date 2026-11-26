@@ -15,6 +15,7 @@ import 'package:fitnessapp/features/trainer/presentation/widgets/coach_session_d
 import 'package:fitnessapp/features/trainer/services/coach_studio_service.dart';
 import 'package:fitnessapp/features/workout/models/workout_program.dart';
 import 'package:fitnessapp/features/workout/services/workout_library_service.dart';
+import 'package:fitnessapp/shared/widgets/unit45_loading_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -30,6 +31,7 @@ class CoachStudioScreen extends StatefulWidget {
 class _CoachStudioScreenState extends State<CoachStudioScreen> {
   late int _currentTab; // 0: Home, 1: Schedule, 2: Members, 3: Plans
   int? _activeMemberId; // When non-null, shows full member profile
+  bool _isLoading = true;
 
   // Schedule Tab state
   int _selectedDayIndex = 0; // 0 (Mon) to 6 (Sun)
@@ -56,8 +58,26 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
     super.initState();
     _currentTab = widget.initialTab;
     _selectedDayIndex = (DateTime.now().weekday - 1).clamp(0, 6);
-    CoachStudioService.initialize();
-    NutritionService.fetchTodayMealLogs();
+    _initializeCoachData();
+  }
+
+  Future<void> _initializeCoachData() async {
+    final sw = Stopwatch()..start();
+    try {
+      await Future.wait([
+        CoachStudioService.initialize(),
+        NutritionService.fetchTodayMealLogs(),
+      ]);
+    } catch (_) {}
+    final elapsed = sw.elapsedMilliseconds;
+    if (elapsed < 1400) {
+      await Future.delayed(Duration(milliseconds: 1400 - elapsed));
+    }
+    if (mounted) {
+      setState(() {
+        _isLoading = false;
+      });
+    }
   }
 
   void _switchTab(int index) {
@@ -91,6 +111,17 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (_isLoading) {
+      return const Scaffold(
+        backgroundColor: Color(0xFF08080A),
+        body: SafeArea(
+          child: Unit45LoadingWidget(
+            subtitle: 'PREPARING COACH STUDIO & SCHEDULE',
+          ),
+        ),
+      );
+    }
+
     const coachName = 'Coach Georgia Miller';
 
     return Scaffold(

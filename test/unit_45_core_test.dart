@@ -7,6 +7,8 @@ import 'package:fitnessapp/features/trainer/models/coach_studio_models.dart';
 import 'package:fitnessapp/features/trainer/services/coach_studio_service.dart';
 import 'package:fitnessapp/features/trainer/services/trainer_chat_service.dart';
 import 'package:fitnessapp/features/workout/models/exercise_progression.dart';
+import 'package:fitnessapp/shared/widgets/unit45_loading_screen.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -263,6 +265,79 @@ void main() {
 
       final davidMessages = TrainerChatService.getSeedMessagesFor('trainer-georgia_david_kim');
       expect(davidMessages.isNotEmpty, isTrue);
+    });
+  });
+
+  group('Category 5: Unit 45 Loading Animation & Quotes', () {
+    test('kUnit45MotivationalQuotes has exactly 10 distinct, non-empty quotes', () {
+      expect(kUnit45MotivationalQuotes.length, 10);
+      final uniqueQuotes = kUnit45MotivationalQuotes.toSet();
+      expect(uniqueQuotes.length, 10);
+      for (final quote in kUnit45MotivationalQuotes) {
+        expect(quote.trim().isNotEmpty, isTrue);
+        expect(quote.length, greaterThan(15));
+      }
+    });
+
+    testWidgets('Unit45LoadingWidget renders brand title and quote', (tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: Unit45LoadingWidget(
+              quoteInterval: Duration(seconds: 4),
+            ),
+          ),
+        ),
+      );
+
+      // Verify UNIT 45 brand header is present
+      expect(find.text('UNIT 45'), findsOneWidget);
+
+      // Verify that at least one of the 10 motivational quotes is displayed
+      bool foundAnyQuote = false;
+      for (final q in kUnit45MotivationalQuotes) {
+        if (find.text('“$q”').evaluate().isNotEmpty) {
+          foundAnyQuote = true;
+          break;
+        }
+      }
+      expect(foundAnyQuote, isTrue);
+
+      // Advance time by 4.5 seconds to trigger quote rotation
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pump(const Duration(seconds: 4));
+      await tester.pump(const Duration(milliseconds: 700));
+
+      // Brand title should still be present
+      expect(find.text('UNIT 45'), findsOneWidget);
+    });
+
+    testWidgets('Unit45LoadingScreen renders cleanly in full-screen scaffold', (tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Unit45LoadingScreen(subtitle: 'TEST LOADING'),
+        ),
+      );
+
+      expect(find.text('UNIT 45'), findsOneWidget);
+      expect(find.text('TEST LOADING'), findsOneWidget);
+    });
+
+    testWidgets('Unit45LoadingOverlay toggles overlay based on isLoading state', (tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: Unit45LoadingOverlay(
+              isLoading: true,
+              message: 'OVERLAY ACTIVE',
+              child: Text('Underlying Screen Content'),
+            ),
+          ),
+        ),
+      );
+
+      expect(find.text('Underlying Screen Content'), findsOneWidget);
+      expect(find.text('OVERLAY ACTIVE'), findsOneWidget);
     });
   });
 }
