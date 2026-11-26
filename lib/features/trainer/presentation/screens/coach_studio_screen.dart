@@ -2,6 +2,7 @@ import 'package:fitnessapp/app/routes.dart';
 import 'package:fitnessapp/app/theme/app_radii.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
 import 'package:fitnessapp/features/auth/services/auth_service.dart';
+import 'package:fitnessapp/features/nutrition/services/nutrition_service.dart';
 import 'package:fitnessapp/features/trainer/models/coach_studio_models.dart';
 import 'package:fitnessapp/features/trainer/presentation/widgets/coach_add_upcoming_dialog.dart';
 import 'package:fitnessapp/features/trainer/presentation/widgets/coach_alerts_dialog.dart';
@@ -56,6 +57,7 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
     _currentTab = widget.initialTab;
     _selectedDayIndex = (DateTime.now().weekday - 1).clamp(0, 6);
     CoachStudioService.initialize();
+    NutritionService.fetchTodayMealLogs();
   }
 
   void _switchTab(int index) {
@@ -602,7 +604,28 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
                                     m.name,
                                     style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Color(0xFF0F172A)),
                                   ),
-                                  Text(m.goal, style: const TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+                                  Row(
+                                    children: [
+                                      Text(m.goal, style: const TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+                                      if (m.id == 0) ...[
+                                        const Text(' · ', style: TextStyle(color: Color(0xFF94A3B8))),
+                                        ValueListenableBuilder<Map<String, double>>(
+                                          valueListenable: NutritionService.todayTotalsNotifier,
+                                          builder: (context, totals, _) {
+                                            final cals = (totals['calories'] ?? 0).round();
+                                            return Text(
+                                              '🥗 $cals kcal today',
+                                              style: TextStyle(
+                                                fontSize: 11,
+                                                fontWeight: FontWeight.w600,
+                                                color: cals > 0 ? const Color(0xFF16A34A) : const Color(0xFF94A3B8),
+                                              ),
+                                            );
+                                          },
+                                        ),
+                                      ],
+                                    ],
+                                  ),
                                 ],
                               ),
                             ),
@@ -1775,9 +1798,40 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
                     ),
                   ),
                   const SizedBox(width: 8),
-                  Text(
-                    '🥗 ${m.assignedDietPlan.calories} kcal',
-                    style: const TextStyle(fontSize: 11, color: Color(0xFF16A34A), fontWeight: FontWeight.w700),
+                  ValueListenableBuilder<List<Map<String, dynamic>>>(
+                    valueListenable: NutritionService.mealLogsNotifier,
+                    builder: (context, logs, _) {
+                      int consumedCal = 0;
+                      if (m.id == 0) {
+                        final now = DateTime.now();
+                        for (final l in logs) {
+                          final rawDt = DateTime.tryParse(l['created_at']?.toString() ?? '');
+                          if (rawDt != null) {
+                            final local = rawDt.toLocal();
+                            if (local.year == now.year && local.month == now.month && local.day == now.day) {
+                              consumedCal += (l['calories'] as num?)?.toInt() ?? 0;
+                            }
+                          } else {
+                            consumedCal += (l['calories'] as num?)?.toInt() ?? 0;
+                          }
+                        }
+                        if (consumedCal == 0) {
+                          consumedCal = (NutritionService.todayTotalsNotifier.value['calories'] ?? 0).round();
+                        }
+                      } else {
+                        consumedCal = m.id == 1 ? 1480 : (m.id == 2 ? 1920 : (m.id == 3 ? 1640 : 1250));
+                      }
+
+                      final targetCal = m.assignedDietPlan.calories;
+                      return Text(
+                        '🥗 $consumedCal / $targetCal kcal',
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: consumedCal > 0 ? const Color(0xFF16A34A) : const Color(0xFF64748B),
+                          fontWeight: FontWeight.w700,
+                        ),
+                      );
+                    },
                   ),
                 ],
               ),

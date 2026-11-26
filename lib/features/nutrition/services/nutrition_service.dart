@@ -44,6 +44,11 @@ class NutritionService {
   }
 
   /// Fast-load cached meal records from SharedPreferences
+  static Future<void> loadFromLocal() async {
+    await _loadFromLocal();
+  }
+
+  /// Fast-load cached meal records from SharedPreferences
   static Future<void> _loadFromLocal() async {
     try {
       final prefs = await SharedPreferences.getInstance();

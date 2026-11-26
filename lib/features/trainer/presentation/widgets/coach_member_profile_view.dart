@@ -40,6 +40,7 @@ class _CoachMemberProfileViewState extends State<CoachMemberProfileView> {
       orElse: () => CoachStudioService.membersNotifier.value.first,
     );
     _notesCtrl = TextEditingController(text: member.note);
+    NutritionService.fetchTodayMealLogs();
   }
 
   @override
@@ -1721,24 +1722,58 @@ class _CoachMemberProfileViewState extends State<CoachMemberProfileView> {
           NutritionService.mealLogsNotifier,
         ]),
         builder: (context, _) {
-          final totals = NutritionService.todayTotalsNotifier.value;
-          final consumedCal = (totals['calories'] ?? 0).toInt();
-          final targetCal = member.assignedDietPlan.calories;
-          final consumedProtein = (totals['protein'] ?? 0).toInt();
-          final consumedCarbs = (totals['carbs'] ?? 0).toInt();
-          final consumedFat = (totals['fat'] ?? 0).toInt();
           final mealLogs = NutritionService.mealLogsNotifier.value;
+          final now = DateTime.now();
+
+          final todayLogs = mealLogs.where((m) {
+            final rawDt = DateTime.tryParse(m['created_at']?.toString() ?? '');
+            if (rawDt != null) {
+              final local = rawDt.toLocal();
+              return local.year == now.year &&
+                  local.month == now.month &&
+                  local.day == now.day;
+            }
+            return true;
+          }).toList();
+
+          double computedCals = 0;
+          double computedProtein = 0;
+          double computedCarbs = 0;
+          double computedFat = 0;
+
+          for (final log in todayLogs) {
+            computedCals += (log['calories'] as num?)?.toDouble() ?? 0;
+            computedProtein += (log['protein'] as num?)?.toDouble() ?? 0;
+            computedCarbs += (log['carbs'] as num?)?.toDouble() ?? 0;
+            computedFat += (log['fat'] as num?)?.toDouble() ?? 0;
+          }
+
+          final totals = NutritionService.todayTotalsNotifier.value;
+          final finalCals = computedCals > 0
+              ? computedCals.round()
+              : (totals['calories'] ?? 0).round();
+          final finalProtein = computedProtein > 0
+              ? computedProtein.round()
+              : (totals['protein'] ?? 0).round();
+          final finalCarbs = computedCarbs > 0
+              ? computedCarbs.round()
+              : (totals['carbs'] ?? 0).round();
+          final finalFat = computedFat > 0
+              ? computedFat.round()
+              : (totals['fat'] ?? 0).round();
+
+          final targetCal = member.assignedDietPlan.calories;
 
           return _buildIntakeCard(
             targetCal: targetCal,
-            consumedCal: consumedCal,
+            consumedCal: finalCals,
             targetProtein: member.assignedDietPlan.protein,
-            consumedProtein: consumedProtein,
+            consumedProtein: finalProtein,
             targetCarbs: member.assignedDietPlan.carbs,
-            consumedCarbs: consumedCarbs,
+            consumedCarbs: finalCarbs,
             targetFat: member.assignedDietPlan.fat,
-            consumedFat: consumedFat,
-            mealLogs: mealLogs,
+            consumedFat: finalFat,
+            mealLogs: todayLogs,
             isLive: true,
           );
         },
@@ -1964,10 +1999,13 @@ class _CoachMemberProfileViewState extends State<CoachMemberProfileView> {
               ),
             ),
             const SizedBox(height: 6),
-            ...mealLogs.take(4).map((m) {
-              final title = m['title'] ?? m['name'] ?? 'Meal';
+            ...mealLogs.take(6).map((m) {
+              final title = m['food_name'] ?? m['title'] ?? m['name'] ?? 'Meal';
               final cal = (m['calories'] as num?)?.toInt() ?? 0;
-              final mealType = m['meal_type'] ?? 'Snack';
+              final rawType = (m['meal_type'] ?? 'Snack').toString();
+              final mealType = rawType.isNotEmpty
+                  ? '${rawType[0].toUpperCase()}${rawType.substring(1)}'
+                  : 'Snack';
               return Padding(
                 padding: const EdgeInsets.symmetric(vertical: 3),
                 child: Row(
