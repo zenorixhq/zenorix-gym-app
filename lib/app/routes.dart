@@ -11,6 +11,7 @@ import 'package:fitnessapp/features/nutrition/presentation/screens/add_food_scre
 import 'package:fitnessapp/features/nutrition/presentation/screens/food_details_screen.dart';
 import 'package:fitnessapp/features/nutrition/presentation/screens/food_scanner_screen.dart';
 import 'package:fitnessapp/features/profile/presentation/screens/profile_screen.dart';
+import 'package:fitnessapp/features/splash/presentation/screens/splash_screen.dart';
 import 'package:fitnessapp/features/trainer/data/gym_classes_data.dart';
 import 'package:fitnessapp/features/trainer/models/coach_studio_models.dart';
 import 'package:fitnessapp/features/trainer/presentation/screens/coach_studio_screen.dart';
@@ -28,6 +29,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 class AppRoutes {
+  static const String splash = '/splash';
   static const String login = '/login';
   static const String signup = '/signup';
   static const String home = '/';
@@ -52,10 +54,12 @@ class AppRoutes {
 
   static final GoRouter router = GoRouter(
     navigatorKey: rootNavigatorKey,
-    initialLocation: AuthService.isAuthenticated
-        ? (AuthService.isTrainer ? AppRoutes.coachStudio : '/')
-        : '/login',
+    initialLocation: splash,
     routes: [
+      GoRoute(
+        path: splash,
+        builder: (context, state) => const SplashScreen(),
+      ),
       GoRoute(
         path: coachStudio,
         redirect: (context, state) {

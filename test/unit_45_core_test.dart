@@ -9,6 +9,7 @@ import 'package:fitnessapp/features/trainer/models/coach_studio_models.dart';
 import 'package:fitnessapp/features/trainer/services/coach_studio_service.dart';
 import 'package:fitnessapp/features/trainer/services/trainer_chat_service.dart';
 import 'package:fitnessapp/features/workout/models/exercise_progression.dart';
+import 'package:fitnessapp/features/splash/presentation/screens/splash_screen.dart';
 import 'package:fitnessapp/shared/widgets/unit45_loading_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -341,6 +342,16 @@ void main() {
 
       expect(find.text('Underlying Screen Content'), findsOneWidget);
       expect(find.text('OVERLAY ACTIVE'), findsOneWidget);
+    });
+
+    testWidgets('SplashScreen renders Unit45LoadingWidget with brand title', (tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: SplashScreen(displayDuration: Duration(hours: 1)),
+        ),
+      );
+
+      expect(find.text('UNIT 45'), findsOneWidget);
     });
   });
 
