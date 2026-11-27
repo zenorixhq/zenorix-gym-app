@@ -1,24 +1,177 @@
 import 'dart:async';
 import 'dart:math';
 import 'package:flutter/material.dart';
-import 'package:video_player/video_player.dart';
 
-/// Curated motivational fitness & grit quotes for Unit 45
+/// The 10 official motivational grit & fitness quotes from the Unit 45 loading screen
 const List<String> kUnit45MotivationalQuotes = [
-  'Discipline is choosing between what you want now and what you want most.',
-  'The body achieves what the mind believes.',
-  'Comfort is the enemy of progress. Push beyond your limits.',
-  'Show up for yourself today so you can thank yourself tomorrow.',
-  'Strength does not come from physical capacity. It comes from an indomitable will.',
-  'Consistency is the DNA of mastery.',
-  'Every rep is a deposit into your future self.',
-  'Small daily improvements over time lead to stunning results.',
-  'Pain is temporary. Quitting lasts forever.',
-  'Your only limit is you. Break through.',
+  'One rep at a time.',
+  'Show up, even on the hard days.',
+  'Start where you are. Build from there.',
+  'Give this set your full attention.',
+  'Progress takes practice.',
+  'Trust the work you put in.',
+  'Build strength you can carry into life.',
+  'Make time for the person you’re becoming.',
+  'A little better than last time is enough.',
+  'Finish with the same focus you started with.',
 ];
 
-/// Premium Unit 45 animated loading widget featuring the looping video loading screen
-/// with automatic quote rotation logic and instant animated webp/gif fallback.
+/// Premium Unit 45 Emblem spinner matching the official sweep animation:
+/// Conic white light sweep (1.8s ease-in-out) across the circular track with center radial illumination.
+class Unit45EmblemSpinner extends StatefulWidget {
+  final double size;
+
+  const Unit45EmblemSpinner({
+    super.key,
+    this.size = 124,
+  });
+
+  @override
+  State<Unit45EmblemSpinner> createState() => _Unit45EmblemSpinnerState();
+}
+
+class _Unit45EmblemSpinnerState extends State<Unit45EmblemSpinner>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1800),
+    )..repeat();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, _) {
+        final t = _controller.value;
+        double sweepFraction;
+        double sweepOpacity;
+
+        // Matches keyframes sweep { 0%: 0deg, 75%-82%: 360deg opacity 1, 100%: opacity 0 }
+        if (t <= 0.75) {
+          sweepFraction = t / 0.75;
+          sweepOpacity = 1.0;
+        } else if (t <= 0.82) {
+          sweepFraction = 1.0;
+          sweepOpacity = 1.0;
+        } else {
+          sweepFraction = 1.0;
+          sweepOpacity = (1.0 - ((t - 0.82) / 0.18)).clamp(0.0, 1.0);
+        }
+
+        return SizedBox(
+          width: widget.size,
+          height: widget.size,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              // 1. Base dark metallic emblem (#444444)
+              Image.asset(
+                'assets/images/unit45_emblem_mask.png',
+                width: widget.size,
+                height: widget.size,
+                fit: BoxFit.contain,
+                color: const Color(0xFF444444),
+                errorBuilder: (context, error, stackTrace) {
+                  return Image.asset(
+                    'assets/images/unit45_emblem_white.png',
+                    width: widget.size,
+                    height: widget.size,
+                    fit: BoxFit.contain,
+                    color: const Color(0xFF444444),
+                  );
+                },
+              ),
+
+              // 2. Center radial glow illumination (#f1f1f1 49%, transparent 60%)
+              ShaderMask(
+                blendMode: BlendMode.srcATop,
+                shaderCallback: (bounds) {
+                  return const RadialGradient(
+                    center: Alignment.center,
+                    radius: 0.58,
+                    colors: [
+                      Color(0xFFF1F1F1),
+                      Colors.transparent,
+                    ],
+                    stops: [0.49, 0.60],
+                  ).createShader(bounds);
+                },
+                child: Image.asset(
+                  'assets/images/unit45_emblem_mask.png',
+                  width: widget.size,
+                  height: widget.size,
+                  fit: BoxFit.contain,
+                  errorBuilder: (context, error, stackTrace) {
+                    return Image.asset(
+                      'assets/images/unit45_emblem_white.png',
+                      width: widget.size,
+                      height: widget.size,
+                      fit: BoxFit.contain,
+                    );
+                  },
+                ),
+              ),
+
+              // 3. Conic sweep light (#f1f1f1) tracing the circular rim
+              if (sweepFraction > 0.001 && sweepOpacity > 0.01)
+                ShaderMask(
+                  blendMode: BlendMode.srcATop,
+                  shaderCallback: (bounds) {
+                    final currentSweep = sweepFraction.clamp(0.001, 1.0);
+                    return SweepGradient(
+                      center: Alignment.center,
+                      startAngle: -pi / 2,
+                      endAngle: 3 * pi / 2,
+                      colors: [
+                        Color(0xFFF1F1F1).withOpacity(sweepOpacity),
+                        Color(0xFFF1F1F1).withOpacity(sweepOpacity),
+                        Colors.transparent,
+                        Colors.transparent,
+                      ],
+                      stops: [
+                        0.0,
+                        currentSweep,
+                        (currentSweep + 0.002).clamp(0.0, 1.0),
+                        1.0,
+                      ],
+                    ).createShader(bounds);
+                  },
+                  child: Image.asset(
+                    'assets/images/unit45_emblem_mask.png',
+                    width: widget.size,
+                    height: widget.size,
+                    fit: BoxFit.contain,
+                    errorBuilder: (context, error, stackTrace) {
+                      return Image.asset(
+                        'assets/images/unit45_emblem_white.png',
+                        width: widget.size,
+                        height: widget.size,
+                        fit: BoxFit.contain,
+                      );
+                    },
+                  ),
+                ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// Official Unit 45 Loading Widget based on https://unit45-loading-screen.inspiringdonkey8.chatgpt.site
 class Unit45LoadingWidget extends StatefulWidget {
   final double logoSize;
   final String? subtitle;
@@ -30,12 +183,12 @@ class Unit45LoadingWidget extends StatefulWidget {
 
   const Unit45LoadingWidget({
     super.key,
-    this.logoSize = 180,
+    this.logoSize = 124,
     this.subtitle,
     this.showQuotes = true,
     this.quoteInterval = const Duration(seconds: 4),
-    this.transitionDuration = const Duration(milliseconds: 600),
-    this.backgroundColor = const Color(0xFF000000),
+    this.transitionDuration = const Duration(milliseconds: 180),
+    this.backgroundColor = const Color(0xFF090A0B),
     this.transparentBackground = false,
   });
 
@@ -47,8 +200,6 @@ class _Unit45LoadingWidgetState extends State<Unit45LoadingWidget> {
   final Random _random = Random();
   late int _currentQuoteIndex;
   Timer? _quoteTimer;
-  VideoPlayerController? _videoController;
-  bool _isVideoInitialized = false;
 
   @override
   void initState() {
@@ -57,7 +208,6 @@ class _Unit45LoadingWidgetState extends State<Unit45LoadingWidget> {
     if (widget.showQuotes && kUnit45MotivationalQuotes.isNotEmpty) {
       _startQuoteTimer();
     }
-    _initVideo();
   }
 
   void _startQuoteTimer() {
@@ -78,33 +228,9 @@ class _Unit45LoadingWidgetState extends State<Unit45LoadingWidget> {
     });
   }
 
-  Future<void> _initVideo() async {
-    try {
-      final controller = VideoPlayerController.asset('assets/videos/unit45_loading.mp4');
-      _videoController = controller;
-      await controller.initialize();
-      if (!mounted) return;
-      await controller.setLooping(true);
-      await controller.setVolume(0.0);
-      await controller.play();
-      if (mounted) {
-        setState(() {
-          _isVideoInitialized = true;
-        });
-      }
-    } catch (_) {
-      if (mounted) {
-        setState(() {
-          _isVideoInitialized = false;
-        });
-      }
-    }
-  }
-
   @override
   void dispose() {
     _quoteTimer?.cancel();
-    _videoController?.dispose();
     super.dispose();
   }
 
@@ -112,147 +238,95 @@ class _Unit45LoadingWidgetState extends State<Unit45LoadingWidget> {
   Widget build(BuildContext context) {
     final quoteText = kUnit45MotivationalQuotes.isNotEmpty
         ? kUnit45MotivationalQuotes[_currentQuoteIndex]
-        : 'Discipline breeds greatness.';
+        : 'One rep at a time.';
 
     return Container(
-      color: widget.transparentBackground ? Colors.transparent : widget.backgroundColor,
+      decoration: BoxDecoration(
+        color: widget.transparentBackground ? Colors.transparent : null,
+        gradient: widget.transparentBackground
+            ? null
+            : const RadialGradient(
+                center: Alignment.center,
+                radius: 0.85,
+                colors: [
+                  Color(0xFF17191B),
+                  Color(0xFF090A0B),
+                ],
+                stops: [0.0, 0.70],
+              ),
+      ),
       alignment: Alignment.center,
       child: Center(
         child: SingleChildScrollView(
           physics: const NeverScrollableScrollPhysics(),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 440),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 16.0),
-              child: _isVideoInitialized && _videoController != null
-                  ? Column(
-                      mainAxisSize: MainAxisSize.min,
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      crossAxisAlignment: CrossAxisAlignment.center,
-                      children: [
-                        AspectRatio(
-                          aspectRatio: _videoController!.value.aspectRatio > 0
-                              ? _videoController!.value.aspectRatio
-                              : (720 / 1280),
-                          child: VideoPlayer(_videoController!),
-                        ),
-                        if (widget.subtitle != null) ...[
-                          const SizedBox(height: 12),
-                          Text(
-                            widget.subtitle!,
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontFamily: 'Satoshi',
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
-                              color: Colors.white.withValues(alpha: 0.7),
-                              letterSpacing: 0.5,
-                            ),
-                          ),
-                        ],
-                      ],
-                    )
-                  : Column(
-                      mainAxisSize: MainAxisSize.min,
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      crossAxisAlignment: CrossAxisAlignment.center,
-                      children: [
-                        // Animated emblem logo
-                        SizedBox(
-                          width: widget.logoSize,
-                          height: widget.logoSize,
-                          child: Image.asset(
-                            'assets/images/unit45_loading.webp',
-                            fit: BoxFit.contain,
-                            errorBuilder: (context, error, stackTrace) {
-                              return Image.asset(
-                                'assets/images/unit45_loading.gif',
-                                fit: BoxFit.contain,
-                                errorBuilder: (context, error, stackTrace) {
-                                  return Image.asset(
-                                    'assets/images/unit45_emblem_white.png',
-                                    fit: BoxFit.contain,
-                                  );
-                                },
-                              );
-                            },
-                          ),
-                        ),
-                        const SizedBox(height: 12),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 24.0),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                // Animated Emblem Spinner
+                Unit45EmblemSpinner(size: widget.logoSize),
 
-                        // Unit 45 Brand Title
-                        const Text(
-                          'UNIT 45',
-                          style: TextStyle(
-                            fontFamily: 'ClashDisplay',
-                            fontSize: 20,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 3.5,
-                            color: Colors.white,
-                          ),
+                const SizedBox(height: 16),
+
+                // Unit 45 Brand Title
+                const Text(
+                  'UNIT 45',
+                  style: TextStyle(
+                    fontFamily: 'ClashDisplay',
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 3.5,
+                    color: Colors.white,
+                  ),
+                ),
+
+                const SizedBox(height: 16),
+
+                // Rotating motivational quote with 180ms ease fade
+                if (widget.showQuotes)
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 380),
+                    child: AnimatedSwitcher(
+                      duration: widget.transitionDuration,
+                      switchInCurve: Curves.easeInOut,
+                      switchOutCurve: Curves.easeInOut,
+                      transitionBuilder: (Widget child, Animation<double> animation) {
+                        return FadeTransition(opacity: animation, child: child);
+                      },
+                      child: Text(
+                        '“$quoteText”',
+                        key: ValueKey<int>(_currentQuoteIndex),
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          fontFamily: 'Satoshi',
+                          fontSize: 16,
+                          height: 1.5,
+                          letterSpacing: 0.24,
+                          color: Color(0xFFC1C4C7),
+                          fontWeight: FontWeight.w400,
                         ),
-                        const SizedBox(height: 8),
-
-                        // Purple Accent Bar
-                        Container(
-                          width: 36,
-                          height: 3,
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(2),
-                            gradient: const LinearGradient(
-                              colors: [Color(0xFF7A4DF2), Color(0xFFB388FF)],
-                            ),
-                          ),
-                        ),
-
-                        if (widget.subtitle != null) ...[
-                          const SizedBox(height: 12),
-                          Text(
-                            widget.subtitle!,
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontFamily: 'Satoshi',
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
-                              color: Colors.white.withValues(alpha: 0.7),
-                              letterSpacing: 0.5,
-                            ),
-                          ),
-                        ],
-
-                        if (widget.showQuotes) ...[
-                          const SizedBox(height: 20),
-                          ConstrainedBox(
-                            constraints: const BoxConstraints(maxWidth: 320),
-                            child: AnimatedSwitcher(
-                              duration: widget.transitionDuration,
-                              switchInCurve: Curves.easeInOut,
-                              switchOutCurve: Curves.easeInOut,
-                              transitionBuilder: (Widget child, Animation<double> animation) {
-                                return FadeTransition(
-                                  opacity: animation,
-                                  child: child,
-                                );
-                              },
-                              child: Text(
-                                '“$quoteText”',
-                                key: ValueKey<int>(_currentQuoteIndex),
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  fontFamily: 'Satoshi',
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w500,
-                                  fontStyle: FontStyle.italic,
-                                  color: Colors.white.withValues(alpha: 0.85),
-                                  height: 1.5,
-                                  letterSpacing: 0.2,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ],
+                      ),
                     ),
+                  ),
+
+                if (widget.subtitle != null) ...[
+                  const SizedBox(height: 14),
+                  Text(
+                    widget.subtitle!,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontFamily: 'Satoshi',
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: Colors.white.withValues(alpha: 0.6),
+                      letterSpacing: 0.5,
+                    ),
+                  ),
+                ],
+              ],
             ),
           ),
         ),
@@ -275,7 +349,7 @@ class Unit45LoadingScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF000000),
+      backgroundColor: const Color(0xFF090A0B),
       body: SafeArea(
         child: Unit45LoadingWidget(
           subtitle: subtitle,
@@ -311,7 +385,7 @@ class Unit45LoadingOverlay extends StatelessWidget {
               duration: const Duration(milliseconds: 300),
               child: Unit45LoadingWidget(
                 subtitle: message,
-                backgroundColor: const Color(0xFF000000).withValues(alpha: 0.96),
+                backgroundColor: const Color(0xFF090A0B).withValues(alpha: 0.96),
               ),
             ),
           ),
@@ -339,7 +413,7 @@ class Unit45LoadingDialog {
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 24.0, horizontal: 16.0),
             child: Unit45LoadingWidget(
-              logoSize: 140,
+              logoSize: 110,
               subtitle: message,
               transparentBackground: true,
             ),
