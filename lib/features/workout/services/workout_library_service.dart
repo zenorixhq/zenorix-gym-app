@@ -1,4 +1,5 @@
 import 'package:fitnessapp/features/trainer/models/coach_studio_models.dart';
+import 'package:fitnessapp/features/trainer/services/coach_studio_service.dart';
 import 'package:fitnessapp/features/workout/models/workout_exercise.dart';
 import 'package:fitnessapp/features/workout/models/workout_program.dart';
 import 'package:flutter/foundation.dart';
@@ -633,16 +634,30 @@ class WorkoutLibraryService {
   }
 
   static WorkoutProgram programFromCoachPlan(CoachWorkoutPlan plan) {
+    WorkoutProgram? matchedTemplate;
     final clean = plan.title.trim().toLowerCase();
     for (final p in programs) {
       if (p.title.trim().toLowerCase() == clean ||
           p.title.toLowerCase().contains(clean) ||
           clean.contains(p.title.toLowerCase())) {
-        return p;
+        matchedTemplate = p;
+        break;
       }
     }
 
     final exercises = plan.exercises.map((ce) {
+      final (defSets, defReps) = CoachStudioService.resolveDefaultSetsRepsForExercise(
+        ce.name,
+        explicitTarget: ce.target,
+      );
+
+      final hasWeight = ce.weight.isNotEmpty && ce.weight.toLowerCase() != 'bodyweight';
+      final resolvedWeight = hasWeight
+          ? (ce.weight.toLowerCase().contains('kg') ? ce.weight : '${ce.weight} kg Recommended')
+          : (CoachStudioService.resolveDefaultWeightForExercise(ce.name) != 'Bodyweight'
+              ? '${CoachStudioService.resolveDefaultWeightForExercise(ce.name)} kg Recommended'
+              : 'Bodyweight');
+
       final found = allExercises.firstWhere(
         (e) =>
             e.title.toLowerCase().trim() == ce.name.toLowerCase().trim() ||
@@ -651,34 +666,42 @@ class WorkoutLibraryService {
         orElse: () => WorkoutExercise(
           title: ce.name,
           image: 'assets/images/workout/exercise_card_image.png',
-          sets: ce.target.contains('×') ? 'Set 1/3' : 'Set 1/3',
-          reps: ce.target,
-          recommendedWeight: 'Coach Recommended',
+          sets: '$defSets Sets',
+          reps: '$defReps Reps',
+          recommendedWeight: resolvedWeight,
           primaryMuscle: plan.category,
           equipment: 'Gym Equipment',
           difficulty: 'Intermediate',
-          category: plan.category,
+          category: 'Coach Prescribed',
           proTip: ce.cue.isNotEmpty
               ? ce.cue
               : 'Maintain controlled tempo and strict form.',
         ),
       );
-      return found;
+
+      return found.copyWith(
+        sets: '$defSets Sets',
+        reps: '$defReps Reps',
+        recommendedWeight: resolvedWeight,
+        category: 'Coach Prescribed',
+        proTip: ce.cue.isNotEmpty ? ce.cue : found.proTip,
+      );
     }).toList();
 
     return WorkoutProgram(
-      id: 'coach_${plan.title.toLowerCase().replaceAll(RegExp(r'\s+'), '_')}',
+      id: matchedTemplate?.id ?? 'coach_${plan.title.toLowerCase().replaceAll(RegExp(r'\s+'), '_')}',
       title: plan.title,
-      subtitle: 'Coach Georgia Assigned Protocol',
-      category: plan.category,
-      difficulty: 'Custom',
-      durationMinutes: int.tryParse(plan.duration.split(' ').first) ?? 45,
-      estimatedCalories: 320,
-      imageBanner: 'assets/images/workout/workout_detail_screen_banner.png',
-      description:
-          'Custom training routine assigned and tailored for you by Coach Georgia.',
+      subtitle: matchedTemplate?.subtitle ?? 'Coach Georgia Assigned Protocol',
+      category: plan.category.isNotEmpty ? plan.category : (matchedTemplate?.category ?? 'Strength'),
+      difficulty: matchedTemplate?.difficulty ?? 'Custom',
+      durationMinutes: int.tryParse(plan.duration.split(' ').first) ?? (matchedTemplate?.durationMinutes ?? 45),
+      estimatedCalories: matchedTemplate?.estimatedCalories ?? 320,
+      imageBanner: matchedTemplate?.imageBanner ?? 'assets/images/workout/workout_detail_screen_banner.png',
+      description: plan.title.isNotEmpty
+          ? 'Custom training routine assigned and tailored for you by Coach Georgia.'
+          : (matchedTemplate?.description ?? 'Personalized training protocol.'),
       tags: ['Coach Georgia', plan.category, 'Personalized'],
-      exercises: exercises.isNotEmpty ? exercises : defaultWorkout.exercises,
+      exercises: exercises.isNotEmpty ? exercises : (matchedTemplate?.exercises ?? defaultWorkout.exercises),
     );
   }
 

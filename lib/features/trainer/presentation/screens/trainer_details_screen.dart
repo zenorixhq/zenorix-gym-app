@@ -2,6 +2,7 @@ import 'package:fitnessapp/app/routes.dart';
 import 'package:fitnessapp/features/trainer/data/gym_classes_data.dart';
 import 'package:fitnessapp/features/trainer/models/booking_model.dart';
 import 'package:fitnessapp/features/trainer/services/booking_service.dart';
+import 'package:fitnessapp/features/trainer/services/gym_classes_service.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -35,6 +36,7 @@ class _TrainerDetailsScreenState extends State<TrainerDetailsScreen> {
     _selectedTabIndex = widget.initialTabIndex;
     final now = DateTime.now();
     _selectedDate = DateTime(now.year, now.month, now.day);
+    GymClassesService.initialize();
     BookingService.fetchMyBookings();
   }
 
@@ -398,38 +400,43 @@ class _TrainerDetailsScreenState extends State<TrainerDetailsScreen> {
 
   // 5. Classes Tab - List of Class Cards
   Widget _buildClassesList() {
-    final filtered = availableGymClasses.where((c) {
-      if (_selectedCategory == 'All types') return true;
-      return c.categoryTag.toLowerCase() == _selectedCategory.toLowerCase();
-    }).toList();
+    return ValueListenableBuilder<List<GymClassItem>>(
+      valueListenable: GymClassesService.classesNotifier,
+      builder: (context, allClasses, _) {
+        final filtered = allClasses.where((c) {
+          if (_selectedCategory == 'All types') return true;
+          return c.categoryTag.toLowerCase() == _selectedCategory.toLowerCase();
+        }).toList();
 
-    if (filtered.isEmpty) {
-      return Container(
-        width: double.infinity,
-        margin: const EdgeInsets.only(top: 10),
-        padding: const EdgeInsets.all(24),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: const Color(0xFFEEEBF2)),
-        ),
-        child: Center(
-          child: Text(
-            'No classes found for "$_selectedCategory"',
-            style: const TextStyle(
-              fontSize: 14,
-              fontFamily: 'Satoshi',
-              color: Color(0xFF656171),
+        if (filtered.isEmpty) {
+          return Container(
+            width: double.infinity,
+            margin: const EdgeInsets.only(top: 10),
+            padding: const EdgeInsets.all(24),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: const Color(0xFFEEEBF2)),
             ),
-          ),
-        ),
-      );
-    }
+            child: Center(
+              child: Text(
+                'No classes found for "$_selectedCategory"',
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontFamily: 'Satoshi',
+                  color: Color(0xFF656171),
+                ),
+              ),
+            ),
+          );
+        }
 
-    return Column(
-      children: filtered.map((item) {
-        return _buildClassCard(item, _selectedDate);
-      }).toList(),
+        return Column(
+          children: filtered.map((item) {
+            return _buildClassCard(item, _selectedDate);
+          }).toList(),
+        );
+      },
     );
   }
 

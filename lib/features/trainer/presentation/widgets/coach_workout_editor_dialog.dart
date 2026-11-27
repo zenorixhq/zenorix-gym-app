@@ -2,6 +2,7 @@ import 'package:fitnessapp/app/theme/app_radii.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
 import 'package:fitnessapp/features/trainer/models/coach_studio_models.dart';
 import 'package:fitnessapp/features/trainer/services/coach_studio_service.dart';
+import 'package:fitnessapp/features/workout/services/progressive_overload_service.dart';
 import 'package:flutter/material.dart';
 
 class CoachWorkoutEditorDialog extends StatefulWidget {
@@ -108,6 +109,12 @@ class _CoachWorkoutEditorDialogState extends State<CoachWorkoutEditorDialog> {
       final cue = c.cueCtrl.text.trim();
       if (name.isNotEmpty && target.isNotEmpty) {
         exercises.add(CoachExercise(name: name, target: target, weight: weight, cue: cue));
+
+        // Synchronize updated weight directly into ProgressiveOverloadService
+        final wNum = double.tryParse(weight.replaceAll(RegExp(r'[^0-9.]'), ''));
+        if (wNum != null && wNum > 0) {
+          ProgressiveOverloadService.updateWeight(name, wNum);
+        }
       }
     }
 

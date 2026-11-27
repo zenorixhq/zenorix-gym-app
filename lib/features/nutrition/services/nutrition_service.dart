@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:fitnessapp/core/sync/gym_sync_service.dart';
 import 'package:fitnessapp/features/nutrition/models/food_model.dart';
 import 'package:fitnessapp/features/nutrition/models/meal_type.dart';
 import 'package:flutter/foundation.dart';
@@ -6,7 +7,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class NutritionService {
-  static final SupabaseClient _client = Supabase.instance.client;
+  static SupabaseClient? get _client {
+    try {
+      return Supabase.instance.client;
+    } catch (_) {
+      return null;
+    }
+  }
   static const String _mealLogsKey = 'u45_local_meal_logs';
 
   /// Reactive notifier holding today's logged meals (local + cloud merged)
@@ -37,10 +44,42 @@ class NutritionService {
     return a.year == b.year && a.month == b.month && a.day == b.day;
   }
 
+  static bool _initialized = false;
+
+  static Map<String, dynamic> exportStateMap() {
+    return {
+      'logs': mealLogsNotifier.value,
+    };
+  }
+
+  static Future<void> importStateMap(dynamic data) async {
+    if (data is Map && data['logs'] is List) {
+      final logs = (data['logs'] as List)
+          .map((item) => Map<String, dynamic>.from(item as Map))
+          .toList();
+      mealLogsNotifier.value = logs;
+      _recomputeTotals(logs, selectedDateNotifier.value);
+      await _saveToLocal(logs);
+    } else {
+      await _loadFromLocal();
+    }
+  }
+
   /// Initialize and load cached meal logs from local SharedPreferences and cloud
   static Future<void> initialize() async {
     await _loadFromLocal();
     fetchTodayMealLogs();
+
+    if (!_initialized) {
+      _initialized = true;
+      GymSyncService.registerModule(
+        key: 'nutrition',
+        exporter: exportStateMap,
+        importer: importStateMap,
+      );
+
+      GymSyncService.registerHandler(_loadFromLocal);
+    }
   }
 
   /// Fast-load cached meal records from SharedPreferences
@@ -126,7 +165,7 @@ class NutritionService {
   }) async {
     try {
       final safeServings = servings > 0 ? servings : 1;
-      final user = _client.auth.currentUser;
+      final user = _client?.auth.currentUser;
 
       final safeCalories = (food.calories.isFinite && !food.calories.isNaN)
           ? (food.calories * safeServings).round()
@@ -176,6 +215,9 @@ class NutritionService {
       _recomputeTotals(currentLogs, selectedDateNotifier.value);
       await _saveToLocal(currentLogs);
 
+      // Broadcast nutrition update across all active modules/views immediately
+      await GymSyncService.broadcast('nutrition_meal_updated');
+
       debugPrint(
         'NutritionService: Successfully logged ${food.name} to ${mealType.name} locally',
       );
@@ -195,8 +237,9 @@ class NutritionService {
   /// Non-blocking background sync for meal logs (Auth metadata + Supabase table)
   static Future<void> _syncMealToSupabase(Map<String, dynamic> entry) async {
     try {
-      final user = _client.auth.currentUser;
-      if (user == null) return;
+      final client = _client;
+      final user = client?.auth.currentUser;
+      if (user == null || client == null) return;
 
       // 1. Sync to Supabase Auth metadata (mirrors InBody resilience, works across devices)
       try {
@@ -210,7 +253,7 @@ class NutritionService {
         if (currentMeta.length > 50) {
           currentMeta.removeRange(50, currentMeta.length);
         }
-        await _client.auth
+        await client.auth
             .updateUser(UserAttributes(data: {'recent_meals': currentMeta}))
             .timeout(const Duration(seconds: 3));
         debugPrint('NutritionService: Synced meal to Supabase Auth user metadata');
@@ -220,7 +263,7 @@ class NutritionService {
 
       // 2. Sync to Supabase meal_logs table
       try {
-        await _client.from('meal_logs').insert({
+        await client.from('meal_logs').insert({
           'user_id': user.id,
           'meal_type': entry['meal_type'],
           'food_name': entry['food_name'],
@@ -253,8 +296,12 @@ class NutritionService {
       _recomputeTotals(currentList);
       await _saveToLocal(currentList);
 
-      final user = _client.auth.currentUser;
-      if (user != null) {
+      // Broadcast nutrition deletion across all active modules/views immediately
+      await GymSyncService.broadcast('nutrition_meal_updated');
+
+      final client = _client;
+      final user = client?.auth.currentUser;
+      if (user != null && client != null) {
         // Delete from Auth metadata
         try {
           final currentMeta = List<Map<String, dynamic>>.from(
@@ -264,12 +311,12 @@ class NutritionService {
                 [],
           );
           currentMeta.removeWhere((item) => item['id']?.toString() == id);
-          _client.auth.updateUser(UserAttributes(data: {'recent_meals': currentMeta}));
+          client.auth.updateUser(UserAttributes(data: {'recent_meals': currentMeta}));
         } catch (_) {}
 
         // Delete from table if not local id
         if (!id.startsWith('local_')) {
-          _client.from('meal_logs').delete().eq('id', id).catchError((_) {});
+          client.from('meal_logs').delete().eq('id', id).catchError((_) {});
         }
       }
     } catch (e) {
@@ -286,8 +333,9 @@ class NutritionService {
     }
 
     try {
-      final user = _client.auth.currentUser;
-      if (user != null) {
+      final client = _client;
+      final user = client?.auth.currentUser;
+      if (user != null && client != null) {
         // 1. Check Auth user metadata cache
         final metaMeals = (user.userMetadata?['recent_meals'] as List?)
             ?.map((e) => Map<String, dynamic>.from(e as Map))
@@ -301,13 +349,19 @@ class NutritionService {
 
         // 2. Check Supabase meal_logs table
         try {
-          final data = await _client
-              .from('meal_logs')
-              .select()
-              .eq('user_id', user.id)
-              .order('created_at', ascending: false)
-              .limit(limit)
-              .timeout(const Duration(seconds: 3));
+          final isCoach = user.email?.toLowerCase().contains('georgia') == true ||
+              (user.userMetadata != null && user.userMetadata!['role'] == 'trainer');
+          final query = client.from('meal_logs').select();
+          final data = isCoach
+              ? await query
+                  .order('created_at', ascending: false)
+                  .limit(limit)
+                  .timeout(const Duration(seconds: 3))
+              : await query
+                  .eq('user_id', user.id)
+                  .order('created_at', ascending: false)
+                  .limit(limit)
+                  .timeout(const Duration(seconds: 3));
 
           final remoteList = List<Map<String, dynamic>>.from(data);
           if (remoteList.isNotEmpty) {

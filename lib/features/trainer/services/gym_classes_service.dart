@@ -1,0 +1,163 @@
+import 'dart:convert';
+import 'package:fitnessapp/core/sync/gym_sync_service.dart';
+import 'package:fitnessapp/features/trainer/data/gym_classes_data.dart';
+import 'package:fitnessapp/features/trainer/models/coach_studio_models.dart';
+import 'package:fitnessapp/features/trainer/services/coach_studio_service.dart';
+import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// Central dynamic service managing gym classes posted by trainers
+class GymClassesService {
+  static const String _storageKey = 'u45_dynamic_gym_classes_v1';
+
+  /// Reactive notifier holding all available gym classes (built-in + trainer posted)
+  static final ValueNotifier<List<GymClassItem>> classesNotifier =
+      ValueNotifier<List<GymClassItem>>(List.from(availableGymClasses));
+
+  static bool _initialized = false;
+
+  static Map<String, dynamic> exportStateMap() {
+    return {
+      'classes': classesNotifier.value
+          .map((c) => {
+                'id': c.id,
+                'title': c.title,
+                'instructor': c.instructor,
+                'category': c.category,
+                'categoryTag': c.categoryTag,
+                'time': c.time,
+                'durationMinutes': c.durationMinutes,
+                'intensity': c.intensity,
+                'caloriesBurn': c.caloriesBurn,
+                'description': c.description,
+                'availableSlots': c.availableSlots,
+                'imageTag': c.imageTag,
+                'maxCapacity': c.maxCapacity,
+                'bookedCount': c.bookedCount,
+              })
+          .toList(),
+    };
+  }
+
+  static Future<void> importStateMap(dynamic data) async {
+    await _loadFromPrefs();
+  }
+
+  /// Initialize and load trainer posted classes from local storage
+  static Future<void> initialize() async {
+    if (_initialized) return;
+    _initialized = true;
+
+    await _loadFromPrefs();
+
+    // Register with cross-module sync service
+    GymSyncService.registerModule(
+      key: 'gym_classes',
+      exporter: exportStateMap,
+      importer: importStateMap,
+    );
+
+    GymSyncService.registerHandler(_loadFromPrefs);
+  }
+
+  /// Load custom classes from SharedPreferences and merge with default availableGymClasses
+  static Future<void> _loadFromPrefs() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final customJsonList = prefs.getStringList(_storageKey) ?? [];
+
+      final customClasses = <GymClassItem>[];
+      for (final jsonStr in customJsonList) {
+        try {
+          final map = jsonDecode(jsonStr) as Map<String, dynamic>;
+          customClasses.add(
+            GymClassItem(
+              id: map['id']?.toString() ?? 'custom_${DateTime.now().millisecondsSinceEpoch}',
+              title: map['title']?.toString() ?? 'Custom Class',
+              instructor: map['instructor']?.toString() ?? 'Georgia Miller',
+              category: map['category']?.toString() ?? 'Class',
+              categoryTag: map['categoryTag']?.toString() ?? 'Strength',
+              time: map['time']?.toString() ?? '09:00',
+              durationMinutes: (map['durationMinutes'] as num?)?.toInt() ?? 60,
+              intensity: map['intensity']?.toString() ?? 'High',
+              caloriesBurn: map['caloriesBurn']?.toString() ?? '400–550 kcal',
+              description: map['description']?.toString() ?? 'Trainer coached group session.',
+              availableSlots: (map['availableSlots'] as List?)?.map((e) => e.toString()).toList() ?? [map['time']?.toString() ?? '09:00'],
+              imageTag: map['imageTag']?.toString() ?? 'strength',
+              maxCapacity: (map['maxCapacity'] as num?)?.toInt() ?? 15,
+              bookedCount: (map['bookedCount'] as num?)?.toInt() ?? 0,
+            ),
+          );
+        } catch (e) {
+          debugPrint('GymClassesService: Error decoding custom class: $e');
+        }
+      }
+
+      // Merge: Custom classes at the front, followed by defaults
+      final merged = <GymClassItem>[...customClasses, ...availableGymClasses];
+      classesNotifier.value = merged;
+    } catch (e) {
+      debugPrint('GymClassesService._loadFromPrefs error: $e');
+    }
+  }
+
+  /// Post a new class session created by a trainer
+  static Future<void> postClass(GymClassItem newClass) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final customJsonList = prefs.getStringList(_storageKey) ?? [];
+
+      final classMap = <String, dynamic>{
+        'id': newClass.id,
+        'title': newClass.title,
+        'instructor': newClass.instructor,
+        'category': newClass.category,
+        'categoryTag': newClass.categoryTag,
+        'time': newClass.time,
+        'durationMinutes': newClass.durationMinutes,
+        'intensity': newClass.intensity,
+        'caloriesBurn': newClass.caloriesBurn,
+        'description': newClass.description,
+        'availableSlots': newClass.availableSlots,
+        'imageTag': newClass.imageTag,
+        'maxCapacity': newClass.maxCapacity,
+        'bookedCount': newClass.bookedCount,
+      };
+
+      customJsonList.insert(0, jsonEncode(classMap));
+      await prefs.setStringList(_storageKey, customJsonList);
+
+      // Update reactive notifier immediately
+      final updatedList = List<GymClassItem>.from(classesNotifier.value);
+      updatedList.removeWhere((c) => c.id == newClass.id);
+      updatedList.insert(0, newClass);
+      classesNotifier.value = updatedList;
+
+      // Also register this session in Coach Georgia's schedule if taught by Georgia
+      if (newClass.instructor.toLowerCase().contains('georgia')) {
+        final now = DateTime.now();
+        final dateStr = '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+        await CoachStudioService.addOrUpdateSession(
+          CoachSession(
+            id: 'class_${newClass.id}',
+            time: newClass.time,
+            memberIndex: 2, // Group Class index
+            type: 'Group class',
+            duration: '${newClass.durationMinutes} min',
+            status: 'Scheduled',
+            date: dateStr,
+            clientName: 'Group Class (${newClass.title})',
+            title: newClass.title,
+            instructor: newClass.instructor,
+          ),
+          broadcast: false,
+        );
+      }
+
+      // Broadcast event so client and trainer views refresh in real time
+      await GymSyncService.broadcast('gym_class_posted');
+    } catch (e) {
+      debugPrint('GymClassesService.postClass error: $e');
+    }
+  }
+}

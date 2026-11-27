@@ -1,15 +1,21 @@
 import 'package:fitnessapp/features/community/models/community_post_model.dart';
 import 'package:fitnessapp/features/community/models/gym_challenge_model.dart';
 import 'package:fitnessapp/features/community/models/leaderboard_model.dart';
+import 'package:fitnessapp/features/nutrition/models/food_model.dart';
+import 'package:fitnessapp/features/nutrition/models/meal_type.dart';
+import 'package:fitnessapp/features/nutrition/services/nutrition_service.dart';
 import 'package:fitnessapp/features/profile/presentation/widgets/edit_profile_modal.dart';
 import 'package:fitnessapp/features/profile/services/user_profile_service.dart';
 import 'package:fitnessapp/features/trainer/data/gym_classes_data.dart';
 import 'package:fitnessapp/features/trainer/models/booking_model.dart';
 import 'package:fitnessapp/features/trainer/models/coach_studio_models.dart';
+import 'package:fitnessapp/features/trainer/services/booking_service.dart';
 import 'package:fitnessapp/features/trainer/services/coach_studio_service.dart';
+import 'package:fitnessapp/features/trainer/services/gym_classes_service.dart';
 import 'package:fitnessapp/features/trainer/services/trainer_chat_service.dart';
 import 'package:fitnessapp/features/workout/models/exercise_progression.dart';
 import 'package:fitnessapp/features/workout/services/progressive_overload_service.dart';
+import 'package:fitnessapp/features/workout/services/workout_library_service.dart';
 import 'package:fitnessapp/features/splash/presentation/screens/splash_screen.dart';
 import 'package:fitnessapp/features/trainer/presentation/screens/coach_profile_screen.dart';
 import 'package:fitnessapp/shared/widgets/unit45_loading_screen.dart';
@@ -487,6 +493,125 @@ void main() {
       expect(find.text('Edit Profile Information'), findsOneWidget);
       expect(find.text('Trainer Accreditation'), findsOneWidget);
       expect(find.text('COACH ACTIVE'), findsOneWidget);
+    });
+
+    test('Point 1 & 4: Coach assigned workout is view-only and weight is consistent', () async {
+      SharedPreferences.setMockInitialValues({});
+      await CoachStudioService.initialize();
+
+      // Coach assigns custom plan with 85kg Bench Press
+      final plan = CoachWorkoutPlan(
+        title: 'Chest & Shoulders Hypertrophy',
+        category: 'Strength',
+        duration: '50 min',
+        exercises: [
+          CoachExercise(name: 'Barbell Bench Press', target: '3 × 10', weight: '85'),
+        ],
+      );
+
+      await CoachStudioService.setMemberCustomPlan(0, plan);
+      final member = CoachStudioService.membersNotifier.value.firstWhere((m) => m.id == 0);
+      expect(member.customPlan, isNotNull);
+      expect(member.customPlan!.exercises.first.weight, '85');
+
+      // Program from coach plan maps weight correctly
+      final prog = WorkoutLibraryService.programFromCoachPlan(plan);
+      expect(prog.exercises.first.recommendedWeight, contains('85'));
+
+      // Progressive overload service resolves weight
+      final overload = ProgressiveOverloadService.getProgression('Barbell Bench Press', targetWeight: 85);
+      expect(overload.currentWeight, 85.0);
+    });
+
+    test('Point 2: NutritionService logs meal locally and recomputes totals', () async {
+      SharedPreferences.setMockInitialValues({});
+      await NutritionService.initialize();
+
+      const testFood = FoodModel(
+        id: 'food_egg',
+        name: 'Whole Boiled Egg',
+        calories: 78,
+        protein: 6.3,
+        carbs: 0.6,
+        fat: 5.3,
+        servingSize: 1,
+        servingUnit: 'large egg',
+        image: 'assets/images/nutrition/egg.png',
+      );
+
+      await NutritionService.logMeal(
+        mealType: MealType.breakfast,
+        food: testFood,
+        servings: 2,
+      );
+
+      expect(NutritionService.mealLogsNotifier.value.isNotEmpty, isTrue);
+      expect(NutritionService.mealLogsNotifier.value.first['food_name'], 'Whole Boiled Egg');
+      expect(NutritionService.todayTotalsNotifier.value['calories'], 156.0);
+    });
+
+    test('Point 3: Booking another trainer does not pollute Coach Georgia sessions', () async {
+      SharedPreferences.setMockInitialValues({});
+      await CoachStudioService.initialize();
+      final initialGeorgiaSessions = CoachStudioService.sessionsNotifier.value
+          .where((s) => s.instructor != null && s.instructor!.toLowerCase().contains('georgia'))
+          .length;
+
+      // Booking for Alex Rivera
+      final alexBooking = BookingModel(
+        id: 'bk_alex_1',
+        userId: 'user_alex_1',
+        title: 'HIIT Metabolic Blast',
+        instructor: 'Alex Rivera',
+        bookingDate: DateTime.now(),
+        timeSlot: '08:00 AM',
+        durationMinutes: 45,
+        bookingType: 'Class',
+      );
+
+      await BookingService.createBooking(alexBooking);
+
+      // Verify Coach Georgia's session count did not change
+      final updatedGeorgiaSessions = CoachStudioService.sessionsNotifier.value
+          .where((s) => s.instructor != null && s.instructor!.toLowerCase().contains('georgia'))
+          .length;
+      expect(updatedGeorgiaSessions, initialGeorgiaSessions);
+    });
+
+    test('Point 5: Trainer posts class session and it updates GymClassesService', () async {
+      SharedPreferences.setMockInitialValues({});
+      await GymClassesService.initialize();
+
+      final newClass = const GymClassItem(
+        id: 'test_sunset_hiit',
+        title: 'Sunset HIIT Circuit',
+        instructor: 'Georgia Miller',
+        category: 'Class',
+        categoryTag: 'HIIT',
+        time: '05:30 PM',
+        durationMinutes: 45,
+        intensity: 'High',
+        caloriesBurn: '500 kcal',
+        description: 'High energy circuit with kettlebells.',
+        availableSlots: ['05:30 PM'],
+        maxCapacity: 12,
+      );
+
+      await GymClassesService.postClass(newClass);
+
+      expect(GymClassesService.classesNotifier.value.any((c) => c.id == 'test_sunset_hiit'), isTrue);
+      expect(GymClassesService.classesNotifier.value.first.title, 'Sunset HIIT Circuit');
+    });
+
+    test('Point 6: Add library program to upcoming plans adds all exercises', () async {
+      SharedPreferences.setMockInitialValues({});
+      await CoachStudioService.initialize();
+
+      final program = WorkoutLibraryService.defaultWorkout;
+      await CoachStudioService.addProgramToUpcoming(program, memberId: 0);
+
+      final member = CoachStudioService.membersNotifier.value.firstWhere((m) => m.id == 0);
+      expect(member.upcomingWorkouts.length, greaterThanOrEqualTo(program.exercises.length));
     });
   });
 }

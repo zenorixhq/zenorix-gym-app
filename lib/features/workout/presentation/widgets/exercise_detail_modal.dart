@@ -1,3 +1,5 @@
+import 'package:fitnessapp/features/trainer/models/coach_studio_models.dart';
+import 'package:fitnessapp/features/trainer/services/coach_studio_service.dart';
 import 'package:fitnessapp/features/workout/models/exercise_progression.dart';
 import 'package:fitnessapp/features/workout/models/workout_exercise.dart';
 import 'package:fitnessapp/features/workout/presentation/widgets/exercise_progression_modal.dart';
@@ -8,18 +10,27 @@ import 'package:hugeicons/hugeicons.dart';
 
 class ExerciseDetailModal extends StatefulWidget {
   final WorkoutExercise exercise;
+  final bool isCoachAssigned;
 
   const ExerciseDetailModal({
     super.key,
     required this.exercise,
+    this.isCoachAssigned = false,
   });
 
-  static Future<void> show(BuildContext context, WorkoutExercise exercise) {
+  static Future<void> show(
+    BuildContext context,
+    WorkoutExercise exercise, {
+    bool isCoachAssigned = false,
+  }) {
     return showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => ExerciseDetailModal(exercise: exercise),
+      builder: (_) => ExerciseDetailModal(
+        exercise: exercise,
+        isCoachAssigned: isCoachAssigned,
+      ),
     );
   }
 
@@ -64,7 +75,41 @@ class _ExerciseDetailModalState extends State<ExerciseDetailModal> {
           )
         : widget.exercise;
 
-    final weightNum = double.tryParse(ex.recommendedWeight.replaceAll(RegExp(r'[^0-9.]'), ''));
+    final isCoachAssigned = widget.isCoachAssigned ||
+        widget.exercise.category == 'Coach Prescribed' ||
+        widget.exercise.recommendedWeight.toLowerCase().contains('coach');
+
+    // Resolve effective weight if custom coach plan or upcoming workouts has set an updated weight
+    String effectiveWeight = widget.exercise.recommendedWeight;
+    final members = CoachStudioService.membersNotifier.value;
+    if (members.isNotEmpty && members[0].customPlan != null) {
+      final customEx = members[0].customPlan!.exercises.firstWhere(
+        (ce) =>
+            ce.name.toLowerCase().trim() == widget.exercise.title.toLowerCase().trim() ||
+            widget.exercise.title.toLowerCase().contains(ce.name.toLowerCase()) ||
+            ce.name.toLowerCase().contains(widget.exercise.title.toLowerCase()),
+        orElse: () => const CoachExercise(name: '', target: '', weight: ''),
+      );
+      if (customEx.weight.trim().isNotEmpty && customEx.weight.trim().toLowerCase() != 'bodyweight') {
+        effectiveWeight = customEx.weight.toLowerCase().contains('kg')
+            ? customEx.weight.trim()
+            : '${customEx.weight.trim()} kg Recommended';
+      }
+    } else if (members.isNotEmpty && members[0].upcomingWorkouts.isNotEmpty) {
+      final upcomingMatch = members[0].upcomingWorkouts.firstWhere(
+        (uw) =>
+            uw.name.toLowerCase().trim() == widget.exercise.title.toLowerCase().trim() ||
+            widget.exercise.title.toLowerCase().contains(uw.name.toLowerCase()),
+        orElse: () => const CoachUpcomingWorkout(name: '', date: '', sets: '', reps: '', weight: ''),
+      );
+      if (upcomingMatch.weight.trim().isNotEmpty && upcomingMatch.weight.trim().toLowerCase() != 'bodyweight') {
+        effectiveWeight = upcomingMatch.weight.toLowerCase().contains('kg')
+            ? upcomingMatch.weight.trim()
+            : '${upcomingMatch.weight.trim()} kg Recommended';
+      }
+    }
+
+    final weightNum = double.tryParse(effectiveWeight.replaceAll(RegExp(r'[^0-9.]'), ''));
     final progression = ProgressiveOverloadService.getProgression(
       ex.title,
       targetWeight: weightNum,
@@ -171,7 +216,7 @@ class _ExerciseDetailModalState extends State<ExerciseDetailModal> {
                   children: [
                     if (_selectedTab == 0) ...[
                       // =================== OVERVIEW TAB ===================
-                      _buildOverviewContent(context, ex, progression, displaySet, displayReps),
+                      _buildOverviewContent(context, ex, progression, displaySet, displayReps, isCoachAssigned, effectiveWeight),
                     ] else ...[
                       // =================== TECHNIQUE TAB ===================
                       _buildTechniqueContent(ex),
@@ -200,7 +245,9 @@ class _ExerciseDetailModalState extends State<ExerciseDetailModal> {
                   child: ElevatedButton(
                     onPressed: () {
                       Navigator.of(context).pop();
-                      ExerciseProgressionModal.show(context, ex.title);
+                      if (!isCoachAssigned) {
+                        ExerciseProgressionModal.show(context, ex.title);
+                      }
                     },
                     style: ElevatedButton.styleFrom(
                       backgroundColor: const Color(0xFF4C1D95), // Deep royal purple from client theme
@@ -210,9 +257,9 @@ class _ExerciseDetailModalState extends State<ExerciseDetailModal> {
                         borderRadius: BorderRadius.circular(16),
                       ),
                     ),
-                    child: const Text(
-                      'Log weight & history',
-                      style: TextStyle(
+                    child: Text(
+                      isCoachAssigned ? 'Close Details' : 'Log weight & history',
+                      style: const TextStyle(
                         fontFamily: 'ClashDisplay',
                         fontSize: 15,
                         fontWeight: FontWeight.w700,
@@ -343,6 +390,8 @@ class _ExerciseDetailModalState extends State<ExerciseDetailModal> {
     ExerciseProgression progression,
     String displaySet,
     String displayReps,
+    bool isCoachAssigned,
+    String effectiveWeight,
   ) {
     final equipmentText = ex.equipment.isNotEmpty
         ? ex.equipment.toLowerCase()
@@ -555,9 +604,12 @@ class _ExerciseDetailModalState extends State<ExerciseDetailModal> {
                     const SizedBox(height: 2),
                     Builder(
                       builder: (context) {
-                        final displayW = progression.currentWeight > 0
-                            ? progression.currentWeight
-                            : (double.tryParse(ex.recommendedWeight.replaceAll(RegExp(r'[^0-9.]'), '')) ?? 0.0);
+                        final rawWeightNum = double.tryParse(effectiveWeight.replaceAll(RegExp(r'[^0-9.]'), ''));
+                        final displayW = (rawWeightNum != null && rawWeightNum > 0)
+                            ? rawWeightNum
+                            : (progression.currentWeight > 0
+                                ? progression.currentWeight
+                                : (double.tryParse(ex.recommendedWeight.replaceAll(RegExp(r'[^0-9.]'), '')) ?? 0.0));
                         final displayR = progression.currentReps > 0
                             ? progression.currentReps
                             : (int.tryParse(displayReps) ?? 10);
@@ -575,26 +627,51 @@ class _ExerciseDetailModalState extends State<ExerciseDetailModal> {
                   ],
                 ),
               ),
-              InkWell(
-                onTap: () => ExerciseProgressionModal.show(context, ex.title),
-                borderRadius: BorderRadius.circular(10),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
+              if (isCoachAssigned)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: const Color(0xFFF3E8FF),
                     borderRadius: BorderRadius.circular(10),
                     border: Border.all(color: const Color(0xFFDDD6FE)),
                   ),
-                  child: const Text(
-                    'Edit',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      color: Color(0xFF7C3AED),
+                  child: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.lock_outline_rounded, size: 13, color: Color(0xFF7C3AED)),
+                      SizedBox(width: 4),
+                      Text(
+                        'Coach Set',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF7C3AED),
+                        ),
+                      ),
+                    ],
+                  ),
+                )
+              else
+                InkWell(
+                  onTap: () => ExerciseProgressionModal.show(context, ex.title),
+                  borderRadius: BorderRadius.circular(10),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: const Color(0xFFDDD6FE)),
+                    ),
+                    child: const Text(
+                      'Edit',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xFF7C3AED),
+                      ),
                     ),
                   ),
                 ),
-              ),
             ],
           ),
         ),

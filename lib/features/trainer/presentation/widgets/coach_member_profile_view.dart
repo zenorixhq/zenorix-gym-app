@@ -40,6 +40,7 @@ class _CoachMemberProfileViewState extends State<CoachMemberProfileView> {
       orElse: () => CoachStudioService.membersNotifier.value.first,
     );
     _notesCtrl = TextEditingController(text: member.note);
+    NutritionService.loadFromLocal();
     NutritionService.fetchTodayMealLogs();
   }
 

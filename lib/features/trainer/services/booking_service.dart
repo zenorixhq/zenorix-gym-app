@@ -8,7 +8,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class BookingService {
-  static final SupabaseClient _client = Supabase.instance.client;
+  static SupabaseClient? get _client {
+    try {
+      return Supabase.instance.client;
+    } catch (_) {
+      return null;
+    }
+  }
   static const String _prefKey = 'unit45_local_bookings_v2';
 
   /// Reactive list of the user's active bookings
@@ -135,13 +141,14 @@ class BookingService {
     await _loadFromPrefs();
     myBookingsNotifier.value = List.from(_localBookingsCache);
 
-    final user = _client.auth.currentUser;
-    if (user == null) {
+    final client = _client;
+    final user = client?.auth.currentUser;
+    if (user == null || client == null) {
       return myBookingsNotifier.value;
     }
 
     try {
-      final response = await _client
+      final response = await client
           .from('bookings')
           .select()
           .eq('user_id', user.id)
@@ -199,29 +206,35 @@ class BookingService {
     await _saveToPrefs();
     myBookingsNotifier.value = List.from(_localBookingsCache);
 
-    // Synchronize to Trainer / Coach Studio sessions in real-time
-    final isClass = bookingWithId.bookingType.toLowerCase().contains('class');
-    final sessionType = isClass ? 'Group class' : '1-on-1 PT';
-    final dateStr = formatDate(bookingWithId.bookingDate);
-    await CoachStudioService.addOrUpdateSession(
-      CoachSession(
-        id: bookingWithId.id ?? 'sess_${DateTime.now().millisecondsSinceEpoch}',
-        time: bookingWithId.timeSlot,
-        memberIndex: 0, // Anagh Sanil
-        type: sessionType,
-        duration: '${bookingWithId.durationMinutes} min',
-        status: 'Scheduled',
-        date: dateStr,
-        clientName: 'Anagh Sanil',
-        title: bookingWithId.title,
-      ),
-      broadcast: false,
-    );
+    // Synchronize to Trainer / Coach Studio sessions in real-time ONLY if booking is for Coach Georgia
+    final instructorLower = bookingWithId.instructor.toLowerCase();
+    final isForCoachGeorgia = instructorLower.contains('georgia') || instructorLower.contains('miller');
+    if (isForCoachGeorgia) {
+      final isClass = bookingWithId.bookingType.toLowerCase().contains('class');
+      final sessionType = isClass ? 'Group class' : '1-on-1 PT';
+      final dateStr = formatDate(bookingWithId.bookingDate);
+      await CoachStudioService.addOrUpdateSession(
+        CoachSession(
+          id: bookingWithId.id ?? 'sess_${DateTime.now().millisecondsSinceEpoch}',
+          time: bookingWithId.timeSlot,
+          memberIndex: 0, // Anagh Sanil
+          type: sessionType,
+          duration: '${bookingWithId.durationMinutes} min',
+          status: 'Scheduled',
+          date: dateStr,
+          clientName: 'Anagh Sanil',
+          title: bookingWithId.title,
+          instructor: bookingWithId.instructor,
+        ),
+        broadcast: false,
+      );
+    }
 
     await GymSyncService.broadcast('client_booking_created');
 
-    final user = _client.auth.currentUser;
-    if (user == null) return true;
+    final client = _client;
+    final user = client?.auth.currentUser;
+    if (user == null || client == null) return true;
 
     try {
       final payload = bookingWithId.toJson();
@@ -229,7 +242,7 @@ class BookingService {
         payload['user_id'] = user.id;
       }
 
-      await _client
+      await client
           .from('bookings')
           .insert(payload)
           .timeout(const Duration(seconds: 4));
@@ -269,11 +282,12 @@ class BookingService {
     await CoachStudioService.cancelSession(bookingId);
     await GymSyncService.broadcast('client_booking_cancelled');
 
-    final user = _client.auth.currentUser;
-    if (user == null) return true;
+    final client = _client;
+    final user = client?.auth.currentUser;
+    if (user == null || client == null) return true;
 
     try {
-      await _client
+      await client
           .from('bookings')
           .update({'status': 'cancelled'})
           .eq('id', bookingId)

@@ -85,6 +85,7 @@ class CoachSession {
   final String date; // YYYY-MM-DD
   final String clientName;
   final String title;
+  final String? instructor;
 
   const CoachSession({
     required this.id,
@@ -97,6 +98,7 @@ class CoachSession {
     this.date = '',
     this.clientName = '',
     this.title = '',
+    this.instructor,
   });
 
   bool get isCompleted => status == 'Completed';
@@ -110,6 +112,7 @@ class CoachSession {
     String? date,
     String? clientName,
     String? title,
+    String? instructor,
   }) {
     return CoachSession(
       id: id,
@@ -122,6 +125,7 @@ class CoachSession {
       date: date ?? this.date,
       clientName: clientName ?? this.clientName,
       title: title ?? this.title,
+      instructor: instructor ?? this.instructor,
     );
   }
 
@@ -136,6 +140,7 @@ class CoachSession {
         if (date.isNotEmpty) 'date': date,
         if (clientName.isNotEmpty) 'clientName': clientName,
         if (title.isNotEmpty) 'title': title,
+        if (instructor != null && instructor!.isNotEmpty) 'instructor': instructor,
       };
 
   factory CoachSession.fromJson(Map<String, dynamic> json) {
@@ -152,6 +157,7 @@ class CoachSession {
       date: json['date'] as String? ?? '',
       clientName: json['clientName'] as String? ?? '',
       title: json['title'] as String? ?? '',
+      instructor: json['instructor'] as String?,
     );
   }
 }

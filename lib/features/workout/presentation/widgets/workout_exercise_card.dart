@@ -60,7 +60,11 @@ class WorkoutExerciseCard extends StatelessWidget {
         return Material(
           color: Colors.transparent,
           child: InkWell(
-            onTap: () => ExerciseDetailModal.show(context, resolvedExercise),
+            onTap: () => ExerciseDetailModal.show(
+              context,
+              resolvedExercise,
+              isCoachAssigned: isCoachAssigned || resolvedExercise.category == 'Coach Prescribed',
+            ),
             borderRadius: BorderRadius.circular(AppRadii.xl),
             child: Container(
               width: double.infinity,
@@ -151,8 +155,17 @@ class WorkoutExerciseCard extends StatelessWidget {
                             ProgressiveOverloadBadge(
                               progression: progression,
                               compact: true,
-                              onTap: () =>
-                                  ExerciseProgressionModal.show(context, title),
+                              onTap: () {
+                                if (isCoachAssigned || resolvedExercise.category == 'Coach Prescribed') {
+                                  ExerciseDetailModal.show(
+                                    context,
+                                    resolvedExercise,
+                                    isCoachAssigned: true,
+                                  );
+                                } else {
+                                  ExerciseProgressionModal.show(context, title);
+                                }
+                              },
                             ),
                           ],
                           const SizedBox(height: AppSpacing.md),

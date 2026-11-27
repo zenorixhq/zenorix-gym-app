@@ -12,6 +12,7 @@ import 'package:fitnessapp/features/profile/services/user_profile_service.dart';
 import 'package:fitnessapp/features/profile/services/wearables_service.dart';
 import 'package:fitnessapp/features/trainer/services/booking_service.dart';
 import 'package:fitnessapp/features/trainer/services/coach_studio_service.dart';
+import 'package:fitnessapp/features/trainer/services/gym_classes_service.dart';
 import 'package:fitnessapp/features/trainer/services/trainer_chat_service.dart';
 import 'package:fitnessapp/features/workout/services/progressive_overload_service.dart';
 import 'package:fitnessapp/features/workout/services/recovery_schedule_service.dart';
@@ -43,6 +44,7 @@ Future<void> main() async {
   await WorkoutLibraryService.initialize();
   await BookingService.initialize();
   await CoachStudioService.initialize();
+  await GymClassesService.initialize();
   await TrainerChatService.initialize();
   await GymSyncService.initialize();
   BadgesService.initialize();

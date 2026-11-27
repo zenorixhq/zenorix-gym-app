@@ -2,6 +2,7 @@ import 'package:fitnessapp/app/routes.dart';
 import 'package:fitnessapp/app/theme/app_colors.dart';
 import 'package:fitnessapp/app/theme/app_radii.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
+import 'package:fitnessapp/features/trainer/services/coach_studio_service.dart';
 import 'package:fitnessapp/features/workout/models/workout_exercise.dart';
 import 'package:fitnessapp/features/workout/models/workout_program.dart';
 import 'package:fitnessapp/features/workout/presentation/widgets/exercise_detail_modal.dart';
@@ -622,33 +623,78 @@ class _WorkoutProgramCard extends StatelessWidget {
                               ),
                             ],
                           ),
-                          GestureDetector(
-                            onTap: () {
-                              WorkoutLibraryService.toggleBookmark(program.id);
-                            },
-                            child: Container(
-                              width: 36,
-                              height: 36,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: Colors.black.withValues(alpha: 0.5),
-                                border: Border.all(
-                                    color: isBookmarked
-                                        ? AppColors.purpleBright
-                                        : Colors.white24),
-                              ),
-                              child: Center(
-                                child: HugeIcon(
-                                  icon: isBookmarked
-                                      ? HugeIcons.strokeRoundedBookmark02
-                                      : HugeIcons.strokeRoundedBookmark01,
-                                  size: 18,
-                                  color: isBookmarked
-                                      ? AppColors.purpleBright
-                                      : AppColors.white,
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              GestureDetector(
+                                onTap: () async {
+                                  await CoachStudioService.addProgramToUpcoming(program);
+                                  if (context.mounted) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(
+                                        content: Text('Added "${program.title}" to Upcoming Plans!'),
+                                        backgroundColor: const Color(0xFF10B981),
+                                        behavior: SnackBarBehavior.floating,
+                                        duration: const Duration(seconds: 2),
+                                      ),
+                                    );
+                                  }
+                                },
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                  decoration: BoxDecoration(
+                                    color: Colors.black.withValues(alpha: 0.5),
+                                    borderRadius: BorderRadius.circular(16),
+                                    border: Border.all(color: Colors.white24),
+                                  ),
+                                  child: const Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(Icons.playlist_add_rounded, size: 16, color: Colors.white),
+                                      SizedBox(width: 4),
+                                      Text(
+                                        'Add',
+                                        style: TextStyle(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w700,
+                                          color: Colors.white,
+                                          fontFamily: 'ClashDisplay',
+                                        ),
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               ),
-                            ),
+                              const SizedBox(width: 8),
+                              GestureDetector(
+                                onTap: () {
+                                  WorkoutLibraryService.toggleBookmark(program.id);
+                                },
+                                child: Container(
+                                  width: 36,
+                                  height: 36,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: Colors.black.withValues(alpha: 0.5),
+                                    border: Border.all(
+                                        color: isBookmarked
+                                            ? AppColors.purpleBright
+                                            : Colors.white24),
+                                  ),
+                                  child: Center(
+                                    child: HugeIcon(
+                                      icon: isBookmarked
+                                          ? HugeIcons.strokeRoundedBookmark02
+                                          : HugeIcons.strokeRoundedBookmark01,
+                                      size: 18,
+                                      color: isBookmarked
+                                          ? AppColors.purpleBright
+                                          : AppColors.white,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
                         ],
                       ),

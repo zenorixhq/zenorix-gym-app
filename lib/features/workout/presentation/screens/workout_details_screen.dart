@@ -416,20 +416,65 @@ class _WorkoutDetailsScreenState extends State<WorkoutDetailsScreen> {
                       radius: AppRadii.lg,
                       onTap: _assignPlan,
                     )
-                  : ProActionButton(
-                      text: 'Start Workout',
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.xxl,
-                        vertical: AppSpacing.lg,
-                      ),
-                      fontSize: 16,
-                      radius: AppRadii.lg,
-                      onTap: () {
-                        context.push(
-                          AppRoutes.workoutSession,
-                          extra: _currentProgram,
-                        );
-                      },
+                  : Row(
+                      children: [
+                        Expanded(
+                          flex: 5,
+                          child: OutlinedButton.icon(
+                            onPressed: () async {
+                              await CoachStudioService.addProgramToUpcoming(_currentProgram);
+                              if (mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(
+                                      'Added "${_currentProgram.title}" to your Upcoming Plans!',
+                                    ),
+                                    backgroundColor: const Color(0xFF10B981),
+                                    behavior: SnackBarBehavior.floating,
+                                  ),
+                                );
+                              }
+                            },
+                            icon: const Icon(Icons.playlist_add_rounded, size: 20, color: Color(0xFF7C3AED)),
+                            label: const Text(
+                              'Add to Plans',
+                              style: TextStyle(
+                                fontFamily: 'ClashDisplay',
+                                fontSize: 14,
+                                fontWeight: FontWeight.w700,
+                                color: Color(0xFF7C3AED),
+                              ),
+                            ),
+                            style: OutlinedButton.styleFrom(
+                              backgroundColor: Colors.white,
+                              side: const BorderSide(color: Color(0xFFDDD6FE), width: 1.5),
+                              padding: const EdgeInsets.symmetric(vertical: 16),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(AppRadii.lg),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          flex: 6,
+                          child: ProActionButton(
+                            text: 'Start Workout',
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: AppSpacing.md,
+                              vertical: AppSpacing.lg,
+                            ),
+                            fontSize: 15,
+                            radius: AppRadii.lg,
+                            onTap: () {
+                              context.push(
+                                AppRoutes.workoutSession,
+                                extra: _currentProgram,
+                              );
+                            },
+                          ),
+                        ),
+                      ],
                     ),
             ),
           ),

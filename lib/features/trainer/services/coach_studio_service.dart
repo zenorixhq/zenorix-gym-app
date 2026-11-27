@@ -995,6 +995,34 @@ class CoachStudioService {
     await _persist();
   }
 
+  /// Add all exercises of a workout program to client's upcoming workouts
+  static Future<void> addProgramToUpcoming(WorkoutProgram program, {int memberId = 0}) async {
+    final list = List<CoachMember>.from(membersNotifier.value);
+    final idx = list.indexWhere((m) => m.id == memberId);
+    if (idx == -1) return;
+
+    final upcoming = List<CoachUpcomingWorkout>.from(list[idx].upcomingWorkouts);
+    for (final ex in program.exercises) {
+      final (s, r) = resolveDefaultSetsRepsForExercise(ex.title);
+      final rawWeight = ex.recommendedWeight.replaceAll(RegExp(r'[^0-9.]'), '').trim();
+      final w = rawWeight.isNotEmpty
+          ? rawWeight
+          : resolveDefaultWeightForExercise(ex.title, fallback: 'Bodyweight');
+      upcoming.add(CoachUpcomingWorkout(
+        name: ex.title,
+        date: _dateToday(),
+        sets: ex.sets.isNotEmpty ? ex.sets.replaceAll(RegExp(r'[^0-9]'), '') : s,
+        reps: ex.reps.isNotEmpty ? ex.reps.replaceAll(RegExp(r'[^0-9]'), '') : r,
+        weight: w,
+      ));
+    }
+
+    list[idx] = list[idx].copyWith(upcomingWorkouts: upcoming);
+    membersNotifier.value = list;
+    await _persist();
+    await GymSyncService.broadcast('upcoming_workout_added');
+  }
+
   /// Delete upcoming workout/plan for a client
   static Future<void> deleteUpcomingWorkout({
     required int memberId,

@@ -11,6 +11,7 @@ import 'package:fitnessapp/features/trainer/presentation/widgets/coach_assign_pr
 import 'package:fitnessapp/features/trainer/presentation/widgets/coach_earnings_dialog.dart';
 import 'package:fitnessapp/features/trainer/presentation/widgets/coach_header.dart';
 import 'package:fitnessapp/features/trainer/presentation/widgets/coach_member_profile_view.dart';
+import 'package:fitnessapp/features/trainer/presentation/widgets/coach_post_session_dialog.dart';
 import 'package:fitnessapp/features/trainer/presentation/widgets/coach_session_dialog.dart';
 import 'package:fitnessapp/features/trainer/services/coach_studio_service.dart';
 import 'package:fitnessapp/features/workout/models/workout_program.dart';
@@ -425,7 +426,15 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
                 builder: (context) {
                   final now = DateTime.now();
                   final todayStr = '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
-                  final todaySessions = sessions.where((s) => s.status != 'Cancelled' && (s.date.isEmpty || s.date == todayStr)).toList();
+                  final todaySessions = sessions.where((s) {
+                    if (s.status == 'Cancelled') return false;
+                    if (s.instructor != null &&
+                        s.instructor!.isNotEmpty &&
+                        !s.instructor!.toLowerCase().contains('georgia')) {
+                      return false;
+                    }
+                    return s.date.isEmpty || s.date == todayStr;
+                  }).toList();
                   final todayNextIndex = todaySessions.indexWhere((s) => !s.isCompleted);
 
                   final activeSession = todayNextIndex >= 0 ? todaySessions[todayNextIndex] : null;
@@ -749,6 +758,11 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
             return false;
           }
           if (s.status == 'Cancelled') return false;
+          if (s.instructor != null &&
+              s.instructor!.isNotEmpty &&
+              !s.instructor!.toLowerCase().contains('georgia')) {
+            return false;
+          }
           if (s.date.isNotEmpty) return s.date == selectedDateStr;
           return _selectedDayIndex == todayIndex;
         }).toList();
@@ -783,6 +797,26 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
                           ),
                         ),
                       ),
+                      ElevatedButton.icon(
+                        onPressed: () => CoachPostSessionDialog.show(context),
+                        icon: const Icon(Icons.add_rounded, size: 16),
+                        label: const Text(
+                          'Post Session',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            fontFamily: 'ClashDisplay',
+                          ),
+                        ),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFF7C3AED),
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                          elevation: 0,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
                       Container(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 10,
