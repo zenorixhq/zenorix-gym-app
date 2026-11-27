@@ -14,6 +14,7 @@ import 'package:fitnessapp/features/profile/presentation/screens/profile_screen.
 import 'package:fitnessapp/features/splash/presentation/screens/splash_screen.dart';
 import 'package:fitnessapp/features/trainer/data/gym_classes_data.dart';
 import 'package:fitnessapp/features/trainer/models/coach_studio_models.dart';
+import 'package:fitnessapp/features/trainer/presentation/screens/coach_profile_screen.dart';
 import 'package:fitnessapp/features/trainer/presentation/screens/coach_studio_screen.dart';
 import 'package:fitnessapp/features/trainer/presentation/screens/trainer_chat_screen.dart';
 import 'package:fitnessapp/features/trainer/presentation/screens/trainer_details_screen.dart';
@@ -42,6 +43,7 @@ class AppRoutes {
   static const String addFood = '/add-food';
   static const String foodDetails = '/food-details';
   static const String profile = '/profile';
+  static const String coachProfile = '/coach-profile';
   static const trainerDetails = '/trainer-details';
   static const trainerChat = '/trainer-chat';
   static const community = '/community';
@@ -59,6 +61,10 @@ class AppRoutes {
       GoRoute(
         path: splash,
         builder: (context, state) => const SplashScreen(),
+      ),
+      GoRoute(
+        path: coachProfile,
+        builder: (context, state) => const CoachProfileScreen(),
       ),
       GoRoute(
         path: coachStudio,

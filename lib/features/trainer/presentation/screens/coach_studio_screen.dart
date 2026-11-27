@@ -11,7 +11,6 @@ import 'package:fitnessapp/features/trainer/presentation/widgets/coach_assign_pr
 import 'package:fitnessapp/features/trainer/presentation/widgets/coach_earnings_dialog.dart';
 import 'package:fitnessapp/features/trainer/presentation/widgets/coach_header.dart';
 import 'package:fitnessapp/features/trainer/presentation/widgets/coach_member_profile_view.dart';
-import 'package:fitnessapp/features/trainer/presentation/widgets/coach_profile_modal.dart';
 import 'package:fitnessapp/features/trainer/presentation/widgets/coach_session_dialog.dart';
 import 'package:fitnessapp/features/trainer/services/coach_studio_service.dart';
 import 'package:fitnessapp/features/workout/models/workout_program.dart';
@@ -143,7 +142,12 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
                       padding: const EdgeInsets.fromLTRB(AppSpacing.xl, AppSpacing.lg, AppSpacing.xl, AppSpacing.xs),
                       child: CoachHeader(
                         coachName: coachName,
-                        onTapProfile: () => CoachProfileModal.show(context, onSelectTab: _switchTab),
+                        onTapProfile: () async {
+                          final selectedTab = await context.push<int>(AppRoutes.coachProfile);
+                          if (selectedTab != null && mounted) {
+                            _switchTab(selectedTab);
+                          }
+                        },
                         onTapCalendar: () => _switchTab(1),
                         onTapAlerts: () => CoachAlertsDialog.show(context),
                       ),

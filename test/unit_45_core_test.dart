@@ -10,6 +10,7 @@ import 'package:fitnessapp/features/trainer/services/coach_studio_service.dart';
 import 'package:fitnessapp/features/trainer/services/trainer_chat_service.dart';
 import 'package:fitnessapp/features/workout/models/exercise_progression.dart';
 import 'package:fitnessapp/features/splash/presentation/screens/splash_screen.dart';
+import 'package:fitnessapp/features/trainer/presentation/screens/coach_profile_screen.dart';
 import 'package:fitnessapp/shared/widgets/unit45_loading_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -414,6 +415,21 @@ void main() {
       expect(find.text('Residential Address / City'), findsOneWidget);
       expect(find.text('Assigned Gym Branch'), findsOneWidget);
       expect(find.text('Save Profile'), findsOneWidget);
+    });
+
+    testWidgets('CoachProfileScreen renders full-page profile with uppercase EDIT chip and matching menu tiles', (tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: CoachProfileScreen(),
+        ),
+      );
+
+      expect(find.text('Profile'), findsOneWidget);
+      expect(find.text('EDIT'), findsOneWidget);
+      expect(find.text('PHOTO & CROP'), findsOneWidget);
+      expect(find.text('Edit Profile Information'), findsOneWidget);
+      expect(find.text('Trainer Accreditation'), findsOneWidget);
+      expect(find.text('COACH ACTIVE'), findsOneWidget);
     });
   });
 }

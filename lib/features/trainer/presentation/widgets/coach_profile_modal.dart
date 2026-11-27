@@ -19,13 +19,11 @@ class CoachProfileModal extends StatelessWidget {
 
   const CoachProfileModal({super.key, required this.onSelectTab});
 
-  static Future<void> show(BuildContext context, {required ValueChanged<int> onSelectTab}) {
-    return showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) => CoachProfileModal(onSelectTab: onSelectTab),
-    );
+  static Future<void> show(BuildContext context, {required ValueChanged<int> onSelectTab}) async {
+    final selectedTab = await context.push<int>(AppRoutes.coachProfile);
+    if (selectedTab != null) {
+      onSelectTab(selectedTab);
+    }
   }
 
   @override
@@ -231,7 +229,7 @@ class CoachProfileModal extends StatelessWidget {
                                               Icon(Icons.crop_rotate_rounded, size: 13, color: Color(0xFF7C3AED)),
                                               SizedBox(width: 4),
                                               Text(
-                                                'Photo & Crop',
+                                                'PHOTO & CROP',
                                                 style: TextStyle(
                                                   fontSize: 11,
                                                   fontWeight: FontWeight.w700,
@@ -259,7 +257,7 @@ class CoachProfileModal extends StatelessWidget {
                                               Icon(Icons.edit_rounded, size: 13, color: Color(0xFF6D28D9)),
                                               SizedBox(width: 4),
                                               Text(
-                                                'Edit',
+                                                'EDIT',
                                                 style: TextStyle(
                                                   fontSize: 11,
                                                   fontWeight: FontWeight.w700,
@@ -328,8 +326,8 @@ class CoachProfileModal extends StatelessWidget {
                               icon: Icons.edit_note_rounded,
                               iconColor: const Color(0xFF7C3AED),
                               iconBg: const Color(0xFFEDE9FE),
-                              title: 'Edit Coach Profile',
-                              subtitle: 'Update name, phone, branch & disciplines',
+                              title: 'Edit Profile Information',
+                              subtitle: 'Name, phone, branch & coaching specializations',
                               onTap: () => EditProfileModal.show(context, isTrainer: true),
                             ),
                             ProfileMenuTile(
