@@ -71,11 +71,11 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
       await Future.wait([
         CoachStudioService.initialize(),
         NutritionService.fetchTodayMealLogs(),
-      ]);
+      ]).timeout(const Duration(seconds: 3));
     } catch (_) {}
     final elapsed = sw.elapsedMilliseconds;
-    if (elapsed < 1400) {
-      await Future.delayed(Duration(milliseconds: 1400 - elapsed));
+    if (elapsed < 1200) {
+      await Future.delayed(Duration(milliseconds: 1200 - elapsed));
     }
     if (mounted) {
       setState(() {
@@ -115,22 +115,30 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
 
   @override
   Widget build(BuildContext context) {
-    if (_isLoading) {
-      return const Scaffold(
-        backgroundColor: Color(0xFF090A0B),
-        body: Unit45LoadingWidget(),
-      );
-    }
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 450),
+      switchInCurve: Curves.easeOut,
+      switchOutCurve: Curves.easeOut,
+      transitionBuilder: (child, animation) => FadeTransition(
+        opacity: animation,
+        child: child,
+      ),
+      child: _isLoading
+          ? const Scaffold(
+              key: ValueKey('coach-loading'),
+              backgroundColor: Color(0xFF090A0B),
+              body: Unit45LoadingWidget(),
+            )
+          : ValueListenableBuilder<UserProfile>(
+              key: const ValueKey('coach-content'),
+              valueListenable: UserProfileService.profileNotifier,
+              builder: (context, userProfile, _) {
+                final rawName = userProfile.fullName.trim();
+                final coachName = rawName.toLowerCase().startsWith('coach')
+                    ? rawName
+                    : 'Coach $rawName';
 
-    return ValueListenableBuilder<UserProfile>(
-      valueListenable: UserProfileService.profileNotifier,
-      builder: (context, userProfile, _) {
-        final rawName = userProfile.fullName.trim();
-        final coachName = rawName.toLowerCase().startsWith('coach')
-            ? rawName
-            : 'Coach $rawName';
-
-        return Scaffold(
+                return Scaffold(
           backgroundColor: const Color(0xFFF7F7F7),
           body: SafeArea(
             child: Stack(
@@ -244,6 +252,7 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
       ),
     );
       },
+    ),
     );
   }
 

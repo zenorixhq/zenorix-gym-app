@@ -126,112 +126,13 @@ class TrainerChatService {
     );
 
     final current = Map<String, List<ChatMessage>>.from(messagesNotifier.value);
-    final list = List<ChatMessage>.from(current[conversationId] ?? []);
+    final list = List<ChatMessage>.from(
+      current[conversationId] ?? getSeedMessagesFor(conversationId),
+    );
     list.add(newMsg);
     current[conversationId] = list;
     messagesNotifier.value = current;
     await _persist(conversationId, list);
-
-    if (sender == 'user') {
-      // Simulate coach reading and replying to client
-      _simulateCoachReply(conversationId, cleanText);
-    } else {
-      // Simulate client reading and replying to coach
-      _simulateClientReply(conversationId, cleanText, clientName: otherPartyName ?? 'Member');
-    }
-  }
-
-  static void _simulateCoachReply(String conversationId, String userPrompt) {
-    Future.delayed(const Duration(milliseconds: 1400), () async {
-      final replyText = _generateCoachResponse(conversationId, userPrompt);
-      final coachMsg = ChatMessage(
-        id: 'msg_${DateTime.now().millisecondsSinceEpoch}_coach',
-        trainerId: conversationId,
-        sender: 'trainer',
-        senderName: 'Coach Georgia',
-        text: replyText,
-        timestamp: DateTime.now(),
-        isRead: true,
-      );
-
-      final current =
-          Map<String, List<ChatMessage>>.from(messagesNotifier.value);
-      final list = List<ChatMessage>.from(current[conversationId] ?? []);
-      list.add(coachMsg);
-      current[conversationId] = list;
-      messagesNotifier.value = current;
-      await _persist(conversationId, list);
-    });
-  }
-
-  static void _simulateClientReply(String conversationId, String coachPrompt, {required String clientName}) {
-    Future.delayed(const Duration(milliseconds: 1500), () async {
-      final replyText = _generateClientResponse(clientName, coachPrompt);
-      final clientMsg = ChatMessage(
-        id: 'msg_${DateTime.now().millisecondsSinceEpoch}_client',
-        trainerId: conversationId,
-        sender: 'user',
-        senderName: clientName,
-        text: replyText,
-        timestamp: DateTime.now(),
-        isRead: true,
-      );
-
-      final current =
-          Map<String, List<ChatMessage>>.from(messagesNotifier.value);
-      final list = List<ChatMessage>.from(current[conversationId] ?? []);
-      list.add(clientMsg);
-      current[conversationId] = list;
-      messagesNotifier.value = current;
-      await _persist(conversationId, list);
-    });
-  }
-
-  static String _generateClientResponse(String clientName, String text) {
-    final lower = text.toLowerCase();
-    if (lower.contains('protein') || lower.contains('food') || lower.contains('diet') || lower.contains('eat') || lower.contains('meal') || lower.contains('calorie')) {
-      return 'Logged all my meals in the nutrition tracker! Hit my protein target today. 🥗💪';
-    }
-    if (lower.contains('form') || lower.contains('squat') || lower.contains('bench') || lower.contains('deadlift') || lower.contains('cue') || lower.contains('technique')) {
-      return 'Understood Coach! I will focus on controlled eccentrics and proper bracing next session.';
-    }
-    if (lower.contains('rest') || lower.contains('recover') || lower.contains('sore') || lower.contains('sleep') || lower.contains('mobility')) {
-      return 'Thanks for checking in Coach! Doing some foam rolling and getting 8 hours of sleep tonight.';
-    }
-    if (lower.contains('plan') || lower.contains('program') || lower.contains('workout') || lower.contains('routine')) {
-      return 'Just saw the updated workout plan in the app! Looking forward to testing it on the gym floor.';
-    }
-    if (lower.contains('great') || lower.contains('fire') || lower.contains('good') || lower.contains('proud') || lower.contains('strong') || lower.contains('nice')) {
-      return 'Thank you Coach Georgia! Felt strong today, appreciate the guidance! 🔥🙌';
-    }
-    return 'Understood Coach Georgia! See you on the gym floor for our next session. 🙌';
-  }
-
-  static String _generateCoachResponse(String conversationId, String text) {
-    final lower = text.toLowerCase();
-
-    if (lower.contains('sore') || lower.contains('pain') || lower.contains('hurt')) {
-      return 'Take it easy today! Foam roll, do 10 mins of gentle mobility, and hydrate. We can lower the working weights when we hit the gym floor.';
-    }
-    if (lower.contains('food') || lower.contains('diet') || lower.contains('protein') || lower.contains('eat') || lower.contains('calorie')) {
-      return 'Aim for 1.6-2g of protein per kg of bodyweight! Keep your carbs centered around your workout window for maximum glycogen replenishment.';
-    }
-    if (lower.contains('ready') || lower.contains('time') || lower.contains('slot') || lower.contains('tomorrow')) {
-      return 'Locked in on my schedule! Bring your lifting shoes, water bottle, and get 8 hours of solid sleep tonight. See you on the floor! 💪';
-    }
-    if (lower.contains('hi') || lower.contains('hey') || lower.contains('hello')) {
-      return 'Hey there! How is your training feeling this week? Any PRs or exercises you want to hone in on?';
-    }
-
-    if (conversationId.contains('alex')) {
-      return 'Keep that heart rate up! Interval recovery is where the cardiovascular adaptation happens. Finish strong! ⚡';
-    } else if (conversationId.contains('elena')) {
-      return 'Remember to breathe through every movement. Mobility creates longevity in your strength training. Namaste! 🧘‍♀️';
-    } else if (conversationId.contains('marcus')) {
-      return 'Maintain your cadence and push through the threshold resistance! See you in the saddle. 🚴‍♂️';
-    } else {
-      return 'Great focus! Remember: progressive overload is about consistent form, not just adding weight every session. You got this! 🏋️‍♀️';
-    }
   }
 
   static Future<void> _persist(String conversationId, List<ChatMessage> list) async {

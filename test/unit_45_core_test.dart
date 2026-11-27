@@ -19,6 +19,8 @@ import 'package:fitnessapp/features/workout/services/progressive_overload_servic
 import 'package:fitnessapp/features/workout/services/workout_library_service.dart';
 import 'package:fitnessapp/features/splash/presentation/screens/splash_screen.dart';
 import 'package:fitnessapp/features/trainer/presentation/screens/coach_profile_screen.dart';
+import 'package:fitnessapp/shared/layout/main_screen.dart';
+import 'package:fitnessapp/shared/widgets/app_bottom_navbar.dart';
 import 'package:fitnessapp/shared/widgets/unit45_loading_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -711,14 +713,76 @@ void main() {
       await tester.tap(find.text('Add to Plan'));
       await tester.pumpAndSettle();
 
+      // Instant in-modal confirmation banner & confirmed button state prevent duplicate taps
+      expect(find.text('Added to Plan'), findsOneWidget);
+      expect(find.text('Added "Romanian Deadlift (RDL)" to your Upcoming Plans!'), findsOneWidget);
+
       final member = CoachStudioService.membersNotifier.value.firstWhere((m) => m.id == 0);
-      final added = member.upcomingWorkouts.lastWhere(
-        (u) => u.name == 'Romanian Deadlift (RDL)',
-      );
+      final addedList = member.upcomingWorkouts
+          .where((u) => u.name == 'Romanian Deadlift (RDL)')
+          .toList();
+      expect(addedList.length, 1);
+      final added = addedList.last;
       expect(added.weight, '10');
       expect(added.sets, '3');
       expect(added.reps, '12');
       expect(added.isCoachPrescribed, isFalse);
+
+      // Tapping again does not duplicate
+      await tester.tap(find.text('Added to Plan'));
+      await tester.pumpAndSettle();
+      final afterSecondTap = CoachStudioService.membersNotifier.value
+          .firstWhere((m) => m.id == 0)
+          .upcomingWorkouts
+          .where((u) => u.name == 'Romanian Deadlift (RDL)')
+          .toList();
+      expect(afterSecondTap.length, 1);
+    });
+
+    test('TrainerChatService.sendMessage does not trigger auto-reply from trainer', () async {
+      SharedPreferences.setMockInitialValues({});
+      await TrainerChatService.initialize();
+
+      const convId = 'trainer-georgia_no_auto_reply_test';
+      final initialCount = TrainerChatService.getMessages(convId).length;
+
+      await TrainerChatService.sendMessage(
+        trainerId: convId,
+        text: 'hi',
+        sender: 'user',
+        senderName: 'Anagh Sanil',
+      );
+
+      // Wait longer than the old 1400ms simulated reply delay
+      await Future.delayed(const Duration(milliseconds: 1700));
+
+      final afterMsgs = TrainerChatService.getMessages(convId);
+      expect(afterMsgs.length, initialCount + 1);
+      expect(afterMsgs.last.text, 'hi');
+      expect(afterMsgs.last.sender, 'user');
+    });
+
+    testWidgets('MainScreen hides bottom navbar while loading and reveals tabs after fade-out', (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      await CoachStudioService.initialize();
+
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: MainScreen(),
+        ),
+      );
+
+      // While loading: Unit45LoadingWidget is visible, AppBottomNavbar is NOT shown or hidden behind
+      expect(find.byType(Unit45LoadingWidget), findsOneWidget);
+      expect(find.byType(AppBottomNavbar), findsNothing);
+
+      // Wait for initial load + fade-out transition (max 3s + 450ms)
+      await tester.pump(const Duration(seconds: 4));
+      await tester.pump(const Duration(milliseconds: 600));
+
+      // Loading screen is completely gone and bottom navbar + Home are visible
+      expect(find.byType(Unit45LoadingWidget), findsNothing);
+      expect(find.byType(AppBottomNavbar), findsOneWidget);
     });
   });
 }

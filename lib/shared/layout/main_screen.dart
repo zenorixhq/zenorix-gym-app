@@ -1,8 +1,12 @@
 import 'package:fitnessapp/features/inbody/presentation/screens/inbody_screen.dart';
 import 'package:fitnessapp/features/nutrition/presentation/screens/nutrition_screen.dart';
+import 'package:fitnessapp/features/nutrition/services/nutrition_service.dart';
+import 'package:fitnessapp/features/trainer/services/booking_service.dart';
 import 'package:fitnessapp/features/workout/presentation/screens/workout_screen.dart';
+import 'package:fitnessapp/features/workout/services/workout_service.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
 import 'package:fitnessapp/shared/widgets/native_tab_transition.dart';
+import 'package:fitnessapp/shared/widgets/unit45_loading_screen.dart';
 import 'package:flutter/material.dart';
 import '../../features/home/presentation/screens/home_screen.dart';
 import '../widgets/app_bottom_navbar.dart';
@@ -18,11 +22,35 @@ class MainScreen extends StatefulWidget {
 
 class _MainScreenState extends State<MainScreen> {
   late int currentIndex;
+  bool _isLoading = true;
 
   @override
   void initState() {
     super.initState();
     currentIndex = widget.initialIndex;
+    _loadInitialData();
+  }
+
+  Future<void> _loadInitialData() async {
+    final stopwatch = Stopwatch()..start();
+    try {
+      await Future.wait([
+        NutritionService.fetchTodayMealLogs(),
+        WorkoutService.fetchRecentWorkouts(),
+        BookingService.fetchMyBookings(),
+      ]).timeout(const Duration(seconds: 3));
+    } catch (_) {}
+
+    final elapsed = stopwatch.elapsedMilliseconds;
+    if (elapsed < 1200) {
+      await Future.delayed(Duration(milliseconds: 1200 - elapsed));
+    }
+
+    if (mounted) {
+      setState(() {
+        _isLoading = false;
+      });
+    }
   }
 
   @override
@@ -37,55 +65,69 @@ class _MainScreenState extends State<MainScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: Stack(
-        children: [
-          // SCREEN CONTENT (App-only smooth tab transitions)
-          NativeIndexedTabTransition(
-            currentIndex: currentIndex,
-            child: IndexedStack(
-              index: currentIndex,
-              children: [
-                HomeScreen(
-                  onNavigateToInbody: () {
-                    setState(() {
-                      currentIndex = 1;
-                    });
-                  },
-                  onNavigateToNutrition: () {
-                    setState(() {
-                      currentIndex = 3;
-                    });
-                  },
-                ),
-                const InbodyScreen(),
-                const WorkoutScreen(),
-                NutritionScreen(key: ValueKey('nutrition-$currentIndex')),
-              ],
-            ),
-          ),
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 450),
+      switchInCurve: Curves.easeOut,
+      switchOutCurve: Curves.easeOut,
+      transitionBuilder: (child, animation) => FadeTransition(
+        opacity: animation,
+        child: child,
+      ),
+      child: _isLoading
+          ? const Scaffold(
+              key: ValueKey('main-loading'),
+              backgroundColor: Color(0xFF090A0B),
+              body: Unit45LoadingWidget(),
+            )
+          : Scaffold(
+              key: const ValueKey('main-content'),
+              body: Stack(
+                children: [
+                  // SCREEN CONTENT (App-only smooth tab transitions)
+                  NativeIndexedTabTransition(
+                    currentIndex: currentIndex,
+                    child: IndexedStack(
+                      index: currentIndex,
+                      children: [
+                        HomeScreen(
+                          onNavigateToInbody: () {
+                            setState(() {
+                              currentIndex = 1;
+                            });
+                          },
+                          onNavigateToNutrition: () {
+                            setState(() {
+                              currentIndex = 3;
+                            });
+                          },
+                        ),
+                        const InbodyScreen(),
+                        const WorkoutScreen(),
+                        NutritionScreen(key: ValueKey('nutrition-$currentIndex')),
+                      ],
+                    ),
+                  ),
 
-          // FLOATING NAVBAR
-          Positioned(
-            left: AppSpacing.xl,
-            right: AppSpacing.xl,
-            bottom: 0,
-
-            child: SafeArea(
-              minimum: const EdgeInsets.only(bottom: AppSpacing.xl),
-
-              child: AppBottomNavbar(
-                currentIndex: currentIndex,
-                onTap: (index) {
-                  setState(() {
-                    currentIndex = index;
-                  });
-                },
+                  // FLOATING NAVBAR (Rendered only once loading completes)
+                  Positioned(
+                    left: AppSpacing.xl,
+                    right: AppSpacing.xl,
+                    bottom: 0,
+                    child: SafeArea(
+                      minimum: const EdgeInsets.only(bottom: AppSpacing.xl),
+                      child: AppBottomNavbar(
+                        currentIndex: currentIndex,
+                        onTap: (index) {
+                          setState(() {
+                            currentIndex = index;
+                          });
+                        },
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
-          ),
-        ],
-      ),
     );
   }
 }

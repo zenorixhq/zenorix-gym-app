@@ -61,6 +61,7 @@ class AppRoutes {
     required String path,
     String? Function(BuildContext, GoRouterState)? redirect,
     required Widget Function(BuildContext, GoRouterState) builder,
+    bool fadeOnly = false,
   }) {
     return GoRoute(
       path: path,
@@ -72,7 +73,7 @@ class AppRoutes {
               return CustomTransitionPage<void>(
                 key: state.pageKey,
                 child: builder(context, state),
-                transitionDuration: const Duration(milliseconds: 300),
+                transitionDuration: Duration(milliseconds: fadeOnly ? 450 : 300),
                 reverseTransitionDuration: const Duration(milliseconds: 260),
                 transitionsBuilder:
                     (context, animation, secondaryAnimation, child) {
@@ -81,6 +82,12 @@ class AppRoutes {
                     curve: Curves.easeOutCubic,
                     reverseCurve: Curves.easeInCubic,
                   );
+                  if (fadeOnly) {
+                    return FadeTransition(
+                      opacity: Tween<double>(begin: 0.0, end: 1.0).animate(curved),
+                      child: child,
+                    );
+                  }
                   return FadeTransition(
                     opacity: Tween<double>(begin: 0.0, end: 1.0).animate(curved),
                     child: SlideTransition(
@@ -103,6 +110,7 @@ class AppRoutes {
     routes: [
       _buildRoute(
         path: splash,
+        fadeOnly: true,
         builder: (context, state) => const SplashScreen(),
       ),
       _buildRoute(
@@ -111,6 +119,7 @@ class AppRoutes {
       ),
       _buildRoute(
         path: coachStudio,
+        fadeOnly: true,
         redirect: (context, state) {
           if (AuthService.isAuthenticated && !AuthService.isTrainer) {
             return AppRoutes.home;
@@ -124,6 +133,7 @@ class AppRoutes {
       ),
       _buildRoute(
         path: login,
+        fadeOnly: true,
         builder: (context, state) => const LoginScreen(),
       ),
       _buildRoute(
@@ -132,6 +142,7 @@ class AppRoutes {
       ),
       _buildRoute(
         path: '/',
+        fadeOnly: true,
         redirect: (context, state) {
           if (AuthService.isAuthenticated && AuthService.isTrainer) {
             return AppRoutes.coachStudio;

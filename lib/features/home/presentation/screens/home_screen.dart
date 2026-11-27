@@ -11,7 +11,6 @@ import 'package:fitnessapp/features/nutrition/services/nutrition_service.dart';
 import 'package:fitnessapp/features/profile/services/user_profile_service.dart';
 import 'package:fitnessapp/features/trainer/services/booking_service.dart';
 import 'package:fitnessapp/features/workout/services/workout_service.dart';
-import 'package:fitnessapp/shared/widgets/unit45_loading_screen.dart';
 import 'package:flutter/material.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -29,54 +28,25 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   bool hasNotification = true;
-  bool _isLoading = true;
 
-  @override
-  void initState() {
-    super.initState();
-    _loadData();
-  }
-
-  Future<void> _loadData() async {
-    final stopwatch = Stopwatch()..start();
+  Future<void> _refreshData() async {
     try {
       await Future.wait([
         NutritionService.fetchTodayMealLogs(),
         WorkoutService.fetchRecentWorkouts(),
         BookingService.fetchMyBookings(),
-      ]);
+      ]).timeout(const Duration(seconds: 4));
     } catch (_) {}
-
-    final elapsed = stopwatch.elapsedMilliseconds;
-    if (elapsed < 1400) {
-      await Future.delayed(Duration(milliseconds: 1400 - elapsed));
-    }
-
-    if (mounted) {
-      setState(() {
-        _isLoading = false;
-      });
-    }
   }
 
   @override
   Widget build(BuildContext context) {
-    if (_isLoading) {
-      return const Scaffold(
-        backgroundColor: Color(0xFF090A0B),
-        body: Unit45LoadingWidget(),
-      );
-    }
-
     return Scaffold(
       body: SafeArea(
         child: RefreshIndicator(
           color: const Color(0xFF7A4DF2),
-          backgroundColor: const Color(0xFF08080A),
-          onRefresh: () async {
-            setState(() => _isLoading = true);
-            await _loadData();
-          },
+          backgroundColor: const Color(0xFF090A0B),
+          onRefresh: _refreshData,
           child: SingleChildScrollView(
             physics: const AlwaysScrollableScrollPhysics(
               parent: BouncingScrollPhysics(),

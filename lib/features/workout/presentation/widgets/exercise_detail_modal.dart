@@ -43,6 +43,8 @@ class _ExerciseDetailModalState extends State<ExerciseDetailModal> {
   int _selectedTab = 0; // 0: Overview, 1: Technique
   bool _isExecutionExpanded = false;
   bool _isMistakesExpanded = false;
+  bool _isAddingToPlan = false;
+  bool _justAddedToPlan = false;
 
   @override
   Widget build(BuildContext context) {
@@ -257,166 +259,259 @@ class _ExerciseDetailModalState extends State<ExerciseDetailModal> {
                   ),
 
                   // Bottom Sticky Action Bar: Add to Plan + Log Workout
-                  Container(
-                    padding: const EdgeInsets.fromLTRB(20, 10, 20, 20),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.04),
-                          blurRadius: 8,
-                          offset: const Offset(0, -3),
+                  Builder(
+                    builder: (context) {
+                      final now = DateTime.now();
+                      final todayStr =
+                          '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+                      final currentMember = members.isNotEmpty
+                          ? members.firstWhere((m) => m.id == 0,
+                              orElse: () => members.first)
+                          : null;
+                      final alreadyInPlanToday = _justAddedToPlan ||
+                          (currentMember?.upcomingWorkouts.any((u) =>
+                                  u.name.toLowerCase().trim() ==
+                                      ex.title.toLowerCase().trim() &&
+                                  (u.date.isEmpty || u.date == todayStr)) ??
+                              false);
+
+                      return Container(
+                        padding: const EdgeInsets.fromLTRB(20, 10, 20, 20),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.04),
+                              blurRadius: 8,
+                              offset: const Offset(0, -3),
+                            ),
+                          ],
                         ),
-                      ],
-                    ),
-                    child: isCoachAssigned
-                        ? Row(
-                            children: [
-                              Expanded(
-                                flex: 4,
-                                child: OutlinedButton(
-                                  onPressed: () => Navigator.of(context).pop(),
-                                  style: OutlinedButton.styleFrom(
-                                    side: const BorderSide(color: Color(0xFFE2E8F0), width: 1.5),
-                                    padding: const EdgeInsets.symmetric(vertical: 15),
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(16),
-                                    ),
-                                  ),
-                                  child: const Text(
-                                    'Close',
-                                    style: TextStyle(
-                                      fontFamily: 'ClashDisplay',
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.w700,
-                                      color: Color(0xFF475569),
-                                    ),
-                                  ),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (!isCoachAssigned && _justAddedToPlan) ...[
+                              Container(
+                                width: double.infinity,
+                                margin: const EdgeInsets.only(bottom: 10),
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 12, vertical: 8),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFECFDF5),
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(
+                                      color: const Color(0xFFA7F3D0)),
                                 ),
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                flex: 6,
-                                child: ElevatedButton.icon(
-                                  onPressed: () => _openLogWorkoutDialog(
-                                    context,
-                                    ex,
-                                    progression,
-                                    displayW,
-                                    displayS,
-                                    displayR,
-                                  ),
-                                  icon: const Icon(Icons.check_circle_outline_rounded, size: 18),
-                                  label: const Text(
-                                    'Log Workout',
-                                    style: TextStyle(
-                                      fontFamily: 'ClashDisplay',
-                                      fontSize: 15,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: const Color(0xFF4C1D95),
-                                    foregroundColor: Colors.white,
-                                    elevation: 0,
-                                    padding: const EdgeInsets.symmetric(vertical: 15),
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(16),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          )
-                        : Row(
-                            children: [
-                              Expanded(
-                                flex: 5,
-                                child: OutlinedButton.icon(
-                                  onPressed: () async {
-                                    final now = DateTime.now();
-                                    final todayStr =
-                                        '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
-                                    final formattedW = displayW > 0
-                                        ? (displayW % 1 == 0
-                                            ? '${displayW.toInt()}'
-                                            : displayW.toStringAsFixed(1))
-                                        : 'Bodyweight';
-                                    await CoachStudioService.addUpcomingWorkout(
-                                      memberId: 0,
-                                      name: ex.title,
-                                      date: todayStr,
-                                      sets: '$displayS',
-                                      reps: '$displayR',
-                                      weight: formattedW,
-                                      isCoachPrescribed: false,
-                                      useExplicitTargets: true,
-                                    );
-                                    if (context.mounted) {
-                                      ScaffoldMessenger.of(context).showSnackBar(
-                                        SnackBar(
-                                          content: Text('Added "${ex.title}" to your Upcoming Plans!'),
-                                          backgroundColor: const Color(0xFF10B981),
-                                          behavior: SnackBarBehavior.floating,
+                                child: Row(
+                                  children: [
+                                    const Icon(Icons.check_circle_rounded,
+                                        size: 16, color: Color(0xFF059669)),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: Text(
+                                        'Added "${ex.title}" to your Upcoming Plans!',
+                                        style: const TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w700,
+                                          color: Color(0xFF065F46),
                                         ),
-                                      );
-                                    }
-                                  },
-                                  icon: const Icon(Icons.playlist_add_rounded, size: 20, color: Color(0xFF7C3AED)),
-                                  label: const Text(
-                                    'Add to Plan',
-                                    style: TextStyle(
-                                      fontFamily: 'ClashDisplay',
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.w700,
-                                      color: Color(0xFF7C3AED),
+                                      ),
                                     ),
-                                  ),
-                                  style: OutlinedButton.styleFrom(
-                                    backgroundColor: Colors.white,
-                                    side: const BorderSide(color: Color(0xFFDDD6FE), width: 1.5),
-                                    padding: const EdgeInsets.symmetric(vertical: 15),
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(16),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                flex: 6,
-                                child: ElevatedButton.icon(
-                                  onPressed: () => _openLogWorkoutDialog(
-                                    context,
-                                    ex,
-                                    progression,
-                                    displayW,
-                                    displayS,
-                                    displayR,
-                                  ),
-                                  icon: const Icon(Icons.check_circle_outline_rounded, size: 18),
-                                  label: const Text(
-                                    'Log Workout',
-                                    style: TextStyle(
-                                      fontFamily: 'ClashDisplay',
-                                      fontSize: 15,
-                                      fontWeight: FontWeight.w700,
-                                      letterSpacing: 0.3,
-                                    ),
-                                  ),
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: const Color(0xFF4C1D95),
-                                    foregroundColor: Colors.white,
-                                    elevation: 0,
-                                    padding: const EdgeInsets.symmetric(vertical: 15),
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(16),
-                                    ),
-                                  ),
+                                  ],
                                 ),
                               ),
                             ],
-                          ),
+                            isCoachAssigned
+                                ? Row(
+                                    children: [
+                                      Expanded(
+                                        flex: 4,
+                                        child: OutlinedButton(
+                                          onPressed: () =>
+                                              Navigator.of(context).pop(),
+                                          style: OutlinedButton.styleFrom(
+                                            side: const BorderSide(
+                                                color: Color(0xFFE2E8F0),
+                                                width: 1.5),
+                                            padding: const EdgeInsets.symmetric(
+                                                vertical: 15),
+                                            shape: RoundedRectangleBorder(
+                                              borderRadius:
+                                                  BorderRadius.circular(16),
+                                            ),
+                                          ),
+                                          child: const Text(
+                                            'Close',
+                                            style: TextStyle(
+                                              fontFamily: 'ClashDisplay',
+                                              fontSize: 14,
+                                              fontWeight: FontWeight.w700,
+                                              color: Color(0xFF475569),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 12),
+                                      Expanded(
+                                        flex: 6,
+                                        child: ElevatedButton.icon(
+                                          onPressed: () => _openLogWorkoutDialog(
+                                            context,
+                                            ex,
+                                            progression,
+                                            displayW,
+                                            displayS,
+                                            displayR,
+                                          ),
+                                          icon: const Icon(
+                                              Icons.check_circle_outline_rounded,
+                                              size: 18),
+                                          label: const Text(
+                                            'Log Workout',
+                                            style: TextStyle(
+                                              fontFamily: 'ClashDisplay',
+                                              fontSize: 15,
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                          ),
+                                          style: ElevatedButton.styleFrom(
+                                            backgroundColor:
+                                                const Color(0xFF4C1D95),
+                                            foregroundColor: Colors.white,
+                                            elevation: 0,
+                                            padding: const EdgeInsets.symmetric(
+                                                vertical: 15),
+                                            shape: RoundedRectangleBorder(
+                                              borderRadius:
+                                                  BorderRadius.circular(16),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  )
+                                : Row(
+                                    children: [
+                                      Expanded(
+                                        flex: 5,
+                                        child: OutlinedButton.icon(
+                                          onPressed: (alreadyInPlanToday ||
+                                                  _isAddingToPlan)
+                                              ? null
+                                              : () async {
+                                                  setState(() =>
+                                                      _isAddingToPlan = true);
+                                                  final formattedW = displayW > 0
+                                                      ? (displayW % 1 == 0
+                                                          ? '${displayW.toInt()}'
+                                                          : displayW
+                                                              .toStringAsFixed(1))
+                                                      : 'Bodyweight';
+                                                  await CoachStudioService
+                                                      .addUpcomingWorkout(
+                                                    memberId: 0,
+                                                    name: ex.title,
+                                                    date: todayStr,
+                                                    sets: '$displayS',
+                                                    reps: '$displayR',
+                                                    weight: formattedW,
+                                                    isCoachPrescribed: false,
+                                                    useExplicitTargets: true,
+                                                  );
+                                                  if (mounted) {
+                                                    setState(() {
+                                                      _isAddingToPlan = false;
+                                                      _justAddedToPlan = true;
+                                                    });
+                                                  }
+                                                },
+                                          icon: Icon(
+                                            alreadyInPlanToday
+                                                ? Icons.check_circle_rounded
+                                                : Icons.playlist_add_rounded,
+                                            size: 20,
+                                            color: alreadyInPlanToday
+                                                ? const Color(0xFF059669)
+                                                : const Color(0xFF7C3AED),
+                                          ),
+                                          label: Text(
+                                            alreadyInPlanToday
+                                                ? 'Added to Plan'
+                                                : 'Add to Plan',
+                                            style: TextStyle(
+                                              fontFamily: 'ClashDisplay',
+                                              fontSize: 14,
+                                              fontWeight: FontWeight.w700,
+                                              color: alreadyInPlanToday
+                                                  ? const Color(0xFF059669)
+                                                  : const Color(0xFF7C3AED),
+                                            ),
+                                          ),
+                                          style: OutlinedButton.styleFrom(
+                                            backgroundColor: alreadyInPlanToday
+                                                ? const Color(0xFFECFDF5)
+                                                : Colors.white,
+                                            disabledBackgroundColor:
+                                                const Color(0xFFECFDF5),
+                                            side: BorderSide(
+                                              color: alreadyInPlanToday
+                                                  ? const Color(0xFFA7F3D0)
+                                                  : const Color(0xFFDDD6FE),
+                                              width: 1.5,
+                                            ),
+                                            padding: const EdgeInsets.symmetric(
+                                                vertical: 15),
+                                            shape: RoundedRectangleBorder(
+                                              borderRadius:
+                                                  BorderRadius.circular(16),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 12),
+                                      Expanded(
+                                        flex: 6,
+                                        child: ElevatedButton.icon(
+                                          onPressed: () => _openLogWorkoutDialog(
+                                            context,
+                                            ex,
+                                            progression,
+                                            displayW,
+                                            displayS,
+                                            displayR,
+                                          ),
+                                          icon: const Icon(
+                                              Icons.check_circle_outline_rounded,
+                                              size: 18),
+                                          label: const Text(
+                                            'Log Workout',
+                                            style: TextStyle(
+                                              fontFamily: 'ClashDisplay',
+                                              fontSize: 15,
+                                              fontWeight: FontWeight.w700,
+                                              letterSpacing: 0.3,
+                                            ),
+                                          ),
+                                          style: ElevatedButton.styleFrom(
+                                            backgroundColor:
+                                                const Color(0xFF4C1D95),
+                                            foregroundColor: Colors.white,
+                                            elevation: 0,
+                                            padding: const EdgeInsets.symmetric(
+                                                vertical: 15),
+                                            shape: RoundedRectangleBorder(
+                                              borderRadius:
+                                                  BorderRadius.circular(16),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                          ],
+                        ),
+                      );
+                    },
                   ),
                 ],
               ),

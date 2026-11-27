@@ -32,8 +32,11 @@ class _WeeklyCalendarState extends State<WeeklyCalendar> {
     final monday = now.subtract(Duration(days: now.weekday - 1));
     weekDates = List.generate(7, (i) => monday.add(Duration(days: i)));
     selectedIndex = (now.weekday - 1).clamp(0, 6);
-    RecoveryScheduleService.selectedDateNotifier.value = now;
-    NutritionService.setSelectedDate(now);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      RecoveryScheduleService.selectedDateNotifier.value = now;
+      NutritionService.setSelectedDate(now);
+    });
   }
 
   double _calculateProgress(DateTime dayDate) {

@@ -119,8 +119,9 @@ class _Unit45EmblemSpinnerState extends State<Unit45EmblemSpinner>
                 ),
 
                 // 2. Center radial glow illumination (#f1f1f1 49%, transparent 60% of farthest-corner)
+                // Using BlendMode.srcIn so transparent outer areas reveal Layer 1's #444444 ring!
                 ShaderMask(
-                  blendMode: BlendMode.srcATop,
+                  blendMode: BlendMode.srcIn,
                   shaderCallback: (bounds) {
                     return const RadialGradient(
                       center: Alignment.center,
@@ -151,13 +152,14 @@ class _Unit45EmblemSpinnerState extends State<Unit45EmblemSpinner>
                       ).createShader(bounds);
                     },
                     child: ShaderMask(
-                      blendMode: BlendMode.srcATop,
+                      blendMode: BlendMode.srcIn,
                       shaderCallback: (bounds) {
                         final currentSweep = sweepFraction.clamp(0.001, 1.0);
                         return SweepGradient(
                           center: Alignment.center,
-                          startAngle: -pi / 2,
-                          endAngle: 3 * pi / 2,
+                          startAngle: 0.0,
+                          endAngle: 2 * pi,
+                          transform: const GradientRotation(-pi / 2),
                           colors: [
                             Color(0xFFF1F1F1).withValues(alpha: sweepOpacity),
                             Color(0xFFF1F1F1).withValues(alpha: sweepOpacity),
