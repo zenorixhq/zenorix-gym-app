@@ -39,58 +39,118 @@
       font-weight: 200 700;
       font-display: swap;
     }
-    @keyframes u45-pulse {
-      0% { left: -45%; width: 45%; }
-      50% { left: 25%; width: 55%; }
-      100% { left: 100%; width: 45%; }
+    @property --sweep { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+    #unit45-loader {
+      position: fixed;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      background: radial-gradient(ellipse at center, #17191b, #090a0b 70%);
+      color: #f5f5f5;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      z-index: 99999;
+      transition: opacity 0.4s ease;
+      overflow: hidden;
+      box-sizing: border-box;
+    }
+    .u45-loader-box {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    .u45-emblem {
+      position: relative;
+      width: clamp(102px, 34vw, 136px);
+      aspect-ratio: 1;
+      -webkit-mask: url('logo.png') center / contain no-repeat;
+      mask: url('logo.png') center / contain no-repeat;
+      background: #444;
+    }
+    .u45-emblem::before, .u45-emblem::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+    }
+    .u45-emblem::before {
+      background: radial-gradient(circle, #f1f1f1 49%, transparent 60%);
+    }
+    .u45-emblem::after {
+      background: conic-gradient(#f1f1f1 var(--sweep), transparent var(--sweep));
+      -webkit-mask: radial-gradient(circle, transparent 50%, #000 63%);
+      mask: radial-gradient(circle, transparent 50%, #000 63%);
+      animation: sweep 1.8s infinite ease-in-out;
+    }
+    @keyframes sweep {
+      0% { --sweep: 0deg; opacity: 1; }
+      75%, 82% { --sweep: 360deg; opacity: 1; }
+      100% { --sweep: 360deg; opacity: 0; }
+    }
+    .u45-quote {
+      position: absolute;
+      top: calc(100% + 28px);
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(82vw, 28rem);
+      margin: 0;
+      text-align: center;
+      font-size: 1rem;
+      line-height: 1.5;
+      letter-spacing: .015em;
+      color: #c1c4c7;
+      transition: opacity 180ms ease;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .u45-emblem::after { animation: none; --sweep: 360deg; }
+      .u45-quote { transition: none; }
     }
   </style>
 </head>
-<body style="margin: 0; padding: 0; background-color: #08080A;">
-  <!-- Unit 45 Gym Official Animated Splash Loader -->
-  <div id="unit45-loader" style="
-    position: fixed;
-    inset: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background-color: #000000;
-    z-index: 99999;
-    transition: opacity 0.4s ease;
-    overflow: hidden;
-  ">
-    <div style="
-      width: 100%;
-      max-width: 440px;
-      height: 100%;
-      max-height: 840px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      position: relative;
-    ">
-      <video
-        id="u45-video-loader"
-        src="unit45_loading.mp4"
-        autoplay
-        loop
-        muted
-        playsinline
-        preload="auto"
-        style="width: 100%; height: 100%; object-fit: contain; pointer-events: none;"
-        onerror="this.style.display='none'; document.getElementById('u45-gif-loader').style.display='block';"
-      ></video>
-      <img
-        id="u45-gif-loader"
-        src="unit45_loading.webp"
-        style="display: none; width: 100%; height: 100%; object-fit: contain; pointer-events: none;"
-        alt="Unit 45 Loading..."
-        onerror="this.src='unit45_loading.gif'; this.onerror=function(){this.src='assets/images/unit45_loading.webp';};"
-      />
+<body style="margin: 0; padding: 0; background: radial-gradient(ellipse at center, #17191b, #090a0b 70%);">
+  <!-- Unit 45 Official Loading Screen from https://unit45-loading-screen.inspiringdonkey8.chatgpt.site -->
+  <div id="unit45-loader">
+    <div class="u45-loader-box">
+      <div class="u45-emblem" role="img" aria-label="Unit 45 loading"></div>
+      <blockquote id="u45-quote" class="u45-quote">One rep at a time.</blockquote>
     </div>
   </div>
 
   <script>
+    (function() {
+      var quotes = [
+        "One rep at a time.",
+        "Show up, even on the hard days.",
+        "Start where you are. Build from there.",
+        "Give this set your full attention.",
+        "Progress takes practice.",
+        "Trust the work you put in.",
+        "Build strength you can carry into life.",
+        "Make time for the person you’re becoming.",
+        "A little better than last time is enough.",
+        "Finish with the same focus you started with."
+      ];
+      var quoteEl = document.getElementById("u45-quote");
+      var reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      var currentQuote = 0;
+
+      setInterval(function() {
+        if (!quoteEl) return;
+        currentQuote = (currentQuote + 1) % quotes.length;
+        if (reducedMotion) {
+          quoteEl.textContent = quotes[currentQuote];
+          return;
+        }
+        quoteEl.style.opacity = "0";
+        setTimeout(function() {
+          if (!quoteEl) return;
+          quoteEl.textContent = quotes[currentQuote];
+          quoteEl.style.opacity = "1";
+        }, 180);
+      }, 4000);
+    })();
+
     function removeLoader() {
       var loader = document.getElementById('unit45-loader');
       if (loader) {
