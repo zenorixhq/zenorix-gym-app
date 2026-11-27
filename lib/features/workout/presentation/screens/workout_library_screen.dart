@@ -3,9 +3,11 @@ import 'package:fitnessapp/app/theme/app_colors.dart';
 import 'package:fitnessapp/app/theme/app_radii.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
 import 'package:fitnessapp/features/trainer/services/coach_studio_service.dart';
+import 'package:fitnessapp/features/workout/models/exercise_progression.dart';
 import 'package:fitnessapp/features/workout/models/workout_exercise.dart';
 import 'package:fitnessapp/features/workout/models/workout_program.dart';
 import 'package:fitnessapp/features/workout/presentation/widgets/exercise_detail_modal.dart';
+import 'package:fitnessapp/features/workout/services/progressive_overload_service.dart';
 import 'package:fitnessapp/features/workout/services/workout_library_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -858,12 +860,30 @@ class _ExerciseDirectoryCard extends StatelessWidget {
                         ],
                       ),
                       const SizedBox(height: 6),
-                      Text(
-                        '${exercise.sets}  •  ${exercise.reps}  •  ${exercise.recommendedWeight}',
-                        style: const TextStyle(
-                          color: Colors.white38,
-                          fontSize: 11,
-                        ),
+                      ValueListenableBuilder<Map<String, ExerciseProgression>>(
+                        valueListenable: ProgressiveOverloadService.progressionsNotifier,
+                        builder: (context, _, _) {
+                          final hasOverride = ProgressiveOverloadService.hasCustomTarget(exercise.title);
+                          final prog = hasOverride
+                              ? ProgressiveOverloadService.getProgression(exercise.title)
+                              : null;
+                          final displaySets = (prog != null && prog.currentSets > 0)
+                              ? 'Set 1/${prog.currentSets}'
+                              : exercise.sets;
+                          final displayReps = (prog != null && prog.currentReps > 0)
+                              ? '${prog.currentReps} Reps'
+                              : exercise.reps;
+                          final displayWeight = (prog != null && prog.currentWeight > 0)
+                              ? '${prog.currentWeight % 1 == 0 ? prog.currentWeight.toInt() : prog.currentWeight} kg'
+                              : exercise.recommendedWeight;
+                          return Text(
+                            '$displaySets  •  $displayReps  •  $displayWeight',
+                            style: const TextStyle(
+                              color: Colors.white38,
+                              fontSize: 11,
+                            ),
+                          );
+                        },
                       ),
                     ],
                   ),

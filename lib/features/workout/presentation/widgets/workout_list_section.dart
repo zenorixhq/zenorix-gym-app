@@ -136,11 +136,12 @@ class WorkoutListSection extends StatelessWidget {
             separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.lg),
             itemBuilder: (context, index) {
               final ex = exercises[index];
+              final effectiveCoach = isCoachAssigned && ex.category == 'Coach Prescribed';
               return WorkoutExerciseCard(
                 title: ex.title,
                 image: ex.image,
                 exercise: ex,
-                isCoachAssigned: isCoachAssigned,
+                isCoachAssigned: effectiveCoach,
                 onDelete: onDelete != null ? () => onDelete!(index) : null,
               );
             },

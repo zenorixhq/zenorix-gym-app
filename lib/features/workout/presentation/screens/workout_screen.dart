@@ -101,12 +101,14 @@ class WorkoutScreen extends StatelessWidget {
                         ? match.reps
                         : (w.reps.isNotEmpty ? (w.reps.contains('Rep') ? w.reps : '${w.reps} Reps') : '$defReps Reps');
 
+                    final isCoachItem = w.isCoachPrescribed;
+
                     if (match != null) {
                       return match.copyWith(
                         sets: setsVal,
                         reps: repsVal,
                         recommendedWeight: resolvedWeight,
-                        category: 'Coach Prescribed',
+                        category: isCoachItem ? 'Coach Prescribed' : match.category,
                       );
                     }
 
@@ -119,7 +121,7 @@ class WorkoutScreen extends StatelessWidget {
                       primaryMuscle: 'Strength',
                       equipment: 'Gym',
                       difficulty: 'Intermediate',
-                      category: 'Coach Prescribed',
+                      category: isCoachItem ? 'Coach Prescribed' : 'Custom Workout',
                     );
                   }).toList()
                 : (activeCoachPlan != null
@@ -149,8 +151,8 @@ class WorkoutScreen extends StatelessWidget {
 
                         if (match != null) {
                           return match.copyWith(
-                            sets: match.sets.isNotEmpty ? match.sets : '$defSets Sets',
-                            reps: match.reps.isNotEmpty ? match.reps : '$defReps Reps',
+                            sets: '$defSets Sets',
+                            reps: '$defReps Reps',
                             recommendedWeight: resolvedWeight,
                             category: 'Coach Prescribed',
                           );

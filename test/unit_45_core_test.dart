@@ -14,6 +14,7 @@ import 'package:fitnessapp/features/trainer/services/coach_studio_service.dart';
 import 'package:fitnessapp/features/trainer/services/gym_classes_service.dart';
 import 'package:fitnessapp/features/trainer/services/trainer_chat_service.dart';
 import 'package:fitnessapp/features/workout/models/exercise_progression.dart';
+import 'package:fitnessapp/features/workout/presentation/widgets/exercise_detail_modal.dart';
 import 'package:fitnessapp/features/workout/services/progressive_overload_service.dart';
 import 'package:fitnessapp/features/workout/services/workout_library_service.dart';
 import 'package:fitnessapp/features/splash/presentation/screens/splash_screen.dart';
@@ -612,6 +613,120 @@ void main() {
 
       final member = CoachStudioService.membersNotifier.value.firstWhere((m) => m.id == 0);
       expect(member.upcomingWorkouts.length, greaterThanOrEqualTo(program.exercises.length));
+    });
+  });
+
+  group('Category 7: Schedule Date/Time, Unified Weight Sync & Single Exercise Actions', () {
+    test('Post Session stores exact scheduledDate and registers session on that date', () async {
+      SharedPreferences.setMockInitialValues({});
+      await CoachStudioService.initialize();
+      await GymClassesService.initialize();
+
+      const futureDate = '2026-12-05';
+      const newClass = GymClassItem(
+        id: 'dated_hiit_1205',
+        title: 'Saturday Morning HIIT',
+        instructor: 'Georgia Miller',
+        category: 'Class',
+        categoryTag: 'HIIT',
+        time: '09:15 AM',
+        durationMinutes: 45,
+        intensity: 'High',
+        caloriesBurn: '500 kcal',
+        description: 'Dated weekend session.',
+        availableSlots: ['09:15 AM'],
+        maxCapacity: 14,
+        scheduledDate: futureDate,
+      );
+
+      await GymClassesService.postClass(newClass);
+
+      final foundClass = GymClassesService.classesNotifier.value
+          .firstWhere((c) => c.id == 'dated_hiit_1205');
+      expect(foundClass.scheduledDate, futureDate);
+      expect(foundClass.time, '09:15 AM');
+
+      final matchedSession = CoachStudioService.sessionsNotifier.value
+          .firstWhere((s) => s.id == 'class_dated_hiit_1205');
+      expect(matchedSession.date, futureDate);
+      expect(matchedSession.time, '09:15 AM');
+    });
+
+    test('Editing exercise weight, sets, and reps preserves custom values over static defaults', () async {
+      SharedPreferences.setMockInitialValues({});
+      await CoachStudioService.initialize();
+      await ProgressiveOverloadService.clearAll();
+
+      // User edits Bench Press to 10 kg, 3 sets, 12 reps
+      await ProgressiveOverloadService.updateWeight(
+        'Bench Press',
+        10.0,
+        newSets: 3,
+        newReps: 12,
+      );
+
+      // Even when callers pass library static default 60 kg / 10 reps, preferExisting preserves 10 kg / 3 sets / 12 reps
+      final resolved = ProgressiveOverloadService.getProgression(
+        'Bench Press',
+        targetWeight: 60.0,
+        targetSets: 3,
+        targetReps: 10,
+        preferExisting: true,
+      );
+
+      expect(resolved.currentWeight, 10.0);
+      expect(resolved.currentSets, 3);
+      expect(resolved.currentReps, 12);
+    });
+
+    testWidgets('ExerciseDetailModal shows edited 10 kg x 12 reps and renders Add to Plan + Log Workout buttons', (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      await CoachStudioService.initialize();
+      await ProgressiveOverloadService.clearAll();
+
+      await ProgressiveOverloadService.updateWeight(
+        'Romanian Deadlift (RDL)',
+        10.0,
+        newSets: 3,
+        newReps: 12,
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SizedBox(
+              height: 800,
+              child: ExerciseDetailModal(
+                exercise: WorkoutLibraryService.romanianDeadlift,
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.pumpAndSettle();
+
+      // Info tab reflects edited weight & reps (not hardcoded 60 kg)
+      expect(find.text('10 kg × 12 reps'), findsOneWidget);
+      expect(find.text('1 of 3'), findsOneWidget);
+      expect(find.text('12'), findsOneWidget);
+
+      // Two consistent bottom action buttons are present
+      expect(find.text('Add to Plan'), findsOneWidget);
+      expect(find.text('Log Workout'), findsOneWidget);
+
+      // Tapping Add to Plan adds single workout with explicit targets to Upcoming Plans
+      await tester.tap(find.text('Add to Plan'));
+      await tester.pumpAndSettle();
+
+      final member = CoachStudioService.membersNotifier.value.firstWhere((m) => m.id == 0);
+      final added = member.upcomingWorkouts.lastWhere(
+        (u) => u.name == 'Romanian Deadlift (RDL)',
+      );
+      expect(added.weight, '10');
+      expect(added.sets, '3');
+      expect(added.reps, '12');
+      expect(added.isCoachPrescribed, isFalse);
     });
   });
 }

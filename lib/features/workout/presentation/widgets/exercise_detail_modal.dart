@@ -5,6 +5,7 @@ import 'package:fitnessapp/features/workout/models/workout_exercise.dart';
 import 'package:fitnessapp/features/workout/presentation/widgets/exercise_progression_modal.dart';
 import 'package:fitnessapp/features/workout/services/progressive_overload_service.dart';
 import 'package:fitnessapp/features/workout/services/workout_library_service.dart';
+import 'package:fitnessapp/features/workout/services/workout_service.dart';
 import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
 
@@ -79,201 +80,513 @@ class _ExerciseDetailModalState extends State<ExerciseDetailModal> {
         widget.exercise.category == 'Coach Prescribed' ||
         widget.exercise.recommendedWeight.toLowerCase().contains('coach');
 
-    // Resolve effective weight if custom coach plan or upcoming workouts has set an updated weight
-    String effectiveWeight = widget.exercise.recommendedWeight;
-    final members = CoachStudioService.membersNotifier.value;
-    if (members.isNotEmpty && members[0].customPlan != null) {
-      final customEx = members[0].customPlan!.exercises.firstWhere(
-        (ce) =>
-            ce.name.toLowerCase().trim() == widget.exercise.title.toLowerCase().trim() ||
-            widget.exercise.title.toLowerCase().contains(ce.name.toLowerCase()) ||
-            ce.name.toLowerCase().contains(widget.exercise.title.toLowerCase()),
-        orElse: () => const CoachExercise(name: '', target: '', weight: ''),
-      );
-      if (customEx.weight.trim().isNotEmpty && customEx.weight.trim().toLowerCase() != 'bodyweight') {
-        effectiveWeight = customEx.weight.toLowerCase().contains('kg')
-            ? customEx.weight.trim()
-            : '${customEx.weight.trim()} kg Recommended';
-      }
-    } else if (members.isNotEmpty && members[0].upcomingWorkouts.isNotEmpty) {
-      final upcomingMatch = members[0].upcomingWorkouts.firstWhere(
-        (uw) =>
-            uw.name.toLowerCase().trim() == widget.exercise.title.toLowerCase().trim() ||
-            widget.exercise.title.toLowerCase().contains(uw.name.toLowerCase()),
-        orElse: () => const CoachUpcomingWorkout(name: '', date: '', sets: '', reps: '', weight: ''),
-      );
-      if (upcomingMatch.weight.trim().isNotEmpty && upcomingMatch.weight.trim().toLowerCase() != 'bodyweight') {
-        effectiveWeight = upcomingMatch.weight.toLowerCase().contains('kg')
-            ? upcomingMatch.weight.trim()
-            : '${upcomingMatch.weight.trim()} kg Recommended';
-      }
-    }
+    return ValueListenableBuilder<Map<String, ExerciseProgression>>(
+      valueListenable: ProgressiveOverloadService.progressionsNotifier,
+      builder: (context, _, _) {
+        // Resolve effective weight if custom coach plan or upcoming workouts has set an updated weight
+        String effectiveWeight = widget.exercise.recommendedWeight;
+        final members = CoachStudioService.membersNotifier.value;
+        if (isCoachAssigned && members.isNotEmpty && members[0].customPlan != null) {
+          final customEx = members[0].customPlan!.exercises.firstWhere(
+            (ce) =>
+                ce.name.toLowerCase().trim() == widget.exercise.title.toLowerCase().trim() ||
+                widget.exercise.title.toLowerCase().contains(ce.name.toLowerCase()) ||
+                ce.name.toLowerCase().contains(widget.exercise.title.toLowerCase()),
+            orElse: () => const CoachExercise(name: '', target: '', weight: ''),
+          );
+          if (customEx.weight.trim().isNotEmpty && customEx.weight.trim().toLowerCase() != 'bodyweight') {
+            effectiveWeight = customEx.weight.toLowerCase().contains('kg')
+                ? customEx.weight.trim()
+                : '${customEx.weight.trim()} kg Recommended';
+          }
+        } else if (isCoachAssigned && members.isNotEmpty && members[0].upcomingWorkouts.isNotEmpty) {
+          final upcomingMatch = members[0].upcomingWorkouts.firstWhere(
+            (uw) =>
+                uw.name.toLowerCase().trim() == widget.exercise.title.toLowerCase().trim() ||
+                widget.exercise.title.toLowerCase().contains(uw.name.toLowerCase()),
+            orElse: () => const CoachUpcomingWorkout(name: '', date: '', sets: '', reps: '', weight: ''),
+          );
+          if (upcomingMatch.weight.trim().isNotEmpty && upcomingMatch.weight.trim().toLowerCase() != 'bodyweight') {
+            effectiveWeight = upcomingMatch.weight.toLowerCase().contains('kg')
+                ? upcomingMatch.weight.trim()
+                : '${upcomingMatch.weight.trim()} kg Recommended';
+          }
+        }
 
-    final weightNum = double.tryParse(effectiveWeight.replaceAll(RegExp(r'[^0-9.]'), ''));
-    final progression = ProgressiveOverloadService.getProgression(
-      ex.title,
-      targetWeight: weightNum,
-    );
+        final rawSetsStr = ex.sets.replaceAll(RegExp(r'[^0-9/]'), '').split('/').last.trim();
+        final defaultSets = int.tryParse(rawSetsStr) ?? 3;
+        final rawRepsStr = ex.reps.replaceAll(RegExp(r'[^0-9]'), '').trim();
+        final defaultReps = int.tryParse(rawRepsStr) ?? 10;
+        final defaultWeight = double.tryParse(effectiveWeight.replaceAll(RegExp(r'[^0-9.]'), '')) ?? 0.0;
 
-    // Parse sets e.g. "Set 1/3" -> "1 of 3"
-    final rawSets = ex.sets.replaceAll(RegExp(r'[^0-9/]'), '').split('/').last.trim();
-    final displaySet = rawSets.isNotEmpty ? '1 of $rawSets' : '1 of 3';
+        final progression = ProgressiveOverloadService.getProgression(
+          ex.title,
+          targetWeight: defaultWeight > 0 ? defaultWeight : null,
+          targetSets: defaultSets,
+          targetReps: defaultReps,
+          preferExisting: !isCoachAssigned,
+        );
 
-    // Parse reps e.g. "10 Reps" -> "10"
-    final rawReps = ex.reps.replaceAll(RegExp(r'[^0-9]'), '').trim();
-    final displayReps = rawReps.isNotEmpty ? rawReps : '10';
+        final hasUserOverride = !isCoachAssigned &&
+            ProgressiveOverloadService.hasCustomTarget(ex.title);
 
-    return DraggableScrollableSheet(
-      initialChildSize: 0.90,
-      minChildSize: 0.5,
-      maxChildSize: 0.95,
-      builder: (context, scrollController) {
-        return Container(
-          decoration: const BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-          ),
-          child: Column(
-            children: [
-              // Top Drag Handle & Close Button
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 10, 14, 4),
-                child: Row(
-                  children: [
-                    const SizedBox(width: 36),
-                    Expanded(
-                      child: Center(
-                        child: Container(
-                          width: 44,
-                          height: 4,
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFCBD5E1),
-                            borderRadius: BorderRadius.circular(2),
+        final double displayW = hasUserOverride && progression.currentWeight > 0
+            ? progression.currentWeight
+            : (defaultWeight > 0 ? defaultWeight : progression.currentWeight);
+        final int displayS = hasUserOverride && progression.currentSets > 0
+            ? progression.currentSets
+            : defaultSets;
+        final int displayR = hasUserOverride && progression.currentReps > 0
+            ? progression.currentReps
+            : defaultReps;
+
+        final displaySet = '1 of $displayS';
+        final displayReps = '$displayR';
+
+        return DraggableScrollableSheet(
+          initialChildSize: 0.90,
+          minChildSize: 0.5,
+          maxChildSize: 0.95,
+          builder: (context, scrollController) {
+            return Container(
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+              ),
+              child: Column(
+                children: [
+                  // Top Drag Handle & Close Button
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 10, 14, 4),
+                    child: Row(
+                      children: [
+                        const SizedBox(width: 36),
+                        Expanded(
+                          child: Center(
+                            child: Container(
+                              width: 44,
+                              height: 4,
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFCBD5E1),
+                                borderRadius: BorderRadius.circular(2),
+                              ),
+                            ),
                           ),
                         ),
-                      ),
-                    ),
-                    IconButton(
-                      onPressed: () => Navigator.of(context).pop(),
-                      icon: const Icon(
-                        Icons.close_rounded,
-                        size: 22,
-                        color: Color(0xFF334155),
-                      ),
-                      splashRadius: 20,
-                      visualDensity: VisualDensity.compact,
-                    ),
-                  ],
-                ),
-              ),
-
-              // Exercise Title & Subtitle Header
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        ex.title,
-                        style: const TextStyle(
-                          fontFamily: 'ClashDisplay',
-                          fontSize: 24,
-                          fontWeight: FontWeight.w700,
-                          color: Color(0xFF0F172A),
+                        IconButton(
+                          onPressed: () => Navigator.of(context).pop(),
+                          icon: const Icon(
+                            Icons.close_rounded,
+                            size: 22,
+                            color: Color(0xFF334155),
+                          ),
+                          splashRadius: 20,
+                          visualDensity: VisualDensity.compact,
                         ),
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        '${ex.category} · ${ex.difficulty}',
-                        style: const TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w500,
-                          color: Color(0xFF64748B),
-                        ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
-              ),
-              const SizedBox(height: 12),
 
-              // In Technique tab: Tab bar is anchored directly beneath subtitle
-              if (_selectedTab == 1) ...[
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
-                  child: _buildTabBar(),
-                ),
-                const SizedBox(height: 16),
-              ],
-
-              // Scrollable Tab View Content
-              Expanded(
-                child: ListView(
-                  controller: scrollController,
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
-                  children: [
-                    if (_selectedTab == 0) ...[
-                      // =================== OVERVIEW TAB ===================
-                      _buildOverviewContent(context, ex, progression, displaySet, displayReps, isCoachAssigned, effectiveWeight),
-                    ] else ...[
-                      // =================== TECHNIQUE TAB ===================
-                      _buildTechniqueContent(ex),
-                    ],
-                    const SizedBox(height: 20),
-                  ],
-                ),
-              ),
-
-              // Bottom Sticky Action Button
-              Container(
-                padding: const EdgeInsets.fromLTRB(20, 10, 20, 20),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.04),
-                      blurRadius: 8,
-                      offset: const Offset(0, -3),
-                    ),
-                  ],
-                ),
-                child: SizedBox(
-                  width: double.infinity,
-                  height: 52,
-                  child: ElevatedButton(
-                    onPressed: () {
-                      Navigator.of(context).pop();
-                      if (!isCoachAssigned) {
-                        ExerciseProgressionModal.show(context, ex.title);
-                      }
-                    },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF4C1D95), // Deep royal purple from client theme
-                      foregroundColor: Colors.white,
-                      elevation: 0,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                    ),
-                    child: Text(
-                      isCoachAssigned ? 'Close Details' : 'Log weight & history',
-                      style: const TextStyle(
-                        fontFamily: 'ClashDisplay',
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 0.3,
+                  // Exercise Title & Subtitle Header
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            ex.title,
+                            style: const TextStyle(
+                              fontFamily: 'ClashDisplay',
+                              fontSize: 24,
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xFF0F172A),
+                            ),
+                          ),
+                          const SizedBox(height: 3),
+                          Text(
+                            '${ex.category} · ${ex.difficulty}',
+                            style: const TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w500,
+                              color: Color(0xFF64748B),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ),
-                ),
+                  const SizedBox(height: 12),
+
+                  // In Technique tab: Tab bar is anchored directly beneath subtitle
+                  if (_selectedTab == 1) ...[
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      child: _buildTabBar(),
+                    ),
+                    const SizedBox(height: 16),
+                  ],
+
+                  // Scrollable Tab View Content
+                  Expanded(
+                    child: ListView(
+                      controller: scrollController,
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      children: [
+                        if (_selectedTab == 0) ...[
+                          // =================== OVERVIEW TAB ===================
+                          _buildOverviewContent(
+                            context,
+                            ex,
+                            progression,
+                            displaySet,
+                            displayReps,
+                            isCoachAssigned,
+                            displayW,
+                            displayS,
+                            displayR,
+                          ),
+                        ] else ...[
+                          // =================== TECHNIQUE TAB ===================
+                          _buildTechniqueContent(ex),
+                        ],
+                        const SizedBox(height: 20),
+                      ],
+                    ),
+                  ),
+
+                  // Bottom Sticky Action Bar: Add to Plan + Log Workout
+                  Container(
+                    padding: const EdgeInsets.fromLTRB(20, 10, 20, 20),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.04),
+                          blurRadius: 8,
+                          offset: const Offset(0, -3),
+                        ),
+                      ],
+                    ),
+                    child: isCoachAssigned
+                        ? Row(
+                            children: [
+                              Expanded(
+                                flex: 4,
+                                child: OutlinedButton(
+                                  onPressed: () => Navigator.of(context).pop(),
+                                  style: OutlinedButton.styleFrom(
+                                    side: const BorderSide(color: Color(0xFFE2E8F0), width: 1.5),
+                                    padding: const EdgeInsets.symmetric(vertical: 15),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(16),
+                                    ),
+                                  ),
+                                  child: const Text(
+                                    'Close',
+                                    style: TextStyle(
+                                      fontFamily: 'ClashDisplay',
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w700,
+                                      color: Color(0xFF475569),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                flex: 6,
+                                child: ElevatedButton.icon(
+                                  onPressed: () => _openLogWorkoutDialog(
+                                    context,
+                                    ex,
+                                    progression,
+                                    displayW,
+                                    displayS,
+                                    displayR,
+                                  ),
+                                  icon: const Icon(Icons.check_circle_outline_rounded, size: 18),
+                                  label: const Text(
+                                    'Log Workout',
+                                    style: TextStyle(
+                                      fontFamily: 'ClashDisplay',
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: const Color(0xFF4C1D95),
+                                    foregroundColor: Colors.white,
+                                    elevation: 0,
+                                    padding: const EdgeInsets.symmetric(vertical: 15),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(16),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          )
+                        : Row(
+                            children: [
+                              Expanded(
+                                flex: 5,
+                                child: OutlinedButton.icon(
+                                  onPressed: () async {
+                                    final now = DateTime.now();
+                                    final todayStr =
+                                        '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+                                    final formattedW = displayW > 0
+                                        ? (displayW % 1 == 0
+                                            ? '${displayW.toInt()}'
+                                            : displayW.toStringAsFixed(1))
+                                        : 'Bodyweight';
+                                    await CoachStudioService.addUpcomingWorkout(
+                                      memberId: 0,
+                                      name: ex.title,
+                                      date: todayStr,
+                                      sets: '$displayS',
+                                      reps: '$displayR',
+                                      weight: formattedW,
+                                      isCoachPrescribed: false,
+                                      useExplicitTargets: true,
+                                    );
+                                    if (context.mounted) {
+                                      ScaffoldMessenger.of(context).showSnackBar(
+                                        SnackBar(
+                                          content: Text('Added "${ex.title}" to your Upcoming Plans!'),
+                                          backgroundColor: const Color(0xFF10B981),
+                                          behavior: SnackBarBehavior.floating,
+                                        ),
+                                      );
+                                    }
+                                  },
+                                  icon: const Icon(Icons.playlist_add_rounded, size: 20, color: Color(0xFF7C3AED)),
+                                  label: const Text(
+                                    'Add to Plan',
+                                    style: TextStyle(
+                                      fontFamily: 'ClashDisplay',
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w700,
+                                      color: Color(0xFF7C3AED),
+                                    ),
+                                  ),
+                                  style: OutlinedButton.styleFrom(
+                                    backgroundColor: Colors.white,
+                                    side: const BorderSide(color: Color(0xFFDDD6FE), width: 1.5),
+                                    padding: const EdgeInsets.symmetric(vertical: 15),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(16),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                flex: 6,
+                                child: ElevatedButton.icon(
+                                  onPressed: () => _openLogWorkoutDialog(
+                                    context,
+                                    ex,
+                                    progression,
+                                    displayW,
+                                    displayS,
+                                    displayR,
+                                  ),
+                                  icon: const Icon(Icons.check_circle_outline_rounded, size: 18),
+                                  label: const Text(
+                                    'Log Workout',
+                                    style: TextStyle(
+                                      fontFamily: 'ClashDisplay',
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w700,
+                                      letterSpacing: 0.3,
+                                    ),
+                                  ),
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: const Color(0xFF4C1D95),
+                                    foregroundColor: Colors.white,
+                                    elevation: 0,
+                                    padding: const EdgeInsets.symmetric(vertical: 15),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(16),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                  ),
+                ],
               ),
-            ],
-          ),
+            );
+          },
         );
       },
     );
+  }
+
+  Future<void> _openLogWorkoutDialog(
+    BuildContext context,
+    WorkoutExercise ex,
+    ExerciseProgression progression,
+    double weight,
+    int sets,
+    int reps,
+  ) async {
+    final weightStr = weight > 0
+        ? '${weight % 1 == 0 ? weight.toInt() : weight.toStringAsFixed(1)} kg'
+        : 'Bodyweight';
+    final estCalories = (sets * 35).clamp(60, 280);
+    final estMinutes = (sets * 5).clamp(10, 45);
+
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+        backgroundColor: Colors.white,
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'LOG WORKOUT SESSION',
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.8,
+                color: Color(0xFF7C3AED),
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              ex.title,
+              style: const TextStyle(
+                fontFamily: 'ClashDisplay',
+                fontWeight: FontWeight.w700,
+                fontSize: 19,
+                color: Color(0xFF0F172A),
+              ),
+            ),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFAF5FF),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: const Color(0xFFE9D5FF)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '$sets sets × $reps reps @ $weightStr',
+                    style: const TextStyle(
+                      fontFamily: 'ClashDisplay',
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF4C1D95),
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Est. $estCalories kcal · $estMinutes min',
+                    style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                  ),
+                ],
+              ),
+            ),
+            if (progression.history.isNotEmpty) ...[
+              const SizedBox(height: 14),
+              const Text(
+                'RECENT HISTORY',
+                style: TextStyle(
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.6,
+                  color: Color(0xFF64748B),
+                ),
+              ),
+              const SizedBox(height: 6),
+              ...progression.history.reversed.take(3).map((rec) {
+                final wLabel = rec.weight % 1 == 0
+                    ? rec.weight.toInt().toString()
+                    : rec.weight.toStringAsFixed(1);
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 4),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        '${rec.date.day}/${rec.date.month}/${rec.date.year}',
+                        style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                      ),
+                      Text(
+                        '$wLabel kg × ${rec.reps} reps (${rec.sets} sets)',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: Color(0xFF0F172A),
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              }),
+            ],
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel', style: TextStyle(color: Color(0xFF64748B))),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFF10B981),
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            ),
+            child: const Text(
+              'Confirm & Log',
+              style: TextStyle(fontFamily: 'ClashDisplay', fontWeight: FontWeight.w700),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    if (confirm == true) {
+      await WorkoutService.saveWorkoutLog(
+        title: ex.title,
+        caloriesBurnt: estCalories,
+        durationMinutes: estMinutes,
+        exercisesCompleted: 1,
+      );
+      await ProgressiveOverloadService.recordCompletedSession(
+        ex.title,
+        weight: weight,
+        reps: reps,
+        sets: sets,
+      );
+      if (context.mounted) {
+        Navigator.of(context).pop();
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Logged "${ex.title}" ($sets×$reps @ $weightStr) to your workout history!'),
+            backgroundColor: const Color(0xFF10B981),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    }
   }
 
   // ==========================================
@@ -391,7 +704,9 @@ class _ExerciseDetailModalState extends State<ExerciseDetailModal> {
     String displaySet,
     String displayReps,
     bool isCoachAssigned,
-    String effectiveWeight,
+    double displayW,
+    int displayS,
+    int displayR,
   ) {
     final equipmentText = ex.equipment.isNotEmpty
         ? ex.equipment.toLowerCase()
@@ -602,27 +917,16 @@ class _ExerciseDetailModalState extends State<ExerciseDetailModal> {
                       ],
                     ),
                     const SizedBox(height: 2),
-                    Builder(
-                      builder: (context) {
-                        final rawWeightNum = double.tryParse(effectiveWeight.replaceAll(RegExp(r'[^0-9.]'), ''));
-                        final displayW = (rawWeightNum != null && rawWeightNum > 0)
-                            ? rawWeightNum
-                            : (progression.currentWeight > 0
-                                ? progression.currentWeight
-                                : (double.tryParse(ex.recommendedWeight.replaceAll(RegExp(r'[^0-9.]'), '')) ?? 0.0));
-                        final displayR = progression.currentReps > 0
-                            ? progression.currentReps
-                            : (int.tryParse(displayReps) ?? 10);
-                        return Text(
-                          '${displayW % 1 == 0 ? displayW.toInt() : displayW} kg × $displayR reps',
-                          style: const TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w700,
-                            fontFamily: 'ClashDisplay',
-                            color: Color(0xFF0F172A),
-                          ),
-                        );
-                      },
+                    Text(
+                      displayW > 0
+                          ? '${displayW % 1 == 0 ? displayW.toInt() : displayW} kg × $displayR reps'
+                          : 'Bodyweight × $displayR reps',
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        fontFamily: 'ClashDisplay',
+                        color: Color(0xFF0F172A),
+                      ),
                     ),
                   ],
                 ),
@@ -653,7 +957,13 @@ class _ExerciseDetailModalState extends State<ExerciseDetailModal> {
                 )
               else
                 InkWell(
-                  onTap: () => ExerciseProgressionModal.show(context, ex.title),
+                  onTap: () => ExerciseProgressionModal.show(
+                    context,
+                    ex.title,
+                    initialWeight: displayW,
+                    initialSets: displayS,
+                    initialReps: displayR,
+                  ),
                   borderRadius: BorderRadius.circular(10),
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),

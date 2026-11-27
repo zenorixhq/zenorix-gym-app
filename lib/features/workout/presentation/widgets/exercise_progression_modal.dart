@@ -1,6 +1,7 @@
 import 'package:fitnessapp/app/theme/app_colors.dart';
 import 'package:fitnessapp/app/theme/app_radii.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
+import 'package:fitnessapp/features/trainer/services/coach_studio_service.dart';
 import 'package:fitnessapp/features/workout/models/exercise_progression.dart';
 import 'package:fitnessapp/features/workout/presentation/widgets/progressive_overload_badge.dart';
 import 'package:fitnessapp/features/workout/services/progressive_overload_service.dart';
@@ -9,18 +10,35 @@ import 'package:flutter/material.dart';
 
 class ExerciseProgressionModal extends StatefulWidget {
   final String exerciseTitle;
+  final double? initialWeight;
+  final int? initialSets;
+  final int? initialReps;
 
   const ExerciseProgressionModal({
     super.key,
     required this.exerciseTitle,
+    this.initialWeight,
+    this.initialSets,
+    this.initialReps,
   });
 
-  static Future<void> show(BuildContext context, String exerciseTitle) {
+  static Future<void> show(
+    BuildContext context,
+    String exerciseTitle, {
+    double? initialWeight,
+    int? initialSets,
+    int? initialReps,
+  }) {
     return showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => ExerciseProgressionModal(exerciseTitle: exerciseTitle),
+      builder: (_) => ExerciseProgressionModal(
+        exerciseTitle: exerciseTitle,
+        initialWeight: initialWeight,
+        initialSets: initialSets,
+        initialReps: initialReps,
+      ),
     );
   }
 
@@ -31,40 +49,103 @@ class ExerciseProgressionModal extends StatefulWidget {
 
 class _ExerciseProgressionModalState extends State<ExerciseProgressionModal> {
   late ExerciseProgression _progression;
+  late TextEditingController _weightCtrl;
+  late TextEditingController _setsCtrl;
+  late TextEditingController _repsCtrl;
 
   @override
   void initState() {
     super.initState();
-    _loadProgression();
+    _weightCtrl = TextEditingController();
+    _setsCtrl = TextEditingController();
+    _repsCtrl = TextEditingController();
+    _loadProgression(syncControllers: true);
   }
 
-  void _loadProgression() {
-    _progression =
-        ProgressiveOverloadService.getProgression(widget.exerciseTitle);
+  @override
+  void dispose() {
+    _weightCtrl.dispose();
+    _setsCtrl.dispose();
+    _repsCtrl.dispose();
+    super.dispose();
+  }
+
+  void _loadProgression({bool syncControllers = false}) {
+    _progression = ProgressiveOverloadService.getProgression(
+      widget.exerciseTitle,
+      targetWeight: widget.initialWeight,
+      targetSets: widget.initialSets,
+      targetReps: widget.initialReps,
+      preferExisting: true,
+    );
+    if (syncControllers) {
+      final w = _progression.currentWeight;
+      _weightCtrl.text = w % 1 == 0 ? w.toStringAsFixed(0) : w.toStringAsFixed(1);
+      _setsCtrl.text = '${_progression.currentSets > 0 ? _progression.currentSets : 3}';
+      _repsCtrl.text = '${_progression.currentReps > 0 ? _progression.currentReps : 10}';
+    }
+  }
+
+  Future<void> _persistChanges({
+    required double weight,
+    required int sets,
+    required int reps,
+  }) async {
+    await ProgressiveOverloadService.updateWeight(
+      widget.exerciseTitle,
+      weight,
+      newSets: sets,
+      newReps: reps,
+    );
+    await CoachStudioService.syncClientUpcomingWorkoutTargets(
+      exerciseName: widget.exerciseTitle,
+      sets: '$sets',
+      reps: '$reps',
+      weight: weight % 1 == 0 ? '${weight.toInt()}' : weight.toStringAsFixed(1),
+    );
+    if (mounted) {
+      setState(() {
+        _loadProgression(syncControllers: true);
+      });
+    }
   }
 
   void _adjustWeight(double delta) {
-    final newWeight = (_progression.currentWeight + delta).clamp(2.5, 300.0);
-    ProgressiveOverloadService.updateWeight(
-      widget.exerciseTitle,
-      newWeight,
-      newReps: _progression.currentReps,
-    );
-    setState(() {
-      _loadProgression();
-    });
+    final baseW = double.tryParse(_weightCtrl.text.trim()) ?? _progression.currentWeight;
+    final newWeight = (baseW + delta).clamp(1.0, 400.0);
+    final sets = int.tryParse(_setsCtrl.text.trim()) ?? _progression.currentSets;
+    final reps = int.tryParse(_repsCtrl.text.trim()) ?? _progression.currentReps;
+    _persistChanges(weight: newWeight, sets: sets.clamp(1, 20), reps: reps.clamp(1, 100));
+  }
+
+  void _adjustSets(int delta) {
+    final baseS = int.tryParse(_setsCtrl.text.trim()) ?? _progression.currentSets;
+    final newSets = (baseS + delta).clamp(1, 20);
+    final weight = double.tryParse(_weightCtrl.text.trim()) ?? _progression.currentWeight;
+    final reps = int.tryParse(_repsCtrl.text.trim()) ?? _progression.currentReps;
+    _persistChanges(weight: weight.clamp(1.0, 400.0), sets: newSets, reps: reps.clamp(1, 100));
   }
 
   void _adjustReps(int delta) {
-    final newReps = (_progression.currentReps + delta).clamp(1, 50);
-    ProgressiveOverloadService.updateWeight(
-      widget.exerciseTitle,
-      _progression.currentWeight,
-      newReps: newReps,
+    final baseR = int.tryParse(_repsCtrl.text.trim()) ?? _progression.currentReps;
+    final newReps = (baseR + delta).clamp(1, 100);
+    final weight = double.tryParse(_weightCtrl.text.trim()) ?? _progression.currentWeight;
+    final sets = int.tryParse(_setsCtrl.text.trim()) ?? _progression.currentSets;
+    _persistChanges(weight: weight.clamp(1.0, 400.0), sets: sets.clamp(1, 20), reps: newReps);
+  }
+
+  Future<void> _applyAndClose() async {
+    final w = double.tryParse(_weightCtrl.text.trim()) ?? _progression.currentWeight;
+    final s = int.tryParse(_setsCtrl.text.trim()) ?? _progression.currentSets;
+    final r = int.tryParse(_repsCtrl.text.trim()) ?? _progression.currentReps;
+    await _persistChanges(
+      weight: w.clamp(1.0, 400.0),
+      sets: s.clamp(1, 20),
+      reps: r.clamp(1, 100),
     );
-    setState(() {
-      _loadProgression();
-    });
+    if (mounted) {
+      Navigator.of(context).pop();
+    }
   }
 
   @override
@@ -72,6 +153,7 @@ class _ExerciseProgressionModalState extends State<ExerciseProgressionModal> {
     final p = _progression;
     final isOverload = p.isOverload;
     final isRegression = p.isRegression;
+    final bottomInset = MediaQuery.of(context).viewInsets.bottom;
 
     return Container(
       decoration: const BoxDecoration(
@@ -81,7 +163,7 @@ class _ExerciseProgressionModalState extends State<ExerciseProgressionModal> {
           topRight: Radius.circular(AppRadii.xxl),
         ),
       ),
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl, vertical: AppSpacing.lg),
+      padding: EdgeInsets.fromLTRB(AppSpacing.xl, AppSpacing.lg, AppSpacing.xl, AppSpacing.lg + bottomInset),
       child: SafeArea(
         top: false,
         child: SingleChildScrollView(
@@ -296,7 +378,7 @@ class _ExerciseProgressionModalState extends State<ExerciseProgressionModal> {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         const Text(
-                          'QUICK WEIGHT ADJUSTMENT',
+                          'EDIT WEIGHT, SETS & REPS',
                           style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w700,
@@ -305,12 +387,77 @@ class _ExerciseProgressionModalState extends State<ExerciseProgressionModal> {
                           ),
                         ),
                         Text(
-                          '${p.currentWeight % 1 == 0 ? p.currentWeight.toStringAsFixed(0) : p.currentWeight.toStringAsFixed(1)} kg × ${p.currentReps} reps',
+                          '${p.currentWeight % 1 == 0 ? p.currentWeight.toStringAsFixed(0) : p.currentWeight.toStringAsFixed(1)} kg · ${p.currentSets}×${p.currentReps}',
                           style: const TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w700,
                             fontFamily: 'ClashDisplay',
                             color: Color(0xFF7C3AED),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    // Direct Input Fields Row for exact Weight / Sets / Reps
+                    Row(
+                      children: [
+                        Expanded(
+                          flex: 4,
+                          child: TextField(
+                            controller: _weightCtrl,
+                            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+                            decoration: InputDecoration(
+                              labelText: 'Weight (kg)',
+                              isDense: true,
+                              filled: true,
+                              fillColor: Colors.white,
+                              contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(10),
+                                borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          flex: 3,
+                          child: TextField(
+                            controller: _setsCtrl,
+                            keyboardType: TextInputType.number,
+                            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+                            decoration: InputDecoration(
+                              labelText: 'Sets',
+                              isDense: true,
+                              filled: true,
+                              fillColor: Colors.white,
+                              contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(10),
+                                borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          flex: 3,
+                          child: TextField(
+                            controller: _repsCtrl,
+                            keyboardType: TextInputType.number,
+                            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+                            decoration: InputDecoration(
+                              labelText: 'Reps',
+                              isDense: true,
+                              filled: true,
+                              fillColor: Colors.white,
+                              contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(10),
+                                borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+                              ),
+                            ),
                           ),
                         ),
                       ],
@@ -345,6 +492,25 @@ class _ExerciseProgressionModalState extends State<ExerciseProgressionModal> {
                     Row(
                       children: [
                         const Text(
+                          'Sets:',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: Color(0xFF64748B),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        _RepButton(
+                          label: '-1',
+                          onTap: () => _adjustSets(-1),
+                        ),
+                        const SizedBox(width: 6),
+                        _RepButton(
+                          label: '+1',
+                          onTap: () => _adjustSets(1),
+                        ),
+                        const SizedBox(width: 14),
+                        const Text(
                           'Reps:',
                           style: TextStyle(
                             fontSize: 12,
@@ -352,14 +518,14 @@ class _ExerciseProgressionModalState extends State<ExerciseProgressionModal> {
                             color: Color(0xFF64748B),
                           ),
                         ),
-                        const SizedBox(width: 8),
+                        const SizedBox(width: 6),
                         _RepButton(
-                          label: '-1 rep',
+                          label: '-1',
                           onTap: () => _adjustReps(-1),
                         ),
-                        const SizedBox(width: 8),
+                        const SizedBox(width: 6),
                         _RepButton(
-                          label: '+1 rep',
+                          label: '+1',
                           onTap: () => _adjustReps(1),
                         ),
                       ],
@@ -540,8 +706,8 @@ class _ExerciseProgressionModalState extends State<ExerciseProgressionModal> {
 
               // Done button
               ProActionButton(
-                text: 'Apply & Close',
-                onTap: () => Navigator.of(context).pop(),
+                text: 'Apply & Save',
+                onTap: _applyAndClose,
                 fontSize: 15,
                 radius: AppRadii.lg,
                 padding: const EdgeInsets.symmetric(vertical: 14),

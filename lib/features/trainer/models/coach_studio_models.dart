@@ -168,6 +168,7 @@ class CoachUpcomingWorkout {
   final String sets;
   final String reps;
   final String weight; // kg or 'Bodyweight'
+  final bool isCoachPrescribed;
 
   const CoachUpcomingWorkout({
     required this.name,
@@ -175,7 +176,26 @@ class CoachUpcomingWorkout {
     required this.sets,
     required this.reps,
     required this.weight,
+    this.isCoachPrescribed = true,
   });
+
+  CoachUpcomingWorkout copyWith({
+    String? name,
+    String? date,
+    String? sets,
+    String? reps,
+    String? weight,
+    bool? isCoachPrescribed,
+  }) {
+    return CoachUpcomingWorkout(
+      name: name ?? this.name,
+      date: date ?? this.date,
+      sets: sets ?? this.sets,
+      reps: reps ?? this.reps,
+      weight: weight ?? this.weight,
+      isCoachPrescribed: isCoachPrescribed ?? this.isCoachPrescribed,
+    );
+  }
 
   factory CoachUpcomingWorkout.fromJson(Map<String, dynamic> json) {
     return CoachUpcomingWorkout(
@@ -184,6 +204,7 @@ class CoachUpcomingWorkout {
       sets: '${json['sets'] ?? '3'}',
       reps: '${json['reps'] ?? '10'}',
       weight: '${json['weight'] ?? ''}',
+      isCoachPrescribed: json['isCoachPrescribed'] as bool? ?? true,
     );
   }
 
@@ -193,6 +214,7 @@ class CoachUpcomingWorkout {
         'sets': sets,
         'reps': reps,
         'weight': weight,
+        'isCoachPrescribed': isCoachPrescribed,
       };
 }
 

@@ -29,9 +29,10 @@ class CoachPostSessionDialog extends StatefulWidget {
 class _CoachPostSessionDialogState extends State<CoachPostSessionDialog> {
   final _titleController = TextEditingController();
   final _descController = TextEditingController();
-  final _timeController = TextEditingController(text: '08:30 AM');
   final _caloriesController = TextEditingController(text: '450–600 kcal');
 
+  DateTime _selectedDate = DateTime.now();
+  TimeOfDay _selectedTime = const TimeOfDay(hour: 8, minute: 30);
   String _selectedCategory = 'Strength';
   int _durationMinutes = 60;
   String _intensity = 'High';
@@ -55,9 +56,82 @@ class _CoachPostSessionDialogState extends State<CoachPostSessionDialog> {
   void dispose() {
     _titleController.dispose();
     _descController.dispose();
-    _timeController.dispose();
     _caloriesController.dispose();
     super.dispose();
+  }
+
+  String _formatDateLabel(DateTime d) {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final target = DateTime(d.year, d.month, d.day);
+    const months = [
+      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
+    ];
+    const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    if (target == today) {
+      return 'Today, ${d.day} ${months[d.month - 1]}';
+    }
+    return '${weekdays[d.weekday - 1]}, ${d.day} ${months[d.month - 1]}';
+  }
+
+  String _formatDateIso(DateTime d) {
+    return '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+  }
+
+  String _formatTimeLabel(TimeOfDay t) {
+    final hour12 = t.hourOfPeriod == 0 ? 12 : t.hourOfPeriod;
+    final min = t.minute.toString().padLeft(2, '0');
+    final period = t.period == DayPeriod.am ? 'AM' : 'PM';
+    return '${hour12.toString().padLeft(2, '0')}:$min $period';
+  }
+
+  Future<void> _pickDate() async {
+    final now = DateTime.now();
+    final firstDate = DateTime(now.year, now.month, now.day);
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _selectedDate.isBefore(firstDate) ? firstDate : _selectedDate,
+      firstDate: firstDate,
+      lastDate: firstDate.add(const Duration(days: 365)),
+      builder: (context, child) {
+        return Theme(
+          data: Theme.of(context).copyWith(
+            colorScheme: const ColorScheme.light(
+              primary: Color(0xFF7C3AED),
+              onPrimary: Colors.white,
+              onSurface: Color(0xFF0F172A),
+            ),
+          ),
+          child: child!,
+        );
+      },
+    );
+    if (picked != null && mounted) {
+      setState(() => _selectedDate = picked);
+    }
+  }
+
+  Future<void> _pickTime() async {
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: _selectedTime,
+      builder: (context, child) {
+        return Theme(
+          data: Theme.of(context).copyWith(
+            colorScheme: const ColorScheme.light(
+              primary: Color(0xFF7C3AED),
+              onPrimary: Colors.white,
+              onSurface: Color(0xFF0F172A),
+            ),
+          ),
+          child: child!,
+        );
+      },
+    );
+    if (picked != null && mounted) {
+      setState(() => _selectedTime = picked);
+    }
   }
 
   Future<void> _handlePost() async {
@@ -67,7 +141,8 @@ class _CoachPostSessionDialogState extends State<CoachPostSessionDialog> {
       return;
     }
 
-    final time = _timeController.text.trim().isEmpty ? '08:00 AM' : _timeController.text.trim();
+    final time = _formatTimeLabel(_selectedTime);
+    final dateIso = _formatDateIso(_selectedDate);
     final description = _descController.text.trim().isEmpty
         ? 'High energy training session coached by ${widget.trainerName}.'
         : _descController.text.trim();
@@ -92,6 +167,7 @@ class _CoachPostSessionDialogState extends State<CoachPostSessionDialog> {
       imageTag: _selectedCategory.toLowerCase(),
       maxCapacity: _maxCapacity,
       bookedCount: 0,
+      scheduledDate: dateIso,
     );
 
     await GymClassesService.postClass(newClass);
@@ -100,7 +176,7 @@ class _CoachPostSessionDialogState extends State<CoachPostSessionDialog> {
       Navigator.of(context).pop(newClass);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Successfully posted "$title" to Classes schedule!'),
+          content: Text('Posted "$title" for ${_formatDateLabel(_selectedDate)} at $time!'),
           backgroundColor: const Color(0xFF10B981),
           behavior: SnackBarBehavior.floating,
         ),
@@ -192,7 +268,7 @@ class _CoachPostSessionDialogState extends State<CoachPostSessionDialog> {
                       ),
                       const SizedBox(height: 14),
 
-                      // Category & Time Row
+                      // Date & Time Picker Row (Calendar + Clock)
                       Row(
                         children: [
                           Expanded(
@@ -200,7 +276,7 @@ class _CoachPostSessionDialogState extends State<CoachPostSessionDialog> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 const Text(
-                                  'CATEGORY',
+                                  'SESSION DATE',
                                   style: TextStyle(
                                     fontSize: 11,
                                     fontWeight: FontWeight.w700,
@@ -209,23 +285,33 @@ class _CoachPostSessionDialogState extends State<CoachPostSessionDialog> {
                                   ),
                                 ),
                                 const SizedBox(height: 6),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFFF8FAFC),
-                                    borderRadius: BorderRadius.circular(AppRadii.md),
-                                    border: Border.all(color: const Color(0xFFE2E8F0)),
-                                  ),
-                                  child: DropdownButtonHideUnderline(
-                                    child: DropdownButton<String>(
-                                      value: _selectedCategory,
-                                      isExpanded: true,
-                                      items: _categories.map((c) {
-                                        return DropdownMenuItem(value: c, child: Text(c));
-                                      }).toList(),
-                                      onChanged: (val) {
-                                        if (val != null) setState(() => _selectedCategory = val);
-                                      },
+                                InkWell(
+                                  onTap: _pickDate,
+                                  borderRadius: BorderRadius.circular(AppRadii.md),
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFFF8FAFC),
+                                      borderRadius: BorderRadius.circular(AppRadii.md),
+                                      border: Border.all(color: const Color(0xFFE2E8F0)),
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        const Icon(Icons.calendar_today_rounded, size: 16, color: Color(0xFF7C3AED)),
+                                        const SizedBox(width: 8),
+                                        Expanded(
+                                          child: Text(
+                                            _formatDateLabel(_selectedDate),
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: const TextStyle(
+                                              fontSize: 13.5,
+                                              fontWeight: FontWeight.w600,
+                                              color: Color(0xFF0F172A),
+                                            ),
+                                          ),
+                                        ),
+                                      ],
                                     ),
                                   ),
                                 ),
@@ -247,21 +333,75 @@ class _CoachPostSessionDialogState extends State<CoachPostSessionDialog> {
                                   ),
                                 ),
                                 const SizedBox(height: 6),
-                                TextField(
-                                  controller: _timeController,
-                                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
-                                  decoration: InputDecoration(
-                                    hintText: '08:30 AM',
-                                    filled: true,
-                                    fillColor: const Color(0xFFF8FAFC),
-                                    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                                    border: OutlineInputBorder(
+                                InkWell(
+                                  onTap: _pickTime,
+                                  borderRadius: BorderRadius.circular(AppRadii.md),
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFFF8FAFC),
                                       borderRadius: BorderRadius.circular(AppRadii.md),
-                                      borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                                      border: Border.all(color: const Color(0xFFE2E8F0)),
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        const Icon(Icons.access_time_rounded, size: 16, color: Color(0xFF7C3AED)),
+                                        const SizedBox(width: 8),
+                                        Expanded(
+                                          child: Text(
+                                            _formatTimeLabel(_selectedTime),
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: const TextStyle(
+                                              fontSize: 13.5,
+                                              fontWeight: FontWeight.w600,
+                                              color: Color(0xFF0F172A),
+                                            ),
+                                          ),
+                                        ),
+                                      ],
                                     ),
                                   ),
                                 ),
                               ],
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 14),
+
+                      // Category Row
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'CATEGORY',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xFF64748B),
+                              letterSpacing: 0.6,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 12),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFF8FAFC),
+                              borderRadius: BorderRadius.circular(AppRadii.md),
+                              border: Border.all(color: const Color(0xFFE2E8F0)),
+                            ),
+                            child: DropdownButtonHideUnderline(
+                              child: DropdownButton<String>(
+                                value: _selectedCategory,
+                                isExpanded: true,
+                                items: _categories.map((c) {
+                                  return DropdownMenuItem(value: c, child: Text(c));
+                                }).toList(),
+                                onChanged: (val) {
+                                  if (val != null) setState(() => _selectedCategory = val);
+                                },
+                              ),
                             ),
                           ),
                         ],

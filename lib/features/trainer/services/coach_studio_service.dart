@@ -477,7 +477,7 @@ class CoachStudioService {
     final (defSets, defReps) = resolveDefaultSetsRepsForExercise(w.name);
     if (targetSets.isEmpty) targetSets = defSets;
     if (targetReps.isEmpty) targetReps = defReps;
-    if (targetSets == '3' && targetReps == '10') {
+    if (w.isCoachPrescribed && targetSets == '3' && targetReps == '10') {
       targetSets = defSets;
       targetReps = defReps;
     }
@@ -488,6 +488,7 @@ class CoachStudioService {
       sets: targetSets,
       reps: targetReps,
       weight: targetWeight,
+      isCoachPrescribed: w.isCoachPrescribed,
     );
   }
 
@@ -967,6 +968,8 @@ class CoachStudioService {
     required String sets,
     required String reps,
     required String weight,
+    bool isCoachPrescribed = true,
+    bool useExplicitTargets = false,
   }) async {
     final list = List<CoachMember>.from(membersNotifier.value);
     final idx = list.indexWhere((m) => m.id == memberId);
@@ -978,8 +981,12 @@ class CoachStudioService {
         : trimmedWeight;
 
     final (defSets, defReps) = resolveDefaultSetsRepsForExercise(name);
-    final finalSets = sets.trim().isNotEmpty && sets.trim() != '3' ? sets.trim() : defSets;
-    final finalReps = reps.trim().isNotEmpty && reps.trim() != '10' ? reps.trim() : defReps;
+    final finalSets = useExplicitTargets && sets.trim().isNotEmpty
+        ? sets.trim()
+        : (sets.trim().isNotEmpty && sets.trim() != '3' ? sets.trim() : defSets);
+    final finalReps = useExplicitTargets && reps.trim().isNotEmpty
+        ? reps.trim()
+        : (reps.trim().isNotEmpty && reps.trim() != '10' ? reps.trim() : defReps);
 
     final upcoming = List<CoachUpcomingWorkout>.from(list[idx].upcomingWorkouts);
     upcoming.add(CoachUpcomingWorkout(
@@ -988,11 +995,45 @@ class CoachStudioService {
       sets: finalSets,
       reps: finalReps,
       weight: resolvedWeight,
+      isCoachPrescribed: isCoachPrescribed,
     ));
 
     list[idx] = list[idx].copyWith(upcomingWorkouts: upcoming);
     membersNotifier.value = list;
     await _persist();
+  }
+
+  /// Sync user-edited weight, sets, and reps to any user-added upcoming workout item
+  static Future<void> syncClientUpcomingWorkoutTargets({
+    required String exerciseName,
+    required String sets,
+    required String reps,
+    required String weight,
+    int memberId = 0,
+  }) async {
+    final list = List<CoachMember>.from(membersNotifier.value);
+    final idx = list.indexWhere((m) => m.id == memberId);
+    if (idx == -1) return;
+
+    final upcoming = List<CoachUpcomingWorkout>.from(list[idx].upcomingWorkouts);
+    bool changed = false;
+    for (int i = 0; i < upcoming.length; i++) {
+      final uw = upcoming[i];
+      if (!uw.isCoachPrescribed &&
+          uw.name.toLowerCase().trim() == exerciseName.toLowerCase().trim()) {
+        upcoming[i] = uw.copyWith(
+          sets: sets,
+          reps: reps,
+          weight: weight,
+        );
+        changed = true;
+      }
+    }
+    if (changed) {
+      list[idx] = list[idx].copyWith(upcomingWorkouts: upcoming);
+      membersNotifier.value = list;
+      await _persist();
+    }
   }
 
   /// Add all exercises of a workout program to client's upcoming workouts
@@ -1014,6 +1055,7 @@ class CoachStudioService {
         sets: ex.sets.isNotEmpty ? ex.sets.replaceAll(RegExp(r'[^0-9]'), '') : s,
         reps: ex.reps.isNotEmpty ? ex.reps.replaceAll(RegExp(r'[^0-9]'), '') : r,
         weight: w,
+        isCoachPrescribed: false,
       ));
     }
 

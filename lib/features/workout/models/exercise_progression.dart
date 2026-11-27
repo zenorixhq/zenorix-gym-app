@@ -2,11 +2,13 @@ class ExerciseSessionRecord {
   final DateTime date;
   final double weight; // in kg
   final int reps;
+  final int sets;
 
   const ExerciseSessionRecord({
     required this.date,
     required this.weight,
     required this.reps,
+    this.sets = 3,
   });
 
   /// Epley formula for Estimated 1 Rep Max
@@ -16,6 +18,7 @@ class ExerciseSessionRecord {
         'date': date.toIso8601String(),
         'weight': weight,
         'reps': reps,
+        'sets': sets,
       };
 
   factory ExerciseSessionRecord.fromJson(Map<String, dynamic> json) {
@@ -23,6 +26,7 @@ class ExerciseSessionRecord {
       date: DateTime.tryParse(json['date']?.toString() ?? '') ?? DateTime.now(),
       weight: (json['weight'] as num?)?.toDouble() ?? 20.0,
       reps: (json['reps'] as num?)?.toInt() ?? 10,
+      sets: (json['sets'] as num?)?.toInt() ?? 3,
     );
   }
 }
@@ -33,6 +37,7 @@ class ExerciseProgression {
   final int previousReps;
   final double currentWeight;
   final int currentReps;
+  final int currentSets;
   final List<ExerciseSessionRecord> history;
 
   const ExerciseProgression({
@@ -41,6 +46,7 @@ class ExerciseProgression {
     required this.previousReps,
     required this.currentWeight,
     required this.currentReps,
+    this.currentSets = 3,
     required this.history,
   });
 
@@ -121,6 +127,7 @@ class ExerciseProgression {
     int? previousReps,
     double? currentWeight,
     int? currentReps,
+    int? currentSets,
     List<ExerciseSessionRecord>? history,
   }) {
     return ExerciseProgression(
@@ -129,6 +136,7 @@ class ExerciseProgression {
       previousReps: previousReps ?? this.previousReps,
       currentWeight: currentWeight ?? this.currentWeight,
       currentReps: currentReps ?? this.currentReps,
+      currentSets: currentSets ?? this.currentSets,
       history: history ?? this.history,
     );
   }

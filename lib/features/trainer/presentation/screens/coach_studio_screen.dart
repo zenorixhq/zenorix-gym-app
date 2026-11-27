@@ -35,7 +35,7 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
   bool _isLoading = true;
 
   // Schedule Tab state
-  int _selectedDayIndex = 0; // 0 (Mon) to 6 (Sun)
+  DateTime _selectedScheduleDate = DateTime(DateTime.now().year, DateTime.now().month, DateTime.now().day);
   String _sessionFilter = 'All'; // 'All', '1-on-1 PT', 'Group class'
   static const List<String> _weekDays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
   static const List<String> _fullWeekDays = [
@@ -58,7 +58,8 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
   void initState() {
     super.initState();
     _currentTab = widget.initialTab;
-    _selectedDayIndex = (DateTime.now().weekday - 1).clamp(0, 6);
+    final now = DateTime.now();
+    _selectedScheduleDate = DateTime(now.year, now.month, now.day);
     _initializeCoachData();
   }
 
@@ -289,7 +290,7 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
       case 0:
         return _buildHomeTab(coachName);
       case 1:
-        return _buildScheduleTab();
+        return _buildScheduleTab(coachName);
       case 2:
         return _buildMembersTab();
       case 3:
@@ -739,16 +740,44 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
   // ==========================================
   // TAB 1: SCHEDULE VIEW
   // ==========================================
-  Widget _buildScheduleTab() {
+  Future<void> _pickScheduleDate() async {
+    final now = DateTime.now();
+    final first = DateTime(now.year, now.month, now.day).subtract(const Duration(days: 7));
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _selectedScheduleDate,
+      firstDate: first,
+      lastDate: DateTime(now.year, now.month, now.day).add(const Duration(days: 365)),
+      builder: (context, child) {
+        return Theme(
+          data: Theme.of(context).copyWith(
+            colorScheme: const ColorScheme.light(
+              primary: Color(0xFF7C3AED),
+              onPrimary: Colors.white,
+              onSurface: Color(0xFF0F172A),
+            ),
+          ),
+          child: child!,
+        );
+      },
+    );
+    if (picked != null && mounted) {
+      setState(() => _selectedScheduleDate = DateTime(picked.year, picked.month, picked.day));
+    }
+  }
+
+  Widget _buildScheduleTab(String coachName) {
+    final activeTrainerName = coachName.replaceFirst(RegExp(r'^Coach\s+', caseSensitive: false), '').trim();
+
     return ValueListenableBuilder<List<CoachSession>>(
       valueListenable: CoachStudioService.sessionsNotifier,
       builder: (context, sessions, _) {
         final members = CoachStudioService.membersNotifier.value;
         final now = DateTime.now();
-        final monday = now.subtract(Duration(days: now.weekday - 1));
+        final todayStr = '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+        final monday = _selectedScheduleDate.subtract(Duration(days: _selectedScheduleDate.weekday - 1));
         final weekDates = List.generate(7, (i) => monday.add(Duration(days: i)));
-        final todayIndex = (now.weekday - 1).clamp(0, 6);
-        final selectedDate = weekDates[_selectedDayIndex.clamp(0, 6)];
+        final selectedDate = _selectedScheduleDate;
         final selectedDateStr =
             '${selectedDate.year}-${selectedDate.month.toString().padLeft(2, '0')}-${selectedDate.day.toString().padLeft(2, '0')}';
 
@@ -758,13 +787,15 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
             return false;
           }
           if (s.status == 'Cancelled') return false;
-          if (s.instructor != null &&
-              s.instructor!.isNotEmpty &&
-              !s.instructor!.toLowerCase().contains('georgia')) {
-            return false;
+          if (s.instructor != null && s.instructor!.isNotEmpty) {
+            final instLower = s.instructor!.toLowerCase();
+            final coachLower = activeTrainerName.toLowerCase();
+            if (!instLower.contains('georgia') && (coachLower.isEmpty || !instLower.contains(coachLower))) {
+              return false;
+            }
           }
           if (s.date.isNotEmpty) return s.date == selectedDateStr;
-          return _selectedDayIndex == todayIndex;
+          return selectedDateStr == todayStr;
         }).toList();
 
         return Align(
@@ -798,7 +829,20 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
                         ),
                       ),
                       ElevatedButton.icon(
-                        onPressed: () => CoachPostSessionDialog.show(context),
+                        onPressed: () async {
+                          final posted = await CoachPostSessionDialog.show(
+                            context,
+                            trainerName: activeTrainerName.isNotEmpty ? activeTrainerName : 'Georgia Miller',
+                          );
+                          if (posted != null && posted.scheduledDate != null && mounted) {
+                            final parsed = DateTime.tryParse(posted.scheduledDate!);
+                            if (parsed != null) {
+                              setState(() {
+                                _selectedScheduleDate = DateTime(parsed.year, parsed.month, parsed.day);
+                              });
+                            }
+                          }
+                        },
                         icon: const Icon(Icons.add_rounded, size: 16),
                         label: const Text(
                           'Post Session',
@@ -847,18 +891,32 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
                   const SizedBox(height: 18),
 
                   // 3. 7-Day Calendar Strip (matching Image 2)
-                  _buildScheduleCalendarStrip(weekDates, todayIndex),
+                  _buildScheduleCalendarStrip(weekDates),
                   const SizedBox(height: 18),
 
-                  // 4. Date Header (matching Image 2 layout & font)
-                  Text(
-                    '${_fullWeekDays[selectedDate.weekday - 1]}, ${selectedDate.day} ${_shortMonths[selectedDate.month - 1]}',
-                    style: const TextStyle(
-                      fontSize: 19,
-                      fontWeight: FontWeight.w700,
-                      fontFamily: 'ClashDisplay',
-                      color: Color(0xFF211C2A),
-                      letterSpacing: -0.3,
+                  // 4. Date Header + Calendar Picker
+                  InkWell(
+                    onTap: _pickScheduleDate,
+                    borderRadius: BorderRadius.circular(10),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            '${_fullWeekDays[selectedDate.weekday - 1]}, ${selectedDate.day} ${_shortMonths[selectedDate.month - 1]}',
+                            style: const TextStyle(
+                              fontSize: 19,
+                              fontWeight: FontWeight.w700,
+                              fontFamily: 'ClashDisplay',
+                              color: Color(0xFF211C2A),
+                              letterSpacing: -0.3,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          const Icon(Icons.calendar_month_rounded, size: 18, color: Color(0xFF7C3AED)),
+                        ],
+                      ),
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -947,7 +1005,7 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
                               child: Row(
                                 children: [
                                   SizedBox(
-                                    width: 58,
+                                    width: 72,
                                     child: Column(
                                       crossAxisAlignment:
                                           CrossAxisAlignment.start,
@@ -955,7 +1013,7 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
                                         Text(
                                           s.time,
                                           style: const TextStyle(
-                                            fontSize: 17,
+                                            fontSize: 15.5,
                                             fontWeight: FontWeight.w700,
                                             fontFamily: 'ClashDisplay',
                                             color: Color(0xFF211C2A),
@@ -1100,17 +1158,19 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
   }
 
   // 7-Day Calendar Strip (matching Image 2)
-  Widget _buildScheduleCalendarStrip(List<DateTime> weekDates, int todayIndex) {
+  Widget _buildScheduleCalendarStrip(List<DateTime> weekDates) {
     return Row(
       children: List.generate(7, (i) {
-        final isSelected = _selectedDayIndex == i;
         final dayDate = weekDates[i];
+        final isSelected = _selectedScheduleDate.year == dayDate.year &&
+            _selectedScheduleDate.month == dayDate.month &&
+            _selectedScheduleDate.day == dayDate.day;
 
         return Expanded(
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 2.5),
             child: GestureDetector(
-              onTap: () => setState(() => _selectedDayIndex = i),
+              onTap: () => setState(() => _selectedScheduleDate = dayDate),
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 180),
                 padding: const EdgeInsets.symmetric(vertical: 10),

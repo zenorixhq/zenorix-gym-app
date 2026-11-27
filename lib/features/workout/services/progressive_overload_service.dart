@@ -9,6 +9,11 @@ class ProgressiveOverloadService {
   static final ValueNotifier<Map<String, ExerciseProgression>> progressionsNotifier =
       ValueNotifier<Map<String, ExerciseProgression>>({});
 
+  /// Returns true if the user or coach has saved an explicit target or log for [title]
+  static bool hasCustomTarget(String title) {
+    return progressionsNotifier.value.containsKey(title);
+  }
+
   /// Initialize and load cached progressions from SharedPreferences
   static Future<void> initialize() async {
     try {
@@ -31,6 +36,7 @@ class ProgressiveOverloadService {
               previousReps: (val['prev_reps'] as num?)?.toInt() ?? 0,
               currentWeight: (val['cur_weight'] as num?)?.toDouble() ?? 0.0,
               currentReps: (val['cur_reps'] as num?)?.toInt() ?? 10,
+              currentSets: (val['cur_sets'] as num?)?.toInt() ?? 3,
               history: historyList,
             );
           }
@@ -44,16 +50,23 @@ class ProgressiveOverloadService {
   }
 
   /// Get progression for a specific exercise title.
-  /// If [targetWeight] is provided from the workout/coach plan and differs from [currentWeight],
-  /// it is dynamically reflected in currentWeight while preserving previous session baseline.
+  /// When [preferExisting] is true, user-edited weight/sets/reps stored in
+  /// [progressionsNotifier] take priority over static library defaults ([targetWeight]).
   static ExerciseProgression getProgression(
     String title, {
     double? targetWeight,
     int? targetReps,
+    int? targetSets,
+    bool preferExisting = false,
   }) {
     final existing = progressionsNotifier.value[title];
     if (existing != null) {
-      if (targetWeight != null && targetWeight > 0 && targetWeight != existing.currentWeight) {
+      if (!preferExisting &&
+          targetWeight != null &&
+          targetWeight > 0 &&
+          (targetWeight != existing.currentWeight ||
+              (targetReps != null && targetReps != existing.currentReps) ||
+              (targetSets != null && targetSets != existing.currentSets))) {
         final prevW = existing.history.isNotEmpty
             ? existing.history.last.weight
             : existing.previousWeight;
@@ -65,6 +78,7 @@ class ProgressiveOverloadService {
           previousReps: prevR,
           currentWeight: targetWeight,
           currentReps: targetReps ?? existing.currentReps,
+          currentSets: targetSets ?? existing.currentSets,
         );
       }
       return existing;
@@ -78,51 +92,59 @@ class ProgressiveOverloadService {
       previousReps: 0,
       currentWeight: targetWeight ?? 0.0,
       currentReps: targetReps ?? 10,
+      currentSets: targetSets ?? 3,
       history: const [],
     );
   }
 
-  /// Adjust or set weight for an exercise (e.g. +2.5kg micro-plate)
+  /// Adjust or set weight, reps, and sets for an exercise
   static Future<void> updateWeight(
     String exerciseTitle,
     double newWeight, {
     int? newReps,
+    int? newSets,
+    bool recordTodayHistory = true,
   }) async {
     final current = getProgression(exerciseTitle);
     final reps = newReps ?? (current.currentReps > 0 ? current.currentReps : 10);
+    final sets = newSets ?? (current.currentSets > 0 ? current.currentSets : 3);
 
     final updatedHistory = List<ExerciseSessionRecord>.from(current.history);
     double prevWeight = current.previousWeight;
     int prevReps = current.previousReps;
 
-    if (updatedHistory.isEmpty) {
-      // First session ever recorded
-      updatedHistory.add(ExerciseSessionRecord(
-        date: DateTime.now(),
-        weight: newWeight,
-        reps: reps,
-      ));
-    } else if (DateTime.now().difference(updatedHistory.last.date).inHours < 12) {
-      // Modifying today's active session
-      if (updatedHistory.length >= 2) {
-        prevWeight = updatedHistory[updatedHistory.length - 2].weight;
-        prevReps = updatedHistory[updatedHistory.length - 2].reps;
+    if (recordTodayHistory) {
+      if (updatedHistory.isEmpty) {
+        // First session ever recorded
+        updatedHistory.add(ExerciseSessionRecord(
+          date: DateTime.now(),
+          weight: newWeight,
+          reps: reps,
+          sets: sets,
+        ));
+      } else if (DateTime.now().difference(updatedHistory.last.date).inHours < 12) {
+        // Modifying today's active session
+        if (updatedHistory.length >= 2) {
+          prevWeight = updatedHistory[updatedHistory.length - 2].weight;
+          prevReps = updatedHistory[updatedHistory.length - 2].reps;
+        }
+        updatedHistory[updatedHistory.length - 1] = ExerciseSessionRecord(
+          date: DateTime.now(),
+          weight: newWeight,
+          reps: reps,
+          sets: sets,
+        );
+      } else {
+        // New session on a subsequent date: prior becomes previousWeight
+        prevWeight = updatedHistory.last.weight;
+        prevReps = updatedHistory.last.reps;
+        updatedHistory.add(ExerciseSessionRecord(
+          date: DateTime.now(),
+          weight: newWeight,
+          reps: reps,
+          sets: sets,
+        ));
       }
-      updatedHistory[updatedHistory.length - 1] = ExerciseSessionRecord(
-        date: DateTime.now(),
-        weight: newWeight,
-        reps: reps,
-      );
-    } else {
-      // New session on a subsequent date:
-      // The prior session becomes previousWeight!
-      prevWeight = updatedHistory.last.weight;
-      prevReps = updatedHistory.last.reps;
-      updatedHistory.add(ExerciseSessionRecord(
-        date: DateTime.now(),
-        weight: newWeight,
-        reps: reps,
-      ));
     }
 
     final updated = ExerciseProgression(
@@ -131,6 +153,7 @@ class ProgressiveOverloadService {
       previousReps: prevReps,
       currentWeight: newWeight,
       currentReps: reps,
+      currentSets: sets,
       history: updatedHistory,
     );
 
@@ -140,13 +163,14 @@ class ProgressiveOverloadService {
     await _persist(map);
   }
 
-  /// Record completed exercise session (called when completing a workout).
+  /// Record completed exercise session (called when completing/logging a workout).
   /// If it is the 1st session, it establishes the baseline (no progressive overload yet).
   /// If it is the 2nd+ session, progressive overload delta is calculated against the previous session.
   static Future<void> recordCompletedSession(
     String exerciseTitle, {
     required double weight,
     required int reps,
+    int sets = 3,
   }) async {
     final current = getProgression(exerciseTitle);
     final history = List<ExerciseSessionRecord>.from(current.history);
@@ -164,6 +188,7 @@ class ProgressiveOverloadService {
       date: DateTime.now(),
       weight: weight,
       reps: reps,
+      sets: sets,
     ));
 
     final updated = ExerciseProgression(
@@ -172,6 +197,7 @@ class ProgressiveOverloadService {
       previousReps: prevReps,
       currentWeight: weight,
       currentReps: reps,
+      currentSets: sets,
       history: history,
     );
 
@@ -200,6 +226,7 @@ class ProgressiveOverloadService {
           'prev_reps': v.previousReps,
           'cur_weight': v.currentWeight,
           'cur_reps': v.currentReps,
+          'cur_sets': v.currentSets,
           'history': v.history.map((h) => h.toJson()).toList(),
         };
       });

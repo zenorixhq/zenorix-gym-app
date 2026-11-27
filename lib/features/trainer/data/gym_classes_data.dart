@@ -161,6 +161,9 @@ class GymClassItem {
   final String imageTag;
   final int maxCapacity;
   final int bookedCount;
+  /// Optional YYYY-MM-DD date for trainer-posted one-off sessions.
+  /// Null indicates a recurring daily class available on every calendar day.
+  final String? scheduledDate;
 
   const GymClassItem({
     required this.id,
@@ -177,6 +180,7 @@ class GymClassItem {
     this.imageTag = 'strength',
     this.maxCapacity = 20,
     this.bookedCount = 12,
+    this.scheduledDate,
   });
 
   int get remainingSpots => (maxCapacity - bookedCount).clamp(0, maxCapacity);

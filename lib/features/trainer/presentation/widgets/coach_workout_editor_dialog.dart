@@ -110,10 +110,19 @@ class _CoachWorkoutEditorDialogState extends State<CoachWorkoutEditorDialog> {
       if (name.isNotEmpty && target.isNotEmpty) {
         exercises.add(CoachExercise(name: name, target: target, weight: weight, cue: cue));
 
-        // Synchronize updated weight directly into ProgressiveOverloadService
+        // Synchronize updated weight, sets & reps directly into ProgressiveOverloadService
         final wNum = double.tryParse(weight.replaceAll(RegExp(r'[^0-9.]'), ''));
+        final (parsedSets, parsedReps) = CoachStudioService.resolveDefaultSetsRepsForExercise(
+          name,
+          explicitTarget: target,
+        );
         if (wNum != null && wNum > 0) {
-          ProgressiveOverloadService.updateWeight(name, wNum);
+          ProgressiveOverloadService.updateWeight(
+            name,
+            wNum,
+            newSets: int.tryParse(parsedSets) ?? 3,
+            newReps: int.tryParse(parsedReps) ?? 10,
+          );
         }
       }
     }

@@ -52,9 +52,24 @@ class WorkoutExerciseCard extends StatelessWidget {
     return ValueListenableBuilder<Map<String, ExerciseProgression>>(
       valueListenable: ProgressiveOverloadService.progressionsNotifier,
       builder: (context, _, _) {
+        final effectiveCoachAssigned = isCoachAssigned || resolvedExercise.category == 'Coach Prescribed';
+        final rawSetsInit = resolvedExercise.sets
+            .replaceAll(RegExp(r'[^0-9/]'), '')
+            .split('/')
+            .last
+            .trim();
+        final parsedSetsInit = int.tryParse(rawSetsInit) ?? 3;
+        final rawRepsInit = resolvedExercise.reps
+            .replaceAll(RegExp(r'[^0-9]'), '')
+            .trim();
+        final parsedRepsInit = int.tryParse(rawRepsInit) ?? 10;
+
         final progression = ProgressiveOverloadService.getProgression(
           title,
           targetWeight: weightNum,
+          targetReps: parsedRepsInit,
+          targetSets: parsedSetsInit,
+          preferExisting: !effectiveCoachAssigned,
         );
 
         return Material(
@@ -171,19 +186,26 @@ class WorkoutExerciseCard extends StatelessWidget {
                           const SizedBox(height: AppSpacing.md),
                           Builder(
                             builder: (context) {
+                              final hasUserOverride = !effectiveCoachAssigned &&
+                                  ProgressiveOverloadService.hasCustomTarget(title);
+
                               final rawSets = resolvedExercise.sets
                                   .replaceAll(RegExp(r'[^0-9/]'), '')
                                   .split('/')
                                   .last
                                   .trim();
-                              final setsSuffix = rawSets.isNotEmpty ? rawSets : '3';
+                              final setsSuffix = hasUserOverride && progression.currentSets > 0
+                                  ? '${progression.currentSets}'
+                                  : (rawSets.isNotEmpty ? rawSets : '3');
 
                               final rawReps = resolvedExercise.reps
                                   .replaceAll(RegExp(r'[^0-9]'), '')
                                   .trim();
-                              final repsValue = rawReps.isNotEmpty
-                                  ? rawReps
-                                  : '${progression.currentReps}';
+                              final repsValue = hasUserOverride && progression.currentReps > 0
+                                  ? '${progression.currentReps}'
+                                  : (rawReps.isNotEmpty
+                                      ? rawReps
+                                      : '${progression.currentReps}');
 
                               final isBodyweight = resolvedExercise.recommendedWeight
                                   .toLowerCase()
@@ -192,7 +214,12 @@ class WorkoutExerciseCard extends StatelessWidget {
                                   .replaceAll(RegExp(r'[^0-9.]'), ''));
                               final String targetValue;
                               final String? targetSuffix;
-                              if (isBodyweight) {
+                              if (hasUserOverride && progression.currentWeight > 0) {
+                                targetValue = progression.currentWeight % 1 == 0
+                                    ? progression.currentWeight.toInt().toString()
+                                    : progression.currentWeight.toStringAsFixed(1);
+                                targetSuffix = 'kg';
+                              } else if (isBodyweight) {
                                 targetValue = 'Bodyweight';
                                 targetSuffix = null;
                               } else if (weightNum != null && weightNum > 0) {
@@ -200,7 +227,7 @@ class WorkoutExerciseCard extends StatelessWidget {
                                     ? weightNum.toInt().toString()
                                     : weightNum.toStringAsFixed(1);
                                 targetSuffix = 'kg';
-                              } else if (isCoachAssigned &&
+                              } else if (effectiveCoachAssigned &&
                                   CoachStudioService.resolveDefaultWeightForExercise(title) != 'Bodyweight') {
                                 targetValue = CoachStudioService.resolveDefaultWeightForExercise(title);
                                 targetSuffix = 'kg';

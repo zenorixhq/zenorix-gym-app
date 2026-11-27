@@ -34,6 +34,7 @@ class GymClassesService {
                 'imageTag': c.imageTag,
                 'maxCapacity': c.maxCapacity,
                 'bookedCount': c.bookedCount,
+                'scheduledDate': c.scheduledDate,
               })
           .toList(),
     };
@@ -86,6 +87,7 @@ class GymClassesService {
               imageTag: map['imageTag']?.toString() ?? 'strength',
               maxCapacity: (map['maxCapacity'] as num?)?.toInt() ?? 15,
               bookedCount: (map['bookedCount'] as num?)?.toInt() ?? 0,
+              scheduledDate: map['scheduledDate']?.toString(),
             ),
           );
         } catch (e) {
@@ -122,6 +124,7 @@ class GymClassesService {
         'imageTag': newClass.imageTag,
         'maxCapacity': newClass.maxCapacity,
         'bookedCount': newClass.bookedCount,
+        'scheduledDate': newClass.scheduledDate,
       };
 
       customJsonList.insert(0, jsonEncode(classMap));
@@ -133,26 +136,27 @@ class GymClassesService {
       updatedList.insert(0, newClass);
       classesNotifier.value = updatedList;
 
-      // Also register this session in Coach Georgia's schedule if taught by Georgia
-      if (newClass.instructor.toLowerCase().contains('georgia')) {
-        final now = DateTime.now();
-        final dateStr = '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
-        await CoachStudioService.addOrUpdateSession(
-          CoachSession(
-            id: 'class_${newClass.id}',
-            time: newClass.time,
-            memberIndex: 2, // Group Class index
-            type: 'Group class',
-            duration: '${newClass.durationMinutes} min',
-            status: 'Scheduled',
-            date: dateStr,
-            clientName: 'Group Class (${newClass.title})',
-            title: newClass.title,
-            instructor: newClass.instructor,
-          ),
-          broadcast: false,
-        );
-      }
+      // Register this session in Coach Studio's schedule for the exact specified date
+      final now = DateTime.now();
+      final todayStr = '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+      final sessionDate = (newClass.scheduledDate != null && newClass.scheduledDate!.isNotEmpty)
+          ? newClass.scheduledDate!
+          : todayStr;
+      await CoachStudioService.addOrUpdateSession(
+        CoachSession(
+          id: 'class_${newClass.id}',
+          time: newClass.time,
+          memberIndex: 2, // Group Class index
+          type: 'Group class',
+          duration: '${newClass.durationMinutes} min',
+          status: 'Scheduled',
+          date: sessionDate,
+          clientName: 'Group Class (${newClass.title})',
+          title: newClass.title,
+          instructor: newClass.instructor,
+        ),
+        broadcast: false,
+      );
 
       // Broadcast event so client and trainer views refresh in real time
       await GymSyncService.broadcast('gym_class_posted');

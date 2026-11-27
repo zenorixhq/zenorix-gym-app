@@ -40,16 +40,41 @@ class _TrainerDetailsScreenState extends State<TrainerDetailsScreen> {
     BookingService.fetchMyBookings();
   }
 
-  // Current week Monday through Sunday (7 days)
+  // Week Monday through Sunday for the currently selected date
   DateTime get _currentMonday {
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-    return today.subtract(Duration(days: today.weekday - 1));
+    final d = DateTime(_selectedDate.year, _selectedDate.month, _selectedDate.day);
+    return d.subtract(Duration(days: d.weekday - 1));
   }
 
   List<DateTime> get _weekDays {
     final monday = _currentMonday;
     return List.generate(7, (i) => monday.add(Duration(days: i)));
+  }
+
+  Future<void> _pickScheduleDate() async {
+    final now = DateTime.now();
+    final first = DateTime(now.year, now.month, now.day).subtract(const Duration(days: 7));
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _selectedDate,
+      firstDate: first,
+      lastDate: DateTime(now.year, now.month, now.day).add(const Duration(days: 365)),
+      builder: (context, child) {
+        return Theme(
+          data: Theme.of(context).copyWith(
+            colorScheme: const ColorScheme.light(
+              primary: Color(0xFF443056),
+              onPrimary: Colors.white,
+              onSurface: Color(0xFF211C2A),
+            ),
+          ),
+          child: child!,
+        );
+      },
+    );
+    if (picked != null && mounted) {
+      setState(() => _selectedDate = DateTime(picked.year, picked.month, picked.day));
+    }
   }
 
   String _shortWeekday(DateTime d) {
@@ -345,21 +370,46 @@ class _TrainerDetailsScreenState extends State<TrainerDetailsScreen> {
     );
   }
 
-  // 4. Section Bar below Calendar: Full Date + Category Filter Dropdown
+  // 4. Section Bar below Calendar: Full Date + Calendar Picker + Category Filter Dropdown
   Widget _buildDateAndFilterBar() {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(
-          _formatDateHeading(_selectedDate),
-          style: const TextStyle(
-            fontSize: 19,
-            fontWeight: FontWeight.w700,
-            fontFamily: 'ClashDisplay',
-            color: Color(0xFF211C2A),
-            letterSpacing: -0.3,
+        Expanded(
+          child: InkWell(
+            onTap: _pickScheduleDate,
+            borderRadius: BorderRadius.circular(10),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Flexible(
+                    child: Text(
+                      _formatDateHeading(_selectedDate),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 19,
+                        fontWeight: FontWeight.w700,
+                        fontFamily: 'ClashDisplay',
+                        color: Color(0xFF211C2A),
+                        letterSpacing: -0.3,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  const Icon(
+                    Icons.calendar_month_rounded,
+                    size: 18,
+                    color: Color(0xFF7C3AED),
+                  ),
+                ],
+              ),
+            ),
           ),
         ),
+        const SizedBox(width: 8),
         Container(
           height: 36,
           padding: const EdgeInsets.symmetric(horizontal: 10),
@@ -398,14 +448,23 @@ class _TrainerDetailsScreenState extends State<TrainerDetailsScreen> {
     );
   }
 
-  // 5. Classes Tab - List of Class Cards
+  // 5. Classes Tab - List of Class Cards (filtered by _selectedDate & category)
   Widget _buildClassesList() {
+    final selectedDateStr =
+        '${_selectedDate.year}-${_selectedDate.month.toString().padLeft(2, '0')}-${_selectedDate.day.toString().padLeft(2, '0')}';
+
     return ValueListenableBuilder<List<GymClassItem>>(
       valueListenable: GymClassesService.classesNotifier,
       builder: (context, allClasses, _) {
         final filtered = allClasses.where((c) {
-          if (_selectedCategory == 'All types') return true;
-          return c.categoryTag.toLowerCase() == _selectedCategory.toLowerCase();
+          final categoryMatches = _selectedCategory == 'All types' ||
+              c.categoryTag.toLowerCase() == _selectedCategory.toLowerCase();
+          if (!categoryMatches) return false;
+          // Dated sessions posted by trainers appear strictly on their scheduled date.
+          if (c.scheduledDate != null && c.scheduledDate!.isNotEmpty) {
+            return c.scheduledDate == selectedDateStr;
+          }
+          return true;
         }).toList();
 
         if (filtered.isEmpty) {
@@ -471,14 +530,14 @@ class _TrainerDetailsScreenState extends State<TrainerDetailsScreen> {
               children: [
                 // Time column
                 SizedBox(
-                  width: 58,
+                  width: 72,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
                         item.time,
                         style: const TextStyle(
-                          fontSize: 17,
+                          fontSize: 15.5,
                           fontWeight: FontWeight.w700,
                           fontFamily: 'ClashDisplay',
                           color: Color(0xFF211C2A),
