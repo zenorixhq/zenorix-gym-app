@@ -58,6 +58,7 @@ class _CreatePostModalState extends State<CreatePostModal> {
           'https://images.unsplash.com/photo-1583454110551-21f2fa2afe61?auto=format&fit=crop&w=800&q=80';
     }
 
+    final messenger = ScaffoldMessenger.maybeOf(context);
     CommunityService.createPost(
       content: text,
       postType: _selectedCategory.toLowerCase(),
@@ -67,7 +68,7 @@ class _CreatePostModalState extends State<CreatePostModal> {
 
     Navigator.pop(context);
 
-    ScaffoldMessenger.of(context).showSnackBar(
+    messenger?.showSnackBar(
       const SnackBar(
         content: Text('Your post is live on the Unit 45 Community Feed! 🎉'),
         backgroundColor: Color(0xFF10B981),

@@ -3,6 +3,7 @@ import 'package:fitnessapp/app/theme/app_radii.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
 import 'package:fitnessapp/features/community/models/community_post_model.dart';
 import 'package:fitnessapp/features/community/services/community_service.dart';
+import 'package:fitnessapp/features/profile/services/profile_image_service.dart';
 import 'package:flutter/material.dart';
 
 class PostCommentsModal extends StatefulWidget {
@@ -156,19 +157,18 @@ class _PostCommentsModalState extends State<PostCommentsModal> {
                       children: [
                         ClipRRect(
                           borderRadius: BorderRadius.circular(AppRadii.full),
-                          child: Image.network(
+                          child: ProfileImageService.buildAvatarWidget(
                             comment.authorAvatar,
-                            width: 34,
-                            height: 34,
-                            fit: BoxFit.cover,
-                            errorBuilder: (context, error, stackTrace) =>
-                                Container(
+                            size: 34,
+                            fallback: Container(
                               width: 34,
                               height: 34,
                               color: const Color(0xFF7C3AED),
                               child: Center(
                                 child: Text(
-                                  comment.authorName[0],
+                                  comment.authorName.isNotEmpty
+                                      ? comment.authorName[0].toUpperCase()
+                                      : 'U',
                                   style: const TextStyle(
                                     color: Colors.white,
                                     fontWeight: FontWeight.bold,

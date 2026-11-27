@@ -3,6 +3,7 @@ import 'package:fitnessapp/app/theme/app_radii.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
 import 'package:fitnessapp/features/community/models/leaderboard_model.dart';
 import 'package:fitnessapp/features/community/services/community_service.dart';
+import 'package:fitnessapp/features/profile/services/profile_image_service.dart';
 import 'package:flutter/material.dart';
 
 class LeaderboardTab extends StatefulWidget {
@@ -140,19 +141,18 @@ class _LeaderboardTabState extends State<LeaderboardTab> {
                         const SizedBox(width: AppSpacing.sm),
                         ClipRRect(
                           borderRadius: BorderRadius.circular(AppRadii.full),
-                          child: Image.network(
+                          child: ProfileImageService.buildAvatarWidget(
                             entry.avatar,
-                            width: 38,
-                            height: 38,
-                            fit: BoxFit.cover,
-                            errorBuilder: (context, error, stackTrace) =>
-                                Container(
+                            size: 38,
+                            fallback: Container(
                               width: 38,
                               height: 38,
                               color: const Color(0xFF7C3AED),
                               child: Center(
                                 child: Text(
-                                  entry.name[0],
+                                  entry.name.isNotEmpty
+                                      ? entry.name[0].toUpperCase()
+                                      : 'U',
                                   style: const TextStyle(color: Colors.white),
                                 ),
                               ),
@@ -301,11 +301,25 @@ class _LeaderboardTabState extends State<LeaderboardTab> {
                 border: Border.all(color: medalColor, width: 2.5),
               ),
               child: ClipOval(
-                child: Image.network(
+                child: ProfileImageService.buildAvatarWidget(
                   entry.avatar,
-                  width: isGold ? 54 : 46,
-                  height: isGold ? 54 : 46,
-                  fit: BoxFit.cover,
+                  size: isGold ? 54 : 46,
+                  fallback: Container(
+                    width: isGold ? 54 : 46,
+                    height: isGold ? 54 : 46,
+                    color: const Color(0xFF7C3AED),
+                    child: Center(
+                      child: Text(
+                        entry.name.isNotEmpty
+                            ? entry.name[0].toUpperCase()
+                            : 'U',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ),

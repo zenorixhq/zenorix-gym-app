@@ -1,11 +1,19 @@
+import 'dart:convert';
+import 'package:fitnessapp/core/sync/gym_sync_service.dart';
 import 'package:fitnessapp/features/auth/services/auth_service.dart';
 import 'package:fitnessapp/features/community/models/community_post_model.dart';
 import 'package:fitnessapp/features/community/models/gym_challenge_model.dart';
 import 'package:fitnessapp/features/community/models/leaderboard_model.dart';
 import 'package:fitnessapp/features/profile/services/profile_image_service.dart';
+import 'package:fitnessapp/features/profile/services/user_profile_service.dart';
 import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 class CommunityService {
+  static const String _postsStorageKey = 'u45_community_posts_v1';
+  static const String _challengesStorageKey = 'u45_community_challenges_v1';
+
   static final ValueNotifier<List<CommunityPost>> postsNotifier =
       ValueNotifier<List<CommunityPost>>(_seedPosts);
 
@@ -15,8 +23,235 @@ class CommunityService {
   static final ValueNotifier<String> activeLeaderboardTabNotifier =
       ValueNotifier<String>('Steps');
 
+  static bool _initialized = false;
+
+  static bool _resolveIsTrainer() {
+    if (UserProfileService.currentProfile.isTrainer) return true;
+    try {
+      return AuthService.isTrainer;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static String _resolveActorName({required bool isTrainer}) {
+    final profileName = UserProfileService.currentProfile.fullName.trim();
+    var name = profileName;
+    if (name.isEmpty) {
+      try {
+        name = AuthService.displayName;
+      } catch (_) {
+        name = isTrainer ? 'Coach Georgia Miller' : 'Anagh Sanil';
+      }
+    }
+    if (isTrainer && !name.toLowerCase().startsWith('coach')) {
+      return 'Coach $name';
+    }
+    return name;
+  }
+
+  static String _resolveActorAvatar({required bool isTrainer}) {
+    return isTrainer
+        ? ProfileImageService.coachAvatarNotifier.value
+        : ProfileImageService.avatarNotifier.value;
+  }
+
+  /// Export snapshot for cross-device / cross-tab realtime sync
+  static Map<String, dynamic> exportStateMap() {
+    return {
+      'posts': postsNotifier.value.map((p) => p.toJson()).toList(),
+      'challenges': challengesNotifier.value.map((c) => c.toJson()).toList(),
+    };
+  }
+
+  /// Import snapshot received from peer device or browser tab
+  static Future<void> importStateMap(dynamic data) async {
+    if (data is Map) {
+      var postsChanged = false;
+      final rawPosts = data['posts'];
+      if (rawPosts is List) {
+        final incoming = <CommunityPost>[];
+        for (final item in rawPosts) {
+          if (item is Map) {
+            try {
+              incoming.add(
+                CommunityPost.fromJson(Map<String, dynamic>.from(item)),
+              );
+            } catch (_) {}
+          }
+        }
+        if (incoming.isNotEmpty) {
+          final merged = _mergePosts(postsNotifier.value, incoming);
+          postsNotifier.value = merged;
+          postsChanged = true;
+        }
+      }
+
+      final rawChallenges = data['challenges'];
+      if (rawChallenges is List) {
+        final incomingChallenges = <GymChallenge>[];
+        for (final item in rawChallenges) {
+          if (item is Map) {
+            try {
+              incomingChallenges.add(
+                GymChallenge.fromJson(Map<String, dynamic>.from(item)),
+              );
+            } catch (_) {}
+          }
+        }
+        if (incomingChallenges.isNotEmpty) {
+          challengesNotifier.value = incomingChallenges;
+        }
+      }
+
+      if (postsChanged) {
+        await _persistToPrefs(broadcast: false);
+        return;
+      }
+    }
+    await _loadFromPrefs();
+  }
+
+  static List<CommunityPost> _mergePosts(
+    List<CommunityPost> current,
+    List<CommunityPost> incoming,
+  ) {
+    final byId = <String, CommunityPost>{};
+    for (final p in current) {
+      byId[p.id] = p;
+    }
+    for (final inc in incoming) {
+      final existing = byId[inc.id];
+      if (existing == null) {
+        byId[inc.id] = inc;
+      } else {
+        // Keep whichever version has more comments or latest engagement
+        final mergedComments = <String, PostComment>{
+          for (final c in existing.comments) c.id: c,
+          for (final c in inc.comments) c.id: c,
+        }.values.toList()
+          ..sort((a, b) => a.timestamp.compareTo(b.timestamp));
+
+        byId[inc.id] = inc.copyWith(
+          likesCount: inc.likesCount >= existing.likesCount
+              ? inc.likesCount
+              : existing.likesCount,
+          isLikedByMe: existing.isLikedByMe || inc.isLikedByMe,
+          comments: mergedComments,
+        );
+      }
+    }
+    final result = byId.values.toList()
+      ..sort((a, b) => b.timestamp.compareTo(a.timestamp));
+    return result;
+  }
+
+  /// Initialize community feed from local storage + remote sync
+  static Future<void> initialize() async {
+    if (_initialized) return;
+    _initialized = true;
+
+    await _loadFromPrefs();
+
+    GymSyncService.registerModule(
+      key: 'community',
+      exporter: exportStateMap,
+      importer: importStateMap,
+    );
+    GymSyncService.registerHandler(_loadFromPrefs);
+
+    // Best-effort remote cloud fetch
+    fetchCloudPosts();
+  }
+
+  static Future<void> _loadFromPrefs() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final rawPosts = prefs.getString(_postsStorageKey);
+      if (rawPosts != null && rawPosts.isNotEmpty) {
+        final decoded = jsonDecode(rawPosts);
+        if (decoded is List) {
+          final loaded = decoded
+              .whereType<Map>()
+              .map((m) => CommunityPost.fromJson(Map<String, dynamic>.from(m)))
+              .toList();
+          if (loaded.isNotEmpty) {
+            postsNotifier.value = loaded;
+          }
+        }
+      }
+
+      final rawChallenges = prefs.getString(_challengesStorageKey);
+      if (rawChallenges != null && rawChallenges.isNotEmpty) {
+        final decoded = jsonDecode(rawChallenges);
+        if (decoded is List) {
+          final loaded = decoded
+              .whereType<Map>()
+              .map((m) => GymChallenge.fromJson(Map<String, dynamic>.from(m)))
+              .toList();
+          if (loaded.isNotEmpty) {
+            challengesNotifier.value = loaded;
+          }
+        }
+      }
+    } catch (e) {
+      debugPrint('CommunityService._loadFromPrefs error: $e');
+    }
+  }
+
+  static Future<void> _persistToPrefs({
+    bool broadcast = true,
+    String reason = 'community_updated',
+  }) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(
+        _postsStorageKey,
+        jsonEncode(postsNotifier.value.map((p) => p.toJson()).toList()),
+      );
+      await prefs.setString(
+        _challengesStorageKey,
+        jsonEncode(challengesNotifier.value.map((c) => c.toJson()).toList()),
+      );
+    } catch (e) {
+      debugPrint('CommunityService._persistToPrefs error: $e');
+    }
+    if (broadcast) {
+      GymSyncService.broadcast(reason);
+    }
+  }
+
+  static Future<void> fetchCloudPosts() async {
+    try {
+      final client = Supabase.instance.client;
+      final data = await client
+          .from('community_posts')
+          .select()
+          .order('timestamp', ascending: false)
+          .timeout(const Duration(seconds: 3));
+      if (data.isNotEmpty) {
+        final remote = data
+            .map((m) => CommunityPost.fromJson(Map<String, dynamic>.from(m)))
+            .toList();
+        postsNotifier.value = _mergePosts(postsNotifier.value, remote);
+        await _persistToPrefs(broadcast: false);
+      }
+    } catch (_) {
+      // Optional cloud table; local + GymSyncService realtime sync remains authoritative.
+    }
+  }
+
+  static Future<void> _syncPostToCloud(CommunityPost post) async {
+    try {
+      await Supabase.instance.client
+          .from('community_posts')
+          .upsert(post.toJson())
+          .timeout(const Duration(seconds: 3));
+    } catch (_) {}
+  }
+
   /// Toggle Like/Kudos on a post
-  static void toggleLike(String postId) {
+  static Future<void> toggleLike(String postId) async {
     final current = List<CommunityPost>.from(postsNotifier.value);
     final index = current.indexWhere((p) => p.id == postId);
     if (index == -1) return;
@@ -24,16 +259,20 @@ class CommunityService {
     final post = current[index];
     final wasLiked = post.isLikedByMe;
 
-    current[index] = post.copyWith(
+    final updated = post.copyWith(
       isLikedByMe: !wasLiked,
-      likesCount: wasLiked ? (post.likesCount - 1).clamp(0, 9999) : post.likesCount + 1,
+      likesCount:
+          wasLiked ? (post.likesCount - 1).clamp(0, 9999) : post.likesCount + 1,
     );
+    current[index] = updated;
 
     postsNotifier.value = current;
+    await _persistToPrefs(reason: 'community_like_toggled');
+    _syncPostToCloud(updated);
   }
 
   /// Add a comment to a post
-  static void addComment(String postId, String text) {
+  static Future<void> addComment(String postId, String text) async {
     final clean = text.trim();
     if (clean.isEmpty) return;
 
@@ -41,35 +280,40 @@ class CommunityService {
     final index = current.indexWhere((p) => p.id == postId);
     if (index == -1) return;
 
+    final isTrainer = _resolveIsTrainer();
     final post = current[index];
     final comment = PostComment(
       id: 'cmt_${DateTime.now().millisecondsSinceEpoch}',
-      authorName: AuthService.displayName,
-      authorAvatar: ProfileImageService.avatarNotifier.value,
+      authorName: _resolveActorName(isTrainer: isTrainer),
+      authorAvatar: _resolveActorAvatar(isTrainer: isTrainer),
       text: clean,
       timestamp: DateTime.now(),
     );
 
     final updatedComments = List<PostComment>.from(post.comments)..add(comment);
-    current[index] = post.copyWith(comments: updatedComments);
+    final updatedPost = post.copyWith(comments: updatedComments);
+    current[index] = updatedPost;
     postsNotifier.value = current;
+    await _persistToPrefs(reason: 'community_comment_added');
+    _syncPostToCloud(updatedPost);
   }
 
-  /// Create a new Community post from current user
-  static void createPost({
+  /// Create a new Community post from current user (member or trainer)
+  static Future<void> createPost({
     required String content,
     String postType = 'general',
     Map<String, String>? stats,
     String? imageUrl,
-  }) {
+  }) async {
     final clean = content.trim();
     if (clean.isEmpty) return;
 
+    final isTrainer = _resolveIsTrainer();
     final newPost = CommunityPost(
       id: 'post_${DateTime.now().millisecondsSinceEpoch}',
-      authorName: AuthService.displayName,
-      authorAvatar: ProfileImageService.avatarNotifier.value,
-      authorBadge: 'Member',
+      authorName: _resolveActorName(isTrainer: isTrainer),
+      authorAvatar: _resolveActorAvatar(isTrainer: isTrainer),
+      authorBadge: isTrainer ? 'Certified Coach' : 'Member',
       postType: postType,
       content: clean,
       imageUrl: imageUrl,
@@ -81,10 +325,12 @@ class CommunityService {
     );
 
     postsNotifier.value = [newPost, ...postsNotifier.value];
+    await _persistToPrefs(reason: 'community_post_created');
+    _syncPostToCloud(newPost);
   }
 
   /// Toggle join status for a challenge
-  static void toggleJoinChallenge(String challengeId) {
+  static Future<void> toggleJoinChallenge(String challengeId) async {
     final current = List<GymChallenge>.from(challengesNotifier.value);
     final index = current.indexWhere((c) => c.id == challengeId);
     if (index == -1) return;
@@ -94,16 +340,27 @@ class CommunityService {
 
     current[index] = c.copyWith(
       isJoined: willJoin,
-      participantsCount: willJoin ? c.participantsCount + 1 : (c.participantsCount - 1).clamp(0, 9999),
+      participantsCount: willJoin
+          ? c.participantsCount + 1
+          : (c.participantsCount - 1).clamp(0, 9999),
     );
 
     challengesNotifier.value = current;
+    await _persistToPrefs(reason: 'community_challenge_updated');
+  }
+
+  /// Reset initialization/caches cleanly for testing
+  static Future<void> resetForTest() async {
+    _initialized = false;
+    postsNotifier.value = List<CommunityPost>.from(_seedPosts);
+    challengesNotifier.value = List<GymChallenge>.from(_seedChallenges);
   }
 
   /// Get leaderboard entries for active metric
   static List<LeaderboardEntry> getLeaderboard(String category) {
-    final userName = AuthService.displayName;
-    final userAvatar = ProfileImageService.avatarNotifier.value;
+    final isTrainer = _resolveIsTrainer();
+    final userName = _resolveActorName(isTrainer: isTrainer);
+    final userAvatar = _resolveActorAvatar(isTrainer: isTrainer);
 
     if (category == 'Volume') {
       return [

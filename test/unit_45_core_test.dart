@@ -1,6 +1,8 @@
 import 'package:fitnessapp/features/community/models/community_post_model.dart';
 import 'package:fitnessapp/features/community/models/gym_challenge_model.dart';
 import 'package:fitnessapp/features/community/models/leaderboard_model.dart';
+import 'package:fitnessapp/features/community/services/community_service.dart';
+import 'package:fitnessapp/features/home/presentation/widgets/community_spotlight_card.dart';
 import 'package:fitnessapp/features/nutrition/models/food_model.dart';
 import 'package:fitnessapp/features/nutrition/models/meal_type.dart';
 import 'package:fitnessapp/features/nutrition/services/nutrition_service.dart';
@@ -19,6 +21,7 @@ import 'package:fitnessapp/features/workout/services/progressive_overload_servic
 import 'package:fitnessapp/features/workout/services/workout_library_service.dart';
 import 'package:fitnessapp/features/splash/presentation/screens/splash_screen.dart';
 import 'package:fitnessapp/features/trainer/presentation/screens/coach_profile_screen.dart';
+import 'package:fitnessapp/features/trainer/presentation/screens/coach_studio_screen.dart';
 import 'package:fitnessapp/shared/layout/main_screen.dart';
 import 'package:fitnessapp/shared/widgets/app_bottom_navbar.dart';
 import 'package:fitnessapp/shared/widgets/unit45_loading_screen.dart';
@@ -783,6 +786,59 @@ void main() {
       // Loading screen is completely gone and bottom navbar + Home are visible
       expect(find.byType(Unit45LoadingWidget), findsNothing);
       expect(find.byType(AppBottomNavbar), findsOneWidget);
+    });
+
+    test('CommunityService persists trainer post and reflects same post for client view', () async {
+      SharedPreferences.setMockInitialValues({});
+      await CommunityService.resetForTest();
+      await UserProfileService.resetToDefault(isTrainer: true);
+      await CommunityService.initialize();
+
+      await CommunityService.createPost(
+        content: 'Team leg day at 6 PM sharp!',
+        postType: 'workout share',
+        stats: const {'Volume': '12000 kg', 'Status': 'Completed'},
+      );
+
+      final trainerPosts = CommunityService.postsNotifier.value;
+      expect(trainerPosts.first.content, 'Team leg day at 6 PM sharp!');
+      expect(trainerPosts.first.authorBadge, 'Certified Coach');
+      expect(trainerPosts.first.authorName.toLowerCase(), contains('coach'));
+
+      // Simulate restart/switch to client view reloading from shared storage
+      await UserProfileService.resetToDefault(isTrainer: false);
+      await CommunityService.resetForTest();
+      await CommunityService.initialize();
+
+      final clientPosts = CommunityService.postsNotifier.value;
+      expect(clientPosts.any((p) => p.content == 'Team leg day at 6 PM sharp!'), isTrue);
+      final synced = clientPosts.firstWhere((p) => p.content == 'Team leg day at 6 PM sharp!');
+      expect(synced.authorBadge, 'Certified Coach');
+    });
+
+    testWidgets('CoachStudioScreen Home tab renders CommunitySpotlightCard with trainer post', (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      await CommunityService.resetForTest();
+      await UserProfileService.resetToDefault(isTrainer: true);
+      await CoachStudioService.initialize();
+      await CommunityService.initialize();
+
+      await CommunityService.createPost(content: 'Trainer community spotlight sync check');
+
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: CoachStudioScreen(),
+        ),
+      );
+
+      // Advance past loading screen + fade transition
+      await tester.pump(const Duration(seconds: 4));
+      await tester.pump(const Duration(milliseconds: 600));
+
+      expect(find.byType(CommunitySpotlightCard), findsOneWidget);
+      expect(find.text('Unit 45 Gym Community'), findsOneWidget);
+      expect(find.text('Trainer community spotlight sync check'), findsOneWidget);
+      expect(find.text('Open Community & Leaderboard'), findsOneWidget);
     });
   });
 }

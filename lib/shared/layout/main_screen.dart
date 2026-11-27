@@ -1,3 +1,4 @@
+import 'package:fitnessapp/features/community/services/community_service.dart';
 import 'package:fitnessapp/features/inbody/presentation/screens/inbody_screen.dart';
 import 'package:fitnessapp/features/nutrition/presentation/screens/nutrition_screen.dart';
 import 'package:fitnessapp/features/nutrition/services/nutrition_service.dart';
@@ -35,6 +36,7 @@ class _MainScreenState extends State<MainScreen> {
     final stopwatch = Stopwatch()..start();
     try {
       await Future.wait([
+        CommunityService.initialize(),
         NutritionService.fetchTodayMealLogs(),
         WorkoutService.fetchRecentWorkouts(),
         BookingService.fetchMyBookings(),

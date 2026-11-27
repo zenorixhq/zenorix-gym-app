@@ -2,6 +2,7 @@ import 'package:fitnessapp/app/routes.dart';
 import 'package:fitnessapp/app/theme/app_radii.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
 import 'package:fitnessapp/features/community/services/community_service.dart';
+import 'package:fitnessapp/features/profile/services/profile_image_service.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -90,15 +91,22 @@ class CommunitySpotlightCard extends StatelessWidget {
                     if (latestPost != null) ...[
                       ClipRRect(
                         borderRadius: BorderRadius.circular(AppRadii.full),
-                        child: Image.network(
+                        child: ProfileImageService.buildAvatarWidget(
                           latestPost.authorAvatar,
-                          width: 34,
-                          height: 34,
-                          fit: BoxFit.cover,
-                          errorBuilder: (context, error, stackTrace) =>
-                              const CircleAvatar(
+                          size: 34,
+                          fallback: CircleAvatar(
                             radius: 17,
-                            backgroundColor: Color(0xFF7C3AED),
+                            backgroundColor: const Color(0xFF7C3AED),
+                            child: Text(
+                              latestPost.authorName.isNotEmpty
+                                  ? latestPost.authorName[0].toUpperCase()
+                                  : 'U',
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 13,
+                              ),
+                            ),
                           ),
                         ),
                       ),

@@ -83,4 +83,61 @@ class CommunityPost {
       comments: comments ?? this.comments,
     );
   }
+
+  factory CommunityPost.fromJson(Map<String, dynamic> json) {
+    final rawStats = json['stats'];
+    Map<String, String>? parsedStats;
+    if (rawStats is Map) {
+      parsedStats = rawStats.map(
+        (k, v) => MapEntry(k.toString(), v?.toString() ?? ''),
+      );
+    }
+
+    final rawComments = json['comments'];
+    final parsedComments = <PostComment>[];
+    if (rawComments is List) {
+      for (final c in rawComments) {
+        if (c is Map) {
+          try {
+            parsedComments.add(
+              PostComment.fromJson(Map<String, dynamic>.from(c)),
+            );
+          } catch (_) {}
+        }
+      }
+    }
+
+    return CommunityPost(
+      id: json['id']?.toString() ?? 'post_${DateTime.now().millisecondsSinceEpoch}',
+      authorName: json['author_name']?.toString() ?? 'Unit 45 Member',
+      authorAvatar: json['author_avatar']?.toString() ?? '',
+      authorBadge: json['author_badge']?.toString() ?? 'Member',
+      postType: json['post_type']?.toString() ?? 'general',
+      content: json['content']?.toString() ?? '',
+      imageUrl: json['image_url']?.toString(),
+      stats: parsedStats,
+      timestamp: DateTime.tryParse(json['timestamp']?.toString() ?? '') ??
+          DateTime.now(),
+      likesCount: (json['likes_count'] as num?)?.toInt() ?? 0,
+      isLikedByMe: json['is_liked_by_me'] == true,
+      comments: parsedComments,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'author_name': authorName,
+      'author_avatar': authorAvatar,
+      'author_badge': authorBadge,
+      'post_type': postType,
+      'content': content,
+      'image_url': imageUrl,
+      'stats': stats,
+      'timestamp': timestamp.toIso8601String(),
+      'likes_count': likesCount,
+      'is_liked_by_me': isLikedByMe,
+      'comments': comments.map((c) => c.toJson()).toList(),
+    };
+  }
 }

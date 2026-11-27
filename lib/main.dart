@@ -2,6 +2,7 @@ import 'package:fitnessapp/core/constants/supabase_constants.dart';
 import 'package:fitnessapp/core/sync/gym_sync_service.dart';
 import 'package:fitnessapp/features/badges/services/achievement_notification_service.dart';
 import 'package:fitnessapp/features/badges/services/badges_service.dart';
+import 'package:fitnessapp/features/community/services/community_service.dart';
 import 'package:fitnessapp/features/inbody/services/inbody_service.dart';
 import 'package:fitnessapp/features/inbody/services/progress_photo_service.dart';
 import 'package:fitnessapp/features/membership/services/membership_service.dart';
@@ -46,6 +47,7 @@ Future<void> main() async {
   await CoachStudioService.initialize();
   await GymClassesService.initialize();
   await TrainerChatService.initialize();
+  await CommunityService.initialize();
   await GymSyncService.initialize();
   BadgesService.initialize();
   await AchievementNotificationService.initialize();

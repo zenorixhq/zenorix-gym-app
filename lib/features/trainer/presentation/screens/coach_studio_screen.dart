@@ -1,6 +1,8 @@
 import 'package:fitnessapp/app/routes.dart';
 import 'package:fitnessapp/app/theme/app_radii.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
+import 'package:fitnessapp/features/community/services/community_service.dart';
+import 'package:fitnessapp/features/home/presentation/widgets/community_spotlight_card.dart';
 import 'package:fitnessapp/features/nutrition/services/nutrition_service.dart';
 import 'package:fitnessapp/features/profile/services/user_profile_service.dart';
 import 'package:fitnessapp/features/trainer/data/gym_classes_data.dart';
@@ -70,6 +72,7 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
     try {
       await Future.wait([
         CoachStudioService.initialize(),
+        CommunityService.initialize(),
         NutritionService.fetchTodayMealLogs(),
       ]).timeout(const Duration(seconds: 3));
     } catch (_) {}
@@ -615,6 +618,11 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
                   ],
                 ),
               ),
+
+              const SizedBox(height: 16),
+
+              // Unit 45 Gym Community Spotlight Card (Shared UI with Client Home)
+              const CommunitySpotlightCard(),
 
               const SizedBox(height: 20),
 
