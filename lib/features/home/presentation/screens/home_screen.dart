@@ -1,5 +1,4 @@
 import 'package:fitnessapp/app/theme/app_spacing.dart';
-import 'package:fitnessapp/features/auth/services/auth_service.dart';
 import 'package:fitnessapp/features/home/data/mock_user.dart';
 import 'package:fitnessapp/features/home/presentation/widgets/home_header.dart';
 import 'package:fitnessapp/features/home/presentation/widgets/community_spotlight_card.dart';
@@ -9,6 +8,7 @@ import 'package:fitnessapp/features/home/presentation/widgets/todays_workout_sec
 import 'package:fitnessapp/features/home/presentation/widgets/trainers_and_bookings_banner.dart';
 import 'package:fitnessapp/features/home/presentation/widgets/upgrade_pro_card.dart';
 import 'package:fitnessapp/features/nutrition/services/nutrition_service.dart';
+import 'package:fitnessapp/features/profile/services/user_profile_service.dart';
 import 'package:fitnessapp/features/trainer/services/booking_service.dart';
 import 'package:fitnessapp/features/workout/services/workout_service.dart';
 import 'package:fitnessapp/shared/widgets/unit45_loading_screen.dart';
@@ -89,15 +89,15 @@ class _HomeScreenState extends State<HomeScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                HomeHeader(
-                  hasNotification: hasNotification,
-                  userName: (!AuthService.isTrainer &&
-                          !AuthService.displayName.contains('Georgia') &&
-                          AuthService.displayName.isNotEmpty &&
-                          AuthService.displayName != 'Member')
-                      ? AuthService.displayName
-                      : 'Anagh Sanil',
-                  profileImage: mockUser.profileImage,
+                ValueListenableBuilder<UserProfile>(
+                  valueListenable: UserProfileService.profileNotifier,
+                  builder: (context, userProfile, _) {
+                    return HomeHeader(
+                      hasNotification: hasNotification,
+                      userName: userProfile.fullName,
+                      profileImage: mockUser.profileImage,
+                    );
+                  },
                 ),
                 const SizedBox(height: AppSpacing.xl),
                 InbodySection(onNavigateToInbody: widget.onNavigateToInbody),

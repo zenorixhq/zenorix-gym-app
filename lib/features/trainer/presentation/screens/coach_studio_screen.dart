@@ -2,6 +2,7 @@ import 'package:fitnessapp/app/routes.dart';
 import 'package:fitnessapp/app/theme/app_radii.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
 import 'package:fitnessapp/features/nutrition/services/nutrition_service.dart';
+import 'package:fitnessapp/features/profile/services/user_profile_service.dart';
 import 'package:fitnessapp/features/trainer/data/gym_classes_data.dart';
 import 'package:fitnessapp/features/trainer/models/coach_studio_models.dart';
 import 'package:fitnessapp/features/trainer/presentation/widgets/coach_add_upcoming_dialog.dart';
@@ -122,35 +123,41 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
       );
     }
 
-    const coachName = 'Coach Georgia Miller';
+    return ValueListenableBuilder<UserProfile>(
+      valueListenable: UserProfileService.profileNotifier,
+      builder: (context, userProfile, _) {
+        final rawName = userProfile.fullName.trim();
+        final coachName = rawName.toLowerCase().startsWith('coach')
+            ? rawName
+            : 'Coach $rawName';
 
-    return Scaffold(
-      backgroundColor: const Color(0xFFF7F7F7),
-      body: SafeArea(
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            Column(
+        return Scaffold(
+          backgroundColor: const Color(0xFFF7F7F7),
+          body: SafeArea(
+            child: Stack(
+              fit: StackFit.expand,
               children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(AppSpacing.xl, AppSpacing.lg, AppSpacing.xl, AppSpacing.xs),
-                  child: CoachHeader(
-                    coachName: coachName,
-                    onTapProfile: () => CoachProfileModal.show(context, onSelectTab: _switchTab),
-                    onTapCalendar: () => _switchTab(1),
-                    onTapAlerts: () => CoachAlertsDialog.show(context),
-                  ),
+                Column(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(AppSpacing.xl, AppSpacing.lg, AppSpacing.xl, AppSpacing.xs),
+                      child: CoachHeader(
+                        coachName: coachName,
+                        onTapProfile: () => CoachProfileModal.show(context, onSelectTab: _switchTab),
+                        onTapCalendar: () => _switchTab(1),
+                        onTapAlerts: () => CoachAlertsDialog.show(context),
+                      ),
+                    ),
+                    Expanded(
+                      child: _activeMemberId != null
+                          ? CoachMemberProfileView(
+                              memberId: _activeMemberId!,
+                              onBack: () => setState(() => _activeMemberId = null),
+                            )
+                          : _buildTabContent(coachName),
+                    ),
+                  ],
                 ),
-                Expanded(
-                  child: _activeMemberId != null
-                      ? CoachMemberProfileView(
-                          memberId: _activeMemberId!,
-                          onBack: () => setState(() => _activeMemberId = null),
-                        )
-                      : _buildTabContent(coachName),
-                ),
-              ],
-            ),
 
             // Floating Bottom Navigation Dock (Aligned with Client AppBottomNavbar)
             Positioned(
@@ -228,6 +235,8 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
           ],
         ),
       ),
+    );
+      },
     );
   }
 

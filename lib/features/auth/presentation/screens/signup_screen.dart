@@ -9,6 +9,7 @@ import 'package:fitnessapp/features/profile/presentation/widgets/avatar_upload_m
 import 'package:fitnessapp/features/profile/services/profile_image_service.dart';
 import 'package:fitnessapp/shared/widgets/action_success_toast.dart';
 import 'package:fitnessapp/shared/widgets/pro_action_button.dart';
+import 'package:fitnessapp/shared/widgets/unit45_loading_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hugeicons/hugeicons.dart';
@@ -28,7 +29,12 @@ class _SignUpScreenState extends State<SignUpScreen> {
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
   final _idNumberController = TextEditingController();
+  final _phoneController = TextEditingController();
+  final _specializationController = TextEditingController();
+  final _gymBranchController =
+      TextEditingController(text: 'Unit45 Fitness Academy • Kochi');
 
+  String _selectedRole = 'client'; // 'client' or 'trainer'
   String _selectedIdType = 'Passport';
   String? _docFrontBase64;
   String? _selfieBase64;
@@ -50,6 +56,9 @@ class _SignUpScreenState extends State<SignUpScreen> {
     _passwordController.dispose();
     _confirmPasswordController.dispose();
     _idNumberController.dispose();
+    _phoneController.dispose();
+    _specializationController.dispose();
+    _gymBranchController.dispose();
     super.dispose();
   }
 
@@ -75,19 +84,33 @@ class _SignUpScreenState extends State<SignUpScreen> {
     setState(() => _isLoading = true);
 
     try {
+      final isTrainer = _selectedRole == 'trainer';
       final response = await AuthService.signUp(
         email: _emailController.text,
         password: _passwordController.text,
         fullName: _nameController.text,
-        avatarUrl: ProfileImageService.avatarNotifier.value,
+        role: _selectedRole,
+        phone: _phoneController.text.trim().isNotEmpty
+            ? _phoneController.text.trim()
+            : null,
+        gymBranch: _gymBranchController.text.trim().isNotEmpty
+            ? _gymBranchController.text.trim()
+            : 'Unit45 Fitness Academy • Kochi',
+        specialization: isTrainer ? _specializationController.text.trim() : null,
+        avatarUrl: isTrainer
+            ? ProfileImageService.coachAvatarNotifier.value
+            : ProfileImageService.avatarNotifier.value,
       );
 
       if (!mounted) return;
 
-      if (response.user != null) {
-        await ProfileImageService.syncForCurrentUser(user: response.user);
-        // Save KYC verification if enabled
-        if (_enableKyc && _idNumberController.text.trim().isNotEmpty) {
+      if (response.user != null || response.session != null) {
+        if (response.user != null) {
+          await ProfileImageService.syncForCurrentUser(user: response.user);
+        }
+
+        // Save KYC verification if enabled for member
+        if (!isTrainer && _enableKyc && _idNumberController.text.trim().isNotEmpty) {
           await ProfileImageService.submitKycVerification(
             idType: _selectedIdType,
             idNumber: _idNumberController.text.trim(),
@@ -99,15 +122,21 @@ class _SignUpScreenState extends State<SignUpScreen> {
         await ActionSuccessToast.show(
           context: context,
           imageAsset: 'assets/images/toast/success_star_button.png',
-          title: 'Account Created',
-          message: _enableKyc
-              ? 'Welcome to Unit 45! ID Verified for QR Gate Pass.'
-              : 'Welcome to Unit 45! Please sign in.',
-          badgeText: _nameController.text.trim(),
+          title: isTrainer ? 'Coach Account Created' : 'Account Created',
+          message: isTrainer
+              ? 'Welcome Coach ${_nameController.text.trim()} to Unit 45 Studio!'
+              : (_enableKyc
+                  ? 'Welcome to Unit 45! ID Verified for QR Gate Pass.'
+                  : 'Welcome to Unit 45! Please sign in.'),
+          badgeText: isTrainer ? 'COACH' : _nameController.text.trim(),
         );
 
         if (!mounted) return;
-        context.go(AppRoutes.home);
+        if (isTrainer) {
+          context.go(AppRoutes.coachStudio);
+        } else {
+          context.go(AppRoutes.home);
+        }
       }
     } on AuthException catch (e) {
       if (!mounted) return;
@@ -174,7 +203,12 @@ class _SignUpScreenState extends State<SignUpScreen> {
           icon: const Icon(Icons.arrow_back_ios, color: Colors.black, size: 20),
         ),
       ),
-      body: SafeArea(
+      body: Unit45LoadingOverlay(
+        isLoading: _isLoading,
+        message: _selectedRole == 'trainer'
+            ? 'REGISTERING UNIT 45 COACH'
+            : 'CREATING YOUR UNIT 45 ACCOUNT',
+        child: SafeArea(
         top: false,
         child: Center(
           child: SingleChildScrollView(
@@ -212,9 +246,11 @@ class _SignUpScreenState extends State<SignUpScreen> {
                   ),
                   const SizedBox(height: 24),
 
-                  const Text(
-                    'Create Account',
-                    style: TextStyle(
+                  Text(
+                    _selectedRole == 'trainer'
+                        ? 'Coach Registration'
+                        : 'Create Account',
+                    style: const TextStyle(
                       fontSize: 32,
                       fontWeight: FontWeight.w700,
                       fontFamily: 'ClashDisplay',
@@ -223,9 +259,120 @@ class _SignUpScreenState extends State<SignUpScreen> {
                   ),
                   const SizedBox(height: AppSpacing.xs),
                   Text(
-                    'Join the Unit 45 gym community',
+                    _selectedRole == 'trainer'
+                        ? 'Create your verified Unit 45 trainer credentials'
+                        : 'Join the Unit 45 gym community',
                     style: AppTypography.bodySmall.copyWith(
                       color: AppColors.textSecondary,
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+
+                  // Role Selector
+                  Container(
+                    height: 46,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFE2E8F0).withValues(alpha: 0.6),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    padding: const EdgeInsets.all(4),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: GestureDetector(
+                            onTap: () => setState(() => _selectedRole = 'client'),
+                            child: Container(
+                              decoration: BoxDecoration(
+                                color: _selectedRole == 'client'
+                                    ? Colors.white
+                                    : Colors.transparent,
+                                borderRadius: BorderRadius.circular(9),
+                                boxShadow: _selectedRole == 'client'
+                                    ? [
+                                        BoxShadow(
+                                          color: Colors.black.withValues(alpha: 0.06),
+                                          blurRadius: 4,
+                                          offset: const Offset(0, 1),
+                                        ),
+                                      ]
+                                    : null,
+                              ),
+                              alignment: Alignment.center,
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(
+                                    Icons.person_rounded,
+                                    size: 16,
+                                    color: _selectedRole == 'client'
+                                        ? const Color(0xFF7A4DF2)
+                                        : const Color(0xFF64748B),
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    'Member',
+                                    style: TextStyle(
+                                      fontFamily: 'ClashDisplay',
+                                      fontWeight: FontWeight.w700,
+                                      fontSize: 13,
+                                      color: _selectedRole == 'client'
+                                          ? const Color(0xFF0F172A)
+                                          : const Color(0xFF64748B),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                        Expanded(
+                          child: GestureDetector(
+                            onTap: () => setState(() => _selectedRole = 'trainer'),
+                            child: Container(
+                              decoration: BoxDecoration(
+                                color: _selectedRole == 'trainer'
+                                    ? Colors.white
+                                    : Colors.transparent,
+                                borderRadius: BorderRadius.circular(9),
+                                boxShadow: _selectedRole == 'trainer'
+                                    ? [
+                                        BoxShadow(
+                                          color: Colors.black.withValues(alpha: 0.06),
+                                          blurRadius: 4,
+                                          offset: const Offset(0, 1),
+                                        ),
+                                      ]
+                                    : null,
+                              ),
+                              alignment: Alignment.center,
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  HugeIcon(
+                                    icon: HugeIcons.strokeRoundedCrown,
+                                    size: 16,
+                                    color: _selectedRole == 'trainer'
+                                        ? const Color(0xFFD4B151)
+                                        : const Color(0xFF64748B),
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    'Trainer / Coach',
+                                    style: TextStyle(
+                                      fontFamily: 'ClashDisplay',
+                                      fontWeight: FontWeight.w700,
+                                      fontSize: 13,
+                                      color: _selectedRole == 'trainer'
+                                          ? const Color(0xFF0F172A)
+                                          : const Color(0xFF64748B),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
 
@@ -234,12 +381,17 @@ class _SignUpScreenState extends State<SignUpScreen> {
                   // Avatar Picker
                   Center(
                     child: GestureDetector(
-                      onTap: () => AvatarUploadModal.show(context),
+                      onTap: () => AvatarUploadModal.show(
+                        context,
+                        isCoach: _selectedRole == 'trainer',
+                      ),
                       child: Stack(
                         clipBehavior: Clip.none,
                         children: [
                           ValueListenableBuilder<String>(
-                            valueListenable: ProfileImageService.avatarNotifier,
+                            valueListenable: _selectedRole == 'trainer'
+                                ? ProfileImageService.coachAvatarNotifier
+                                : ProfileImageService.avatarNotifier,
                             builder: (context, activeAvatar, _) {
                               return Container(
                                 width: 84,
@@ -247,7 +399,9 @@ class _SignUpScreenState extends State<SignUpScreen> {
                                 decoration: BoxDecoration(
                                   shape: BoxShape.circle,
                                   border: Border.all(
-                                    color: const Color(0xFF7C3AED),
+                                    color: _selectedRole == 'trainer'
+                                        ? const Color(0xFFD4B151)
+                                        : const Color(0xFF7C3AED),
                                     width: 2.5,
                                   ),
                                 ),
@@ -264,7 +418,9 @@ class _SignUpScreenState extends State<SignUpScreen> {
                               width: 28,
                               height: 28,
                               decoration: BoxDecoration(
-                                color: const Color(0xFF7C3AED),
+                                color: _selectedRole == 'trainer'
+                                    ? const Color(0xFFD4B151)
+                                    : const Color(0xFF7C3AED),
                                 shape: BoxShape.circle,
                                 border:
                                     Border.all(color: Colors.white, width: 2),
@@ -281,10 +437,12 @@ class _SignUpScreenState extends State<SignUpScreen> {
                     ),
                   ),
                   const SizedBox(height: 8),
-                  const Center(
+                  Center(
                     child: Text(
-                      'Tap to upload member photo',
-                      style: TextStyle(
+                      _selectedRole == 'trainer'
+                          ? 'Tap to upload coach photo'
+                          : 'Tap to upload member photo',
+                      style: const TextStyle(
                         fontSize: 11,
                         color: Color(0xFF64748B),
                         fontWeight: FontWeight.w500,
@@ -465,8 +623,114 @@ class _SignUpScreenState extends State<SignUpScreen> {
 
                   const SizedBox(height: AppSpacing.lg),
 
-                  // Optional ID & KYC Verification Section
+                  // Phone Number
+                  const Text('PHONE NUMBER', style: AppTypography.sectionLabel),
+                  const SizedBox(height: AppSpacing.sm),
                   Container(
+                    decoration: BoxDecoration(
+                      color: AppColors.white,
+                      borderRadius: BorderRadius.circular(AppRadii.md),
+                      border: Border.all(color: Colors.black12, width: 0.5),
+                    ),
+                    child: TextFormField(
+                      controller: _phoneController,
+                      keyboardType: TextInputType.phone,
+                      style: const TextStyle(fontWeight: FontWeight.w500),
+                      decoration: const InputDecoration(
+                        hintText: '+91 98765 43210',
+                        hintStyle: TextStyle(color: Colors.black26),
+                        prefixIcon: Icon(
+                          Icons.phone_outlined,
+                          size: 20,
+                          color: AppColors.textMuted,
+                        ),
+                        border: InputBorder.none,
+                        contentPadding: EdgeInsets.symmetric(
+                          horizontal: AppSpacing.md,
+                          vertical: 16,
+                        ),
+                      ),
+                    ),
+                  ),
+
+                  if (_selectedRole == 'trainer') ...[
+                    const SizedBox(height: AppSpacing.lg),
+
+                    // Trainer Specialization
+                    const Text('COACHING SPECIALIZATION',
+                        style: AppTypography.sectionLabel),
+                    const SizedBox(height: AppSpacing.sm),
+                    Container(
+                      decoration: BoxDecoration(
+                        color: AppColors.white,
+                        borderRadius: BorderRadius.circular(AppRadii.md),
+                        border: Border.all(color: Colors.black12, width: 0.5),
+                      ),
+                      child: TextFormField(
+                        controller: _specializationController,
+                        style: const TextStyle(fontWeight: FontWeight.w500),
+                        decoration: const InputDecoration(
+                          hintText: 'e.g. Strength, Mobility & HIIT',
+                          hintStyle: TextStyle(color: Colors.black26),
+                          prefixIcon: Icon(
+                            Icons.stars_rounded,
+                            size: 20,
+                            color: Color(0xFFD4B151),
+                          ),
+                          border: InputBorder.none,
+                          contentPadding: EdgeInsets.symmetric(
+                            horizontal: AppSpacing.md,
+                            vertical: 16,
+                          ),
+                        ),
+                        validator: (v) {
+                          if (_selectedRole == 'trainer' &&
+                              (v == null || v.trim().isEmpty)) {
+                            return 'Please enter your coaching specialization';
+                          }
+                          return null;
+                        },
+                      ),
+                    ),
+
+                    const SizedBox(height: AppSpacing.lg),
+
+                    // Gym Branch
+                    const Text('ASSIGNED GYM BRANCH',
+                        style: AppTypography.sectionLabel),
+                    const SizedBox(height: AppSpacing.sm),
+                    Container(
+                      decoration: BoxDecoration(
+                        color: AppColors.white,
+                        borderRadius: BorderRadius.circular(AppRadii.md),
+                        border: Border.all(color: Colors.black12, width: 0.5),
+                      ),
+                      child: TextFormField(
+                        controller: _gymBranchController,
+                        style: const TextStyle(fontWeight: FontWeight.w500),
+                        decoration: const InputDecoration(
+                          hintText: 'Unit45 Fitness Academy • Kochi',
+                          hintStyle: TextStyle(color: Colors.black26),
+                          prefixIcon: Icon(
+                            Icons.fitness_center_rounded,
+                            size: 20,
+                            color: Color(0xFF7A4DF2),
+                          ),
+                          border: InputBorder.none,
+                          contentPadding: EdgeInsets.symmetric(
+                            horizontal: AppSpacing.md,
+                            vertical: 16,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+
+                  if (_selectedRole == 'client') ...[
+                    const SizedBox(height: AppSpacing.lg),
+
+                    // Optional ID & KYC Verification Section
+                    Container(
                     width: double.infinity,
                     padding: const EdgeInsets.all(AppSpacing.md),
                     decoration: BoxDecoration(
@@ -635,6 +899,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                       ],
                     ),
                   ),
+                  ],
 
                   const SizedBox(height: 32),
 
@@ -648,7 +913,9 @@ class _SignUpScreenState extends State<SignUpScreen> {
                             ),
                           )
                         : ProActionButton(
-                            text: 'Create Account',
+                            text: _selectedRole == 'trainer'
+                                ? 'Register as Unit 45 Coach'
+                                : 'Create Account',
                             fontSize: 16,
                             padding: const EdgeInsets.symmetric(vertical: 16),
                             onTap: _handleSignUp,
@@ -688,6 +955,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
             ),
           ),
         ),
+      ),
       ),
     );
   }

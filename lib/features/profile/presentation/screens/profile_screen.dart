@@ -8,12 +8,14 @@ import 'package:fitnessapp/features/membership/services/membership_service.dart'
 import 'package:fitnessapp/features/trainer/models/booking_model.dart';
 import 'package:fitnessapp/features/trainer/services/booking_service.dart';
 import 'package:fitnessapp/features/profile/presentation/widgets/connected_devices_modal.dart';
+import 'package:fitnessapp/features/profile/presentation/widgets/edit_profile_modal.dart';
 import 'package:fitnessapp/features/profile/presentation/widgets/invite_friend_modal.dart';
 import 'package:fitnessapp/features/profile/presentation/widgets/kyc_verification_modal.dart';
 import 'package:fitnessapp/features/profile/presentation/widgets/membership_card.dart';
 import 'package:fitnessapp/features/profile/presentation/widgets/profile_header.dart';
 import 'package:fitnessapp/features/profile/presentation/widgets/profile_menu_tile.dart';
 import 'package:fitnessapp/features/profile/services/profile_image_service.dart';
+import 'package:fitnessapp/features/profile/services/user_profile_service.dart';
 import 'package:fitnessapp/features/profile/services/wearables_service.dart';
 import 'package:fitnessapp/shared/widgets/confirmation_dialog.dart';
 import 'package:flutter/material.dart';
@@ -72,21 +74,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
               child: Column(
                 spacing: AppSpacing.xxl,
                 children: [
-                  ProfileHeader(
-                    name: (!AuthService.isTrainer &&
-                            !AuthService.displayName.contains('Georgia') &&
-                            AuthService.displayName.isNotEmpty &&
-                            AuthService.displayName != 'Member')
-                        ? AuthService.displayName
-                        : 'Anagh Sanil',
-                    email: AuthService.isTrainer
-                        ? 'member@unit45.com'
-                        : AuthService.displayEmail,
-                    phone: '+91 8888888888',
-                    badgeText: MembershipService.tierBadgeText(activeTier),
-                    badgeIcon: MembershipService.tierBadgeIcon(activeTier),
-                    badgeBgColor: MembershipService.tierBadgeBgColor(activeTier),
-                    badgeTextColor: MembershipService.tierBadgeTextColor(activeTier),
+                  ValueListenableBuilder<UserProfile>(
+                    valueListenable: UserProfileService.profileNotifier,
+                    builder: (context, userProfile, _) {
+                      return ProfileHeader(
+                        name: userProfile.fullName,
+                        email: userProfile.email,
+                        phone: userProfile.phone,
+                        badgeText: MembershipService.tierBadgeText(activeTier),
+                        badgeIcon: MembershipService.tierBadgeIcon(activeTier),
+                        badgeBgColor: MembershipService.tierBadgeBgColor(activeTier),
+                        badgeTextColor: MembershipService.tierBadgeTextColor(activeTier),
+                      );
+                    },
                   ),
                   MembershipCard(
                     tier: activeTier,
@@ -101,6 +101,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
               Column(
                 spacing: AppSpacing.sm,
                 children: [
+                  ProfileMenuTile(
+                    icon: Icons.edit_note_rounded,
+                    iconColor: const Color(0xFF7C3AED),
+                    iconBg: const Color(0xFFEDE9FE),
+                    title: 'Edit Profile Information',
+                    subtitle: 'Name, phone, address & gym preferences',
+                    onTap: () => EditProfileModal.show(context, isTrainer: false),
+                  ),
                   ValueListenableBuilder<List<BookingModel>>(
                     valueListenable: BookingService.myBookingsNotifier,
                     builder: (context, bookings, _) {

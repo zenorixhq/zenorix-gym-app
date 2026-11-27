@@ -3,6 +3,7 @@ import 'package:fitnessapp/app/theme/app_colors.dart';
 import 'package:fitnessapp/app/theme/app_radii.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
 import 'package:fitnessapp/features/profile/presentation/widgets/avatar_upload_modal.dart';
+import 'package:fitnessapp/features/profile/presentation/widgets/edit_profile_modal.dart';
 import 'package:fitnessapp/features/profile/presentation/widgets/kyc_verification_modal.dart';
 import 'package:fitnessapp/features/profile/services/profile_image_service.dart';
 import 'package:fitnessapp/shared/widgets/app_network_image.dart';
@@ -248,6 +249,47 @@ class ProfileHeader extends StatelessWidget {
                     );
                   },
                 ),
+                if (showEditButton) ...[
+                  const SizedBox(width: 8),
+                  InkWell(
+                    onTap: () => EditProfileModal.show(context, isTrainer: false),
+                    borderRadius: BorderRadius.circular(AppRadii.full),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: AppSpacing.xs,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF3E8FF),
+                        borderRadius: BorderRadius.circular(AppRadii.full),
+                        border: Border.all(
+                          color: const Color(0xFFDDD6FE),
+                        ),
+                      ),
+                      child: const Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.edit_rounded,
+                            size: 12,
+                            color: Color(0xFF7A4DF2),
+                          ),
+                          SizedBox(width: 4),
+                          Text(
+                            'EDIT',
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xFF7A4DF2),
+                              fontFamily: "ClashDisplay",
+                              letterSpacing: 0.5,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
               ],
             ),
           ],

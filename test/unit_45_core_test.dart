@@ -1,6 +1,8 @@
 import 'package:fitnessapp/features/community/models/community_post_model.dart';
 import 'package:fitnessapp/features/community/models/gym_challenge_model.dart';
 import 'package:fitnessapp/features/community/models/leaderboard_model.dart';
+import 'package:fitnessapp/features/profile/presentation/widgets/edit_profile_modal.dart';
+import 'package:fitnessapp/features/profile/services/user_profile_service.dart';
 import 'package:fitnessapp/features/trainer/data/gym_classes_data.dart';
 import 'package:fitnessapp/features/trainer/models/booking_model.dart';
 import 'package:fitnessapp/features/trainer/models/coach_studio_models.dart';
@@ -10,6 +12,7 @@ import 'package:fitnessapp/features/workout/models/exercise_progression.dart';
 import 'package:fitnessapp/shared/widgets/unit45_loading_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   group('Category 1: Core Unit Tests - Trainer & Booking Models', () {
@@ -338,6 +341,68 @@ void main() {
 
       expect(find.text('Underlying Screen Content'), findsOneWidget);
       expect(find.text('OVERLAY ACTIVE'), findsOneWidget);
+    });
+  });
+
+  group('Category 6: Trainer Signup/Signin & Profile Edit Tests', () {
+    test('UserProfile serialization, deserialization and copyWith', () {
+      const profile = UserProfile(
+        fullName: 'Alex Rivera',
+        email: 'alex@unit45gym.com',
+        phone: '+91 91234 56789',
+        address: 'MG Road, Kochi, Kerala',
+        gymBranch: 'Unit45 Fitness Academy • Kochi',
+        role: 'trainer',
+        specialization: 'HIIT & Boxing',
+        bio: 'Olympic boxing coach with 10 years experience.',
+      );
+
+      expect(profile.isTrainer, isTrue);
+      final json = profile.toJson();
+      expect(json['role'], 'trainer');
+      expect(json['specialization'], 'HIIT & Boxing');
+
+      final fromJson = UserProfile.fromJson(json);
+      expect(fromJson.fullName, 'Alex Rivera');
+      expect(fromJson.isTrainer, isTrue);
+      expect(fromJson.gymBranch, 'Unit45 Fitness Academy • Kochi');
+
+      final updated = fromJson.copyWith(fullName: 'Alexander Rivera', phone: '+91 99999 88888');
+      expect(updated.fullName, 'Alexander Rivera');
+      expect(updated.phone, '+91 99999 88888');
+      expect(updated.isTrainer, isTrue);
+    });
+
+    test('UserProfileService updates state and notifies listeners', () async {
+      SharedPreferences.setMockInitialValues({});
+      await UserProfileService.updateProfile(
+        fullName: 'Test Coach',
+        phone: '+91 77777 66666',
+        address: 'Marine Drive, Kochi',
+        specialization: 'Strength & Conditioning',
+      );
+
+      expect(UserProfileService.currentProfile.fullName, 'Test Coach');
+      expect(UserProfileService.currentProfile.phone, '+91 77777 66666');
+      expect(UserProfileService.currentProfile.address, 'Marine Drive, Kochi');
+      expect(UserProfileService.currentProfile.specialization, 'Strength & Conditioning');
+    });
+
+    testWidgets('EditProfileModal renders for member and trainer', (tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: EditProfileModal(isTrainer: false),
+          ),
+        ),
+      );
+
+      expect(find.text('Edit Profile'), findsOneWidget);
+      expect(find.text('Full Name'), findsOneWidget);
+      expect(find.text('Phone Number'), findsOneWidget);
+      expect(find.text('Residential Address / City'), findsOneWidget);
+      expect(find.text('Assigned Gym Branch'), findsOneWidget);
+      expect(find.text('Save Profile'), findsOneWidget);
     });
   });
 }

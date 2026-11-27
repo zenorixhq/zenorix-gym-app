@@ -1,0 +1,296 @@
+import 'dart:convert';
+import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+class UserProfile {
+  final String fullName;
+  final String email;
+  final String phone;
+  final String address;
+  final String gymBranch;
+  final String role; // 'client' or 'trainer'
+  final String? emergencyContact;
+  final String? fitnessGoal;
+  final String? specialization;
+  final String? bio;
+  final String? height;
+  final String? weight;
+
+  const UserProfile({
+    required this.fullName,
+    required this.email,
+    required this.phone,
+    required this.address,
+    required this.gymBranch,
+    required this.role,
+    this.emergencyContact,
+    this.fitnessGoal,
+    this.specialization,
+    this.bio,
+    this.height,
+    this.weight,
+  });
+
+  bool get isTrainer => role.toLowerCase() == 'trainer';
+
+  UserProfile copyWith({
+    String? fullName,
+    String? email,
+    String? phone,
+    String? address,
+    String? gymBranch,
+    String? role,
+    String? emergencyContact,
+    String? fitnessGoal,
+    String? specialization,
+    String? bio,
+    String? height,
+    String? weight,
+  }) {
+    return UserProfile(
+      fullName: fullName ?? this.fullName,
+      email: email ?? this.email,
+      phone: phone ?? this.phone,
+      address: address ?? this.address,
+      gymBranch: gymBranch ?? this.gymBranch,
+      role: role ?? this.role,
+      emergencyContact: emergencyContact ?? this.emergencyContact,
+      fitnessGoal: fitnessGoal ?? this.fitnessGoal,
+      specialization: specialization ?? this.specialization,
+      bio: bio ?? this.bio,
+      height: height ?? this.height,
+      weight: weight ?? this.weight,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'fullName': fullName,
+        'email': email,
+        'phone': phone,
+        'address': address,
+        'gymBranch': gymBranch,
+        'role': role,
+        'emergencyContact': emergencyContact,
+        'fitnessGoal': fitnessGoal,
+        'specialization': specialization,
+        'bio': bio,
+        'height': height,
+        'weight': weight,
+      };
+
+  factory UserProfile.fromJson(Map<String, dynamic> json) => UserProfile(
+        fullName: json['fullName'] as String? ?? 'Anagh Sanil',
+        email: json['email'] as String? ?? 'member@unit45.com',
+        phone: json['phone'] as String? ?? '+91 98765 43210',
+        address: json['address'] as String? ?? 'Marine Drive, Kochi, Kerala 682031',
+        gymBranch: json['gymBranch'] as String? ?? 'Unit45 Fitness Academy • Kochi',
+        role: json['role'] as String? ?? 'client',
+        emergencyContact: json['emergencyContact'] as String?,
+        fitnessGoal: json['fitnessGoal'] as String? ?? 'Hypertrophy & Strength',
+        specialization: json['specialization'] as String?,
+        bio: json['bio'] as String?,
+        height: json['height'] as String? ?? '178 cm',
+        weight: json['weight'] as String? ?? '74.5 kg',
+      );
+}
+
+class UserProfileService {
+  static const String _defaultProfileKey = 'u45_user_profile_data_v2';
+
+  static SupabaseClient? get _client {
+    try {
+      return Supabase.instance.client;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static UserProfile defaultMemberProfile = const UserProfile(
+    fullName: 'Anagh Sanil',
+    email: 'member@unit45.com',
+    phone: '+91 98765 43210',
+    address: 'Marine Drive, Kochi, Kerala 682031',
+    gymBranch: 'Unit45 Fitness Academy • Kochi',
+    role: 'client',
+    emergencyContact: '+91 98765 01234 (Dr. Sanil)',
+    fitnessGoal: 'Hypertrophy & Strength',
+    height: '178 cm',
+    weight: '74.5 kg',
+  );
+
+  static UserProfile defaultCoachProfile = const UserProfile(
+    fullName: 'Georgia Miller',
+    email: 'georgia@unit45gym.com',
+    phone: '+91 98450 11223',
+    address: 'Panampilly Nagar, Kochi, Kerala 682036',
+    gymBranch: 'Unit45 Fitness Academy • Kochi',
+    role: 'trainer',
+    specialization: 'Strength, Mobility & Group Conditioning',
+    bio: 'Lead S&C Performance Coach at Unit 45 with 7+ years of athlete programming experience.',
+  );
+
+  static final ValueNotifier<UserProfile> profileNotifier =
+      ValueNotifier<UserProfile>(defaultMemberProfile);
+
+  static UserProfile get currentProfile => profileNotifier.value;
+
+  static String _storageKeyForUser(String? userId) {
+    if (userId != null && userId.isNotEmpty) {
+      return '${_defaultProfileKey}_$userId';
+    }
+    return _defaultProfileKey;
+  }
+
+  /// Initialize and load saved profile
+  static Future<void> initialize() async {
+    final client = _client;
+    final user = client?.auth.currentUser;
+    final isTrainerUser = user != null &&
+        ((user.userMetadata?['role'] == 'trainer') ||
+            (user.email != null && user.email!.toLowerCase().endsWith('@unit45gym.com')));
+
+    final fallback = isTrainerUser ? defaultCoachProfile : defaultMemberProfile;
+
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final key = _storageKeyForUser(user?.id);
+      final rawJson = prefs.getString(key);
+
+      if (rawJson != null) {
+        final map = jsonDecode(rawJson) as Map<String, dynamic>;
+        profileNotifier.value = UserProfile.fromJson(map);
+        return;
+      }
+    } catch (_) {}
+
+    if (user != null) {
+      final meta = user.userMetadata ?? {};
+      final role = (meta['role'] as String?) ?? (isTrainerUser ? 'trainer' : 'client');
+      final name = (meta['full_name'] as String?) ?? (meta['name'] as String?) ?? fallback.fullName;
+      final phone = (meta['phone'] as String?) ?? fallback.phone;
+      final address = (meta['address'] as String?) ?? fallback.address;
+      final branch = (meta['gym_branch'] as String?) ?? fallback.gymBranch;
+      final spec = (meta['specialization'] as String?) ?? fallback.specialization;
+      final bio = (meta['bio'] as String?) ?? fallback.bio;
+      final emergency = (meta['emergency_contact'] as String?) ?? fallback.emergencyContact;
+      final goal = (meta['fitness_goal'] as String?) ?? fallback.fitnessGoal;
+
+      profileNotifier.value = UserProfile(
+        fullName: name.isNotEmpty ? name : fallback.fullName,
+        email: user.email ?? fallback.email,
+        phone: phone,
+        address: address,
+        gymBranch: branch,
+        role: role,
+        specialization: spec,
+        bio: bio,
+        emergencyContact: emergency,
+        fitnessGoal: goal,
+        height: fallback.height,
+        weight: fallback.weight,
+      );
+      await saveCurrentProfile();
+    } else {
+      profileNotifier.value = fallback;
+    }
+  }
+
+  /// Save current profile locally and in Supabase metadata if logged in
+  static Future<void> saveCurrentProfile() async {
+    final client = _client;
+    final user = client?.auth.currentUser;
+
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final key = _storageKeyForUser(user?.id);
+      final jsonStr = jsonEncode(profileNotifier.value.toJson());
+      await prefs.setString(key, jsonStr);
+    } catch (_) {}
+
+    if (client != null && user != null) {
+      try {
+        final profile = profileNotifier.value;
+        await client.auth.updateUser(
+          UserAttributes(
+            data: {
+              'full_name': profile.fullName,
+              'phone': profile.phone,
+              'address': profile.address,
+              'gym_branch': profile.gymBranch,
+              'role': profile.role,
+              'specialization': profile.specialization,
+              'bio': profile.bio,
+              'emergency_contact': profile.emergencyContact,
+              'fitness_goal': profile.fitnessGoal,
+            },
+          ),
+        );
+      } catch (_) {}
+    }
+  }
+
+  /// Update profile fields and notify all listeners
+  static Future<void> updateProfile({
+    String? fullName,
+    String? phone,
+    String? address,
+    String? gymBranch,
+    String? emergencyContact,
+    String? fitnessGoal,
+    String? specialization,
+    String? bio,
+    String? height,
+    String? weight,
+  }) async {
+    profileNotifier.value = profileNotifier.value.copyWith(
+      fullName: fullName,
+      phone: phone,
+      address: address,
+      gymBranch: gymBranch,
+      emergencyContact: emergencyContact,
+      fitnessGoal: fitnessGoal,
+      specialization: specialization,
+      bio: bio,
+      height: height,
+      weight: weight,
+    );
+    await saveCurrentProfile();
+  }
+
+  /// Syncs newly logged-in user
+  static Future<void> syncForUser(User user) async {
+    final meta = user.userMetadata ?? {};
+    final isTrainer = (meta['role'] == 'trainer') ||
+        (user.email != null && user.email!.toLowerCase().endsWith('@unit45gym.com'));
+
+    final base = isTrainer ? defaultCoachProfile : defaultMemberProfile;
+    final name = (meta['full_name'] as String?) ?? base.fullName;
+    final phone = (meta['phone'] as String?) ?? base.phone;
+    final address = (meta['address'] as String?) ?? base.address;
+    final branch = (meta['gym_branch'] as String?) ?? base.gymBranch;
+    final spec = (meta['specialization'] as String?) ?? base.specialization;
+    final bio = (meta['bio'] as String?) ?? base.bio;
+
+    profileNotifier.value = UserProfile(
+      fullName: name.isNotEmpty ? name : base.fullName,
+      email: user.email ?? base.email,
+      phone: phone,
+      address: address,
+      gymBranch: branch,
+      role: isTrainer ? 'trainer' : 'client',
+      specialization: spec,
+      bio: bio,
+      emergencyContact: (meta['emergency_contact'] as String?) ?? base.emergencyContact,
+      fitnessGoal: (meta['fitness_goal'] as String?) ?? base.fitnessGoal,
+      height: base.height,
+      weight: base.weight,
+    );
+    await saveCurrentProfile();
+  }
+
+  /// Reset to defaults on sign out
+  static Future<void> resetToDefault({bool isTrainer = false}) async {
+    profileNotifier.value = isTrainer ? defaultCoachProfile : defaultMemberProfile;
+  }
+}
