@@ -46,11 +46,16 @@ class WorkoutExerciseCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final resolvedExercise = _resolveExercise();
+    final weightNum = double.tryParse(resolvedExercise.recommendedWeight
+        .replaceAll(RegExp(r'[^0-9.]'), ''));
 
     return ValueListenableBuilder<Map<String, ExerciseProgression>>(
       valueListenable: ProgressiveOverloadService.progressionsNotifier,
       builder: (context, _, _) {
-        final progression = ProgressiveOverloadService.getProgression(title);
+        final progression = ProgressiveOverloadService.getProgression(
+          title,
+          targetWeight: weightNum,
+        );
 
         return Material(
           color: Colors.transparent,
@@ -141,13 +146,15 @@ class WorkoutExerciseCard extends StatelessWidget {
                               ),
                             ],
                           ),
-                          const SizedBox(height: 6),
-                          ProgressiveOverloadBadge(
-                            progression: progression,
-                            compact: true,
-                            onTap: () =>
-                                ExerciseProgressionModal.show(context, title),
-                          ),
+                          if (progression.hasProgression) ...[
+                            const SizedBox(height: 6),
+                            ProgressiveOverloadBadge(
+                              progression: progression,
+                              compact: true,
+                              onTap: () =>
+                                  ExerciseProgressionModal.show(context, title),
+                            ),
+                          ],
                           const SizedBox(height: AppSpacing.md),
                           Builder(
                             builder: (context) {

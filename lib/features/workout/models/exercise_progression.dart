@@ -44,20 +44,26 @@ class ExerciseProgression {
     required this.history,
   });
 
-  double get weightDelta => currentWeight - previousWeight;
-  int get repsDelta => currentReps - previousReps;
+  /// True only if this exercise has an established previous session (previousWeight > 0).
+  /// For first-time clients / exercises, previousWeight is 0 and there is NO progressive overload yet.
+  bool get hasProgression => previousWeight > 0 && currentWeight > 0;
 
-  bool get isOverload => weightDelta > 0 || (weightDelta == 0 && repsDelta > 0);
-  bool get isRegression => weightDelta < 0;
+  double get weightDelta => hasProgression ? (currentWeight - previousWeight) : 0.0;
+  int get repsDelta => hasProgression ? (currentReps - previousReps) : 0;
+
+  bool get isOverload => hasProgression && (weightDelta > 0 || (weightDelta == 0 && repsDelta > 0));
+  bool get isRegression => hasProgression && weightDelta < 0;
+  bool get isMatched => hasProgression && weightDelta == 0 && repsDelta == 0;
 
   /// Percentage weight increase
   double get percentageIncrease {
-    if (previousWeight <= 0) return 0.0;
+    if (!hasProgression || previousWeight <= 0) return 0.0;
     return ((weightDelta / previousWeight) * 100).clamp(-100.0, 500.0);
   }
 
-  /// Compact badge label (e.g. "+2.5kg", "+2 reps", "= Matched")
+  /// Compact badge label (e.g. "+2.5 kg", "+2 reps", "= Matched")
   String get deltaBadgeText {
+    if (!hasProgression) return '';
     if (weightDelta > 0) {
       final val = weightDelta % 1 == 0
           ? weightDelta.toStringAsFixed(0)
@@ -75,20 +81,21 @@ class ExerciseProgression {
     }
   }
 
-  /// Full explanatory label (e.g. "+2.5 kg vs last week")
+  /// Full explanatory label (e.g. "+2.5 kg vs last session")
   String get fullDeltaLabel {
+    if (!hasProgression) return 'Baseline session';
     if (weightDelta > 0) {
       final val = weightDelta % 1 == 0
           ? weightDelta.toStringAsFixed(0)
           : weightDelta.toStringAsFixed(1);
-      return '+$val kg vs last week';
+      return '+$val kg vs last session';
     } else if (weightDelta < 0) {
       final val = weightDelta.abs() % 1 == 0
           ? weightDelta.abs().toStringAsFixed(0)
           : weightDelta.abs().toStringAsFixed(1);
-      return '-$val kg vs last week';
+      return '-$val kg vs last session';
     } else if (repsDelta > 0) {
-      return '+$repsDelta reps vs last week';
+      return '+$repsDelta reps vs last session';
     } else {
       return 'Matched last session';
     }
@@ -102,7 +109,7 @@ class ExerciseProgression {
 
   /// Recommended next weight increment for progressive overload (e.g. 2.5 kg or positive weight delta)
   double get nextWeightIncrement {
-    if (weightDelta > 0) return weightDelta;
+    if (hasProgression && weightDelta > 0) return weightDelta;
     if (currentWeight >= 60) return 2.5;
     if (currentWeight >= 20) return 2.0;
     return 1.25;

@@ -9,6 +9,7 @@ import 'package:fitnessapp/features/trainer/models/coach_studio_models.dart';
 import 'package:fitnessapp/features/trainer/services/coach_studio_service.dart';
 import 'package:fitnessapp/features/trainer/services/trainer_chat_service.dart';
 import 'package:fitnessapp/features/workout/models/exercise_progression.dart';
+import 'package:fitnessapp/features/workout/services/progressive_overload_service.dart';
 import 'package:fitnessapp/features/splash/presentation/screens/splash_screen.dart';
 import 'package:fitnessapp/features/trainer/presentation/screens/coach_profile_screen.dart';
 import 'package:fitnessapp/shared/widgets/unit45_loading_screen.dart';
@@ -222,6 +223,62 @@ void main() {
         history: [],
       );
       expect(dumbbellProgression.nextWeightIncrement, 1.25);
+    });
+
+    test('First-time client exercise has no progressive overload badge or delta', () {
+      final firstTimeProgression = ProgressiveOverloadService.getProgression(
+        'Bench Press',
+        targetWeight: 85.0,
+      );
+
+      expect(firstTimeProgression.hasProgression, isFalse);
+      expect(firstTimeProgression.previousWeight, 0.0);
+      expect(firstTimeProgression.currentWeight, 85.0);
+      expect(firstTimeProgression.weightDelta, 0.0);
+      expect(firstTimeProgression.deltaBadgeText, '');
+      expect(firstTimeProgression.isOverload, isFalse);
+      expect(firstTimeProgression.isRegression, isFalse);
+    });
+
+    test('Progressive overload accurately calculates dynamic delta between sessions', () async {
+      await ProgressiveOverloadService.clearAll();
+
+      // Session 1: Client lifts 80 kg
+      await ProgressiveOverloadService.recordCompletedSession(
+        'Bench Press',
+        weight: 80.0,
+        reps: 10,
+      );
+
+      // Session 1 completed: baseline established, still no overload
+      var p = ProgressiveOverloadService.getProgression('Bench Press');
+      expect(p.hasProgression, isFalse);
+      expect(p.currentWeight, 80.0);
+
+      // Session 2: Coach/client sets 85 kg
+      p = ProgressiveOverloadService.getProgression('Bench Press', targetWeight: 85.0);
+      expect(p.hasProgression, isTrue);
+      expect(p.previousWeight, 80.0);
+      expect(p.currentWeight, 85.0);
+      expect(p.weightDelta, 5.0);
+      expect(p.deltaBadgeText, '+5 kg');
+      expect(p.isOverload, isTrue);
+
+      // Session 2 completed at 85 kg
+      await ProgressiveOverloadService.recordCompletedSession(
+        'Bench Press',
+        weight: 85.0,
+        reps: 10,
+      );
+
+      // Session 3: Deload to 82.5 kg
+      p = ProgressiveOverloadService.getProgression('Bench Press', targetWeight: 82.5);
+      expect(p.hasProgression, isTrue);
+      expect(p.previousWeight, 85.0);
+      expect(p.currentWeight, 82.5);
+      expect(p.weightDelta, -2.5);
+      expect(p.deltaBadgeText, '-2.5 kg');
+      expect(p.isRegression, isTrue);
     });
   });
 

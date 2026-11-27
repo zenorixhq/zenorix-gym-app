@@ -64,7 +64,11 @@ class _ExerciseDetailModalState extends State<ExerciseDetailModal> {
           )
         : widget.exercise;
 
-    final progression = ProgressiveOverloadService.getProgression(ex.title);
+    final weightNum = double.tryParse(ex.recommendedWeight.replaceAll(RegExp(r'[^0-9.]'), ''));
+    final progression = ProgressiveOverloadService.getProgression(
+      ex.title,
+      targetWeight: weightNum,
+    );
 
     // Parse sets e.g. "Set 1/3" -> "1 of 3"
     final rawSets = ex.sets.replaceAll(RegExp(r'[^0-9/]'), '').split('/').last.trim();
@@ -528,33 +532,45 @@ class _ExerciseDetailModalState extends State<ExerciseDetailModal> {
                             color: Color(0xFF64748B),
                           ),
                         ),
-                        const SizedBox(width: 8),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFDCFCE7),
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          child: Text(
-                            '+${progression.nextWeightIncrement % 1 == 0 ? progression.nextWeightIncrement.toInt() : progression.nextWeightIncrement} kg',
-                            style: const TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.w700,
-                              color: Color(0xFF16A34A),
+                        if (progression.hasProgression && progression.isOverload) ...[
+                          const SizedBox(width: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFDCFCE7),
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Text(
+                              progression.deltaBadgeText,
+                              style: const TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w700,
+                                color: Color(0xFF16A34A),
+                              ),
                             ),
                           ),
-                        ),
+                        ],
                       ],
                     ),
                     const SizedBox(height: 2),
-                    Text(
-                      '${progression.currentWeight % 1 == 0 ? progression.currentWeight.toInt() : progression.currentWeight} kg × ${progression.currentReps} reps',
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                        fontFamily: 'ClashDisplay',
-                        color: Color(0xFF0F172A),
-                      ),
+                    Builder(
+                      builder: (context) {
+                        final displayW = progression.currentWeight > 0
+                            ? progression.currentWeight
+                            : (double.tryParse(ex.recommendedWeight.replaceAll(RegExp(r'[^0-9.]'), '')) ?? 0.0);
+                        final displayR = progression.currentReps > 0
+                            ? progression.currentReps
+                            : (int.tryParse(displayReps) ?? 10);
+                        return Text(
+                          '${displayW % 1 == 0 ? displayW.toInt() : displayW} kg × $displayR reps',
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                            fontFamily: 'ClashDisplay',
+                            color: Color(0xFF0F172A),
+                          ),
+                        );
+                      },
                     ),
                   ],
                 ),

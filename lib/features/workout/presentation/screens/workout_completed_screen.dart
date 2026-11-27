@@ -125,7 +125,7 @@ class _WorkoutCompletedScreenState extends State<WorkoutCompletedScreen> {
 
     for (final ex in exercises) {
       final prog = ProgressiveOverloadService.getProgression(ex.title);
-      if (prog.weightDelta > bestDelta) {
+      if (prog.hasProgression && prog.weightDelta > bestDelta) {
         bestDelta = prog.weightDelta;
         bestExercise = ex;
         bestProgression = prog;
@@ -140,7 +140,7 @@ class _WorkoutCompletedScreenState extends State<WorkoutCompletedScreen> {
     final wStr = w % 1 == 0 ? w.toStringAsFixed(0) : w.toStringAsFixed(1);
     final delta = bestProgression.weightDelta;
 
-    if (delta > 0) {
+    if (bestProgression.hasProgression && delta > 0) {
       final deltaStr =
           delta % 1 == 0 ? delta.toStringAsFixed(0) : delta.toStringAsFixed(1);
       return _PersonalBestInfo(
@@ -429,6 +429,23 @@ class _WorkoutCompletedScreenState extends State<WorkoutCompletedScreen> {
                           calories: resolvedCalories,
                           durationMinutes: resolvedDuration,
                         );
+
+                        // Record each completed exercise in ProgressiveOverloadService to build authentic baseline and progression
+                        for (final ex in resolvedExercises) {
+                          final weightNum = double.tryParse(ex.recommendedWeight.replaceAll(RegExp(r'[^0-9.]'), '')) ?? 20.0;
+                          final prog = ProgressiveOverloadService.getProgression(ex.title);
+                          final reps = prog.currentReps > 0
+                              ? prog.currentReps
+                              : (RegExp(r'\d+').firstMatch(ex.reps) != null
+                                  ? int.parse(RegExp(r'\d+').firstMatch(ex.reps)!.group(0)!)
+                                  : 10);
+                          final weight = prog.currentWeight > 0 ? prog.currentWeight : weightNum;
+                          await ProgressiveOverloadService.recordCompletedSession(
+                            ex.title,
+                            weight: weight,
+                            reps: reps,
+                          );
+                        }
 
                         if (!mounted) return;
                         setState(() => _isSaving = false);

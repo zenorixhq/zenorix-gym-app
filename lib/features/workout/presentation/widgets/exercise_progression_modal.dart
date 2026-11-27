@@ -126,28 +126,34 @@ class _ExerciseProgressionModalState extends State<ExerciseProgressionModal> {
                               padding: const EdgeInsets.symmetric(
                                   horizontal: 6, vertical: 2),
                               decoration: BoxDecoration(
-                                color: isOverload
-                                    ? const Color(0xFFECFDF5)
-                                    : isRegression
-                                        ? const Color(0xFFFEF2F2)
-                                        : const Color(0xFFF1F5F9),
+                                color: !p.hasProgression
+                                    ? const Color(0xFFF1F5F9)
+                                    : (isOverload
+                                        ? const Color(0xFFECFDF5)
+                                        : isRegression
+                                            ? const Color(0xFFFEF2F2)
+                                            : const Color(0xFFF1F5F9)),
                                 borderRadius:
                                     BorderRadius.circular(AppRadii.full),
                               ),
                               child: Text(
-                                isOverload
-                                    ? 'ACTIVE ↗'
-                                    : isRegression
-                                        ? 'DELOAD ↘'
-                                        : 'MAINTAINED =',
+                                !p.hasProgression
+                                    ? 'BASELINE 🎯'
+                                    : (isOverload
+                                        ? 'ACTIVE ↗'
+                                        : isRegression
+                                            ? 'DELOAD ↘'
+                                            : 'MAINTAINED ='),
                                 style: TextStyle(
                                   fontSize: 9,
                                   fontWeight: FontWeight.w700,
-                                  color: isOverload
-                                      ? const Color(0xFF059669)
-                                      : isRegression
-                                          ? const Color(0xFFDC2626)
-                                          : const Color(0xFF64748B),
+                                  color: !p.hasProgression
+                                      ? const Color(0xFF64748B)
+                                      : (isOverload
+                                          ? const Color(0xFF059669)
+                                          : isRegression
+                                              ? const Color(0xFFDC2626)
+                                              : const Color(0xFF64748B)),
                                 ),
                               ),
                             ),
@@ -203,6 +209,7 @@ class _ExerciseProgressionModalState extends State<ExerciseProgressionModal> {
                           reps: p.previousReps,
                           estimated1RM: p.previous1RM,
                           isTarget: false,
+                          isBaseline: !p.hasProgression,
                         ),
 
                         // Delta indicator icon
@@ -212,25 +219,49 @@ class _ExerciseProgressionModalState extends State<ExerciseProgressionModal> {
                               padding: const EdgeInsets.all(8),
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
-                                color: isOverload
-                                    ? const Color(0xFF059669).withValues(alpha: 0.25)
-                                    : const Color(0xFF64748B).withValues(alpha: 0.25),
+                                color: !p.hasProgression
+                                    ? const Color(0xFF64748B).withValues(alpha: 0.25)
+                                    : (isOverload
+                                        ? const Color(0xFF059669).withValues(alpha: 0.25)
+                                        : const Color(0xFF64748B).withValues(alpha: 0.25)),
                               ),
                               child: Icon(
-                                isOverload
-                                    ? Icons.arrow_forward_rounded
-                                    : Icons.compare_arrows_rounded,
-                                color: isOverload
-                                    ? const Color(0xFF34D399)
-                                    : Colors.white70,
+                                !p.hasProgression
+                                    ? Icons.flag_rounded
+                                    : (isOverload
+                                        ? Icons.arrow_forward_rounded
+                                        : Icons.compare_arrows_rounded),
+                                color: !p.hasProgression
+                                    ? const Color(0xFFA78BFA)
+                                    : (isOverload
+                                        ? const Color(0xFF34D399)
+                                        : Colors.white70),
                                 size: 20,
                               ),
                             ),
                             const SizedBox(height: 6),
-                            ProgressiveOverloadBadge(
-                              progression: p,
-                              compact: true,
-                            ),
+                            if (p.hasProgression)
+                              ProgressiveOverloadBadge(
+                                progression: p,
+                                compact: true,
+                              )
+                            else
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withValues(alpha: 0.15),
+                                  borderRadius: BorderRadius.circular(AppRadii.full),
+                                ),
+                                child: const Text(
+                                  'Baseline',
+                                  style: TextStyle(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w700,
+                                    color: Colors.white70,
+                                    letterSpacing: 0.3,
+                                  ),
+                                ),
+                              ),
                           ],
                         ),
 
@@ -420,7 +451,30 @@ class _ExerciseProgressionModalState extends State<ExerciseProgressionModal> {
               ),
               const SizedBox(height: 8),
 
-              ...p.history.reversed.map((record) {
+              if (p.history.isEmpty)
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.md, vertical: 16),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFAFAFA),
+                    borderRadius: BorderRadius.circular(AppRadii.md),
+                    border: Border.all(color: const Color(0xFFF1F5F9)),
+                  ),
+                  child: const Center(
+                    child: Text(
+                      'No prior session recorded. Complete this workout to establish your baseline!',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
+                        color: Color(0xFF94A3B8),
+                      ),
+                    ),
+                  ),
+                )
+              else
+                ...p.history.reversed.map((record) {
                 final formattedDate = _formatRecordDate(record.date);
                 return Container(
                   margin: const EdgeInsets.only(bottom: 8),
@@ -516,6 +570,7 @@ class _SessionLiftColumn extends StatelessWidget {
   final int reps;
   final double estimated1RM;
   final bool isTarget;
+  final bool isBaseline;
 
   const _SessionLiftColumn({
     required this.label,
@@ -523,6 +578,7 @@ class _SessionLiftColumn extends StatelessWidget {
     required this.reps,
     required this.estimated1RM,
     required this.isTarget,
+    this.isBaseline = false,
   });
 
   @override
@@ -541,39 +597,59 @@ class _SessionLiftColumn extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 4),
-        RichText(
-          text: TextSpan(
-            children: [
-              TextSpan(
-                text: weight % 1 == 0
-                    ? weight.toStringAsFixed(0)
-                    : weight.toStringAsFixed(1),
-                style: const TextStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.w700,
-                  fontFamily: 'ClashDisplay',
-                  color: Colors.white,
-                ),
-              ),
-              const TextSpan(
-                text: ' kg',
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w500,
-                  color: Colors.white70,
-                ),
-              ),
-            ],
+        if (isBaseline || weight <= 0) ...[
+          const Text(
+            '—',
+            style: TextStyle(
+              fontSize: 24,
+              fontWeight: FontWeight.w700,
+              fontFamily: 'ClashDisplay',
+              color: Colors.white60,
+            ),
           ),
-        ),
-        Text(
-          '$reps reps',
-          style: TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w600,
-            color: isTarget ? const Color(0xFF34D399) : Colors.white60,
+          const Text(
+            'Initial Lift',
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w500,
+              color: Colors.white60,
+            ),
           ),
-        ),
+        ] else ...[
+          RichText(
+            text: TextSpan(
+              children: [
+                TextSpan(
+                  text: weight % 1 == 0
+                      ? weight.toStringAsFixed(0)
+                      : weight.toStringAsFixed(1),
+                  style: const TextStyle(
+                    fontSize: 24,
+                    fontWeight: FontWeight.w700,
+                    fontFamily: 'ClashDisplay',
+                    color: Colors.white,
+                  ),
+                ),
+                const TextSpan(
+                  text: ' kg',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500,
+                    color: Colors.white70,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Text(
+            '$reps reps',
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: isTarget ? const Color(0xFF34D399) : Colors.white60,
+            ),
+          ),
+        ],
       ],
     );
   }

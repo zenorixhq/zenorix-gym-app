@@ -16,6 +16,11 @@ class ProgressiveOverloadBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // If there is no previous session baseline, do NOT display any progressive overload badge
+    if (!progression.hasProgression) {
+      return const SizedBox.shrink();
+    }
+
     final isOverload = progression.isOverload;
     final isRegression = progression.isRegression;
 

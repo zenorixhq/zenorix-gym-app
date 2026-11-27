@@ -251,17 +251,19 @@ class WorkoutSessionActionCard extends StatelessWidget {
                         fontFamily: 'ClashDisplay',
                       ),
                     ),
-                    const SizedBox(width: 8),
-                    ProgressiveOverloadBadge(
-                      progression: progression,
-                      compact: true,
-                    ),
-                    const SizedBox(width: 4),
-                    const Icon(
-                      Icons.info_outline_rounded,
-                      size: 14,
-                      color: Color(0xFFA78BFA),
-                    ),
+                    if (progression.hasProgression) ...[
+                      const SizedBox(width: 8),
+                      ProgressiveOverloadBadge(
+                        progression: progression,
+                        compact: true,
+                      ),
+                      const SizedBox(width: 4),
+                      const Icon(
+                        Icons.info_outline_rounded,
+                        size: 14,
+                        color: Color(0xFFA78BFA),
+                      ),
+                    ],
                   ],
                 ),
               ),
