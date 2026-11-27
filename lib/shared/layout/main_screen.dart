@@ -2,6 +2,7 @@ import 'package:fitnessapp/features/inbody/presentation/screens/inbody_screen.da
 import 'package:fitnessapp/features/nutrition/presentation/screens/nutrition_screen.dart';
 import 'package:fitnessapp/features/workout/presentation/screens/workout_screen.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
+import 'package:fitnessapp/shared/widgets/native_tab_transition.dart';
 import 'package:flutter/material.dart';
 import '../../features/home/presentation/screens/home_screen.dart';
 import '../widgets/app_bottom_navbar.dart';
@@ -39,26 +40,29 @@ class _MainScreenState extends State<MainScreen> {
     return Scaffold(
       body: Stack(
         children: [
-          // SCREEN CONTENT
-          IndexedStack(
-            index: currentIndex,
-            children: [
-              HomeScreen(
-                onNavigateToInbody: () {
-                  setState(() {
-                    currentIndex = 1;
-                  });
-                },
-                onNavigateToNutrition: () {
-                  setState(() {
-                    currentIndex = 3;
-                  });
-                },
-              ),
-              const InbodyScreen(),
-              const WorkoutScreen(),
-              NutritionScreen(key: ValueKey('nutrition-$currentIndex')),
-            ],
+          // SCREEN CONTENT (App-only smooth tab transitions)
+          NativeIndexedTabTransition(
+            currentIndex: currentIndex,
+            child: IndexedStack(
+              index: currentIndex,
+              children: [
+                HomeScreen(
+                  onNavigateToInbody: () {
+                    setState(() {
+                      currentIndex = 1;
+                    });
+                  },
+                  onNavigateToNutrition: () {
+                    setState(() {
+                      currentIndex = 3;
+                    });
+                  },
+                ),
+                const InbodyScreen(),
+                const WorkoutScreen(),
+                NutritionScreen(key: ValueKey('nutrition-$currentIndex')),
+              ],
+            ),
           ),
 
           // FLOATING NAVBAR

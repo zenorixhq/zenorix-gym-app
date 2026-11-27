@@ -16,7 +16,9 @@ import 'package:fitnessapp/features/trainer/presentation/widgets/coach_session_d
 import 'package:fitnessapp/features/trainer/services/coach_studio_service.dart';
 import 'package:fitnessapp/features/workout/models/workout_program.dart';
 import 'package:fitnessapp/features/workout/services/workout_library_service.dart';
+import 'package:fitnessapp/shared/widgets/native_tab_transition.dart';
 import 'package:fitnessapp/shared/widgets/unit45_loading_screen.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -151,12 +153,15 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
                       ),
                     ),
                     Expanded(
-                      child: _activeMemberId != null
-                          ? CoachMemberProfileView(
-                              memberId: _activeMemberId!,
-                              onBack: () => setState(() => _activeMemberId = null),
-                            )
-                          : _buildTabContent(coachName),
+                      child: NativeTabSwitcher(
+                        tabIndex: _activeMemberId != null ? (100 + _activeMemberId!) : _currentTab,
+                        child: _activeMemberId != null
+                            ? CoachMemberProfileView(
+                                memberId: _activeMemberId!,
+                                onBack: () => setState(() => _activeMemberId = null),
+                              )
+                            : _buildTabContent(coachName),
+                      ),
                     ),
                   ],
                 ),
@@ -259,10 +264,15 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(
-                icon,
-                size: 19,
-                color: isSelected ? Colors.white : const Color(0xFFDFD6C8),
+              AnimatedScale(
+                scale: (!kIsWeb && isSelected) ? 1.18 : 1.0,
+                duration: const Duration(milliseconds: 220),
+                curve: Curves.easeOutBack,
+                child: Icon(
+                  icon,
+                  size: 19,
+                  color: isSelected ? Colors.white : const Color(0xFFDFD6C8),
+                ),
               ),
               const SizedBox(height: 2),
               Text(

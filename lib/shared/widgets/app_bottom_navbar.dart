@@ -1,4 +1,5 @@
 import 'package:fitnessapp/app/theme/app_radii.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter/material.dart';
 
@@ -19,18 +20,27 @@ class AppBottomNavbar extends StatelessWidget {
   }) {
     return AnimatedScale(
       scale: isSelected ? 1.2 : 1.0,
-      duration: const Duration(milliseconds: 220),
-      curve: Curves.easeInOut,
-
-      child: SvgPicture.asset(
-        isSelected ? activeIcon : inactiveIcon,
-
-        width: 20,
-        height: 20,
-        colorFilter: ColorFilter.mode(
-          isSelected ? Colors.white : Colors.white70,
-
-          BlendMode.srcIn,
+      duration: const Duration(milliseconds: 240),
+      curve: kIsWeb ? Curves.easeInOut : Curves.easeOutBack,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 220),
+        padding: (!kIsWeb && isSelected)
+            ? const EdgeInsets.symmetric(horizontal: 10, vertical: 3)
+            : EdgeInsets.zero,
+        decoration: (!kIsWeb && isSelected)
+            ? BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.16),
+                borderRadius: BorderRadius.circular(12),
+              )
+            : null,
+        child: SvgPicture.asset(
+          isSelected ? activeIcon : inactiveIcon,
+          width: 20,
+          height: 20,
+          colorFilter: ColorFilter.mode(
+            isSelected ? Colors.white : Colors.white70,
+            BlendMode.srcIn,
+          ),
         ),
       ),
     );

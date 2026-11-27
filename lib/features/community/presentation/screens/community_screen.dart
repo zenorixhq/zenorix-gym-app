@@ -6,6 +6,7 @@ import 'package:fitnessapp/features/community/presentation/widgets/community_pos
 import 'package:fitnessapp/features/community/presentation/widgets/create_post_modal.dart';
 import 'package:fitnessapp/features/community/presentation/widgets/leaderboard_tab.dart';
 import 'package:fitnessapp/features/community/services/community_service.dart';
+import 'package:fitnessapp/shared/widgets/native_tab_transition.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -98,84 +99,87 @@ class _CommunityScreenState extends State<CommunityScreen> {
 
               const SizedBox(height: AppSpacing.lg),
 
-              // TAB 0: FEED
-              if (_selectedTabIndex == 0) ...[
-                // Inspiring Community Banner
-                Container(
-                  margin: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-                  padding: const EdgeInsets.all(AppSpacing.md),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFEDE9FE),
-                    borderRadius: BorderRadius.circular(AppRadii.lg),
-                    border: Border.all(
-                      color: const Color(0xFFDDD6FE),
-                    ),
-                  ),
-                  child: Row(
-                    children: [
-                      const Icon(
-                        Icons.celebration_rounded,
-                        color: Color(0xFF7C3AED),
-                        size: 20,
-                      ),
-                      const SizedBox(width: 10),
-                      const Expanded(
-                        child: Text(
-                          'Share your workout PRs, celebrate fellow lifters & join challenges.',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: Color(0xFF5B21B6),
+              NativeTabSwitcher(
+                tabIndex: _selectedTabIndex,
+                child: _selectedTabIndex == 0
+                    ? Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          // Inspiring Community Banner
+                          Container(
+                            margin: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+                            padding: const EdgeInsets.all(AppSpacing.md),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFEDE9FE),
+                              borderRadius: BorderRadius.circular(AppRadii.lg),
+                              border: Border.all(
+                                color: const Color(0xFFDDD6FE),
+                              ),
+                            ),
+                            child: Row(
+                              children: [
+                                const Icon(
+                                  Icons.celebration_rounded,
+                                  color: Color(0xFF7C3AED),
+                                  size: 20,
+                                ),
+                                const SizedBox(width: 10),
+                                const Expanded(
+                                  child: Text(
+                                    'Share your workout PRs, celebrate fellow lifters & join challenges.',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                      color: Color(0xFF5B21B6),
+                                    ),
+                                  ),
+                                ),
+                                TextButton(
+                                  onPressed: () => CreatePostModal.show(context),
+                                  style: TextButton.styleFrom(
+                                    minimumSize: Size.zero,
+                                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                  ),
+                                  child: const Text(
+                                    'Post',
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.w700,
+                                      color: Color(0xFF7C3AED),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
-                        ),
-                      ),
-                      TextButton(
-                        onPressed: () => CreatePostModal.show(context),
-                        style: TextButton.styleFrom(
-                          minimumSize: Size.zero,
-                          padding: const EdgeInsets.symmetric(horizontal: 8),
-                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        ),
-                        child: const Text(
-                          'Post',
-                          style: TextStyle(
-                            fontWeight: FontWeight.w700,
-                            color: Color(0xFF7C3AED),
+
+                          const SizedBox(height: AppSpacing.md),
+
+                          // Posts List
+                          ValueListenableBuilder<List<CommunityPost>>(
+                            valueListenable: CommunityService.postsNotifier,
+                            builder: (context, posts, _) {
+                              return ListView.separated(
+                                shrinkWrap: true,
+                                physics: const NeverScrollableScrollPhysics(),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: AppSpacing.lg,
+                                ),
+                                itemCount: posts.length,
+                                separatorBuilder: (context, index) =>
+                                    const SizedBox(height: AppSpacing.lg),
+                                itemBuilder: (context, index) {
+                                  return CommunityPostCard(post: posts[index]);
+                                },
+                              );
+                            },
                           ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-
-                const SizedBox(height: AppSpacing.md),
-
-                // Posts List
-                ValueListenableBuilder<List<CommunityPost>>(
-                  valueListenable: CommunityService.postsNotifier,
-                  builder: (context, posts, _) {
-                    return ListView.separated(
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.lg,
-                      ),
-                      itemCount: posts.length,
-                      separatorBuilder: (context, index) =>
-                          const SizedBox(height: AppSpacing.lg),
-                      itemBuilder: (context, index) {
-                        return CommunityPostCard(post: posts[index]);
-                      },
-                    );
-                  },
-                ),
-              ],
-
-              // TAB 1: LEADERBOARD
-              if (_selectedTabIndex == 1) const LeaderboardTab(),
-
-              // TAB 2: CHALLENGES
-              if (_selectedTabIndex == 2) const ChallengesTab(),
+                        ],
+                      )
+                    : (_selectedTabIndex == 1
+                        ? const LeaderboardTab()
+                        : const ChallengesTab()),
+              ),
 
               const SizedBox(height: 80),
             ],

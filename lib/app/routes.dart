@@ -26,6 +26,7 @@ import 'package:fitnessapp/features/workout/presentation/screens/workout_details
 import 'package:fitnessapp/features/workout/presentation/screens/workout_library_screen.dart';
 import 'package:fitnessapp/features/workout/presentation/screens/workout_session_screen.dart';
 import 'package:fitnessapp/shared/layout/main_screen.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -54,19 +55,61 @@ class AppRoutes {
   static final GlobalKey<NavigatorState> rootNavigatorKey =
       GlobalKey<NavigatorState>(debugLabel: 'rootNavigator');
 
+  /// Smooth native push/pop transition used strictly on mobile app builds (!kIsWeb).
+  /// On web (kIsWeb), routes continue using standard default page rendering.
+  static GoRoute _buildRoute({
+    required String path,
+    String? Function(BuildContext, GoRouterState)? redirect,
+    required Widget Function(BuildContext, GoRouterState) builder,
+  }) {
+    return GoRoute(
+      path: path,
+      redirect: redirect,
+      builder: kIsWeb ? builder : null,
+      pageBuilder: kIsWeb
+          ? null
+          : (context, state) {
+              return CustomTransitionPage<void>(
+                key: state.pageKey,
+                child: builder(context, state),
+                transitionDuration: const Duration(milliseconds: 300),
+                reverseTransitionDuration: const Duration(milliseconds: 260),
+                transitionsBuilder:
+                    (context, animation, secondaryAnimation, child) {
+                  final curved = CurvedAnimation(
+                    parent: animation,
+                    curve: Curves.easeOutCubic,
+                    reverseCurve: Curves.easeInCubic,
+                  );
+                  return FadeTransition(
+                    opacity: Tween<double>(begin: 0.0, end: 1.0).animate(curved),
+                    child: SlideTransition(
+                      position: Tween<Offset>(
+                        begin: const Offset(0.08, 0.0),
+                        end: Offset.zero,
+                      ).animate(curved),
+                      child: child,
+                    ),
+                  );
+                },
+              );
+            },
+    );
+  }
+
   static final GoRouter router = GoRouter(
     navigatorKey: rootNavigatorKey,
     initialLocation: splash,
     routes: [
-      GoRoute(
+      _buildRoute(
         path: splash,
         builder: (context, state) => const SplashScreen(),
       ),
-      GoRoute(
+      _buildRoute(
         path: coachProfile,
         builder: (context, state) => const CoachProfileScreen(),
       ),
-      GoRoute(
+      _buildRoute(
         path: coachStudio,
         redirect: (context, state) {
           if (AuthService.isAuthenticated && !AuthService.isTrainer) {
@@ -79,15 +122,15 @@ class AppRoutes {
           return CoachStudioScreen(initialTab: initialTab);
         },
       ),
-      GoRoute(
+      _buildRoute(
         path: login,
         builder: (context, state) => const LoginScreen(),
       ),
-      GoRoute(
+      _buildRoute(
         path: signup,
         builder: (context, state) => const SignUpScreen(),
       ),
-      GoRoute(
+      _buildRoute(
         path: '/',
         redirect: (context, state) {
           if (AuthService.isAuthenticated && AuthService.isTrainer) {
@@ -103,7 +146,7 @@ class AppRoutes {
           );
         },
       ),
-      GoRoute(
+      _buildRoute(
         path: workoutDetails,
         builder: (context, state) {
           if (state.extra is WorkoutProgram) {
@@ -123,7 +166,7 @@ class AppRoutes {
           return WorkoutDetailsScreen(program: program);
         },
       ),
-      GoRoute(
+      _buildRoute(
         path: workoutSession,
         builder: (context, state) {
           if (state.extra is WorkoutProgram) {
@@ -136,11 +179,11 @@ class AppRoutes {
           return const WorkoutSessionScreen();
         },
       ),
-      GoRoute(
+      _buildRoute(
         path: workoutLibrary,
         builder: (context, state) => const WorkoutLibraryScreen(),
       ),
-      GoRoute(
+      _buildRoute(
         path: workoutCompleted,
         builder: (context, state) {
           if (state.extra is WorkoutCompletedArgs) {
@@ -163,18 +206,18 @@ class AppRoutes {
           );
         },
       ),
-      GoRoute(
+      _buildRoute(
         path: foodScanner,
         builder: (context, state) => const FoodScannerScreen(),
       ),
-      GoRoute(
+      _buildRoute(
         path: addFood,
         builder: (context, state) {
           final mealType = state.extra as MealType;
           return AddFoodScreen(mealType: mealType);
         },
       ),
-      GoRoute(
+      _buildRoute(
         path: foodDetails,
         builder: (context, state) {
           final args = state.extra as FoodDetailsArgs;
@@ -187,18 +230,18 @@ class AppRoutes {
           );
         },
       ),
-      GoRoute(
+      _buildRoute(
         path: profile,
         builder: (context, state) => const ProfileScreen(),
       ),
-      GoRoute(
+      _buildRoute(
         path: AppRoutes.trainerDetails,
         builder: (context, state) {
           final tabIndex = state.extra as int? ?? 0;
           return TrainerDetailsScreen(initialTabIndex: tabIndex);
         },
       ),
-      GoRoute(
+      _buildRoute(
         path: AppRoutes.trainerChat,
         builder: (context, state) {
           if (state.extra is Map<String, dynamic>) {
@@ -211,19 +254,19 @@ class AppRoutes {
           return TrainerChatScreen(trainer: trainer);
         },
       ),
-      GoRoute(
+      _buildRoute(
         path: AppRoutes.community,
         builder: (context, state) => const CommunityScreen(),
       ),
-      GoRoute(
+      _buildRoute(
         path: AppRoutes.membership,
         builder: (context, state) => const MembershipScreen(),
       ),
-      GoRoute(
+      _buildRoute(
         path: AppRoutes.badges,
         builder: (context, state) => const BadgesScreen(),
       ),
-      GoRoute(
+      _buildRoute(
         path: AppRoutes.progressPhotos,
         builder: (context, state) => const ProgressPhotosScreen(),
       ),

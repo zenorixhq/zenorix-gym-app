@@ -3,6 +3,7 @@ import 'package:fitnessapp/features/trainer/data/gym_classes_data.dart';
 import 'package:fitnessapp/features/trainer/models/booking_model.dart';
 import 'package:fitnessapp/features/trainer/services/booking_service.dart';
 import 'package:fitnessapp/features/trainer/services/gym_classes_service.dart';
+import 'package:fitnessapp/shared/widgets/native_tab_transition.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -170,17 +171,23 @@ class _TrainerDetailsScreenState extends State<TrainerDetailsScreen> {
                   const SizedBox(height: 18),
                   _buildSegmentedTabNav(),
                   const SizedBox(height: 18),
-                  if (_selectedTabIndex == 0) ...[
-                    _buildCalendarStrip(),
-                    const SizedBox(height: 18),
-                    _buildDateAndFilterBar(),
-                    const SizedBox(height: 10),
-                    _buildClassesList(),
-                  ] else if (_selectedTabIndex == 1) ...[
-                    _buildTrainersTab(),
-                  ] else ...[
-                    _buildMyBookingsTab(),
-                  ],
+                  NativeTabSwitcher(
+                    tabIndex: _selectedTabIndex,
+                    child: _selectedTabIndex == 0
+                        ? Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              _buildCalendarStrip(),
+                              const SizedBox(height: 18),
+                              _buildDateAndFilterBar(),
+                              const SizedBox(height: 10),
+                              _buildClassesList(),
+                            ],
+                          )
+                        : _selectedTabIndex == 1
+                            ? _buildTrainersTab()
+                            : _buildMyBookingsTab(),
+                  ),
                   const SizedBox(height: 40),
                 ],
               ),
