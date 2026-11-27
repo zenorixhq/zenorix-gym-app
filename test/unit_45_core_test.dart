@@ -348,7 +348,7 @@ void main() {
       }
     });
 
-    testWidgets('Unit45LoadingWidget renders brand title and quote', (tester) async {
+    testWidgets('Unit45LoadingWidget renders emblem spinner and cycles quotes every 4s', (tester) async {
       await tester.pumpWidget(
         const MaterialApp(
           home: Scaffold(
@@ -359,26 +359,16 @@ void main() {
         ),
       );
 
-      // Verify UNIT 45 brand header is present
-      expect(find.text('UNIT 45'), findsOneWidget);
+      // Verify Unit45EmblemSpinner and initial quote are rendered
+      expect(find.byType(Unit45EmblemSpinner), findsOneWidget);
+      expect(find.text(kUnit45MotivationalQuotes[0]), findsOneWidget);
 
-      // Verify that at least one of the 10 motivational quotes is displayed
-      bool foundAnyQuote = false;
-      for (final q in kUnit45MotivationalQuotes) {
-        if (find.text('“$q”').evaluate().isNotEmpty) {
-          foundAnyQuote = true;
-          break;
-        }
-      }
-      expect(foundAnyQuote, isTrue);
-
-      // Advance time by 4.5 seconds to trigger quote rotation
-      await tester.pump(const Duration(milliseconds: 500));
+      // Advance time by 4.3 seconds to trigger sequential quote rotation
       await tester.pump(const Duration(seconds: 4));
-      await tester.pump(const Duration(milliseconds: 700));
+      await tester.pump(const Duration(milliseconds: 300));
 
-      // Brand title should still be present
-      expect(find.text('UNIT 45'), findsOneWidget);
+      expect(find.byType(Unit45EmblemSpinner), findsOneWidget);
+      expect(find.text(kUnit45MotivationalQuotes[1]), findsOneWidget);
     });
 
     testWidgets('Unit45LoadingScreen renders cleanly in full-screen scaffold', (tester) async {
@@ -388,7 +378,7 @@ void main() {
         ),
       );
 
-      expect(find.text('UNIT 45'), findsOneWidget);
+      expect(find.byType(Unit45EmblemSpinner), findsOneWidget);
       expect(find.text('TEST LOADING'), findsOneWidget);
     });
 
@@ -409,14 +399,16 @@ void main() {
       expect(find.text('OVERLAY ACTIVE'), findsOneWidget);
     });
 
-    testWidgets('SplashScreen renders Unit45LoadingWidget with brand title', (tester) async {
+    testWidgets('SplashScreen renders identical Unit45LoadingWidget with emblem spinner', (tester) async {
       await tester.pumpWidget(
         const MaterialApp(
           home: SplashScreen(displayDuration: Duration(hours: 1)),
         ),
       );
 
-      expect(find.text('UNIT 45'), findsOneWidget);
+      expect(find.byType(Unit45LoadingWidget), findsOneWidget);
+      expect(find.byType(Unit45EmblemSpinner), findsOneWidget);
+      expect(find.text('One rep at a time.'), findsOneWidget);
     });
   });
 

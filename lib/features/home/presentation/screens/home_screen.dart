@@ -63,12 +63,8 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     if (_isLoading) {
       return const Scaffold(
-        backgroundColor: Color(0xFF08080A),
-        body: SafeArea(
-          child: Unit45LoadingWidget(
-            subtitle: 'PREPARING YOUR WORKOUT & NUTRITION',
-          ),
-        ),
+        backgroundColor: Color(0xFF090A0B),
+        body: Unit45LoadingWidget(),
       );
     }
 

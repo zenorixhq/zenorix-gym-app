@@ -225,21 +225,16 @@ class _TrainerDetailsScreenState extends State<TrainerDetailsScreen> {
           ),
         ),
         Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          width: 40,
+          height: 40,
+          padding: const EdgeInsets.all(7),
           decoration: BoxDecoration(
             color: const Color(0xFF292330),
             borderRadius: BorderRadius.circular(12),
           ),
-          child: const Text(
-            '45',
-            style: TextStyle(
-              fontFamily: 'ClashDisplay',
-              fontStyle: FontStyle.italic,
-              fontWeight: FontWeight.w700,
-              fontSize: 18,
-              color: Colors.white,
-              letterSpacing: -0.5,
-            ),
+          child: Image.asset(
+            'assets/images/unit45_emblem_white.png',
+            fit: BoxFit.contain,
           ),
         ),
       ],
