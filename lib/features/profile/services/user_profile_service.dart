@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:fitnessapp/core/constants/gym_branches.dart';
+import 'package:fitnessapp/features/admin/services/admin_service.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -159,9 +160,11 @@ class UserProfileService {
   static Future<void> initialize() async {
     final client = _client;
     final user = client?.auth.currentUser;
+    final emailLower = (user?.email ?? '').toLowerCase();
     final isTrainerUser = user != null &&
         ((user.userMetadata?['role'] == 'trainer') ||
-            (user.email != null && user.email!.toLowerCase().endsWith('@unit45gym.com')));
+            emailLower.endsWith('@unit45gym.com') ||
+            AdminService.isInvitedTrainerEmail(emailLower));
 
     final fallback = isTrainerUser ? defaultCoachProfile : defaultMemberProfile;
 
@@ -172,14 +175,24 @@ class UserProfileService {
 
       if (rawJson != null) {
         final map = jsonDecode(rawJson) as Map<String, dynamic>;
-        profileNotifier.value = UserProfile.fromJson(map);
+        var loaded = UserProfile.fromJson(map);
+        // If the cached profile has the wrong role (e.g. stale 'client' cache for
+        // an email that is now a pre-registered trainer), correct it here.
+        if (!loaded.isTrainer && isTrainerUser) {
+          loaded = loaded.copyWith(role: 'trainer');
+        }
+        profileNotifier.value = loaded;
         return;
       }
     } catch (_) {}
 
     if (user != null) {
       final meta = user.userMetadata ?? {};
-      final role = (meta['role'] as String?) ?? (isTrainerUser ? 'trainer' : 'client');
+      final emailLower2 = (user.email ?? '').toLowerCase();
+      final isTrainerMeta = (meta['role'] == 'trainer') ||
+          emailLower2.endsWith('@unit45gym.com') ||
+          AdminService.isInvitedTrainerEmail(emailLower2);
+      final role = isTrainerMeta ? 'trainer' : 'client';
       final name = (meta['full_name'] as String?) ?? (meta['name'] as String?) ?? fallback.fullName;
       final phone = (meta['phone'] as String?) ?? fallback.phone;
       final address = (meta['address'] as String?) ?? fallback.address;
@@ -274,8 +287,14 @@ class UserProfileService {
   /// Syncs newly logged-in user
   static Future<void> syncForUser(User user) async {
     final meta = user.userMetadata ?? {};
+    final emailLower = (user.email ?? '').toLowerCase();
+
+    // Determine trainer status: check Supabase metadata role first,
+    // then domain, then admin-invited emails list (covers newly invited trainers
+    // whose Supabase metadata may not yet carry the role field on login).
     final isTrainer = (meta['role'] == 'trainer') ||
-        (user.email != null && user.email!.toLowerCase().endsWith('@unit45gym.com'));
+        emailLower.endsWith('@unit45gym.com') ||
+        AdminService.isInvitedTrainerEmail(emailLower);
 
     final base = isTrainer ? defaultCoachProfile : defaultMemberProfile;
     final name = (meta['full_name'] as String?) ?? base.fullName;

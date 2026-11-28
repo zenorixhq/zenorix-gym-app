@@ -952,6 +952,22 @@ class _AdminManageTabState extends State<AdminManageTab> {
                   onPressed: () async {
                     final email = emailCtrl.text.trim();
                     if (email.isEmpty || !email.contains('@')) return;
+
+                    // Bug 3 fix: check for duplicate before registering
+                    if (AdminService.isInvitedTrainerEmail(email)) {
+                      if (ctx.mounted) {
+                        ScaffoldMessenger.of(ctx).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                                '⚠️ $email is already pre-registered as a trainer.'),
+                            backgroundColor: Colors.orange.shade700,
+                            behavior: SnackBarBehavior.floating,
+                          ),
+                        );
+                      }
+                      return;
+                    }
+
                     await AdminService.inviteTrainerEmail(email);
 
                     final name = nameCtrl.text.trim();
@@ -970,7 +986,19 @@ class _AdminManageTabState extends State<AdminManageTab> {
                       );
                     }
 
-                    if (ctx.mounted) Navigator.pop(ctx);
+                    if (ctx.mounted) {
+                      Navigator.pop(ctx);
+                      // Bug 2 fix: show success confirmation after modal closes
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(
+                              '✅ Coach $email has been pre-registered. They will be recognised as a trainer when they sign up.'),
+                          backgroundColor: AdminTheme.primaryPurple,
+                          behavior: SnackBarBehavior.floating,
+                          duration: const Duration(seconds: 4),
+                        ),
+                      );
+                    }
                   },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AdminTheme.primaryPurple,
