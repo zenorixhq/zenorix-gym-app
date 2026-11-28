@@ -11,7 +11,6 @@ import 'package:fitnessapp/features/profile/services/profile_image_service.dart'
 import 'package:fitnessapp/features/profile/services/user_profile_service.dart';
 import 'package:fitnessapp/features/trainer/presentation/widgets/coach_earnings_dialog.dart';
 import 'package:fitnessapp/features/trainer/services/coach_studio_service.dart';
-import 'package:fitnessapp/shared/widgets/confirmation_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hugeicons/hugeicons.dart';
@@ -584,7 +583,8 @@ class _CoachProfileScreenState extends State<CoachProfileScreen> {
                         iconColor: const Color(0xFF7C3AED),
                         iconBg: const Color(0xFFEDE9FE),
                         title: 'Assigned Members',
-                        subtitle: 'Check-ins, workout programs & notes',
+                        subtitle:
+                            'Check-ins, workout programs & notes (${GymBranches.shortName(UserProfileService.currentProfile.gymBranch)})',
                         onTap: () => _handleTabNavigation(2),
                       ),
                       ProfileMenuTile(
@@ -605,7 +605,7 @@ class _CoachProfileScreenState extends State<CoachProfileScreen> {
                         onTap: () => CoachEarningsDialog.show(context),
                       ),
                       ProfileMenuTile(
-                        icon: Icons.groups_outlined,
+                        icon: Icons.groups_rounded,
                         iconColor: const Color(0xFF7C3AED),
                         iconBg: const Color(0xFFEDE9FE),
                         title: 'Gym Community & Leaderboard',
@@ -648,23 +648,10 @@ class _CoachProfileScreenState extends State<CoachProfileScreen> {
                         title: 'Logout',
                         subtitle: 'Sign out of your Unit 45 coach account',
                         showChevron: false,
-                        onTap: () {
-                          ConfirmationDialog.show(
-                            context: context,
-                            imagePath: 'assets/images/toast/logout.png',
-                            title: 'Logout?',
-                            description:
-                                'Are you sure you want to log out of your account?',
-                            primaryButtonText: 'Stay Logged In',
-                            secondaryButtonText: 'Logout',
-                            onPrimary: () {},
-                            onSecondary: () async {
-                              await AuthService.signOut();
-                              if (context.mounted) {
-                                context.go(AppRoutes.login);
-                              }
-                            },
-                          );
+                        onTap: () async {
+                          final router = GoRouter.of(context);
+                          await AuthService.signOut();
+                          router.go(AppRoutes.login);
                         },
                       ),
                     ],

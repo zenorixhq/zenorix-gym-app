@@ -4,6 +4,7 @@ import 'package:fitnessapp/features/admin/presentation/widgets/admin_manage_tab.
 import 'package:fitnessapp/features/admin/presentation/widgets/admin_members_tab.dart';
 import 'package:fitnessapp/features/admin/presentation/widgets/admin_ui_components.dart';
 import 'package:fitnessapp/features/admin/services/admin_service.dart';
+import 'package:fitnessapp/shared/widgets/community_floating_button.dart';
 import 'package:fitnessapp/shared/widgets/native_tab_transition.dart';
 import 'package:fitnessapp/shared/widgets/unit45_loading_screen.dart';
 import 'package:flutter/material.dart';
@@ -92,6 +93,11 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
                         NativeTabSwitcher(
                           tabIndex: _currentTab,
                           child: _buildCurrentTab(),
+                        ),
+                        const Positioned(
+                          right: 19,
+                          bottom: 90,
+                          child: CommunityFloatingButton(),
                         ),
                         Positioned(
                           left: 19,

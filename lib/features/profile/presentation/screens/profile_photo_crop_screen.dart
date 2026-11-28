@@ -174,8 +174,8 @@ class _ProfilePhotoCropScreenState extends State<ProfilePhotoCropScreen> {
           _cropKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
       if (boundary == null) return null;
 
-      // Render at 3.0 pixel ratio for high-definition 840x840 avatar
-      final ui.Image image = await boundary.toImage(pixelRatio: 3.0);
+      // Render at 2.0 pixel ratio for crisp 560x560 avatar that persists reliably
+      final ui.Image image = await boundary.toImage(pixelRatio: 2.0);
       final ByteData? byteData =
           await image.toByteData(format: ui.ImageByteFormat.png);
       if (byteData == null) return null;

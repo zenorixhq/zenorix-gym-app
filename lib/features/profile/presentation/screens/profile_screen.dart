@@ -1,6 +1,7 @@
 import 'package:fitnessapp/app/routes.dart';
 import 'package:fitnessapp/app/theme/app_colors.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
+import 'package:fitnessapp/features/admin/services/admin_service.dart';
 import 'package:fitnessapp/features/auth/services/auth_service.dart';
 import 'package:fitnessapp/features/membership/presentation/widgets/freeze_membership_modal.dart';
 import 'package:fitnessapp/features/membership/presentation/widgets/membership_checkout_modal.dart';
@@ -115,9 +116,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     builder: (context, bookings, _) {
                       final activeCount =
                           bookings.where((b) => b.isConfirmed).length;
+                      final profileName =
+                          UserProfileService.currentProfile.fullName.trim().toLowerCase();
+                      final matchingMembers = AdminService.membersNotifier.value.where(
+                        (m) => m.name.trim().toLowerCase() == profileName,
+                      );
+                      final assignedCoach = matchingMembers.isNotEmpty
+                          ? matchingMembers.first.assignedTrainer
+                          : null;
+                      final coachPrefix = (assignedCoach != null && assignedCoach.isNotEmpty)
+                          ? 'Coach: $assignedCoach • '
+                          : '';
                       final subtitle = activeCount > 0
-                          ? '$activeCount Active Booking${activeCount > 1 ? 's' : ''} • Strength & Conditioning'
-                          : 'Book 1-on-1 PT or Gym Classes';
+                          ? '$coachPrefix$activeCount Active Booking${activeCount > 1 ? 's' : ''}'
+                          : '${coachPrefix}Book 1-on-1 PT or Gym Classes';
 
                       return ProfileMenuTile(
                         imageUrl:
@@ -314,24 +326,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     iconBg: Color(0xFFFFEFEF),
                     title: 'Logout',
                     showChevron: false,
-                    onTap: () {
-                      ConfirmationDialog.show(
-                        context: context,
-                        imagePath: 'assets/images/toast/logout.png',
-                        title: 'Logout?',
-                        description:
-                            'Are you sure you want to log out of your account?',
-                        primaryButtonText: 'Stay Logged In',
-                        secondaryButtonText: 'Logout',
-                        onPrimary: () {},
-                        onSecondary: () async {
-                          await AuthService.signOut();
-                          if (context.mounted) {
-                            context.go(AppRoutes.login);
-                          }
-                        },
-                      );
-                    },
+                      onTap: () async {
+                        final router = GoRouter.of(context);
+                        await AuthService.signOut();
+                        router.go(AppRoutes.login);
+                      },
                   ),
                 ],
               ),

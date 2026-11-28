@@ -6,6 +6,7 @@ import 'package:fitnessapp/features/trainer/services/booking_service.dart';
 import 'package:fitnessapp/features/workout/presentation/screens/workout_screen.dart';
 import 'package:fitnessapp/features/workout/services/workout_service.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
+import 'package:fitnessapp/shared/widgets/community_floating_button.dart';
 import 'package:fitnessapp/shared/widgets/native_tab_transition.dart';
 import 'package:fitnessapp/shared/widgets/unit45_loading_screen.dart';
 import 'package:flutter/material.dart';
@@ -107,6 +108,16 @@ class _MainScreenState extends State<MainScreen> {
                         const WorkoutScreen(),
                         NutritionScreen(key: ValueKey('nutrition-$currentIndex')),
                       ],
+                    ),
+                  ),
+
+                  // STATIONARY FLOATING COMMUNITY & LEADERBOARD BUTTON
+                  const Positioned(
+                    right: AppSpacing.xl,
+                    bottom: 94,
+                    child: SafeArea(
+                      minimum: EdgeInsets.only(bottom: 6),
+                      child: CommunityFloatingButton(),
                     ),
                   ),
 

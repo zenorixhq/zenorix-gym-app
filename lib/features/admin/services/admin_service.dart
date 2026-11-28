@@ -343,8 +343,30 @@ class AdminService {
     final idx = list.indexWhere((m) => m.id == memberId);
     if (idx == -1) return;
 
-    list[idx] = list[idx].copyWith(assignedTrainer: trainerName);
+    final member = list[idx];
+    // Enforce same-branch assignment when trainer exists in staff directory
+    final matchingTrainer = staffNotifier.value.where(
+      (s) => s.role == 'Trainer' && s.name == trainerName,
+    );
+    if (matchingTrainer.isNotEmpty) {
+      final trainerBranch = GymBranches.shortName(matchingTrainer.first.gymBranch);
+      final memberBranch = GymBranches.shortName(member.gymBranch);
+      if (trainerBranch != memberBranch) {
+        return;
+      }
+    }
+
+    list[idx] = member.copyWith(assignedTrainer: trainerName);
     membersNotifier.value = list;
+
+    // Recalculate assigned member counts on staff records
+    final updatedStaff = staffNotifier.value.map((s) {
+      if (s.role != 'Trainer') return s;
+      final count = list.where((m) => m.assignedTrainer == s.name).length;
+      return s.copyWith(assignedMembers: count);
+    }).toList();
+    staffNotifier.value = updatedStaff;
+
     await _persist(reason: 'admin_trainer_assigned');
   }
 

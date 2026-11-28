@@ -41,25 +41,21 @@ class _TrainerDetailsScreenState extends State<TrainerDetailsScreen> {
     BookingService.fetchMyBookings();
   }
 
-  // Week Monday through Sunday for the currently selected date
-  DateTime get _currentMonday {
-    final d = DateTime(_selectedDate.year, _selectedDate.month, _selectedDate.day);
-    return d.subtract(Duration(days: d.weekday - 1));
-  }
-
   List<DateTime> get _weekDays {
-    final monday = _currentMonday;
-    return List.generate(7, (i) => monday.add(Duration(days: i)));
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final base = _selectedDate.isBefore(today) ? today : _selectedDate;
+    return List.generate(7, (i) => base.add(Duration(days: i)));
   }
 
   Future<void> _pickScheduleDate() async {
     final now = DateTime.now();
-    final first = DateTime(now.year, now.month, now.day).subtract(const Duration(days: 7));
+    final today = DateTime(now.year, now.month, now.day);
     final picked = await showDatePicker(
       context: context,
-      initialDate: _selectedDate,
-      firstDate: first,
-      lastDate: DateTime(now.year, now.month, now.day).add(const Duration(days: 365)),
+      initialDate: _selectedDate.isBefore(today) ? today : _selectedDate,
+      firstDate: today,
+      lastDate: today.add(const Duration(days: 365)),
       builder: (context, child) {
         return Theme(
           data: Theme.of(context).copyWith(
@@ -459,6 +455,9 @@ class _TrainerDetailsScreenState extends State<TrainerDetailsScreen> {
       valueListenable: GymClassesService.classesNotifier,
       builder: (context, allClasses, _) {
         final filtered = allClasses.where((c) {
+          if (!GymClassesService.isTodayOrFutureDate(c.scheduledDate)) {
+            return false;
+          }
           final categoryMatches = _selectedCategory == 'All types' ||
               c.categoryTag.toLowerCase() == _selectedCategory.toLowerCase();
           if (!categoryMatches) return false;

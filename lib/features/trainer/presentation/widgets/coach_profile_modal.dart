@@ -9,7 +9,6 @@ import 'package:fitnessapp/features/profile/services/profile_image_service.dart'
 import 'package:fitnessapp/features/profile/services/user_profile_service.dart';
 import 'package:fitnessapp/features/trainer/presentation/widgets/coach_earnings_dialog.dart';
 import 'package:fitnessapp/features/trainer/services/coach_studio_service.dart';
-import 'package:fitnessapp/shared/widgets/confirmation_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hugeicons/hugeicons.dart';
@@ -407,24 +406,13 @@ class CoachProfileModal extends StatelessWidget {
                           iconBg: const Color(0xFFFFEFEF),
                           title: 'Logout',
                           showChevron: false,
-                          onTap: () {
-                            ConfirmationDialog.show(
-                              context: context,
-                              imagePath: 'assets/images/toast/logout.png',
-                              title: 'Logout?',
-                              description:
-                                  'Are you sure you want to log out of your account?',
-                              primaryButtonText: 'Stay Logged In',
-                              secondaryButtonText: 'Logout',
-                              onPrimary: () {},
-                              onSecondary: () async {
-                                await AuthService.signOut();
-                                if (context.mounted) {
-                                  Navigator.pop(context);
-                                  context.go(AppRoutes.login);
-                                }
-                              },
-                            );
+                          onTap: () async {
+                            final router = GoRouter.of(context);
+                            await AuthService.signOut();
+                            if (context.mounted && Navigator.canPop(context)) {
+                              Navigator.pop(context);
+                            }
+                            router.go(AppRoutes.login);
                           },
                         ),
                       ],

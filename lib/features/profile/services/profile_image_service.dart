@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
+import 'package:fitnessapp/features/admin/services/admin_service.dart';
+import 'package:fitnessapp/features/profile/services/user_profile_service.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
@@ -19,6 +21,24 @@ class ProfileImageService {
       userId != null && userId.isNotEmpty
           ? 'u45_user_avatar_url_$userId'
           : _avatarStorageKey;
+
+  static String _emailAvatarKey(String? email) {
+    final clean = (email ?? '').trim().toLowerCase();
+    return clean.isNotEmpty ? 'u45_avatar_email_$clean' : _avatarStorageKey;
+  }
+
+  static bool _isTrainerAccount(User? user) {
+    if (UserProfileService.currentProfile.isTrainer) return true;
+    final email = (user?.email ?? UserProfileService.currentProfile.email)
+        .trim()
+        .toLowerCase();
+    if (email.endsWith('@unit45gym.com')) return true;
+    if (email.isNotEmpty && AdminService.isInvitedTrainerEmail(email)) {
+      return true;
+    }
+    final roleMeta = (user?.userMetadata?['role'] as String?)?.toLowerCase();
+    return roleMeta == 'trainer';
+  }
 
   static String _userKycVerifiedKey(String? userId) =>
       userId != null && userId.isNotEmpty
@@ -124,24 +144,40 @@ class ProfileImageService {
       final activeUser = user ?? Supabase.instance.client.auth.currentUser;
       final prefs = await SharedPreferences.getInstance();
       final userId = activeUser?.id;
+      final activeEmail =
+          (activeUser?.email ?? UserProfileService.currentProfile.email)
+              .trim()
+              .toLowerCase();
+      final isTrainerUser = _isTrainerAccount(activeUser);
 
-      // 1. Check user-scoped local storage first
+      // 1. Check user-scoped & email-scoped local storage first
       String? savedAvatar;
-      if (userId != null) {
+      if (activeEmail.isNotEmpty) {
+        savedAvatar = prefs.getString(_emailAvatarKey(activeEmail));
+      }
+      if ((savedAvatar == null || savedAvatar.isEmpty) && userId != null) {
         savedAvatar = prefs.getString(_userAvatarKey(userId));
       }
       // Fallback to legacy global key if user-specific key not yet set
       savedAvatar ??= prefs.getString(_avatarStorageKey);
 
-      // 2. Check remote Supabase user metadata
+      final hasLocalCroppedAvatar =
+          savedAvatar != null && savedAvatar.startsWith('data:image');
+
+      // 2. Check remote Supabase user metadata (never overwrite local cropped image)
       if (activeUser != null) {
         final meta = activeUser.userMetadata;
         if (meta != null) {
           final remoteAvatar = meta['avatar_url'] as String?;
-          if (remoteAvatar != null && remoteAvatar.trim().isNotEmpty) {
+          if (!hasLocalCroppedAvatar &&
+              remoteAvatar != null &&
+              remoteAvatar.trim().isNotEmpty) {
             savedAvatar = remoteAvatar.trim();
             if (userId != null) {
               await prefs.setString(_userAvatarKey(userId), savedAvatar);
+            }
+            if (activeEmail.isNotEmpty) {
+              await prefs.setString(_emailAvatarKey(activeEmail), savedAvatar);
             }
           }
 
@@ -161,16 +197,28 @@ class ProfileImageService {
         }
       }
 
-      final isTrainerUser = activeUser?.email != null &&
-          activeUser!.email!.toLowerCase().endsWith('@unit45gym.com');
-
       // 3. Sync coach avatar (Strictly isolated from client avatar)
-      String? savedCoachAvatar = prefs.getString(_coachAvatarStorageKey);
+      String? savedCoachAvatar;
+      if (isTrainerUser && activeEmail.isNotEmpty) {
+        savedCoachAvatar = prefs.getString(_emailAvatarKey(activeEmail));
+      }
+      if ((savedCoachAvatar == null || savedCoachAvatar.isEmpty) &&
+          isTrainerUser &&
+          userId != null) {
+        savedCoachAvatar = prefs.getString(_userAvatarKey(userId));
+      }
+      savedCoachAvatar ??= prefs.getString(_coachAvatarStorageKey);
+
+      final hasLocalCroppedCoachAvatar =
+          savedCoachAvatar != null && savedCoachAvatar.startsWith('data:image');
+
       if (activeUser != null && isTrainerUser) {
         final meta = activeUser.userMetadata;
         if (meta != null) {
           final remoteCoach = meta['coach_avatar_url'] as String?;
-          if (remoteCoach != null && remoteCoach.trim().isNotEmpty) {
+          if (!hasLocalCroppedCoachAvatar &&
+              remoteCoach != null &&
+              remoteCoach.trim().isNotEmpty) {
             savedCoachAvatar = remoteCoach.trim();
             await prefs.setString(_coachAvatarStorageKey, savedCoachAvatar);
           }
@@ -238,13 +286,24 @@ class ProfileImageService {
     try {
       final prefs = await SharedPreferences.getInstance();
       final user = Supabase.instance.client.auth.currentUser;
+      final activeEmail =
+          (user?.email ?? UserProfileService.currentProfile.email)
+              .trim()
+              .toLowerCase();
 
       await prefs.setString(_avatarStorageKey, urlOrPath);
-      final isTrainer = user?.email != null &&
-          user!.email!.toLowerCase().endsWith('@unit45gym.com');
-      if (user != null && !isTrainer) {
-        await prefs.setString(_userAvatarKey(user.id), urlOrPath);
-        _syncMetadata({'avatar_url': urlOrPath});
+      final isTrainer = _isTrainerAccount(user);
+      if (!isTrainer) {
+        if (activeEmail.isNotEmpty) {
+          await prefs.setString(_emailAvatarKey(activeEmail), urlOrPath);
+        }
+        if (user != null) {
+          await prefs.setString(_userAvatarKey(user.id), urlOrPath);
+          // Only sync lightweight URLs to Supabase Auth metadata (base64 exceeds JWT limits)
+          if (!urlOrPath.startsWith('data:image')) {
+            _syncMetadata({'avatar_url': urlOrPath});
+          }
+        }
       }
     } catch (e) {
       debugPrint('ProfileImageService.setAvatar error: $e');
@@ -258,16 +317,26 @@ class ProfileImageService {
     try {
       final prefs = await SharedPreferences.getInstance();
       final user = Supabase.instance.client.auth.currentUser;
+      final activeEmail =
+          (user?.email ?? UserProfileService.currentProfile.email)
+              .trim()
+              .toLowerCase();
 
       await prefs.setString(_coachAvatarStorageKey, urlOrPath);
-      final isTrainer = user?.email != null &&
-          user!.email!.toLowerCase().endsWith('@unit45gym.com');
-      if (user != null && isTrainer) {
-        await prefs.setString(_userAvatarKey(user.id), urlOrPath);
-        _syncMetadata({
-          'avatar_url': urlOrPath,
-          'coach_avatar_url': urlOrPath,
-        });
+      final isTrainer = _isTrainerAccount(user);
+      if (isTrainer) {
+        if (activeEmail.isNotEmpty) {
+          await prefs.setString(_emailAvatarKey(activeEmail), urlOrPath);
+        }
+        if (user != null) {
+          await prefs.setString(_userAvatarKey(user.id), urlOrPath);
+          if (!urlOrPath.startsWith('data:image')) {
+            _syncMetadata({
+              'avatar_url': urlOrPath,
+              'coach_avatar_url': urlOrPath,
+            });
+          }
+        }
       }
     } catch (e) {
       debugPrint('ProfileImageService.setCoachAvatar error: $e');

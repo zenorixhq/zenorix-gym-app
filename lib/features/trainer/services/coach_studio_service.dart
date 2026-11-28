@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:fitnessapp/core/sync/gym_sync_service.dart';
 import 'package:fitnessapp/features/nutrition/services/water_service.dart';
 import 'package:fitnessapp/features/trainer/models/coach_studio_models.dart';
+import 'package:fitnessapp/features/trainer/services/gym_classes_service.dart';
 import 'package:fitnessapp/features/workout/models/workout_exercise.dart';
 import 'package:fitnessapp/features/workout/models/workout_program.dart';
 import 'package:fitnessapp/features/workout/services/workout_library_service.dart';
@@ -525,9 +526,11 @@ class CoachStudioService {
         if (decoded is Map) {
           final decodedMap = Map<String, dynamic>.from(decoded);
           if (decodedMap['sessions'] is List) {
-            sessionsNotifier.value = (decodedMap['sessions'] as List)
+            final loadedSessions = (decodedMap['sessions'] as List)
                 .map((s) => CoachSession.fromJson(Map<String, dynamic>.from(s as Map)))
+                .where((s) => GymClassesService.isTodayOrFutureDate(s.date))
                 .toList();
+            sessionsNotifier.value = loadedSessions;
           } else {
             sessionsNotifier.value = _defaultSessions;
           }

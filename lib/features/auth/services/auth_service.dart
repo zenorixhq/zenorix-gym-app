@@ -191,7 +191,7 @@ class AuthService {
   static Future<void> signOut() async {
     _localAdminAuthenticated = false;
     try {
-      await _client.auth.signOut();
+      await _client.auth.signOut().timeout(const Duration(seconds: 2));
     } catch (_) {}
     await ProfileImageService.resetToDefault();
     await UserProfileService.resetToDefault(isTrainer: false);

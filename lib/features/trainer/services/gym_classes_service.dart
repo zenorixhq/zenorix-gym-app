@@ -61,6 +61,38 @@ class GymClassesService {
     GymSyncService.registerHandler(_loadFromPrefs);
   }
 
+  /// Returns true if [dateStr] is null/empty (recurring template) or represents today / a future date.
+  static bool isTodayOrFutureDate(String? dateStr) {
+    if (dateStr == null || dateStr.trim().isEmpty) return true;
+    final clean = dateStr.trim();
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+
+    // Try ISO YYYY-MM-DD
+    final iso = DateTime.tryParse(clean);
+    if (iso != null) {
+      final d = DateTime(iso.year, iso.month, iso.day);
+      return !d.isBefore(today);
+    }
+
+    // Try DD Mon YYYY (e.g. "04 Nov 2026")
+    const months = {
+      'jan': 1, 'feb': 2, 'mar': 3, 'apr': 4, 'may': 5, 'jun': 6,
+      'jul': 7, 'aug': 8, 'sep': 9, 'oct': 10, 'nov': 11, 'dec': 12,
+    };
+    final parts = clean.split(RegExp(r'\s+'));
+    if (parts.length == 3) {
+      final day = int.tryParse(parts[0]);
+      final month = months[parts[1].toLowerCase()];
+      final year = int.tryParse(parts[2]);
+      if (day != null && month != null && year != null) {
+        final d = DateTime(year, month, day);
+        return !d.isBefore(today);
+      }
+    }
+    return true;
+  }
+
   /// Load custom classes from SharedPreferences and merge with default availableGymClasses
   static Future<void> _loadFromPrefs() async {
     try {
@@ -68,9 +100,15 @@ class GymClassesService {
       final customJsonList = prefs.getStringList(_storageKey) ?? [];
 
       final customClasses = <GymClassItem>[];
+      final validJsonList = <String>[];
       for (final jsonStr in customJsonList) {
         try {
           final map = jsonDecode(jsonStr) as Map<String, dynamic>;
+          final scheduledDate = map['scheduledDate']?.toString();
+          if (!isTodayOrFutureDate(scheduledDate)) {
+            continue; // Prune outdated classes
+          }
+          validJsonList.add(jsonStr);
           customClasses.add(
             GymClassItem(
               id: map['id']?.toString() ?? 'custom_${DateTime.now().millisecondsSinceEpoch}',
@@ -87,7 +125,7 @@ class GymClassesService {
               imageTag: map['imageTag']?.toString() ?? 'strength',
               maxCapacity: (map['maxCapacity'] as num?)?.toInt() ?? 15,
               bookedCount: (map['bookedCount'] as num?)?.toInt() ?? 0,
-              scheduledDate: map['scheduledDate']?.toString(),
+              scheduledDate: scheduledDate,
             ),
           );
         } catch (e) {
@@ -95,8 +133,15 @@ class GymClassesService {
         }
       }
 
-      // Merge: Custom classes at the front, followed by defaults
-      final merged = <GymClassItem>[...customClasses, ...availableGymClasses];
+      if (validJsonList.length != customJsonList.length) {
+        await prefs.setStringList(_storageKey, validJsonList);
+      }
+
+      // Merge: Custom classes at the front, followed by defaults (excluding any outdated)
+      final merged = <GymClassItem>[
+        ...customClasses,
+        ...availableGymClasses.where((c) => isTodayOrFutureDate(c.scheduledDate)),
+      ];
       classesNotifier.value = merged;
     } catch (e) {
       debugPrint('GymClassesService._loadFromPrefs error: $e');

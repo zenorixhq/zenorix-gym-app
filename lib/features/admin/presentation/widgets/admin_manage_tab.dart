@@ -783,6 +783,17 @@ class _AdminManageTabState extends State<AdminManageTab> {
                                   ],
                                 ),
                               ),
+                              if (s.role == 'Trainer')
+                                TextButton(
+                                  onPressed: () => _openAssignClientsModal(s),
+                                  child: const Text(
+                                    'Assign clients',
+                                    style: TextStyle(
+                                      color: Color(0xFF7C3AED),
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
                               TextButton(
                                 onPressed: () => _openStaffModal(existing: s),
                                 child: const Text(
@@ -840,6 +851,125 @@ class _AdminManageTabState extends State<AdminManageTab> {
           ),
         );
       },
+    );
+  }
+
+  void _openAssignClientsModal(AdminStaffMember trainer) {
+    final trainerBranch = GymBranches.shortName(trainer.gymBranch);
+    showAdminModal(
+      context: context,
+      builder: (ctx) => ValueListenableBuilder<List<AdminMemberRecord>>(
+        valueListenable: AdminService.membersNotifier,
+        builder: (context, members, _) {
+          final branchMembers = members
+              .where((m) => GymBranches.shortName(m.gymBranch) == trainerBranch)
+              .toList();
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Assign Clients · ${trainer.name}',
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w600,
+                  fontFamily: 'ClashDisplay',
+                  color: AdminTheme.textPrimary,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'Showing $trainerBranch branch members only',
+                style: const TextStyle(
+                  fontSize: 12.5,
+                  color: AdminTheme.textSecondary,
+                ),
+              ),
+              const SizedBox(height: 14),
+              if (branchMembers.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 16),
+                  child: Text(
+                    'No members found in this gym branch.',
+                    style: TextStyle(color: AdminTheme.textSecondary),
+                  ),
+                )
+              else
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxHeight: 320),
+                  child: ListView.separated(
+                    shrinkWrap: true,
+                    itemCount: branchMembers.length,
+                    separatorBuilder: (_, _) =>
+                        const Divider(color: AdminTheme.border, height: 1),
+                    itemBuilder: (_, idx) {
+                      final m = branchMembers[idx];
+                      final isAssigned = m.assignedTrainer == trainer.name;
+                      return ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(
+                          m.name,
+                          style: const TextStyle(
+                            fontSize: 14.5,
+                            fontWeight: FontWeight.w600,
+                            fontFamily: 'ClashDisplay',
+                          ),
+                        ),
+                        subtitle: Text(
+                          isAssigned
+                              ? 'Assigned to ${trainer.name}'
+                              : 'Current coach: ${m.assignedTrainer}',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: isAssigned
+                                ? const Color(0xFF7C3AED)
+                                : AdminTheme.textSecondary,
+                          ),
+                        ),
+                        trailing: isAssigned
+                            ? const Chip(
+                                label: Text(
+                                  'Assigned',
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                    color: Color(0xFF7C3AED),
+                                  ),
+                                ),
+                                backgroundColor: Color(0xFFEDE9FE),
+                                side: BorderSide.none,
+                              )
+                            : TextButton(
+                                onPressed: () async {
+                                  await AdminService.assignMemberTrainer(
+                                    memberId: m.id,
+                                    trainerName: trainer.name,
+                                  );
+                                },
+                                child: const Text(
+                                  'Assign',
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                    color: AdminTheme.linkPurple,
+                                  ),
+                                ),
+                              ),
+                      );
+                    },
+                  ),
+                ),
+              const SizedBox(height: 12),
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton(
+                  onPressed: () => Navigator.pop(ctx),
+                  child: const Text('Done'),
+                ),
+              ),
+            ],
+          );
+        },
+      ),
     );
   }
 
@@ -2389,10 +2519,17 @@ class _AdminManageTabState extends State<AdminManageTab> {
           valueListenable: CoachStudioService.sessionsNotifier,
           builder: (context, sessions, _) {
             final published = classes
-                .where((c) => c.scheduledDate == null ? c.id.startsWith('cls_admin') : c.scheduledDate == dateStr)
+                .where((c) =>
+                    GymClassesService.isTodayOrFutureDate(c.scheduledDate) &&
+                    (c.scheduledDate == null
+                        ? c.id.startsWith('cls_admin')
+                        : c.scheduledDate == dateStr))
                 .toList();
             final agenda = sessions
-                .where((s) => s.status != 'Cancelled' && (s.date.isEmpty || s.date == dateStr))
+                .where((s) =>
+                    s.status != 'Cancelled' &&
+                    GymClassesService.isTodayOrFutureDate(s.date) &&
+                    (s.date.isEmpty || s.date == dateStr))
                 .toList();
 
             return SingleChildScrollView(
@@ -2425,10 +2562,14 @@ class _AdminManageTabState extends State<AdminManageTab> {
                             ),
                             OutlinedButton.icon(
                               onPressed: () async {
+                                final now = DateTime.now();
+                                final today = DateTime(now.year, now.month, now.day);
                                 final picked = await showDatePicker(
                                   context: context,
-                                  initialDate: _selectedClassDate,
-                                  firstDate: DateTime(2025),
+                                  initialDate: _selectedClassDate.isBefore(today)
+                                      ? today
+                                      : _selectedClassDate,
+                                  firstDate: today,
                                   lastDate: DateTime(2028),
                                 );
                                 if (picked != null && mounted) {

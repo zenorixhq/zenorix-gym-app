@@ -17,8 +17,10 @@ import 'package:fitnessapp/features/trainer/presentation/widgets/coach_member_pr
 import 'package:fitnessapp/features/trainer/presentation/widgets/coach_post_session_dialog.dart';
 import 'package:fitnessapp/features/trainer/presentation/widgets/coach_session_dialog.dart';
 import 'package:fitnessapp/features/trainer/services/coach_studio_service.dart';
+import 'package:fitnessapp/features/trainer/services/gym_classes_service.dart';
 import 'package:fitnessapp/features/workout/models/workout_program.dart';
 import 'package:fitnessapp/features/workout/services/workout_library_service.dart';
+import 'package:fitnessapp/shared/widgets/community_floating_button.dart';
 import 'package:fitnessapp/shared/widgets/native_tab_transition.dart';
 import 'package:fitnessapp/shared/widgets/unit45_loading_screen.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -52,7 +54,6 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
 
   // Members Tab state
   String _memberSearchQuery = '';
-  String _memberBranchFilter = 'All Gyms'; // 'All Gyms', 'Vyttila', 'M.G. Road'
   String _memberSegmentFilter = 'All'; // 'All', '1-on-1 PT', 'Fat Loss', 'Hypertrophy', 'At-Risk'
   String _segmentationMode = 'Focus'; // 'Focus' (Training Focus), 'Tier' (Subscription Tier), 'All' (All Members)
 
@@ -178,6 +179,16 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
                     ),
                   ],
                 ),
+
+            // Stationary Floating Gym Community & Leaderboard Button
+            const Positioned(
+              right: AppSpacing.xl,
+              bottom: 94,
+              child: SafeArea(
+                minimum: EdgeInsets.only(bottom: 6),
+                child: CommunityFloatingButton(),
+              ),
+            ),
 
             // Floating Bottom Navigation Dock (Aligned with Client AppBottomNavbar)
             Positioned(
@@ -799,14 +810,18 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
       builder: (context, sessions, _) {
         final members = CoachStudioService.membersNotifier.value;
         final now = DateTime.now();
+        final today = DateTime(now.year, now.month, now.day);
         final todayStr = '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
-        final monday = _selectedScheduleDate.subtract(Duration(days: _selectedScheduleDate.weekday - 1));
-        final weekDates = List.generate(7, (i) => monday.add(Duration(days: i)));
-        final selectedDate = _selectedScheduleDate;
+        final baseDate = _selectedScheduleDate.isBefore(today) ? today : _selectedScheduleDate;
+        final weekDates = List.generate(7, (i) => baseDate.add(Duration(days: i)));
+        final selectedDate = _selectedScheduleDate.isBefore(today) ? today : _selectedScheduleDate;
         final selectedDateStr =
             '${selectedDate.year}-${selectedDate.month.toString().padLeft(2, '0')}-${selectedDate.day.toString().padLeft(2, '0')}';
 
         final filtered = sessions.where((s) {
+          if (!GymClassesService.isTodayOrFutureDate(s.date)) {
+            return false;
+          }
           if (_sessionFilter != 'All' &&
               s.type.toLowerCase() != _sessionFilter.toLowerCase()) {
             return false;
@@ -1252,12 +1267,14 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
     return ValueListenableBuilder<List<CoachMember>>(
       valueListenable: CoachStudioService.membersNotifier,
       builder: (context, members, _) {
+        final trainerBranch = GymBranches.shortName(
+          UserProfileService.currentProfile.gymBranch,
+        );
         final query = _memberSearchQuery.trim().toLowerCase();
         final searchFiltered = members.where((m) {
-          if (_memberBranchFilter != 'All Gyms') {
-            final short = GymBranches.shortName(m.gymBranch);
-            if (short != _memberBranchFilter) return false;
-          }
+          // Trainers can only add/train clients in their own gym branch
+          final memberBranch = GymBranches.shortName(m.gymBranch);
+          if (memberBranch != trainerBranch) return false;
           if (query.isEmpty) return true;
           return m.name.toLowerCase().contains(query) ||
               m.goal.toLowerCase().contains(query) ||
@@ -1291,7 +1308,7 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Text(
-                      '${members.length} Total',
+                      '${searchFiltered.length} in $trainerBranch',
                       style: const TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
@@ -1330,69 +1347,32 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
 
               const SizedBox(height: 12),
 
-              // Gym Location Filter Pills: All Gyms | Vyttila | M.G. Road
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                physics: const BouncingScrollPhysics(),
+              // Branch-scoped indicator: Trainers only train clients in their own branch
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF7C3AED),
+                  borderRadius: BorderRadius.circular(10),
+                ),
                 child: Row(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    'All Gyms',
-                    'Vyttila',
-                    'M.G. Road',
-                  ].map((branch) {
-                    final isSelected = _memberBranchFilter == branch;
-                    return Padding(
-                      padding: const EdgeInsets.only(right: 8),
-                      child: InkWell(
-                        onTap: () =>
-                            setState(() => _memberBranchFilter = branch),
-                        borderRadius: BorderRadius.circular(10),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 12, vertical: 6),
-                          decoration: BoxDecoration(
-                            color: isSelected
-                                ? const Color(0xFF7C3AED)
-                                : Colors.white,
-                            borderRadius: BorderRadius.circular(10),
-                            border: Border.all(
-                              color: isSelected
-                                  ? const Color(0xFF7C3AED)
-                                  : const Color(0xFFE2E8F0),
-                            ),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                Icons.location_on_rounded,
-                                size: 12,
-                                color: isSelected
-                                    ? Colors.white
-                                    : (branch == 'Vyttila'
-                                        ? const Color(0xFF7C3AED)
-                                        : (branch == 'M.G. Road'
-                                            ? const Color(0xFFD4B151)
-                                            : const Color(0xFF64748B))),
-                              ),
-                              const SizedBox(width: 4),
-                              Text(
-                                branch,
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w700,
-                                  fontFamily: 'ClashDisplay',
-                                  color: isSelected
-                                      ? Colors.white
-                                      : const Color(0xFF1E293B),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
+                    const Icon(
+                      Icons.location_on_rounded,
+                      size: 13,
+                      color: Colors.white,
+                    ),
+                    const SizedBox(width: 5),
+                    Text(
+                      '$trainerBranch · Your Gym Branch',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        fontFamily: 'ClashDisplay',
+                        color: Colors.white,
                       ),
-                    );
-                  }).toList(),
+                    ),
+                  ],
                 ),
               ),
 

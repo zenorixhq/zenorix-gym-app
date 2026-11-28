@@ -79,11 +79,11 @@ class AdminHomeTab extends StatelessWidget {
           ListTile(
             contentPadding: EdgeInsets.zero,
             leading: const CircleAvatar(
-              backgroundColor: AdminTheme.tagBg,
-              child: Icon(Icons.groups_rounded, color: AdminTheme.primaryPurple, size: 18),
+              backgroundColor: Color(0xFFEDE9FE),
+              child: Icon(Icons.groups_rounded, color: Color(0xFF7C3AED), size: 20),
             ),
             title: const Text(
-              'Open Gym Community',
+              'Gym Community & Leaderboard',
               style: TextStyle(
                 fontFamily: 'ClashDisplay',
                 fontWeight: FontWeight.w600,
@@ -91,7 +91,7 @@ class AdminHomeTab extends StatelessWidget {
               ),
             ),
             subtitle: const Text(
-              'View & post directly in shared member feed',
+              'Social feed, challenges & top rankings',
               style: TextStyle(fontSize: 12, color: AdminTheme.textSecondary),
             ),
             onTap: () {
@@ -160,9 +160,10 @@ class AdminHomeTab extends StatelessWidget {
             width: double.infinity,
             child: OutlinedButton.icon(
               onPressed: () async {
+                final router = GoRouter.of(context);
                 Navigator.pop(ctx);
                 await AuthService.signOut();
-                if (context.mounted) context.go(AppRoutes.login);
+                router.go(AppRoutes.login);
               },
               icon: const Icon(Icons.logout_rounded, size: 16, color: Color(0xFFDC2626)),
               label: const Text(

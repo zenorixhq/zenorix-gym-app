@@ -381,13 +381,13 @@ class _AdminMembersTabState extends State<AdminMembersTab> {
   }
 
   Widget _buildMemberProfileView(AdminMemberRecord member) {
+    final memberBranch = GymBranches.shortName(member.gymBranch);
     final staffList = AdminService.staffNotifier.value
-        .where((s) => s.role == 'Trainer')
+        .where((s) =>
+            s.role == 'Trainer' &&
+            GymBranches.shortName(s.gymBranch) == memberBranch)
         .map((s) => s.name)
         .toList();
-    if (!staffList.contains(member.assignedTrainer)) {
-      staffList.add(member.assignedTrainer);
-    }
 
     return SingleChildScrollView(
       physics: const AlwaysScrollableScrollPhysics(
@@ -537,44 +537,59 @@ class _AdminMembersTabState extends State<AdminMembersTab> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'Assigned trainer',
-                  style: TextStyle(
+                Text(
+                  'Assigned trainer (${GymBranches.shortName(member.gymBranch)} only)',
+                  style: const TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
                     color: AdminTheme.textSecondary,
                   ),
                 ),
                 const SizedBox(height: 8),
-                Container(
-                  height: 46,
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(11),
-                    border: Border.all(color: const Color(0xFFD8D3DF)),
-                  ),
-                  child: DropdownButtonHideUnderline(
-                    child: DropdownButton<String>(
-                      value: member.assignedTrainer,
-                      isExpanded: true,
-                      items: staffList
-                          .map((t) => DropdownMenuItem(
-                                value: t,
-                                child: Text(t),
-                              ))
-                          .toList(),
-                      onChanged: (val) async {
-                        if (val != null) {
-                          await AdminService.assignMemberTrainer(
-                            memberId: member.id,
-                            trainerName: val,
-                          );
-                        }
-                      },
+                if (staffList.isEmpty)
+                  Text(
+                    'No trainers available in ${GymBranches.shortName(member.gymBranch)}.',
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      color: AdminTheme.textMuted,
+                    ),
+                  )
+                else
+                  Container(
+                    height: 46,
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(11),
+                      border: Border.all(color: const Color(0xFFD8D3DF)),
+                    ),
+                    child: DropdownButtonHideUnderline(
+                      child: DropdownButton<String>(
+                        value: staffList.contains(member.assignedTrainer)
+                            ? member.assignedTrainer
+                            : null,
+                        hint: Text(
+                          'Select ${GymBranches.shortName(member.gymBranch)} trainer',
+                          style: const TextStyle(fontSize: 13),
+                        ),
+                        isExpanded: true,
+                        items: staffList
+                            .map((t) => DropdownMenuItem(
+                                  value: t,
+                                  child: Text(t),
+                                ))
+                            .toList(),
+                        onChanged: (val) async {
+                          if (val != null) {
+                            await AdminService.assignMemberTrainer(
+                              memberId: member.id,
+                              trainerName: val,
+                            );
+                          }
+                        },
+                      ),
                     ),
                   ),
-                ),
               ],
             ),
           ),

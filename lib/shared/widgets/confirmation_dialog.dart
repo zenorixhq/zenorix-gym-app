@@ -3,7 +3,6 @@ import 'package:fitnessapp/app/theme/app_radii.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
 import 'package:fitnessapp/shared/widgets/pro_action_button.dart';
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 
 class ConfirmationDialog extends StatelessWidget {
   final String imagePath;
@@ -44,7 +43,7 @@ class ConfirmationDialog extends StatelessWidget {
       barrierLabel: title,
       barrierColor: Colors.transparent,
       transitionDuration: const Duration(milliseconds: 200),
-      pageBuilder: (context, animation, secondaryAnimation) {
+      pageBuilder: (dialogContext, animation, secondaryAnimation) {
         return ConfirmationDialog(
           imagePath: imagePath,
           title: title,
@@ -53,11 +52,11 @@ class ConfirmationDialog extends StatelessWidget {
           secondaryButtonText: secondaryButtonText,
           content: content,
           onPrimary: () {
-            context.pop();
+            Navigator.of(dialogContext).pop();
             onPrimary();
           },
           onSecondary: () {
-            context.pop();
+            Navigator.of(dialogContext).pop();
             onSecondary();
           },
         );
