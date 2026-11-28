@@ -1,0 +1,786 @@
+import 'dart:convert';
+import 'package:fitnessapp/core/sync/gym_sync_service.dart';
+import 'package:fitnessapp/features/admin/models/admin_models.dart';
+import 'package:fitnessapp/features/community/services/community_service.dart';
+import 'package:fitnessapp/features/membership/services/membership_service.dart';
+import 'package:fitnessapp/features/trainer/data/gym_classes_data.dart';
+import 'package:fitnessapp/features/trainer/models/coach_studio_models.dart';
+import 'package:fitnessapp/features/trainer/services/coach_studio_service.dart';
+import 'package:fitnessapp/features/trainer/services/gym_classes_service.dart';
+import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// Central reactive state & operations service for the Unit 45 Admin / Owner Panel.
+/// Persists to SharedPreferences and broadcasts via GymSyncService.
+class AdminService {
+  static const String _prefKey = 'u45_admin_panel_state_v1';
+
+  static const Map<String, int> planPrices = {
+    'Monthly': 2500,
+    'Quarterly': 6800,
+    'Annual': 22000,
+  };
+
+  static final ValueNotifier<List<AdminMemberRecord>> membersNotifier =
+      ValueNotifier<List<AdminMemberRecord>>(_seedMembers);
+
+  static final ValueNotifier<List<AdminStaffMember>> staffNotifier =
+      ValueNotifier<List<AdminStaffMember>>(_seedStaff);
+
+  static final ValueNotifier<List<AdminTransaction>> transactionsNotifier =
+      ValueNotifier<List<AdminTransaction>>(_seedTransactions);
+
+  static final ValueNotifier<List<AdminWorkItem>> workItemsNotifier =
+      ValueNotifier<List<AdminWorkItem>>(_seedWorkItems);
+
+  static final ValueNotifier<List<AdminInventoryProduct>> inventoryNotifier =
+      ValueNotifier<List<AdminInventoryProduct>>(_seedInventory);
+
+  static final ValueNotifier<List<AdminSupplier>> suppliersNotifier =
+      ValueNotifier<List<AdminSupplier>>(_seedSuppliers);
+
+  static final ValueNotifier<List<AdminCampaignDraft>> campaignsNotifier =
+      ValueNotifier<List<AdminCampaignDraft>>(_seedCampaigns);
+
+  static final ValueNotifier<List<AdminPromoOffer>> offersNotifier =
+      ValueNotifier<List<AdminPromoOffer>>(_seedOffers);
+
+  static final ValueNotifier<List<AdminCheckInRecord>> checkInsNotifier =
+      ValueNotifier<List<AdminCheckInRecord>>(_seedCheckIns);
+
+  static bool _initialized = false;
+
+  static Future<void> initialize() async {
+    if (_initialized) return;
+    _initialized = true;
+
+    await _loadFromPrefs();
+    await CoachStudioService.initialize();
+    await CommunityService.initialize();
+    await GymClassesService.initialize();
+
+    GymSyncService.registerModule(
+      key: 'admin_panel',
+      exporter: exportStateMap,
+      importer: importStateMap,
+    );
+    GymSyncService.registerHandler(_loadFromPrefs);
+  }
+
+  static Future<void> resetForTest() async {
+    _initialized = false;
+    membersNotifier.value = List<AdminMemberRecord>.from(_seedMembers);
+    staffNotifier.value = List<AdminStaffMember>.from(_seedStaff);
+    transactionsNotifier.value = List<AdminTransaction>.from(_seedTransactions);
+    workItemsNotifier.value = List<AdminWorkItem>.from(_seedWorkItems);
+    inventoryNotifier.value = List<AdminInventoryProduct>.from(_seedInventory);
+    suppliersNotifier.value = List<AdminSupplier>.from(_seedSuppliers);
+    campaignsNotifier.value = List<AdminCampaignDraft>.from(_seedCampaigns);
+    offersNotifier.value = List<AdminPromoOffer>.from(_seedOffers);
+    checkInsNotifier.value = List<AdminCheckInRecord>.from(_seedCheckIns);
+  }
+
+  static Map<String, dynamic> exportStateMap() {
+    return {
+      'members': membersNotifier.value.map((e) => e.toJson()).toList(),
+      'staff': staffNotifier.value.map((e) => e.toJson()).toList(),
+      'transactions': transactionsNotifier.value.map((e) => e.toJson()).toList(),
+      'workItems': workItemsNotifier.value.map((e) => e.toJson()).toList(),
+      'inventory': inventoryNotifier.value.map((e) => e.toJson()).toList(),
+      'suppliers': suppliersNotifier.value.map((e) => e.toJson()).toList(),
+      'campaigns': campaignsNotifier.value.map((e) => e.toJson()).toList(),
+      'offers': offersNotifier.value.map((e) => e.toJson()).toList(),
+      'checkIns': checkInsNotifier.value.map((e) => e.toJson()).toList(),
+    };
+  }
+
+  static Future<void> importStateMap(dynamic data) async {
+    if (data is Map) {
+      _applyMap(Map<String, dynamic>.from(data));
+      await _persist(broadcast: false);
+    } else {
+      await _loadFromPrefs();
+    }
+  }
+
+  static void _applyMap(Map<String, dynamic> map) {
+    List<T> decodeList<T>(String key, T Function(Map<String, dynamic>) fromJson, List<T> fallback) {
+      final raw = map[key];
+      if (raw is List && raw.isNotEmpty) {
+        return raw
+            .whereType<Map>()
+            .map((m) => fromJson(Map<String, dynamic>.from(m)))
+            .toList();
+      }
+      return fallback;
+    }
+
+    membersNotifier.value = decodeList('members', AdminMemberRecord.fromJson, membersNotifier.value);
+    staffNotifier.value = decodeList('staff', AdminStaffMember.fromJson, staffNotifier.value);
+    transactionsNotifier.value = decodeList('transactions', AdminTransaction.fromJson, transactionsNotifier.value);
+    workItemsNotifier.value = decodeList('workItems', AdminWorkItem.fromJson, workItemsNotifier.value);
+    inventoryNotifier.value = decodeList('inventory', AdminInventoryProduct.fromJson, inventoryNotifier.value);
+    suppliersNotifier.value = decodeList('suppliers', AdminSupplier.fromJson, suppliersNotifier.value);
+    campaignsNotifier.value = decodeList('campaigns', AdminCampaignDraft.fromJson, campaignsNotifier.value);
+    offersNotifier.value = decodeList('offers', AdminPromoOffer.fromJson, offersNotifier.value);
+    checkInsNotifier.value = decodeList('checkIns', AdminCheckInRecord.fromJson, checkInsNotifier.value);
+  }
+
+  static Future<void> _loadFromPrefs() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(_prefKey);
+      if (raw != null && raw.isNotEmpty) {
+        final decoded = jsonDecode(raw);
+        if (decoded is Map) {
+          _applyMap(Map<String, dynamic>.from(decoded));
+        }
+      }
+    } catch (e) {
+      debugPrint('AdminService._loadFromPrefs error: $e');
+    }
+  }
+
+  static Future<void> _persist({
+    bool broadcast = true,
+    String reason = 'admin_panel_updated',
+  }) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_prefKey, jsonEncode(exportStateMap()));
+    } catch (e) {
+      debugPrint('AdminService._persist error: $e');
+    }
+    if (broadcast) {
+      GymSyncService.broadcast(reason);
+    }
+  }
+
+  // ==================== Computed Metrics ====================
+
+  static int get activeMemberCount =>
+      membersNotifier.value.where((m) => m.status != 'Expired').length;
+
+  static int get expiringSoonCount =>
+      membersNotifier.value.where((m) => m.status == 'Expiring soon').length;
+
+  static int get checkInsTodayCount => checkInsNotifier.value.length;
+
+  static int get todayCollectedAmount {
+    return transactionsNotifier.value
+        .where((t) => t.isToday && t.status == 'Received')
+        .fold(0, (sum, t) => sum + t.amount);
+  }
+
+  static Map<String, int> get revenueBySource {
+    final map = <String, int>{
+      'Membership': 0,
+      'PT': 0,
+      'Classes': 0,
+      'Store': 0,
+    };
+    for (final tx in transactionsNotifier.value) {
+      if (tx.status == 'Refunded') continue;
+      map[tx.source] = (map[tx.source] ?? 0) + tx.amount;
+    }
+    return map;
+  }
+
+  static Map<String, int> get hourlyAttendance {
+    final buckets = <String, int>{
+      '06:00': 0,
+      '07:00': 0,
+      '08:00': 0,
+      '09:00': 0,
+      '10:00': 0,
+      '11:00': 0,
+    };
+    for (final c in checkInsNotifier.value) {
+      final hourPart = c.time.split(':').first.padLeft(2, '0');
+      final key = '$hourPart:00';
+      if (buckets.containsKey(key)) {
+        buckets[key] = buckets[key]! + 1;
+      }
+    }
+    return buckets;
+  }
+
+  static Map<String, int> get floorUsageByZone {
+    final map = <String, int>{
+      'Strength floor': 0,
+      'Cardio zone': 0,
+      'Studio': 0,
+    };
+    for (final c in checkInsNotifier.value) {
+      map[c.zone] = (map[c.zone] ?? 0) + 1;
+    }
+    return map;
+  }
+
+  static List<AdminInventoryProduct> get lowStockProducts =>
+      inventoryNotifier.value.where((p) => p.isLowStock).toList();
+
+  static List<AdminWorkItem> get openWorkItems =>
+      workItemsNotifier.value.where((w) => !w.isCompleted).toList();
+
+  static List<AdminWorkItem> get completedWorkItems =>
+      workItemsNotifier.value.where((w) => w.isCompleted).toList();
+
+  static List<AdminMemberRecord> get inactiveOrChurnRiskMembers =>
+      membersNotifier.value
+          .where((m) => m.daysSinceLastVisit >= 30 || m.status == 'Expired')
+          .toList();
+
+  static String computeNextExpiry(String currentExpiry, String plan) {
+    final days = plan == 'Annual' ? 365 : (plan == 'Quarterly' ? 90 : 30);
+    final now = DateTime.now();
+    final target = now.add(Duration(days: days));
+    const months = [
+      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+    ];
+    return '${target.day} ${months[target.month - 1]} ${target.year}';
+  }
+
+  static String formatCurrency(int amount) {
+    final s = amount.abs().toString();
+    if (s.length <= 3) return '₹$s';
+    final last3 = s.substring(s.length - 3);
+    var rest = s.substring(0, s.length - 3);
+    final parts = <String>[];
+    while (rest.length > 2) {
+      parts.insert(0, rest.substring(rest.length - 2));
+      rest = rest.substring(0, rest.length - 2);
+    }
+    if (rest.isNotEmpty) parts.insert(0, rest);
+    return '₹${parts.join(',')},$last3';
+  }
+
+  static String _todayLabel() {
+    final now = DateTime.now();
+    const months = [
+      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+    ];
+    return '${now.day} ${months[now.month - 1]} ${now.year}';
+  }
+
+  // ==================== Actions ====================
+
+  static Future<void> renewMember({
+    required String memberId,
+    required String plan,
+    required String paymentStatus,
+  }) async {
+    final list = List<AdminMemberRecord>.from(membersNotifier.value);
+    final idx = list.indexWhere((m) => m.id == memberId);
+    if (idx == -1) return;
+
+    final member = list[idx];
+    final nextExpiry = computeNextExpiry(member.expiryDate, plan);
+    list[idx] = member.copyWith(
+      plan: plan,
+      expiryDate: nextExpiry,
+      status: 'Active',
+    );
+    membersNotifier.value = list;
+
+    final amount = planPrices[plan] ?? 2500;
+    final tx = AdminTransaction(
+      id: 'tx_${DateTime.now().millisecondsSinceEpoch}',
+      invoiceNumber: 'U45-${(10000 + transactionsNotifier.value.length + 1).toString().padLeft(5, '0')}',
+      memberName: member.name,
+      source: 'Membership',
+      description: '$plan membership renewal',
+      date: _todayLabel(),
+      status: paymentStatus,
+      amount: amount,
+      isToday: true,
+    );
+    transactionsNotifier.value = [tx, ...transactionsNotifier.value];
+
+    // If renewing main client Anagh Sanil, ensure active membership state stays active
+    if (member.name.toLowerCase().contains('anagh') &&
+        MembershipService.isFrozenNotifier.value) {
+      try {
+        await MembershipService.unfreezeMembership();
+      } catch (_) {}
+    }
+
+    await _persist(reason: 'admin_member_renewed');
+  }
+
+  static Future<void> assignMemberTrainer({
+    required String memberId,
+    required String trainerName,
+  }) async {
+    final list = List<AdminMemberRecord>.from(membersNotifier.value);
+    final idx = list.indexWhere((m) => m.id == memberId);
+    if (idx == -1) return;
+
+    list[idx] = list[idx].copyWith(assignedTrainer: trainerName);
+    membersNotifier.value = list;
+    await _persist(reason: 'admin_trainer_assigned');
+  }
+
+  static Future<void> addOrUpdateStaff(AdminStaffMember staff) async {
+    final list = List<AdminStaffMember>.from(staffNotifier.value);
+    final idx = list.indexWhere((s) => s.id == staff.id);
+    if (idx != -1) {
+      list[idx] = staff;
+    } else {
+      list.insert(0, staff);
+    }
+    staffNotifier.value = list;
+    await _persist(reason: 'admin_staff_updated');
+  }
+
+  static Future<void> toggleStaffAttendance(String staffId) async {
+    final list = List<AdminStaffMember>.from(staffNotifier.value);
+    final idx = list.indexWhere((s) => s.id == staffId);
+    if (idx == -1) return;
+    list[idx] = list[idx].copyWith(isPresentToday: !list[idx].isPresentToday);
+    staffNotifier.value = list;
+    await _persist(reason: 'admin_staff_attendance');
+  }
+
+  static Future<void> recordPayment({
+    required String memberName,
+    required String source,
+    required int amount,
+    required String status,
+    String? customDescription,
+  }) async {
+    final tx = AdminTransaction(
+      id: 'tx_${DateTime.now().millisecondsSinceEpoch}',
+      invoiceNumber: 'U45-${(10000 + transactionsNotifier.value.length + 30).toString().padLeft(5, '0')}',
+      memberName: memberName,
+      source: source,
+      description: customDescription ?? '$source payment',
+      date: _todayLabel(),
+      status: status,
+      amount: amount,
+      isToday: true,
+    );
+    transactionsNotifier.value = [tx, ...transactionsNotifier.value];
+    await _persist(reason: 'admin_payment_recorded');
+  }
+
+  static Future<void> refundTransaction(String txId) async {
+    final list = List<AdminTransaction>.from(transactionsNotifier.value);
+    final idx = list.indexWhere((t) => t.id == txId);
+    if (idx == -1) return;
+    list[idx] = list[idx].copyWith(status: 'Refunded');
+    transactionsNotifier.value = list;
+    await _persist(reason: 'admin_tx_refunded');
+  }
+
+  static Future<void> logWorkItem({
+    required String title,
+    required String type,
+    required String location,
+    required String dueDate,
+  }) async {
+    final item = AdminWorkItem(
+      id: 'wi_${DateTime.now().millisecondsSinceEpoch}',
+      title: title,
+      type: type,
+      location: location,
+      dueDate: dueDate,
+    );
+    workItemsNotifier.value = [item, ...workItemsNotifier.value];
+    await _persist(reason: 'admin_work_item_logged');
+  }
+
+  static Future<void> resolveWorkItem(String id) async {
+    final list = List<AdminWorkItem>.from(workItemsNotifier.value);
+    final idx = list.indexWhere((w) => w.id == id);
+    if (idx == -1) return;
+    list[idx] = list[idx].copyWith(isCompleted: !list[idx].isCompleted);
+    workItemsNotifier.value = list;
+    await _persist(reason: 'admin_work_item_resolved');
+  }
+
+  static Future<void> addInventoryProduct(AdminInventoryProduct product) async {
+    inventoryNotifier.value = [product, ...inventoryNotifier.value];
+    await _persist(reason: 'admin_product_added');
+  }
+
+  static Future<void> recordStockMovement({
+    required String productId,
+    required bool isSale,
+    required int quantity,
+    String? memberName,
+  }) async {
+    final list = List<AdminInventoryProduct>.from(inventoryNotifier.value);
+    final idx = list.indexWhere((p) => p.id == productId);
+    if (idx == -1) return;
+    final p = list[idx];
+    final nextStock = isSale ? (p.stock - quantity).clamp(0, 9999) : p.stock + quantity;
+    list[idx] = p.copyWith(stock: nextStock);
+    inventoryNotifier.value = list;
+
+    if (isSale && quantity > 0) {
+      await recordPayment(
+        memberName: memberName ?? 'Walk-in Member',
+        source: 'Store',
+        amount: p.unitPrice * quantity,
+        status: 'Received',
+        customDescription: '${p.name} × $quantity',
+      );
+      return;
+    }
+    await _persist(reason: 'admin_stock_updated');
+  }
+
+  static Future<void> addSupplier(AdminSupplier supplier) async {
+    suppliersNotifier.value = [supplier, ...suppliersNotifier.value];
+    await _persist(reason: 'admin_supplier_added');
+  }
+
+  static Future<void> createCampaignDraft({
+    required String title,
+    required String channel,
+    required String audience,
+    required String offerCode,
+    required String message,
+    bool sendNow = false,
+  }) async {
+    final draft = AdminCampaignDraft(
+      id: 'cmp_${DateTime.now().millisecondsSinceEpoch}',
+      title: title,
+      channel: channel,
+      audience: audience,
+      offerCode: offerCode,
+      message: message,
+      isSent: sendNow,
+      createdAt: _todayLabel(),
+    );
+    campaignsNotifier.value = [draft, ...campaignsNotifier.value];
+    await _persist(reason: 'admin_campaign_created');
+  }
+
+  static Future<void> sendCampaignDraft(String campaignId) async {
+    final list = List<AdminCampaignDraft>.from(campaignsNotifier.value);
+    final idx = list.indexWhere((c) => c.id == campaignId);
+    if (idx == -1) return;
+    list[idx] = list[idx].copyWith(isSent: true);
+    campaignsNotifier.value = list;
+    await _persist(reason: 'admin_campaign_sent');
+  }
+
+  static Future<void> createPromoOffer(AdminPromoOffer offer) async {
+    offersNotifier.value = [offer, ...offersNotifier.value];
+    await _persist(reason: 'admin_offer_created');
+  }
+
+  static Future<void> markChurnReviewed(String memberId) async {
+    final list = List<AdminMemberRecord>.from(membersNotifier.value);
+    final idx = list.indexWhere((m) => m.id == memberId);
+    if (idx == -1) return;
+    list[idx] = list[idx].copyWith(churnReviewed: !list[idx].churnReviewed);
+    membersNotifier.value = list;
+    await _persist(reason: 'admin_churn_reviewed');
+  }
+
+  static Future<void> recordCheckIn({
+    required String memberName,
+    required String zone,
+    required String time,
+  }) async {
+    final rec = AdminCheckInRecord(
+      id: 'chk_${DateTime.now().millisecondsSinceEpoch}',
+      memberName: memberName,
+      zone: zone,
+      time: time,
+    );
+    checkInsNotifier.value = [rec, ...checkInsNotifier.value];
+
+    final mList = List<AdminMemberRecord>.from(membersNotifier.value);
+    final idx = mList.indexWhere((m) => m.name.toLowerCase() == memberName.toLowerCase());
+    if (idx != -1) {
+      mList[idx] = mList[idx].copyWith(
+        daysSinceLastVisit: 0,
+        lastVisitDate: _todayLabel(),
+        churnReviewed: false,
+      );
+      membersNotifier.value = mList;
+    }
+
+    await _persist(reason: 'admin_checkin_recorded');
+  }
+
+  /// Post a community post directly from Admin into the shared CommunityService feed
+  static Future<void> publishAdminCommunityPost(String message) async {
+    await CommunityService.createPost(
+      content: message,
+      postType: 'general',
+      authorNameOverride: 'Unit 45 Admin',
+      authorBadgeOverride: 'Club Owner · Admin',
+    );
+  }
+
+  /// Schedule an internal gym agenda item or class synced with CoachStudioService
+  static Future<void> addInternalSession({
+    required String title,
+    required String time,
+    required String trainerName,
+    required String dateStr,
+  }) async {
+    await CoachStudioService.addOrUpdateSession(
+      CoachSession(
+        id: 'admin_sess_${DateTime.now().millisecondsSinceEpoch}',
+        time: time,
+        memberIndex: 2,
+        type: 'Group class',
+        duration: '50 min',
+        status: 'Scheduled',
+        date: dateStr,
+        clientName: 'Admin Scheduled',
+        title: title,
+        instructor: trainerName,
+      ),
+    );
+  }
+
+  /// Publish a client-visible class directly from Admin
+  static Future<void> publishClassSession({
+    required String title,
+    required String trainerName,
+    required String scheduledDate,
+    required String time,
+    required int durationMinutes,
+    required int capacity,
+  }) async {
+    await GymClassesService.postClass(
+      GymClassItem(
+        id: 'cls_admin_${DateTime.now().millisecondsSinceEpoch}',
+        title: title,
+        instructor: trainerName,
+        category: 'Class',
+        categoryTag: 'Strength',
+        time: time,
+        durationMinutes: durationMinutes,
+        intensity: 'High',
+        caloriesBurn: '450–600 kcal',
+        description: 'Official Unit 45 session scheduled by Club Administration.',
+        availableSlots: [time],
+        imageTag: 'strength',
+        maxCapacity: capacity,
+        bookedCount: 0,
+        scheduledDate: scheduledDate,
+      ),
+    );
+  }
+
+  // ==================== Seed Data ====================
+
+  static final List<AdminMemberRecord> _seedMembers = [
+    const AdminMemberRecord(
+      id: 'm_0',
+      name: 'Anagh Sanil',
+      plan: 'Monthly',
+      expiryDate: '30 Dec 2026',
+      status: 'Active',
+      assignedTrainer: 'Georgia Miller',
+      phone: '+91 98765 43210',
+      daysSinceLastVisit: 0,
+      lastVisitDate: 'Today',
+    ),
+    const AdminMemberRecord(
+      id: 'm_1',
+      name: 'Anu Nair',
+      plan: 'Monthly',
+      expiryDate: '30 Nov 2026',
+      status: 'Expiring soon',
+      assignedTrainer: 'Georgia Miller',
+      phone: '+91 98451 22310',
+      daysSinceLastVisit: 1,
+      lastVisitDate: '27 Nov 2026',
+    ),
+    const AdminMemberRecord(
+      id: 'm_2',
+      name: 'Dev Menon',
+      plan: 'Quarterly',
+      expiryDate: '2 Dec 2026',
+      status: 'Expiring soon',
+      assignedTrainer: 'Alex Rivera',
+      phone: '+91 98470 55112',
+      daysSinceLastVisit: 1,
+      lastVisitDate: '27 Nov 2026',
+    ),
+    const AdminMemberRecord(
+      id: 'm_3',
+      name: 'Meera Das',
+      plan: 'Annual',
+      expiryDate: '4 Dec 2026',
+      status: 'Expiring soon',
+      assignedTrainer: 'Maya Nair',
+      phone: '+91 98950 77881',
+      daysSinceLastVisit: 2,
+      lastVisitDate: '26 Nov 2026',
+    ),
+    const AdminMemberRecord(
+      id: 'm_4',
+      name: 'Arjun Rao',
+      plan: 'Monthly',
+      expiryDate: '30 Dec 2026',
+      status: 'Active',
+      assignedTrainer: 'Georgia Miller',
+      phone: '+91 97440 31098',
+      daysSinceLastVisit: 0,
+      lastVisitDate: 'Today',
+    ),
+    const AdminMemberRecord(
+      id: 'm_5',
+      name: 'Diya John',
+      plan: 'Quarterly',
+      expiryDate: '13 Dec 2026',
+      status: 'Active',
+      assignedTrainer: 'Alex Rivera',
+      phone: '+91 99471 80412',
+      daysSinceLastVisit: 0,
+      lastVisitDate: 'Today',
+    ),
+    const AdminMemberRecord(
+      id: 'm_6',
+      name: 'Riya Thomas',
+      plan: 'Annual',
+      expiryDate: '25 Nov 2026',
+      status: 'Expired',
+      assignedTrainer: 'Maya Nair',
+      phone: '+91 98462 11902',
+      daysSinceLastVisit: 32,
+      lastVisitDate: '27 Oct 2026',
+    ),
+  ];
+
+  static final List<AdminStaffMember> _seedStaff = [
+    const AdminStaffMember(
+      id: 'st_1',
+      name: 'Georgia Miller',
+      role: 'Trainer',
+      sessionsDelivered: 8,
+      assignedMembers: 3,
+      isPresentToday: true,
+      permissions: ['Member directory', 'Schedule', 'Operations'],
+    ),
+    const AdminStaffMember(
+      id: 'st_2',
+      name: 'Alex Rivera',
+      role: 'Trainer',
+      sessionsDelivered: 9,
+      assignedMembers: 2,
+      isPresentToday: true,
+      permissions: ['Member directory', 'Schedule'],
+    ),
+    const AdminStaffMember(
+      id: 'st_3',
+      name: 'Maya Nair',
+      role: 'Trainer',
+      sessionsDelivered: 10,
+      assignedMembers: 2,
+      isPresentToday: true,
+      permissions: ['Member directory', 'Schedule'],
+    ),
+  ];
+
+  static final List<AdminTransaction> _seedTransactions = [
+    const AdminTransaction(
+      id: 'tx_1',
+      invoiceNumber: 'U45-00029',
+      memberName: 'Arjun Rao',
+      source: 'Membership',
+      description: 'Membership payment',
+      date: '28 Nov 2026',
+      status: 'Received',
+      amount: 2500,
+      isToday: true,
+    ),
+    const AdminTransaction(
+      id: 'tx_2',
+      invoiceNumber: 'U45-00028',
+      memberName: 'Dev Menon',
+      source: 'PT',
+      description: 'PT payment',
+      date: '27 Nov 2026',
+      status: 'Received',
+      amount: 12600,
+    ),
+    const AdminTransaction(
+      id: 'tx_3',
+      invoiceNumber: 'U45-00027',
+      memberName: 'Anu Nair',
+      source: 'Store',
+      description: 'Store purchase · Whey & Bands',
+      date: '26 Nov 2026',
+      status: 'Received',
+      amount: 6300,
+    ),
+  ];
+
+  static final List<AdminWorkItem> _seedWorkItems = [
+    const AdminWorkItem(
+      id: 'wi_1',
+      title: 'Cable station inspection',
+      type: 'Maintenance',
+      location: 'Strength floor',
+      dueDate: '28 Nov 2026',
+    ),
+    const AdminWorkItem(
+      id: 'wi_2',
+      title: 'Replace studio mat',
+      type: 'Member feedback',
+      location: 'Studio',
+      dueDate: '30 Nov 2026',
+    ),
+  ];
+
+  static final List<AdminInventoryProduct> _seedInventory = [
+    const AdminInventoryProduct(
+      id: 'inv_1',
+      name: 'Resistance band',
+      stock: 3,
+      lowStockThreshold: 5,
+      unitPrice: 450,
+      supplierName: 'Kochi Fitness Supply',
+    ),
+    const AdminInventoryProduct(
+      id: 'inv_2',
+      name: 'Unit 45 Whey Isolate (1 kg)',
+      stock: 14,
+      lowStockThreshold: 4,
+      unitPrice: 3200,
+      supplierName: 'Kochi Fitness Supply',
+    ),
+    const AdminInventoryProduct(
+      id: 'inv_3',
+      name: 'Lifting Straps Pro',
+      stock: 9,
+      lowStockThreshold: 3,
+      unitPrice: 650,
+      supplierName: 'Kochi Fitness Supply',
+    ),
+  ];
+
+  static final List<AdminSupplier> _seedSuppliers = [
+    const AdminSupplier(
+      id: 'sup_1',
+      name: 'Kochi Fitness Supply',
+      contact: '+91 98450 99887',
+      category: 'Gear & Supplements',
+    ),
+  ];
+
+  static final List<AdminCampaignDraft> _seedCampaigns = [];
+
+  static final List<AdminPromoOffer> _seedOffers = [];
+
+  static final List<AdminCheckInRecord> _seedCheckIns = [
+    const AdminCheckInRecord(id: 'c_1', memberName: 'Anu Nair', zone: 'Strength floor', time: '06:10'),
+    const AdminCheckInRecord(id: 'c_2', memberName: 'Dev Menon', zone: 'Cardio zone', time: '07:15'),
+    const AdminCheckInRecord(id: 'c_3', memberName: 'Meera Das', zone: 'Studio', time: '08:20'),
+    const AdminCheckInRecord(id: 'c_4', memberName: 'Arjun Rao', zone: 'Strength floor', time: '08:45'),
+    const AdminCheckInRecord(id: 'c_5', memberName: 'Diya John', zone: 'Cardio zone', time: '10:05'),
+  ];
+}

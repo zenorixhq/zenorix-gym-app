@@ -53,8 +53,11 @@ class _LoginScreenState extends State<LoginScreen> {
           await ProfileImageService.syncForCurrentUser(user: response.user);
         }
         if (!mounted) return;
+        final targetIsAdmin = AuthService.isAdmin || _selectedRole == 'admin';
         final targetIsTrainer = AuthService.isTrainer || _selectedRole == 'trainer';
-        if (targetIsTrainer) {
+        if (targetIsAdmin) {
+          context.go(AppRoutes.adminPanel);
+        } else if (targetIsTrainer) {
           context.go(AppRoutes.coachStudio);
         } else {
           context.go(AppRoutes.home);
@@ -140,9 +143,11 @@ class _LoginScreenState extends State<LoginScreen> {
                   const SizedBox(height: AppSpacing.xxl),
 
                   Text(
-                    _selectedRole == 'trainer'
-                        ? 'Trainer Sign In'
-                        : 'Welcome Back',
+                    _selectedRole == 'admin'
+                        ? 'Owner & Admin'
+                        : (_selectedRole == 'trainer'
+                            ? 'Trainer Sign In'
+                            : 'Welcome Back'),
                     style: const TextStyle(
                       fontSize: 32,
                       fontWeight: FontWeight.w700,
@@ -152,9 +157,11 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                   const SizedBox(height: AppSpacing.xs),
                   Text(
-                    _selectedRole == 'trainer'
-                        ? 'Welcome back Coach! Manage classes & athletes'
-                        : 'Sign in to your Unit 45 gym account',
+                    _selectedRole == 'admin'
+                        ? 'Unit 45 Operations, Revenue, Members & Staff'
+                        : (_selectedRole == 'trainer'
+                            ? 'Welcome back Coach! Manage classes & athletes'
+                            : 'Sign in to your Unit 45 gym account'),
                     style: AppTypography.bodySmall.copyWith(
                       color: AppColors.textSecondary,
                     ),
@@ -197,18 +204,18 @@ class _LoginScreenState extends State<LoginScreen> {
                                 children: [
                                   Icon(
                                     Icons.person_rounded,
-                                    size: 16,
+                                    size: 15,
                                     color: _selectedRole == 'client'
                                         ? const Color(0xFF7A4DF2)
                                         : const Color(0xFF64748B),
                                   ),
-                                  const SizedBox(width: 6),
+                                  const SizedBox(width: 4),
                                   Text(
                                     'Member',
                                     style: TextStyle(
                                       fontFamily: 'ClashDisplay',
                                       fontWeight: FontWeight.w700,
-                                      fontSize: 13,
+                                      fontSize: 12.5,
                                       color: _selectedRole == 'client'
                                           ? const Color(0xFF0F172A)
                                           : const Color(0xFF64748B),
@@ -244,19 +251,66 @@ class _LoginScreenState extends State<LoginScreen> {
                                 children: [
                                   HugeIcon(
                                     icon: HugeIcons.strokeRoundedCrown,
-                                    size: 16,
+                                    size: 15,
                                     color: _selectedRole == 'trainer'
                                         ? const Color(0xFFD4B151)
                                         : const Color(0xFF64748B),
                                   ),
-                                  const SizedBox(width: 6),
+                                  const SizedBox(width: 4),
                                   Text(
-                                    'Trainer / Coach',
+                                    'Trainer',
                                     style: TextStyle(
                                       fontFamily: 'ClashDisplay',
                                       fontWeight: FontWeight.w700,
-                                      fontSize: 13,
+                                      fontSize: 12.5,
                                       color: _selectedRole == 'trainer'
+                                          ? const Color(0xFF0F172A)
+                                          : const Color(0xFF64748B),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                        Expanded(
+                          child: GestureDetector(
+                            onTap: () => setState(() => _selectedRole = 'admin'),
+                            child: Container(
+                              decoration: BoxDecoration(
+                                color: _selectedRole == 'admin'
+                                    ? Colors.white
+                                    : Colors.transparent,
+                                borderRadius: BorderRadius.circular(9),
+                                boxShadow: _selectedRole == 'admin'
+                                    ? [
+                                        BoxShadow(
+                                          color: Colors.black.withValues(alpha: 0.06),
+                                          blurRadius: 4,
+                                          offset: const Offset(0, 1),
+                                        ),
+                                      ]
+                                    : null,
+                              ),
+                              alignment: Alignment.center,
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(
+                                    Icons.admin_panel_settings_rounded,
+                                    size: 15,
+                                    color: _selectedRole == 'admin'
+                                        ? const Color(0xFF683AD1)
+                                        : const Color(0xFF64748B),
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    'Admin',
+                                    style: TextStyle(
+                                      fontFamily: 'ClashDisplay',
+                                      fontWeight: FontWeight.w700,
+                                      fontSize: 12.5,
+                                      color: _selectedRole == 'admin'
                                           ? const Color(0xFF0F172A)
                                           : const Color(0xFF64748B),
                                     ),
@@ -286,9 +340,11 @@ class _LoginScreenState extends State<LoginScreen> {
                       keyboardType: TextInputType.emailAddress,
                       style: const TextStyle(fontWeight: FontWeight.w500),
                       decoration: InputDecoration(
-                        hintText: _selectedRole == 'trainer'
-                            ? 'coach@unit45gym.com'
-                            : 'member@unit45.com',
+                        hintText: _selectedRole == 'admin'
+                            ? 'admin@unit45gym.com'
+                            : (_selectedRole == 'trainer'
+                                ? 'coach@unit45gym.com'
+                                : 'member@unit45.com'),
                         hintStyle: const TextStyle(color: Colors.black26),
                         prefixIcon: const HugeIcon(
                           icon: HugeIcons.strokeRoundedMail01,
@@ -532,6 +588,53 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                       ),
                     ],
+                  ),
+                  const SizedBox(height: 10),
+                  // Admin / Owner Quick Demo Login
+                  SizedBox(
+                    width: double.infinity,
+                    child: InkWell(
+                      onTap: _isLoading
+                          ? null
+                          : () => _quickLogin(
+                                email: 'admin@unit45gym.com',
+                                password: 'Password123',
+                                role: 'admin',
+                              ),
+                      borderRadius: BorderRadius.circular(12),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          vertical: 11,
+                          horizontal: 12,
+                        ),
+                        decoration: BoxDecoration(
+                          gradient: const LinearGradient(
+                            colors: [Color(0xFF330654), Color(0xFF683AD1)],
+                          ),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: const Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(
+                              Icons.admin_panel_settings_rounded,
+                              size: 16,
+                              color: Colors.white,
+                            ),
+                            SizedBox(width: 8),
+                            Text(
+                              'Admin / Club Owner Console',
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w700,
+                                fontFamily: 'ClashDisplay',
+                                color: Colors.white,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
                   ),
 
                   const SizedBox(height: AppSpacing.xxl),

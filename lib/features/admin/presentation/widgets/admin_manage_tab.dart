@@ -1,0 +1,2021 @@
+import 'package:fitnessapp/app/routes.dart';
+import 'package:fitnessapp/app/theme/app_radii.dart';
+import 'package:fitnessapp/features/admin/models/admin_models.dart';
+import 'package:fitnessapp/features/admin/presentation/widgets/admin_ui_components.dart';
+import 'package:fitnessapp/features/admin/services/admin_service.dart';
+import 'package:fitnessapp/features/auth/services/auth_service.dart';
+import 'package:fitnessapp/features/community/models/community_post_model.dart';
+import 'package:fitnessapp/features/community/presentation/widgets/community_post_card.dart';
+import 'package:fitnessapp/features/community/services/community_service.dart';
+import 'package:fitnessapp/features/trainer/data/gym_classes_data.dart';
+import 'package:fitnessapp/features/trainer/models/coach_studio_models.dart';
+import 'package:fitnessapp/features/trainer/presentation/widgets/coach_post_session_dialog.dart';
+import 'package:fitnessapp/features/trainer/services/coach_studio_service.dart';
+import 'package:fitnessapp/features/trainer/services/gym_classes_service.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:go_router/go_router.dart';
+
+class AdminManageTab extends StatefulWidget {
+  final String? initialSection;
+  final VoidCallback? onBackToHome;
+
+  const AdminManageTab({
+    super.key,
+    this.initialSection,
+    this.onBackToHome,
+  });
+
+  @override
+  State<AdminManageTab> createState() => _AdminManageTabState();
+}
+
+class _AdminManageTabState extends State<AdminManageTab> {
+  String? _activeSection; // null = Manage hub
+  String _analyticsRange = 'Last 7 days';
+  DateTime _selectedClassDate =
+      DateTime(DateTime.now().year, DateTime.now().month, DateTime.now().day);
+
+  @override
+  void initState() {
+    super.initState();
+    _activeSection = widget.initialSection;
+  }
+
+  @override
+  void didUpdateWidget(AdminManageTab oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.initialSection != oldWidget.initialSection) {
+      setState(() => _activeSection = widget.initialSection);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    switch (_activeSection) {
+      case 'community':
+        return _buildCommunitySubPage();
+      case 'staff':
+        return _buildStaffSubPage();
+      case 'operations':
+        return _buildOperationsSubPage();
+      case 'inventory':
+        return _buildInventorySubPage();
+      case 'suppliers':
+        return _buildSuppliersSubPage();
+      case 'marketing':
+        return _buildMarketingSubPage();
+      case 'offers':
+        return _buildOffersSubPage();
+      case 'retention':
+        return _buildRetentionSubPage();
+      case 'analytics':
+        return _buildAnalyticsSubPage();
+      case 'classes':
+        return _buildClassesSubPage();
+      case 'attendance':
+        return _buildAttendanceSubPage();
+      default:
+        return _buildManageHub();
+    }
+  }
+
+  // ==================== MANAGE HUB ====================
+  Widget _buildManageHub() {
+    return ValueListenableBuilder<List<AdminWorkItem>>(
+      valueListenable: AdminService.workItemsNotifier,
+      builder: (context, _, _) {
+        return ValueListenableBuilder<List<AdminInventoryProduct>>(
+          valueListenable: AdminService.inventoryNotifier,
+          builder: (context, _, _) {
+            return ValueListenableBuilder<List<AdminCheckInRecord>>(
+              valueListenable: AdminService.checkInsNotifier,
+              builder: (context, checkIns, _) {
+                final openWork = AdminService.openWorkItems.length;
+                final lowStock = AdminService.lowStockProducts.length;
+                final inactiveCount =
+                    AdminService.inactiveOrChurnRiskMembers.length;
+
+                return SingleChildScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(
+                    parent: BouncingScrollPhysics(),
+                  ),
+                  padding: const EdgeInsets.fromLTRB(19, 18, 19, 110),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Manage',
+                        style: TextStyle(
+                          fontSize: 27,
+                          fontWeight: FontWeight.w600,
+                          fontFamily: 'ClashDisplay',
+                          color: AdminTheme.textPrimary,
+                          letterSpacing: -0.7,
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+
+                      // GYM OPERATIONS panel
+                      AdminCard(
+                        padding: const EdgeInsets.fromLTRB(18, 16, 18, 6),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'GYM OPERATIONS',
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: AdminTheme.textMuted,
+                                letterSpacing: 0.8,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            _menuRow(
+                              'Gym community',
+                              'Announcements & shared member feed',
+                              () => setState(() => _activeSection = 'community'),
+                            ),
+                            _menuRow(
+                              'Staff directory',
+                              '${AdminService.staffNotifier.value.length} trainers & permissions',
+                              () => setState(() => _activeSection = 'staff'),
+                            ),
+                            _menuRow(
+                              'Operations',
+                              '$openWork open equipment & facility items',
+                              () =>
+                                  setState(() => _activeSection = 'operations'),
+                            ),
+                            _menuRow(
+                              'Inventory & store',
+                              '$lowStock low stock · Store sales & suppliers',
+                              () => setState(() => _activeSection = 'inventory'),
+                            ),
+                            _menuRow(
+                              'Marketing',
+                              'Push/Email/SMS campaigns & promo codes',
+                              () => setState(() => _activeSection = 'marketing'),
+                            ),
+                            _menuRow(
+                              'Member retention',
+                              '$inactiveCount churn-risk / inactive alerts',
+                              () => setState(() => _activeSection = 'retention'),
+                            ),
+                            _menuRow(
+                              'Analytics & reports',
+                              'Peak hours, retention, forecast & export',
+                              () => setState(() => _activeSection = 'analytics'),
+                              isLast: true,
+                            ),
+                          ],
+                        ),
+                      ),
+
+                      const SizedBox(height: 14),
+
+                      // TODAY panel
+                      AdminCard(
+                        padding: const EdgeInsets.fromLTRB(18, 16, 18, 6),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'TODAY',
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: AdminTheme.textMuted,
+                                letterSpacing: 0.8,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            _menuRow(
+                              'Classes & group sessions',
+                              'Publish classes & manage gym agenda',
+                              () => setState(() => _activeSection = 'classes'),
+                            ),
+                            _menuRow(
+                              'Check-in log',
+                              '${checkIns.length} check-ins today across gym zones',
+                              () =>
+                                  setState(() => _activeSection = 'attendance'),
+                              isLast: true,
+                            ),
+                          ],
+                        ),
+                      ),
+
+                      const SizedBox(height: 14),
+
+                      // ACCOUNT panel
+                      AdminCard(
+                        padding: const EdgeInsets.fromLTRB(18, 16, 18, 6),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'OWNER SESSION',
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: AdminTheme.textMuted,
+                                letterSpacing: 0.8,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            _menuRow(
+                              'Sign out to Login',
+                              'Switch between Admin, Coach, or Member accounts',
+                              () async {
+                                await AuthService.signOut();
+                                if (context.mounted) context.go(AppRoutes.login);
+                              },
+                              isLast: true,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Widget _menuRow(String title, String subtitle, VoidCallback onTap,
+      {bool isLast = false}) {
+    return Column(
+      children: [
+        InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                          fontFamily: 'ClashDisplay',
+                          color: AdminTheme.textPrimary,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        subtitle,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: AdminTheme.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const Icon(Icons.chevron_right_rounded,
+                    color: AdminTheme.textMuted, size: 20),
+              ],
+            ),
+          ),
+        ),
+        if (!isLast) const Divider(color: AdminTheme.border, height: 1),
+      ],
+    );
+  }
+
+  // ==================== 1. GYM COMMUNITY ====================
+  Widget _buildCommunitySubPage() {
+    return ValueListenableBuilder<List<CommunityPost>>(
+      valueListenable: CommunityService.postsNotifier,
+      builder: (context, posts, _) {
+        return SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(
+            parent: BouncingScrollPhysics(),
+          ),
+          padding: const EdgeInsets.fromLTRB(19, 14, 19, 110),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              AdminSubPageAppBar(
+                title: 'Gym community',
+                onBack: () => setState(() => _activeSection = null),
+                trailing: InkWell(
+                  onTap: () => context.push(AppRoutes.community),
+                  child: const Text(
+                    'Member feed',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: AdminTheme.linkPurple,
+                    ),
+                  ),
+                ),
+              ),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  ElevatedButton.icon(
+                    onPressed: _openWriteCommunityPostModal,
+                    icon: const Icon(Icons.edit_note_rounded, size: 18),
+                    label: const Text(
+                      'Write post',
+                      style: TextStyle(
+                        fontFamily: 'ClashDisplay',
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AdminTheme.primaryPurple,
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(AppRadii.full),
+                      ),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 18,
+                        vertical: 11,
+                      ),
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: () => context.push(AppRoutes.community),
+                    child: const Text(
+                      'Open Full View',
+                      style: TextStyle(
+                        fontFamily: 'ClashDisplay',
+                        fontWeight: FontWeight.w600,
+                        color: AdminTheme.linkPurple,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              if (posts.isEmpty)
+                const AdminCard(
+                  child: Center(
+                    child: Text(
+                      'No community posts yet.',
+                      style: TextStyle(color: AdminTheme.textSecondary),
+                    ),
+                  ),
+                )
+              else
+                ...posts.map((p) => Padding(
+                      padding: const EdgeInsets.only(bottom: 14),
+                      child: CommunityPostCard(post: p),
+                    )),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  void _openWriteCommunityPostModal() {
+    final msgCtrl = TextEditingController();
+    final codeCtrl = TextEditingController(text: 'UNIT45ADMIN');
+
+    showAdminModal(
+      context: context,
+      builder: (ctx) => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Community post',
+            style: TextStyle(
+              fontSize: 19,
+              fontWeight: FontWeight.w600,
+              fontFamily: 'ClashDisplay',
+              color: AdminTheme.textPrimary,
+            ),
+          ),
+          const SizedBox(height: 14),
+          const Text('Message', style: TextStyle(fontSize: 12.5, color: AdminTheme.textSecondary)),
+          const SizedBox(height: 6),
+          TextField(
+            controller: msgCtrl,
+            maxLines: 4,
+            decoration: InputDecoration(
+              hintText: 'Share a club announcement, PR shoutout, or challenge update...',
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(11)),
+            ),
+          ),
+          const SizedBox(height: 12),
+          const Text('Admin publishing code', style: TextStyle(fontSize: 12.5, color: AdminTheme.textSecondary)),
+          const SizedBox(height: 6),
+          TextField(
+            controller: codeCtrl,
+            obscureText: true,
+            decoration: InputDecoration(
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(11)),
+              contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            ),
+          ),
+          const SizedBox(height: 16),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('Cancel', style: TextStyle(color: AdminTheme.textSecondary)),
+              ),
+              const SizedBox(width: 8),
+              ElevatedButton(
+                onPressed: () async {
+                  final text = msgCtrl.text.trim();
+                  if (text.isEmpty || codeCtrl.text.trim().isEmpty) return;
+                  await AdminService.publishAdminCommunityPost(text);
+                  if (ctx.mounted) Navigator.pop(ctx);
+                  if (mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Admin post published to Client & Trainer feeds!'),
+                        backgroundColor: Color(0xFF10B981),
+                        behavior: SnackBarBehavior.floating,
+                      ),
+                    );
+                  }
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AdminTheme.primaryPurple,
+                  foregroundColor: Colors.white,
+                  elevation: 0,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadii.full)),
+                ),
+                child: const Text('Publish post', style: TextStyle(fontFamily: 'ClashDisplay', fontWeight: FontWeight.w600)),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ==================== 2. STAFF DIRECTORY ====================
+  Widget _buildStaffSubPage() {
+    return ValueListenableBuilder<List<AdminStaffMember>>(
+      valueListenable: AdminService.staffNotifier,
+      builder: (context, staffList, _) {
+        return SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
+          padding: const EdgeInsets.fromLTRB(19, 14, 19, 110),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              AdminSubPageAppBar(
+                title: 'Staff directory',
+                onBack: () => setState(() => _activeSection = null),
+                trailing: InkWell(
+                  onTap: () => _openStaffModal(),
+                  child: const Text(
+                    'Add staff',
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w700,
+                      color: AdminTheme.linkPurple,
+                    ),
+                  ),
+                ),
+              ),
+              ...staffList.map((s) => Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: AdminCard(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      s.name,
+                                      style: const TextStyle(
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.w600,
+                                        fontFamily: 'ClashDisplay',
+                                        color: AdminTheme.textPrimary,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      '${s.role} · ${s.sessionsDelivered} sessions delivered',
+                                      style: const TextStyle(
+                                        fontSize: 12.5,
+                                        color: AdminTheme.textSecondary,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              TextButton(
+                                onPressed: () => _openStaffModal(existing: s),
+                                child: const Text(
+                                  'Edit',
+                                  style: TextStyle(
+                                    color: AdminTheme.linkPurple,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          Wrap(
+                            spacing: 6,
+                            runSpacing: 6,
+                            children: s.permissions
+                                .map((p) => AdminTagPill(text: p))
+                                .toList(),
+                          ),
+                          const SizedBox(height: 10),
+                          const Divider(color: AdminTheme.border, height: 1),
+                          const SizedBox(height: 10),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(
+                                'Assigned members: ${s.assignedMembers} · Today: ${s.isPresentToday ? 'Present' : 'Absent'}',
+                                style: const TextStyle(
+                                  fontSize: 12.5,
+                                  color: AdminTheme.textSecondary,
+                                ),
+                              ),
+                              InkWell(
+                                onTap: () =>
+                                    AdminService.toggleStaffAttendance(s.id),
+                                child: Text(
+                                  s.isPresentToday
+                                      ? 'Mark absent'
+                                      : 'Mark present',
+                                  style: const TextStyle(
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: AdminTheme.linkPurple,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  )),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  void _openStaffModal({AdminStaffMember? existing}) {
+    final nameCtrl = TextEditingController(text: existing?.name ?? '');
+    var role = existing?.role ?? 'Trainer';
+    final selectedPerms = Set<String>.from(
+      existing?.permissions ?? const ['Member directory', 'Schedule'],
+    );
+    const allPerms = [
+      'Member directory',
+      'Schedule',
+      'Finance reports',
+      'Operations',
+    ];
+
+    showAdminModal(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModalState) => Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              existing == null ? 'Add staff' : 'Edit staff',
+              style: const TextStyle(
+                fontSize: 19,
+                fontWeight: FontWeight.w600,
+                fontFamily: 'ClashDisplay',
+              ),
+            ),
+            const SizedBox(height: 14),
+            const Text('Staff name', style: TextStyle(fontSize: 12.5, color: AdminTheme.textSecondary)),
+            const SizedBox(height: 6),
+            TextField(
+              controller: nameCtrl,
+              decoration: InputDecoration(
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(11)),
+                contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              ),
+            ),
+            const SizedBox(height: 12),
+            const Text('Role', style: TextStyle(fontSize: 12.5, color: AdminTheme.textSecondary)),
+            const SizedBox(height: 6),
+            Container(
+              height: 44,
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(11),
+                border: Border.all(color: const Color(0xFFD6D1DD)),
+              ),
+              child: DropdownButtonHideUnderline(
+                child: DropdownButton<String>(
+                  value: role,
+                  isExpanded: true,
+                  items: const [
+                    DropdownMenuItem(value: 'Trainer', child: Text('Trainer')),
+                    DropdownMenuItem(value: 'Front desk', child: Text('Front desk')),
+                    DropdownMenuItem(value: 'Manager', child: Text('Manager')),
+                  ],
+                  onChanged: (v) {
+                    if (v != null) setModalState(() => role = v);
+                  },
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            const Text('Role permissions', style: TextStyle(fontSize: 12.5, color: AdminTheme.textSecondary)),
+            ...allPerms.map((p) => CheckboxListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  value: selectedPerms.contains(p),
+                  activeColor: AdminTheme.primaryPurple,
+                  title: Text(p, style: const TextStyle(fontSize: 13.5)),
+                  onChanged: (checked) {
+                    setModalState(() {
+                      if (checked == true) {
+                        selectedPerms.add(p);
+                      } else {
+                        selectedPerms.remove(p);
+                      }
+                    });
+                  },
+                )),
+            const SizedBox(height: 10),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                TextButton(
+                  onPressed: () => Navigator.pop(ctx),
+                  child: const Text('Cancel'),
+                ),
+                const SizedBox(width: 8),
+                ElevatedButton(
+                  onPressed: () async {
+                    final name = nameCtrl.text.trim();
+                    if (name.isEmpty) return;
+                    await AdminService.addOrUpdateStaff(
+                      AdminStaffMember(
+                        id: existing?.id ?? 'st_${DateTime.now().millisecondsSinceEpoch}',
+                        name: name,
+                        role: role,
+                        sessionsDelivered: existing?.sessionsDelivered ?? 0,
+                        assignedMembers: existing?.assignedMembers ?? 0,
+                        isPresentToday: existing?.isPresentToday ?? true,
+                        permissions: selectedPerms.toList(),
+                      ),
+                    );
+                    if (ctx.mounted) Navigator.pop(ctx);
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AdminTheme.primaryPurple,
+                    foregroundColor: Colors.white,
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadii.full)),
+                  ),
+                  child: const Text('Save', style: TextStyle(fontFamily: 'ClashDisplay', fontWeight: FontWeight.w600)),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ==================== 3. OPERATIONS ====================
+  Widget _buildOperationsSubPage() {
+    return ValueListenableBuilder<List<AdminWorkItem>>(
+      valueListenable: AdminService.workItemsNotifier,
+      builder: (context, items, _) {
+        final open = items.where((w) => !w.isCompleted).toList();
+        final done = items.where((w) => w.isCompleted).toList();
+        final usage = AdminService.floorUsageByZone;
+
+        return SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
+          padding: const EdgeInsets.fromLTRB(19, 14, 19, 110),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              AdminSubPageAppBar(
+                title: 'Operations',
+                onBack: () => setState(() => _activeSection = null),
+                trailing: InkWell(
+                  onTap: _openLogWorkItemModal,
+                  child: const Text(
+                    'Log work item',
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w700,
+                      color: AdminTheme.linkPurple,
+                    ),
+                  ),
+                ),
+              ),
+              AdminCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'OPEN',
+                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AdminTheme.textMuted, letterSpacing: 0.8),
+                    ),
+                    const SizedBox(height: 8),
+                    if (open.isEmpty)
+                      const Text('No open items.', style: TextStyle(color: AdminTheme.textSecondary))
+                    else
+                      ...open.map((w) => Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 8),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        w.title,
+                                        style: const TextStyle(
+                                          fontSize: 14.5,
+                                          fontWeight: FontWeight.w600,
+                                          fontFamily: 'ClashDisplay',
+                                        ),
+                                      ),
+                                      Text(
+                                        '${w.type} · ${w.location} · ${w.dueDate}',
+                                        style: const TextStyle(fontSize: 12, color: AdminTheme.textSecondary),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                InkWell(
+                                  onTap: () => AdminService.resolveWorkItem(w.id),
+                                  child: const Text(
+                                    'Resolve',
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w700,
+                                      color: AdminTheme.linkPurple,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          )),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 14),
+              AdminCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'COMPLETED',
+                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AdminTheme.textMuted, letterSpacing: 0.8),
+                    ),
+                    const SizedBox(height: 8),
+                    if (done.isEmpty)
+                      const Text('No items.', style: TextStyle(color: AdminTheme.textSecondary))
+                    else
+                      ...done.map((w) => Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 6),
+                            child: Row(
+                              children: [
+                                const Icon(Icons.check_circle_rounded, color: Color(0xFF10B981), size: 18),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    '${w.title} · ${w.location}',
+                                    style: const TextStyle(fontSize: 13.5, color: AdminTheme.textSecondary),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          )),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 14),
+              AdminCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'FLOOR USAGE · CHECK-INS TODAY',
+                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AdminTheme.textMuted, letterSpacing: 0.8),
+                    ),
+                    const SizedBox(height: 10),
+                    ...usage.entries.map((e) => Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 6),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(e.key, style: const TextStyle(fontSize: 13.5, color: AdminTheme.textSecondary)),
+                              Text(
+                                '${e.value}',
+                                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, fontFamily: 'ClashDisplay'),
+                              ),
+                            ],
+                          ),
+                        )),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  void _openLogWorkItemModal() {
+    final titleCtrl = TextEditingController();
+    final dueCtrl = TextEditingController(text: '30 Nov 2026');
+    var type = 'Maintenance';
+    var location = 'Strength floor';
+
+    showAdminModal(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModalState) => Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Log work item', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w600, fontFamily: 'ClashDisplay')),
+            const SizedBox(height: 14),
+            const Text('Equipment, issue or feedback', style: TextStyle(fontSize: 12.5, color: AdminTheme.textSecondary)),
+            const SizedBox(height: 6),
+            TextField(
+              controller: titleCtrl,
+              decoration: InputDecoration(
+                hintText: 'e.g. Treadmill belt lubrication',
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(11)),
+                contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              ),
+            ),
+            const SizedBox(height: 12),
+            const Text('Type', style: TextStyle(fontSize: 12.5, color: AdminTheme.textSecondary)),
+            const SizedBox(height: 6),
+            Container(
+              height: 44,
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              decoration: BoxDecoration(borderRadius: BorderRadius.circular(11), border: Border.all(color: const Color(0xFFD6D1DD))),
+              child: DropdownButtonHideUnderline(
+                child: DropdownButton<String>(
+                  value: type,
+                  isExpanded: true,
+                  items: const [
+                    DropdownMenuItem(value: 'Maintenance', child: Text('Maintenance')),
+                    DropdownMenuItem(value: 'Member feedback', child: Text('Member feedback')),
+                    DropdownMenuItem(value: 'Facility issue', child: Text('Facility issue')),
+                  ],
+                  onChanged: (v) { if (v != null) setModalState(() => type = v); },
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            const Text('Location', style: TextStyle(fontSize: 12.5, color: AdminTheme.textSecondary)),
+            const SizedBox(height: 6),
+            Container(
+              height: 44,
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              decoration: BoxDecoration(borderRadius: BorderRadius.circular(11), border: Border.all(color: const Color(0xFFD6D1DD))),
+              child: DropdownButtonHideUnderline(
+                child: DropdownButton<String>(
+                  value: location,
+                  isExpanded: true,
+                  items: const [
+                    DropdownMenuItem(value: 'Strength floor', child: Text('Strength floor')),
+                    DropdownMenuItem(value: 'Cardio zone', child: Text('Cardio zone')),
+                    DropdownMenuItem(value: 'Studio', child: Text('Studio')),
+                  ],
+                  onChanged: (v) { if (v != null) setModalState(() => location = v); },
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            const Text('Due date', style: TextStyle(fontSize: 12.5, color: AdminTheme.textSecondary)),
+            const SizedBox(height: 6),
+            TextField(
+              controller: dueCtrl,
+              decoration: InputDecoration(
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(11)),
+                contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              ),
+            ),
+            const SizedBox(height: 16),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+                const SizedBox(width: 8),
+                ElevatedButton(
+                  onPressed: () async {
+                    if (titleCtrl.text.trim().isEmpty) return;
+                    await AdminService.logWorkItem(
+                      title: titleCtrl.text.trim(),
+                      type: type,
+                      location: location,
+                      dueDate: dueCtrl.text.trim(),
+                    );
+                    if (ctx.mounted) Navigator.pop(ctx);
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AdminTheme.primaryPurple,
+                    foregroundColor: Colors.white,
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadii.full)),
+                  ),
+                  child: const Text('Save', style: TextStyle(fontFamily: 'ClashDisplay', fontWeight: FontWeight.w600)),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ==================== 4. INVENTORY & STORE ====================
+  Widget _buildInventorySubPage() {
+    return ValueListenableBuilder<List<AdminInventoryProduct>>(
+      valueListenable: AdminService.inventoryNotifier,
+      builder: (context, products, _) {
+        final storeRevenue = AdminService.revenueBySource['Store'] ?? 0;
+
+        return SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
+          padding: const EdgeInsets.fromLTRB(19, 14, 19, 110),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              AdminSubPageAppBar(
+                title: 'Inventory & store',
+                onBack: () => setState(() => _activeSection = null),
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    InkWell(
+                      onTap: _openAddProductModal,
+                      child: const Text('Add product', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AdminTheme.linkPurple)),
+                    ),
+                    const SizedBox(width: 10),
+                    InkWell(
+                      onTap: () => setState(() => _activeSection = 'suppliers'),
+                      child: const Text('Suppliers', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AdminTheme.linkPurple)),
+                    ),
+                  ],
+                ),
+              ),
+              ...products.map((p) => Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: AdminCard(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  p.name,
+                                  style: const TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w600,
+                                    fontFamily: 'ClashDisplay',
+                                  ),
+                                ),
+                              ),
+                              if (p.isLowStock) const AdminTagPill(text: 'Low stock'),
+                            ],
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            'On hand: ${p.stock} · Unit price: ${AdminService.formatCurrency(p.unitPrice)}',
+                            style: const TextStyle(fontSize: 13, color: AdminTheme.textSecondary),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            'Supplier: ${p.supplierName}',
+                            style: const TextStyle(fontSize: 12, color: AdminTheme.textMuted),
+                          ),
+                          const SizedBox(height: 10),
+                          InkWell(
+                            onTap: () => _openStockMovementModal(p),
+                            child: const Text(
+                              'Receive or sell',
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                                color: AdminTheme.linkPurple,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  )),
+              AdminCard(
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text(
+                      'STORE SALES',
+                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AdminTheme.textMuted, letterSpacing: 0.8),
+                    ),
+                    Text(
+                      'Net sales: ${AdminService.formatCurrency(storeRevenue)}',
+                      style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, fontFamily: 'ClashDisplay'),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  void _openAddProductModal() {
+    final nameCtrl = TextEditingController();
+    final stockCtrl = TextEditingController(text: '10');
+    final priceCtrl = TextEditingController(text: '500');
+    final suppliers = AdminService.suppliersNotifier.value;
+    var supplierName = suppliers.isNotEmpty ? suppliers.first.name : 'Kochi Fitness Supply';
+
+    showAdminModal(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModalState) => Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Add product', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w600, fontFamily: 'ClashDisplay')),
+            const SizedBox(height: 12),
+            TextField(controller: nameCtrl, decoration: InputDecoration(labelText: 'Product name', border: OutlineInputBorder(borderRadius: BorderRadius.circular(11)))),
+            const SizedBox(height: 10),
+            TextField(controller: stockCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: 'Initial stock', border: OutlineInputBorder(borderRadius: BorderRadius.circular(11)))),
+            const SizedBox(height: 10),
+            TextField(controller: priceCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: 'Unit price (₹)', border: OutlineInputBorder(borderRadius: BorderRadius.circular(11)))),
+            const SizedBox(height: 10),
+            DropdownButtonFormField<String>(
+              initialValue: supplierName,
+              decoration: InputDecoration(labelText: 'Supplier', border: OutlineInputBorder(borderRadius: BorderRadius.circular(11))),
+              items: suppliers.map((s) => DropdownMenuItem(value: s.name, child: Text(s.name))).toList(),
+              onChanged: (v) { if (v != null) setModalState(() => supplierName = v); },
+            ),
+            const SizedBox(height: 16),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+                const SizedBox(width: 8),
+                ElevatedButton(
+                  onPressed: () async {
+                    if (nameCtrl.text.trim().isEmpty) return;
+                    await AdminService.addInventoryProduct(
+                      AdminInventoryProduct(
+                        id: 'inv_${DateTime.now().millisecondsSinceEpoch}',
+                        name: nameCtrl.text.trim(),
+                        stock: int.tryParse(stockCtrl.text) ?? 0,
+                        unitPrice: int.tryParse(priceCtrl.text) ?? 0,
+                        supplierName: supplierName,
+                      ),
+                    );
+                    if (ctx.mounted) Navigator.pop(ctx);
+                  },
+                  style: ElevatedButton.styleFrom(backgroundColor: AdminTheme.primaryPurple, foregroundColor: Colors.white, elevation: 0),
+                  child: const Text('Save'),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _openStockMovementModal(AdminInventoryProduct product) {
+    var isSale = false;
+    final qtyCtrl = TextEditingController(text: '2');
+    final members = AdminService.membersNotifier.value;
+    var memberName = members.isNotEmpty ? members.first.name : 'Anagh Sanil';
+
+    showAdminModal(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModalState) => Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Stock movement · ${product.name}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600, fontFamily: 'ClashDisplay')),
+            const SizedBox(height: 12),
+            DropdownButtonFormField<bool>(
+              initialValue: isSale,
+              decoration: InputDecoration(labelText: 'Movement type', border: OutlineInputBorder(borderRadius: BorderRadius.circular(11))),
+              items: const [
+                DropdownMenuItem(value: false, child: Text('Receive stock')),
+                DropdownMenuItem(value: true, child: Text('Record sale')),
+              ],
+              onChanged: (v) { if (v != null) setModalState(() => isSale = v); },
+            ),
+            const SizedBox(height: 10),
+            TextField(controller: qtyCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: 'Quantity', border: OutlineInputBorder(borderRadius: BorderRadius.circular(11)))),
+            if (isSale) ...[
+              const SizedBox(height: 10),
+              DropdownButtonFormField<String>(
+                initialValue: memberName,
+                decoration: InputDecoration(labelText: 'Member', border: OutlineInputBorder(borderRadius: BorderRadius.circular(11))),
+                items: members.map((m) => DropdownMenuItem(value: m.name, child: Text(m.name))).toList(),
+                onChanged: (v) { if (v != null) setModalState(() => memberName = v); },
+              ),
+            ],
+            const SizedBox(height: 16),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+                const SizedBox(width: 8),
+                ElevatedButton(
+                  onPressed: () async {
+                    final qty = int.tryParse(qtyCtrl.text) ?? 1;
+                    await AdminService.recordStockMovement(
+                      productId: product.id,
+                      isSale: isSale,
+                      quantity: qty,
+                      memberName: memberName,
+                    );
+                    if (ctx.mounted) Navigator.pop(ctx);
+                  },
+                  style: ElevatedButton.styleFrom(backgroundColor: AdminTheme.primaryPurple, foregroundColor: Colors.white, elevation: 0),
+                  child: const Text('Apply'),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSuppliersSubPage() {
+    return ValueListenableBuilder<List<AdminSupplier>>(
+      valueListenable: AdminService.suppliersNotifier,
+      builder: (context, suppliers, _) {
+        final products = AdminService.inventoryNotifier.value;
+        return SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(19, 14, 19, 110),
+          child: Column(
+            children: [
+              AdminSubPageAppBar(
+                title: 'Suppliers',
+                onBack: () => setState(() => _activeSection = 'inventory'),
+                trailing: InkWell(
+                  onTap: _openAddSupplierModal,
+                  child: const Text('Add supplier', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: AdminTheme.linkPurple)),
+                ),
+              ),
+              ...suppliers.map((s) {
+                final count = products.where((p) => p.supplierName == s.name).length;
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: AdminCard(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(s.name, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, fontFamily: 'ClashDisplay')),
+                        const SizedBox(height: 4),
+                        Text('$count products · ${s.category} · ${s.contact}', style: const TextStyle(fontSize: 12.5, color: AdminTheme.textSecondary)),
+                      ],
+                    ),
+                  ),
+                );
+              }),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  void _openAddSupplierModal() {
+    final nameCtrl = TextEditingController();
+    final contactCtrl = TextEditingController(text: '+91 98450 11002');
+    showAdminModal(
+      context: context,
+      builder: (ctx) => Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Text('Add supplier', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w600, fontFamily: 'ClashDisplay')),
+          const SizedBox(height: 12),
+          TextField(controller: nameCtrl, decoration: InputDecoration(labelText: 'Supplier name', border: OutlineInputBorder(borderRadius: BorderRadius.circular(11)))),
+          const SizedBox(height: 10),
+          TextField(controller: contactCtrl, decoration: InputDecoration(labelText: 'Phone / Contact', border: OutlineInputBorder(borderRadius: BorderRadius.circular(11)))),
+          const SizedBox(height: 14),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+              ElevatedButton(
+                onPressed: () async {
+                  if (nameCtrl.text.trim().isEmpty) return;
+                  await AdminService.addSupplier(AdminSupplier(
+                    id: 'sup_${DateTime.now().millisecondsSinceEpoch}',
+                    name: nameCtrl.text.trim(),
+                    contact: contactCtrl.text.trim(),
+                  ));
+                  if (ctx.mounted) Navigator.pop(ctx);
+                },
+                style: ElevatedButton.styleFrom(backgroundColor: AdminTheme.primaryPurple, foregroundColor: Colors.white),
+                child: const Text('Save'),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ==================== 5. MARKETING & OFFERS ====================
+  Widget _buildMarketingSubPage() {
+    return ValueListenableBuilder<List<AdminCampaignDraft>>(
+      valueListenable: AdminService.campaignsNotifier,
+      builder: (context, campaigns, _) {
+        return SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(19, 14, 19, 110),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              AdminSubPageAppBar(
+                title: 'Marketing',
+                onBack: () => setState(() => _activeSection = null),
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    InkWell(
+                      onTap: () => _openCreateCampaignModal(),
+                      child: const Text('New draft', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AdminTheme.linkPurple)),
+                    ),
+                    const SizedBox(width: 10),
+                    InkWell(
+                      onTap: () => setState(() => _activeSection = 'offers'),
+                      child: const Text('Promo codes', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AdminTheme.linkPurple)),
+                    ),
+                  ],
+                ),
+              ),
+              AdminCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'CAMPAIGN DRAFTS & BROADCASTS',
+                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AdminTheme.textMuted, letterSpacing: 0.8),
+                    ),
+                    const SizedBox(height: 10),
+                    if (campaigns.isEmpty)
+                      const Text('No drafts yet.', style: TextStyle(color: AdminTheme.textSecondary))
+                    else
+                      ...campaigns.map((c) => Padding(
+                            padding: const EdgeInsets.only(bottom: 12),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        c.title,
+                                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, fontFamily: 'ClashDisplay'),
+                                      ),
+                                    ),
+                                    AdminTagPill(
+                                      text: c.isSent ? 'Broadcast Sent' : c.channel,
+                                      bgColor: c.isSent ? const Color(0xFFDCFCE7) : AdminTheme.tagBg,
+                                      textColor: c.isSent ? const Color(0xFF15803D) : AdminTheme.tagInk,
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 4),
+                                Text('${c.audience}${c.offerCode.isNotEmpty ? ' · Code ${c.offerCode}' : ''}', style: const TextStyle(fontSize: 12, color: AdminTheme.textSecondary)),
+                                const SizedBox(height: 4),
+                                Text(c.message, style: const TextStyle(fontSize: 13, color: AdminTheme.textPrimary)),
+                                if (!c.isSent) ...[
+                                  const SizedBox(height: 6),
+                                  InkWell(
+                                    onTap: () => AdminService.sendCampaignDraft(c.id),
+                                    child: const Text('Send broadcast', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AdminTheme.linkPurple)),
+                                  ),
+                                ],
+                                const Divider(color: AdminTheme.border, height: 18),
+                              ],
+                            ),
+                          )),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  void _openCreateCampaignModal({String? prefillTitle, String? prefillAudience, String? prefillMsg}) {
+    final titleCtrl = TextEditingController(text: prefillTitle ?? '');
+    final msgCtrl = TextEditingController(text: prefillMsg ?? '');
+    final offerCtrl = TextEditingController();
+    var channel = 'Push notification';
+    var audience = prefillAudience ?? 'All members';
+
+    showAdminModal(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModalState) => Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Create campaign draft', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w600, fontFamily: 'ClashDisplay')),
+            const SizedBox(height: 12),
+            TextField(controller: titleCtrl, decoration: InputDecoration(labelText: 'Campaign title', border: OutlineInputBorder(borderRadius: BorderRadius.circular(11)))),
+            const SizedBox(height: 10),
+            DropdownButtonFormField<String>(
+              initialValue: channel,
+              decoration: InputDecoration(labelText: 'Channel', border: OutlineInputBorder(borderRadius: BorderRadius.circular(11))),
+              items: const [
+                DropdownMenuItem(value: 'Push notification', child: Text('Push notification')),
+                DropdownMenuItem(value: 'Email', child: Text('Email')),
+                DropdownMenuItem(value: 'SMS', child: Text('SMS')),
+                DropdownMenuItem(value: 'Social media', child: Text('Social media')),
+              ],
+              onChanged: (v) { if (v != null) setModalState(() => channel = v); },
+            ),
+            const SizedBox(height: 10),
+            DropdownButtonFormField<String>(
+              initialValue: audience,
+              decoration: InputDecoration(labelText: 'Audience', border: OutlineInputBorder(borderRadius: BorderRadius.circular(11))),
+              items: const [
+                DropdownMenuItem(value: 'All members', child: Text('All members')),
+                DropdownMenuItem(value: 'Expiring soon', child: Text('Expiring soon')),
+                DropdownMenuItem(value: 'Inactive 30d+', child: Text('Inactive 30d+')),
+              ],
+              onChanged: (v) { if (v != null) setModalState(() => audience = v); },
+            ),
+            const SizedBox(height: 10),
+            TextField(controller: offerCtrl, decoration: InputDecoration(labelText: 'Promo code (optional)', border: OutlineInputBorder(borderRadius: BorderRadius.circular(11)))),
+            const SizedBox(height: 10),
+            TextField(controller: msgCtrl, maxLines: 3, decoration: InputDecoration(labelText: 'Message', border: OutlineInputBorder(borderRadius: BorderRadius.circular(11)))),
+            const SizedBox(height: 14),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+                ElevatedButton(
+                  onPressed: () async {
+                    if (titleCtrl.text.trim().isEmpty || msgCtrl.text.trim().isEmpty) return;
+                    await AdminService.createCampaignDraft(
+                      title: titleCtrl.text.trim(),
+                      channel: channel,
+                      audience: audience,
+                      offerCode: offerCtrl.text.trim(),
+                      message: msgCtrl.text.trim(),
+                    );
+                    if (ctx.mounted) Navigator.pop(ctx);
+                  },
+                  style: ElevatedButton.styleFrom(backgroundColor: AdminTheme.primaryPurple, foregroundColor: Colors.white),
+                  child: const Text('Save draft'),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildOffersSubPage() {
+    return ValueListenableBuilder<List<AdminPromoOffer>>(
+      valueListenable: AdminService.offersNotifier,
+      builder: (context, offers, _) {
+        return SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(19, 14, 19, 110),
+          child: Column(
+            children: [
+              AdminSubPageAppBar(
+                title: 'Offers',
+                onBack: () => setState(() => _activeSection = 'marketing'),
+                trailing: InkWell(
+                  onTap: _openCreateOfferModal,
+                  child: const Text('Create offer', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: AdminTheme.linkPurple)),
+                ),
+              ),
+              if (offers.isEmpty)
+                const AdminCard(
+                  child: Text('No offers created.', style: TextStyle(color: AdminTheme.textSecondary)),
+                )
+              else
+                ...offers.map((o) => Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: AdminCard(
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(o.code, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, fontFamily: 'ClashDisplay')),
+                                Text('Valid through ${o.validThrough}', style: const TextStyle(fontSize: 12, color: AdminTheme.textSecondary)),
+                              ],
+                            ),
+                            AdminTagPill(text: '${o.discountPercent}% OFF'),
+                          ],
+                        ),
+                      ),
+                    )),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  void _openCreateOfferModal() {
+    final codeCtrl = TextEditingController();
+    final discountCtrl = TextEditingController(text: '15');
+    final validCtrl = TextEditingController(text: '31 Dec 2026');
+
+    showAdminModal(
+      context: context,
+      builder: (ctx) => Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Text('Create offer', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w600, fontFamily: 'ClashDisplay')),
+          const SizedBox(height: 12),
+          TextField(controller: codeCtrl, decoration: InputDecoration(labelText: 'Promo code (e.g. UNIT45WIN)', border: OutlineInputBorder(borderRadius: BorderRadius.circular(11)))),
+          const SizedBox(height: 10),
+          TextField(controller: discountCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: 'Discount (%)', border: OutlineInputBorder(borderRadius: BorderRadius.circular(11)))),
+          const SizedBox(height: 10),
+          TextField(controller: validCtrl, decoration: InputDecoration(labelText: 'Valid through', border: OutlineInputBorder(borderRadius: BorderRadius.circular(11)))),
+          const SizedBox(height: 14),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+              ElevatedButton(
+                onPressed: () async {
+                  if (codeCtrl.text.trim().isEmpty) return;
+                  await AdminService.createPromoOffer(AdminPromoOffer(
+                    id: 'off_${DateTime.now().millisecondsSinceEpoch}',
+                    code: codeCtrl.text.trim().toUpperCase(),
+                    discountPercent: int.tryParse(discountCtrl.text) ?? 15,
+                    validThrough: validCtrl.text.trim(),
+                  ));
+                  if (ctx.mounted) Navigator.pop(ctx);
+                },
+                style: ElevatedButton.styleFrom(backgroundColor: AdminTheme.primaryPurple, foregroundColor: Colors.white),
+                child: const Text('Save offer'),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ==================== 6. MEMBER RETENTION ====================
+  Widget _buildRetentionSubPage() {
+    return ValueListenableBuilder<List<AdminMemberRecord>>(
+      valueListenable: AdminService.membersNotifier,
+      builder: (context, _, _) {
+        final inactive = AdminService.inactiveOrChurnRiskMembers;
+        return SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(19, 14, 19, 110),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              AdminSubPageAppBar(
+                title: 'Member retention',
+                onBack: () => setState(() => _activeSection = null),
+              ),
+              AdminCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '${inactive.length} inactive members',
+                      style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600, fontFamily: 'ClashDisplay'),
+                    ),
+                    const SizedBox(height: 4),
+                    const Text(
+                      'No check-in for 30 days or more.',
+                      style: TextStyle(fontSize: 13, color: AdminTheme.textSecondary),
+                    ),
+                    const SizedBox(height: 12),
+                    InkWell(
+                      onTap: () {
+                        setState(() => _activeSection = 'marketing');
+                        _openCreateCampaignModal(
+                          prefillTitle: 'Win-back Member Pass',
+                          prefillAudience: 'Inactive 30d+',
+                          prefillMsg: 'We miss seeing you on the Unit 45 floor! Come back this week for a complimentary 1-on-1 check-in.',
+                        );
+                      },
+                      child: const Text(
+                        'Create win-back draft',
+                        style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: AdminTheme.linkPurple),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 14),
+              AdminCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'FOLLOW-UP LIST',
+                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AdminTheme.textMuted, letterSpacing: 0.8),
+                    ),
+                    const SizedBox(height: 10),
+                    if (inactive.isEmpty)
+                      const Text('All members are active!', style: TextStyle(color: AdminTheme.textSecondary))
+                    else
+                      ...inactive.map((m) => Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 8),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(m.name, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, fontFamily: 'ClashDisplay')),
+                                      Text('Last visit · ${m.lastVisitDate} (${m.status})', style: const TextStyle(fontSize: 12, color: AdminTheme.textSecondary)),
+                                    ],
+                                  ),
+                                ),
+                                InkWell(
+                                  onTap: () => AdminService.markChurnReviewed(m.id),
+                                  child: Text(
+                                    m.churnReviewed ? 'Reviewed ✓' : 'Mark reviewed',
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w700,
+                                      color: m.churnReviewed ? const Color(0xFF15803D) : AdminTheme.linkPurple,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          )),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  // ==================== 7. ANALYTICS & REPORTS ====================
+  Widget _buildAnalyticsSubPage() {
+    final is7d = _analyticsRange == 'Last 7 days';
+    final checkInsCount = is7d ? 167 : 648;
+    final prevCount = is7d ? 171 : 612;
+    final weeklyData = is7d
+        ? const {'7 Nov': 38, '14 Nov': 46, '21 Nov': 36, '28 Nov': 47}
+        : const {'Wk 1': 148, 'Wk 2': 162, 'Wk 3': 167, 'Wk 4': 171};
+
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(19, 14, 19, 110),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          AdminSubPageAppBar(
+            title: 'Analytics & reports',
+            onBack: () => setState(() => _activeSection = null),
+          ),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Container(
+                height: 40,
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(11),
+                  border: Border.all(color: const Color(0xFFD6D1DD)),
+                ),
+                child: DropdownButtonHideUnderline(
+                  child: DropdownButton<String>(
+                    value: _analyticsRange,
+                    items: const [
+                      DropdownMenuItem(value: 'Last 7 days', child: Text('Last 7 days')),
+                      DropdownMenuItem(value: 'Last 28 days', child: Text('Last 28 days')),
+                    ],
+                    onChanged: (v) { if (v != null) setState(() => _analyticsRange = v); },
+                  ),
+                ),
+              ),
+              InkWell(
+                onTap: () async {
+                  await Clipboard.setData(ClipboardData(text: 'Unit 45 Analytics ($_analyticsRange): Check-ins=$checkInsCount, Retention=83%, Forecast=₹12,804'));
+                  if (mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Analytics summary copied for export.'),
+                        backgroundColor: AdminTheme.primaryPurple,
+                        behavior: SnackBarBehavior.floating,
+                      ),
+                    );
+                  }
+                },
+                child: const Text('Export report', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: AdminTheme.linkPurple)),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          AdminCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('FOOTFALL', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AdminTheme.textMuted, letterSpacing: 0.8)),
+                const SizedBox(height: 10),
+                _kv('Check-ins this period', '$checkInsCount'),
+                const Divider(color: AdminTheme.border, height: 18),
+                _kv('Previous period', '$prevCount'),
+                const Divider(color: AdminTheme.border, height: 18),
+                _kv('Busiest hour', '08:00'),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+          AdminCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('RETENTION', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AdminTheme.textMuted, letterSpacing: 0.8)),
+                const SizedBox(height: 10),
+                _kv('Returning visitor rate', '83%'),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+          AdminCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('30-DAY COLLECTIONS FORECAST', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AdminTheme.textMuted, letterSpacing: 0.8)),
+                const SizedBox(height: 10),
+                _kv('Projected net collections', '₹12,804'),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+          AdminCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('CLIENT VALUE', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AdminTheme.textMuted, letterSpacing: 0.8)),
+                const SizedBox(height: 10),
+                _kv('Net collections per member', '₹3,567'),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+          AdminCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('WEEKLY CHECK-INS', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AdminTheme.textMuted, letterSpacing: 0.8)),
+                const SizedBox(height: 12),
+                AdminBarChart(data: weeklyData),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _kv(String k, String v) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(k, style: const TextStyle(fontSize: 13.5, color: AdminTheme.textSecondary)),
+        Text(v, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, fontFamily: 'ClashDisplay', color: AdminTheme.textPrimary)),
+      ],
+    );
+  }
+
+  // ==================== 8. CLASSES & GROUP SESSIONS ====================
+  Widget _buildClassesSubPage() {
+    final dateStr =
+        '${_selectedClassDate.year}-${_selectedClassDate.month.toString().padLeft(2, '0')}-${_selectedClassDate.day.toString().padLeft(2, '0')}';
+
+    return ValueListenableBuilder<List<GymClassItem>>(
+      valueListenable: GymClassesService.classesNotifier,
+      builder: (context, classes, _) {
+        return ValueListenableBuilder<List<CoachSession>>(
+          valueListenable: CoachStudioService.sessionsNotifier,
+          builder: (context, sessions, _) {
+            final published = classes
+                .where((c) => c.scheduledDate == null ? c.id.startsWith('cls_admin') : c.scheduledDate == dateStr)
+                .toList();
+            final agenda = sessions
+                .where((s) => s.status != 'Cancelled' && (s.date.isEmpty || s.date == dateStr))
+                .toList();
+
+            return SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(19, 14, 19, 110),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  AdminSubPageAppBar(
+                    title: 'Class schedule',
+                    onBack: () => setState(() => _activeSection = null),
+                  ),
+                  AdminCard(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text('Classes & group sessions', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, fontFamily: 'ClashDisplay')),
+                        const SizedBox(height: 12),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            ElevatedButton(
+                              onPressed: () => CoachPostSessionDialog.show(context, trainerName: 'Georgia Miller'),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: AdminTheme.primaryPurple,
+                                foregroundColor: Colors.white,
+                                elevation: 0,
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadii.full)),
+                              ),
+                              child: const Text('Post session', style: TextStyle(fontFamily: 'ClashDisplay', fontWeight: FontWeight.w600)),
+                            ),
+                            OutlinedButton.icon(
+                              onPressed: () async {
+                                final picked = await showDatePicker(
+                                  context: context,
+                                  initialDate: _selectedClassDate,
+                                  firstDate: DateTime(2025),
+                                  lastDate: DateTime(2028),
+                                );
+                                if (picked != null && mounted) {
+                                  setState(() => _selectedClassDate = picked);
+                                }
+                              },
+                              icon: const Icon(Icons.calendar_today_rounded, size: 14),
+                              label: Text(dateStr, style: const TextStyle(fontSize: 12.5)),
+                              style: OutlinedButton.styleFrom(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(11))),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  AdminCard(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text('PUBLISHED SESSIONS', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AdminTheme.textMuted, letterSpacing: 0.8)),
+                        const SizedBox(height: 10),
+                        if (published.isEmpty)
+                          const Text('No published sessions for this date.', style: TextStyle(color: AdminTheme.textSecondary))
+                        else
+                          ...published.map((c) => Padding(
+                                padding: const EdgeInsets.symmetric(vertical: 6),
+                                child: _kv('${c.time} · ${c.title}', c.instructor),
+                              )),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  AdminCard(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            const Text('GYM AGENDA', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AdminTheme.textMuted, letterSpacing: 0.8)),
+                            InkWell(
+                              onTap: () => _openInternalAppointmentModal(dateStr),
+                              child: const Text('Add internal appointment', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AdminTheme.linkPurple)),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 10),
+                        ...agenda.map((s) => Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 6),
+                              child: _kv('${s.time} · ${s.title.isNotEmpty ? s.title : s.type}', s.instructor ?? 'Georgia Miller'),
+                            )),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  void _openInternalAppointmentModal(String dateStr) {
+    final titleCtrl = TextEditingController();
+    final timeCtrl = TextEditingController(text: '14:00');
+    final trainers = AdminService.staffNotifier.value.map((s) => s.name).toList();
+    var trainer = trainers.isNotEmpty ? trainers.first : 'Georgia Miller';
+
+    showAdminModal(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModalState) => Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text('Schedule session', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w600, fontFamily: 'ClashDisplay')),
+            const SizedBox(height: 12),
+            TextField(controller: titleCtrl, decoration: InputDecoration(labelText: 'Class or PT session', border: OutlineInputBorder(borderRadius: BorderRadius.circular(11)))),
+            const SizedBox(height: 10),
+            TextField(controller: timeCtrl, decoration: InputDecoration(labelText: 'Start time', border: OutlineInputBorder(borderRadius: BorderRadius.circular(11)))),
+            const SizedBox(height: 10),
+            DropdownButtonFormField<String>(
+              initialValue: trainer,
+              decoration: InputDecoration(labelText: 'Trainer', border: OutlineInputBorder(borderRadius: BorderRadius.circular(11))),
+              items: trainers.map((t) => DropdownMenuItem(value: t, child: Text(t))).toList(),
+              onChanged: (v) { if (v != null) setModalState(() => trainer = v); },
+            ),
+            const SizedBox(height: 14),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+                ElevatedButton(
+                  onPressed: () async {
+                    if (titleCtrl.text.trim().isEmpty) return;
+                    await AdminService.addInternalSession(
+                      title: titleCtrl.text.trim(),
+                      time: timeCtrl.text.trim(),
+                      trainerName: trainer,
+                      dateStr: dateStr,
+                    );
+                    if (ctx.mounted) Navigator.pop(ctx);
+                  },
+                  style: ElevatedButton.styleFrom(backgroundColor: AdminTheme.primaryPurple, foregroundColor: Colors.white),
+                  child: const Text('Save'),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ==================== 9. CHECK-IN LOG (ATTENDANCE) ====================
+  Widget _buildAttendanceSubPage() {
+    return ValueListenableBuilder<List<AdminCheckInRecord>>(
+      valueListenable: AdminService.checkInsNotifier,
+      builder: (context, checkIns, _) {
+        return SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(19, 14, 19, 110),
+          child: Column(
+            children: [
+              AdminSubPageAppBar(
+                title: 'Attendance',
+                onBack: () => setState(() => _activeSection = null),
+                trailing: InkWell(
+                  onTap: _openRecordCheckInModal,
+                  child: const Text('Record check-in', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: AdminTheme.linkPurple)),
+                ),
+              ),
+              AdminCard(
+                child: Column(
+                  children: checkIns.asMap().entries.map((entry) {
+                    final c = entry.value;
+                    final isLast = entry.key == checkIns.length - 1;
+                    return Column(
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 10),
+                          child: Row(
+                            children: [
+                              SizedBox(
+                                width: 54,
+                                child: Text(c.time, style: const TextStyle(fontWeight: FontWeight.w700, fontFamily: 'ClashDisplay')),
+                              ),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(c.memberName, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, fontFamily: 'ClashDisplay')),
+                                    Text(c.zone, style: const TextStyle(fontSize: 12, color: AdminTheme.textSecondary)),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        if (!isLast) const Divider(color: AdminTheme.border, height: 1),
+                      ],
+                    );
+                  }).toList(),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  void _openRecordCheckInModal() {
+    final members = AdminService.membersNotifier.value;
+    var memberName = members.isNotEmpty ? members.first.name : 'Anu Nair';
+    var zone = 'Strength floor';
+    final now = TimeOfDay.now();
+    final timeCtrl = TextEditingController(
+      text: '${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}',
+    );
+
+    showAdminModal(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModalState) => Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text('Record check-in', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w600, fontFamily: 'ClashDisplay')),
+            const SizedBox(height: 12),
+            DropdownButtonFormField<String>(
+              initialValue: memberName,
+              decoration: InputDecoration(labelText: 'Member', border: OutlineInputBorder(borderRadius: BorderRadius.circular(11))),
+              items: members.map((m) => DropdownMenuItem(value: m.name, child: Text(m.name))).toList(),
+              onChanged: (v) { if (v != null) setModalState(() => memberName = v); },
+            ),
+            const SizedBox(height: 10),
+            DropdownButtonFormField<String>(
+              initialValue: zone,
+              decoration: InputDecoration(labelText: 'Gym zone', border: OutlineInputBorder(borderRadius: BorderRadius.circular(11))),
+              items: const [
+                DropdownMenuItem(value: 'Strength floor', child: Text('Strength floor')),
+                DropdownMenuItem(value: 'Cardio zone', child: Text('Cardio zone')),
+                DropdownMenuItem(value: 'Studio', child: Text('Studio')),
+              ],
+              onChanged: (v) { if (v != null) setModalState(() => zone = v); },
+            ),
+            const SizedBox(height: 10),
+            TextField(controller: timeCtrl, decoration: InputDecoration(labelText: 'Check-in time', border: OutlineInputBorder(borderRadius: BorderRadius.circular(11)))),
+            const SizedBox(height: 14),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+                ElevatedButton(
+                  onPressed: () async {
+                    await AdminService.recordCheckIn(
+                      memberName: memberName,
+                      zone: zone,
+                      time: timeCtrl.text.trim(),
+                    );
+                    if (ctx.mounted) Navigator.pop(ctx);
+                  },
+                  style: ElevatedButton.styleFrom(backgroundColor: AdminTheme.primaryPurple, foregroundColor: Colors.white),
+                  child: const Text('Save'),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

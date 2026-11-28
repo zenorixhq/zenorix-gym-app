@@ -33,6 +33,7 @@ class UserProfile {
   });
 
   bool get isTrainer => role.toLowerCase() == 'trainer';
+  bool get isAdmin => role.toLowerCase() == 'admin';
 
   UserProfile copyWith({
     String? fullName,
@@ -128,6 +129,17 @@ class UserProfileService {
     role: 'trainer',
     specialization: 'Strength, Mobility & Group Conditioning',
     bio: 'Lead S&C Performance Coach at Unit 45 with 7+ years of athlete programming experience.',
+  );
+
+  static UserProfile defaultAdminProfile = const UserProfile(
+    fullName: 'Unit 45 Admin',
+    email: 'admin@unit45gym.com',
+    phone: '+91 98450 00045',
+    address: 'Unit45 Fitness Academy • Kochi',
+    gymBranch: 'Unit45 Fitness Academy • Kochi',
+    role: 'admin',
+    specialization: 'Club Owner & Operations',
+    bio: 'Owner and Administrator at Unit 45 Fitness Academy.',
   );
 
   static final ValueNotifier<UserProfile> profileNotifier =
@@ -292,5 +304,10 @@ class UserProfileService {
   /// Reset to defaults on sign out
   static Future<void> resetToDefault({bool isTrainer = false}) async {
     profileNotifier.value = isTrainer ? defaultCoachProfile : defaultMemberProfile;
+  }
+
+  /// Switch profile state to Admin / Club Owner
+  static Future<void> resetToAdmin() async {
+    profileNotifier.value = defaultAdminProfile;
   }
 }

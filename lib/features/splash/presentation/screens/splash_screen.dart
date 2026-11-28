@@ -34,7 +34,9 @@ class _SplashScreenState extends State<SplashScreen> {
   void _proceedToApp() {
     if (!mounted) return;
     if (AuthService.isAuthenticated) {
-      if (AuthService.isTrainer) {
+      if (AuthService.isAdmin) {
+        context.go(AppRoutes.adminPanel);
+      } else if (AuthService.isTrainer) {
         context.go(AppRoutes.coachStudio);
       } else {
         context.go(AppRoutes.home);

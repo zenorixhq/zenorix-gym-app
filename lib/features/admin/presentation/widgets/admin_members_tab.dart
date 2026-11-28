@@ -1,0 +1,620 @@
+import 'package:fitnessapp/app/theme/app_radii.dart';
+import 'package:fitnessapp/features/admin/models/admin_models.dart';
+import 'package:fitnessapp/features/admin/presentation/widgets/admin_ui_components.dart';
+import 'package:fitnessapp/features/admin/services/admin_service.dart';
+import 'package:flutter/material.dart';
+
+class AdminMembersTab extends StatefulWidget {
+  final String initialFilter;
+
+  const AdminMembersTab({super.key, this.initialFilter = 'All'});
+
+  @override
+  State<AdminMembersTab> createState() => _AdminMembersTabState();
+}
+
+class _AdminMembersTabState extends State<AdminMembersTab> {
+  final TextEditingController _searchCtrl = TextEditingController();
+  late String _statusFilter;
+  String? _selectedMemberId;
+  bool _isRenewing = false;
+
+  String _renewPlan = 'Monthly';
+  String _renewPaymentStatus = 'Received';
+
+  @override
+  void initState() {
+    super.initState();
+    _statusFilter = widget.initialFilter;
+  }
+
+  @override
+  void didUpdateWidget(AdminMembersTab oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.initialFilter != oldWidget.initialFilter) {
+      setState(() {
+        _statusFilter = widget.initialFilter;
+        _selectedMemberId = null;
+        _isRenewing = false;
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _searchCtrl.dispose();
+    super.dispose();
+  }
+
+  String _shortStatusLabel(String status) {
+    if (status == 'Expiring soon') return 'Due soon';
+    return status;
+  }
+
+  Color _statusTextColor(String status) {
+    if (status == 'Expired') return const Color(0xFFDC2626);
+    if (status == 'Expiring soon') return const Color(0xFFB45309);
+    return const Color(0xFF15803D);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<List<AdminMemberRecord>>(
+      valueListenable: AdminService.membersNotifier,
+      builder: (context, members, _) {
+        if (_selectedMemberId != null) {
+          final member = members.firstWhere(
+            (m) => m.id == _selectedMemberId,
+            orElse: () => members.first,
+          );
+          if (_isRenewing) {
+            return _buildRenewView(member);
+          }
+          return _buildMemberProfileView(member);
+        }
+
+        final query = _searchCtrl.text.trim().toLowerCase();
+        final filtered = members.where((m) {
+          if (_statusFilter != 'All' && m.status != _statusFilter) return false;
+          if (query.isNotEmpty &&
+              !m.name.toLowerCase().contains(query) &&
+              !m.plan.toLowerCase().contains(query)) {
+            return false;
+          }
+          return true;
+        }).toList();
+
+        return SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(
+            parent: BouncingScrollPhysics(),
+          ),
+          padding: const EdgeInsets.fromLTRB(19, 18, 19, 110),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Members',
+                style: TextStyle(
+                  fontSize: 27,
+                  fontWeight: FontWeight.w600,
+                  fontFamily: 'ClashDisplay',
+                  color: AdminTheme.textPrimary,
+                  letterSpacing: -0.7,
+                ),
+              ),
+              const SizedBox(height: 14),
+
+              // Search & Filter
+              Row(
+                children: [
+                  Expanded(
+                    flex: 3,
+                    child: Container(
+                      height: 44,
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(11),
+                        border: Border.all(color: const Color(0xFFD6D1DD)),
+                      ),
+                      child: TextField(
+                        controller: _searchCtrl,
+                        onChanged: (_) => setState(() {}),
+                        style: const TextStyle(fontSize: 14),
+                        decoration: const InputDecoration(
+                          hintText: 'Search members',
+                          hintStyle: TextStyle(color: Color(0xFF94A3B8)),
+                          prefixIcon: Icon(Icons.search_rounded, size: 18),
+                          border: InputBorder.none,
+                          contentPadding: EdgeInsets.symmetric(vertical: 10),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    flex: 2,
+                    child: Container(
+                      height: 44,
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(11),
+                        border: Border.all(color: const Color(0xFFD6D1DD)),
+                      ),
+                      child: DropdownButtonHideUnderline(
+                        child: DropdownButton<String>(
+                          value: _statusFilter,
+                          isExpanded: true,
+                          style: const TextStyle(
+                            fontSize: 13,
+                            color: AdminTheme.textPrimary,
+                            fontFamily: 'Satoshi',
+                            fontWeight: FontWeight.w600,
+                          ),
+                          items: const [
+                            DropdownMenuItem(value: 'All', child: Text('All')),
+                            DropdownMenuItem(value: 'Active', child: Text('Active')),
+                            DropdownMenuItem(
+                              value: 'Expiring soon',
+                              child: Text('Expiring soon'),
+                            ),
+                            DropdownMenuItem(value: 'Expired', child: Text('Expired')),
+                          ],
+                          onChanged: (v) {
+                            if (v != null) setState(() => _statusFilter = v);
+                          },
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+
+              const SizedBox(height: 16),
+
+              AdminCard(
+                padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 6),
+                child: filtered.isEmpty
+                    ? const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 28),
+                        child: Center(
+                          child: Text(
+                            'No matching members.',
+                            style: TextStyle(color: AdminTheme.textSecondary),
+                          ),
+                        ),
+                      )
+                    : Column(
+                        children: filtered.asMap().entries.map((entry) {
+                          final m = entry.value;
+                          final isLast = entry.key == filtered.length - 1;
+                          return Column(
+                            children: [
+                              InkWell(
+                                onTap: () {
+                                  setState(() {
+                                    _selectedMemberId = m.id;
+                                    _renewPlan = m.plan;
+                                    _isRenewing = false;
+                                  });
+                                },
+                                child: Padding(
+                                  padding:
+                                      const EdgeInsets.symmetric(vertical: 14),
+                                  child: Row(
+                                    children: [
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              m.name,
+                                              style: const TextStyle(
+                                                fontSize: 15,
+                                                fontWeight: FontWeight.w600,
+                                                fontFamily: 'ClashDisplay',
+                                                color: AdminTheme.textPrimary,
+                                              ),
+                                            ),
+                                            const SizedBox(height: 3),
+                                            Text(
+                                              '${m.plan} · ${m.expiryDate}',
+                                              style: const TextStyle(
+                                                fontSize: 12.5,
+                                                color: AdminTheme.textSecondary,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      Text(
+                                        _shortStatusLabel(m.status),
+                                        style: TextStyle(
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w600,
+                                          fontFamily: 'ClashDisplay',
+                                          color: _statusTextColor(m.status),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                              if (!isLast)
+                                const Divider(color: AdminTheme.border, height: 1),
+                            ],
+                          );
+                        }).toList(),
+                      ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildMemberProfileView(AdminMemberRecord member) {
+    final staffList = AdminService.staffNotifier.value
+        .where((s) => s.role == 'Trainer')
+        .map((s) => s.name)
+        .toList();
+    if (!staffList.contains(member.assignedTrainer)) {
+      staffList.add(member.assignedTrainer);
+    }
+
+    return SingleChildScrollView(
+      physics: const AlwaysScrollableScrollPhysics(
+        parent: BouncingScrollPhysics(),
+      ),
+      padding: const EdgeInsets.fromLTRB(19, 14, 19, 110),
+      child: Column(
+        children: [
+          AdminSubPageAppBar(
+            title: 'Member profile',
+            onBack: () => setState(() => _selectedMemberId = null),
+          ),
+
+          // Identity card
+          AdminCard(
+            padding: const EdgeInsets.symmetric(vertical: 22, horizontal: 18),
+            child: Column(
+              children: [
+                Container(
+                  width: 68,
+                  height: 68,
+                  decoration: const BoxDecoration(
+                    color: AdminTheme.lavenderBg,
+                    shape: BoxShape.circle,
+                  ),
+                  alignment: Alignment.center,
+                  child: Text(
+                    member.initials,
+                    style: const TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.w700,
+                      fontFamily: 'ClashDisplay',
+                      color: AdminTheme.lavenderInk,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  member.name,
+                  style: const TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w600,
+                    fontFamily: 'ClashDisplay',
+                    color: AdminTheme.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  '${member.gymBranch} · ${member.phone}',
+                  style: const TextStyle(
+                    fontSize: 12.5,
+                    color: AdminTheme.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          const SizedBox(height: 14),
+
+          // Purple Membership Card
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              gradient: AdminTheme.purpleHeroGradient,
+              borderRadius: BorderRadius.circular(18),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      '${member.plan} membership',
+                      style: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w600,
+                        fontFamily: 'ClashDisplay',
+                        color: Colors.white,
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.2),
+                        borderRadius: BorderRadius.circular(AppRadii.full),
+                      ),
+                      child: Text(
+                        member.status.toUpperCase(),
+                        style: const TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'Expiry · ${member.expiryDate}',
+                  style: const TextStyle(
+                    fontSize: 13,
+                    color: Color(0xFFEEE1FC),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                ElevatedButton(
+                  onPressed: () {
+                    setState(() {
+                      _renewPlan = member.plan;
+                      _isRenewing = true;
+                    });
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.white,
+                    foregroundColor: AdminTheme.primaryPurple,
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(AppRadii.full),
+                    ),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 18,
+                      vertical: 10,
+                    ),
+                  ),
+                  child: const Text(
+                    'Renew membership',
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w700,
+                      fontFamily: 'ClashDisplay',
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          const SizedBox(height: 14),
+
+          // Assigned trainer card
+          AdminCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Assigned trainer',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: AdminTheme.textSecondary,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Container(
+                  height: 46,
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(11),
+                    border: Border.all(color: const Color(0xFFD8D3DF)),
+                  ),
+                  child: DropdownButtonHideUnderline(
+                    child: DropdownButton<String>(
+                      value: member.assignedTrainer,
+                      isExpanded: true,
+                      items: staffList
+                          .map((t) => DropdownMenuItem(
+                                value: t,
+                                child: Text(t),
+                              ))
+                          .toList(),
+                      onChanged: (val) async {
+                        if (val != null) {
+                          await AdminService.assignMemberTrainer(
+                            memberId: member.id,
+                            trainerName: val,
+                          );
+                        }
+                      },
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildRenewView(AdminMemberRecord member) {
+    final amount = AdminService.planPrices[_renewPlan] ?? 2500;
+    final newExpiry = AdminService.computeNextExpiry(member.expiryDate, _renewPlan);
+
+    return SingleChildScrollView(
+      physics: const AlwaysScrollableScrollPhysics(
+        parent: BouncingScrollPhysics(),
+      ),
+      padding: const EdgeInsets.fromLTRB(19, 14, 19, 110),
+      child: Column(
+        children: [
+          AdminSubPageAppBar(
+            title: 'Renew membership',
+            onBack: () => setState(() => _isRenewing = false),
+          ),
+          AdminCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  member.name,
+                  style: const TextStyle(
+                    fontSize: 19,
+                    fontWeight: FontWeight.w600,
+                    fontFamily: 'ClashDisplay',
+                    color: AdminTheme.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                const Text(
+                  'Membership plan',
+                  style: TextStyle(fontSize: 12.5, color: AdminTheme.textSecondary),
+                ),
+                const SizedBox(height: 6),
+                Container(
+                  height: 46,
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(11),
+                    border: Border.all(color: const Color(0xFFD8D3DF)),
+                  ),
+                  child: DropdownButtonHideUnderline(
+                    child: DropdownButton<String>(
+                      value: _renewPlan,
+                      isExpanded: true,
+                      items: const [
+                        DropdownMenuItem(value: 'Monthly', child: Text('Monthly')),
+                        DropdownMenuItem(value: 'Quarterly', child: Text('Quarterly')),
+                        DropdownMenuItem(value: 'Annual', child: Text('Annual')),
+                      ],
+                      onChanged: (v) {
+                        if (v != null) setState(() => _renewPlan = v);
+                      },
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                const Text(
+                  'Payment status',
+                  style: TextStyle(fontSize: 12.5, color: AdminTheme.textSecondary),
+                ),
+                const SizedBox(height: 6),
+                Container(
+                  height: 46,
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(11),
+                    border: Border.all(color: const Color(0xFFD8D3DF)),
+                  ),
+                  child: DropdownButtonHideUnderline(
+                    child: DropdownButton<String>(
+                      value: _renewPaymentStatus,
+                      isExpanded: true,
+                      items: const [
+                        DropdownMenuItem(value: 'Received', child: Text('Received')),
+                        DropdownMenuItem(value: 'Pending', child: Text('Pending')),
+                      ],
+                      onChanged: (v) {
+                        if (v != null) setState(() => _renewPaymentStatus = v);
+                      },
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                _summaryRow('Amount', AdminService.formatCurrency(amount)),
+                const Divider(color: AdminTheme.border, height: 18),
+                _summaryRow('Current expiry', member.expiryDate),
+                const Divider(color: AdminTheme.border, height: 18),
+                _summaryRow('New expiry', newExpiry),
+                const SizedBox(height: 20),
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton(
+                    onPressed: () async {
+                      await AdminService.renewMember(
+                        memberId: member.id,
+                        plan: _renewPlan,
+                        paymentStatus: _renewPaymentStatus,
+                      );
+                      if (mounted) {
+                        setState(() => _isRenewing = false);
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              '${member.name} renewed on $_renewPlan plan!',
+                            ),
+                            backgroundColor: const Color(0xFF10B981),
+                            behavior: SnackBarBehavior.floating,
+                          ),
+                        );
+                      }
+                    },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AdminTheme.primaryPurple,
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(AppRadii.full),
+                      ),
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                    ),
+                    child: const Text(
+                      'Confirm renewal',
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                        fontFamily: 'ClashDisplay',
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _summaryRow(String label, String value) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(
+          label,
+          style: const TextStyle(fontSize: 13.5, color: AdminTheme.textSecondary),
+        ),
+        Text(
+          value,
+          style: const TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
+            fontFamily: 'ClashDisplay',
+            color: AdminTheme.textPrimary,
+          ),
+        ),
+      ],
+    );
+  }
+}

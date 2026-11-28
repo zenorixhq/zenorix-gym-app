@@ -298,22 +298,30 @@ class CommunityService {
     _syncPostToCloud(updatedPost);
   }
 
-  /// Create a new Community post from current user (member or trainer)
+  /// Create a new Community post from current user (member, trainer, or admin)
   static Future<void> createPost({
     required String content,
     String postType = 'general',
     Map<String, String>? stats,
     String? imageUrl,
+    String? authorNameOverride,
+    String? authorBadgeOverride,
+    String? authorAvatarOverride,
   }) async {
     final clean = content.trim();
     if (clean.isEmpty) return;
 
-    final isTrainer = _resolveIsTrainer();
+    final isAdmin = UserProfileService.currentProfile.isAdmin;
+    final isTrainer = !isAdmin && _resolveIsTrainer();
     final newPost = CommunityPost(
       id: 'post_${DateTime.now().millisecondsSinceEpoch}',
-      authorName: _resolveActorName(isTrainer: isTrainer),
-      authorAvatar: _resolveActorAvatar(isTrainer: isTrainer),
-      authorBadge: isTrainer ? 'Certified Coach' : 'Member',
+      authorName: authorNameOverride ??
+          (isAdmin ? 'Unit 45 Admin' : _resolveActorName(isTrainer: isTrainer)),
+      authorAvatar: authorAvatarOverride ?? _resolveActorAvatar(isTrainer: isTrainer),
+      authorBadge: authorBadgeOverride ??
+          (isAdmin
+              ? 'Club Owner · Admin'
+              : (isTrainer ? 'Certified Coach' : 'Member')),
       postType: postType,
       content: clean,
       imageUrl: imageUrl,

@@ -24,6 +24,7 @@ class CommunityPostCard extends StatelessWidget {
   }
 
   Color _getBadgeColor(String badge) {
+    if (badge.contains('Admin') || badge.contains('Owner')) return const Color(0xFF330654);
     if (badge.contains('Coach')) return const Color(0xFF7C3AED);
     if (badge.contains('Elite')) return const Color(0xFFD97706);
     if (badge.contains('Mobility')) return const Color(0xFF10B981);

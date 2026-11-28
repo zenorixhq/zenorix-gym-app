@@ -1,3 +1,5 @@
+import 'package:fitnessapp/features/admin/presentation/screens/admin_panel_screen.dart';
+import 'package:fitnessapp/features/admin/services/admin_service.dart';
 import 'package:fitnessapp/features/community/models/community_post_model.dart';
 import 'package:fitnessapp/features/community/models/gym_challenge_model.dart';
 import 'package:fitnessapp/features/community/models/leaderboard_model.dart';
@@ -839,6 +841,91 @@ void main() {
       expect(find.text('Unit 45 Gym Community'), findsOneWidget);
       expect(find.text('Trainer community spotlight sync check'), findsOneWidget);
       expect(find.text('Open Community & Leaderboard'), findsOneWidget);
+    });
+  });
+
+  group('Category 8: Admin / Owner Panel Tests', () {
+    test('AdminService renews membership, logs store sale, and publishes admin post to shared feed', () async {
+      SharedPreferences.setMockInitialValues({});
+      await AdminService.resetForTest();
+      await CommunityService.resetForTest();
+      await AdminService.initialize();
+
+      final initialCollected = AdminService.todayCollectedAmount;
+      await AdminService.renewMember(
+        memberId: 'm_1',
+        plan: 'Quarterly',
+        paymentStatus: 'Received',
+      );
+
+      final anu = AdminService.membersNotifier.value.firstWhere((m) => m.id == 'm_1');
+      expect(anu.plan, 'Quarterly');
+      expect(anu.status, 'Active');
+      expect(AdminService.todayCollectedAmount, initialCollected + 6800);
+
+      // Record store sale and verify Store revenue & low stock reduction
+      await AdminService.recordStockMovement(
+        productId: 'inv_2',
+        isSale: true,
+        quantity: 2,
+        memberName: 'Arjun Rao',
+      );
+      final whey = AdminService.inventoryNotifier.value.firstWhere((p) => p.id == 'inv_2');
+      expect(whey.stock, 12);
+      expect(AdminService.todayCollectedAmount, initialCollected + 6800 + 6400);
+
+      // Publish community post from Admin and confirm shared CommunityService reflects it
+      await AdminService.publishAdminCommunityPost('Sunday Deadlift Workshop at 10 AM!');
+      expect(
+        CommunityService.postsNotifier.value.any(
+          (p) =>
+              p.content == 'Sunday Deadlift Workshop at 10 AM!' &&
+              p.authorName == 'Unit 45 Admin' &&
+              p.authorBadge == 'Club Owner · Admin',
+        ),
+        isTrue,
+      );
+    });
+
+    testWidgets('AdminPanelScreen renders Owner overview, Finance, Members, and Manage tabs', (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      await AdminService.resetForTest();
+      await CommunityService.resetForTest();
+      await AdminService.initialize();
+
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: AdminPanelScreen(),
+        ),
+      );
+
+      // Wait for loading transition
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pump(const Duration(milliseconds: 600));
+
+      expect(find.text('Owner overview'), findsOneWidget);
+      expect(find.text('ACTIVE MEMBERS'), findsOneWidget);
+      expect(find.text('Review renewals'), findsOneWidget);
+
+      // Switch to Members tab
+      await tester.tap(find.text('Members'));
+      await tester.pump(const Duration(milliseconds: 350));
+      expect(find.text('Anu Nair'), findsOneWidget);
+
+      // Switch to Finance tab
+      await tester.tap(find.text('Finance'));
+      await tester.pump(const Duration(milliseconds: 350));
+      expect(find.text('NET COLLECTED TODAY'), findsOneWidget);
+
+      // Switch to Manage tab & open Gym community
+      await tester.tap(find.text('Manage'));
+      await tester.pump(const Duration(milliseconds: 350));
+      expect(find.text('GYM OPERATIONS'), findsOneWidget);
+      expect(find.text('Gym community'), findsOneWidget);
+
+      await tester.tap(find.text('Gym community'));
+      await tester.pump(const Duration(milliseconds: 250));
+      expect(find.text('Write post'), findsOneWidget);
     });
   });
 }

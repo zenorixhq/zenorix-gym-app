@@ -1,0 +1,138 @@
+import 'package:fitnessapp/features/admin/presentation/widgets/admin_finance_tab.dart';
+import 'package:fitnessapp/features/admin/presentation/widgets/admin_home_tab.dart';
+import 'package:fitnessapp/features/admin/presentation/widgets/admin_manage_tab.dart';
+import 'package:fitnessapp/features/admin/presentation/widgets/admin_members_tab.dart';
+import 'package:fitnessapp/features/admin/presentation/widgets/admin_ui_components.dart';
+import 'package:fitnessapp/features/admin/services/admin_service.dart';
+import 'package:fitnessapp/shared/widgets/native_tab_transition.dart';
+import 'package:fitnessapp/shared/widgets/unit45_loading_screen.dart';
+import 'package:flutter/material.dart';
+
+class AdminPanelScreen extends StatefulWidget {
+  final int initialTab;
+  final String? initialManageSection;
+
+  const AdminPanelScreen({
+    super.key,
+    this.initialTab = 0,
+    this.initialManageSection,
+  });
+
+  @override
+  State<AdminPanelScreen> createState() => _AdminPanelScreenState();
+}
+
+class _AdminPanelScreenState extends State<AdminPanelScreen> {
+  late int _currentTab;
+  String _memberFilter = 'All';
+  String? _manageSection;
+  bool _isLoading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _currentTab = widget.initialTab;
+    _manageSection = widget.initialManageSection;
+    _initializeAdminData();
+  }
+
+  Future<void> _initializeAdminData() async {
+    final sw = Stopwatch()..start();
+    try {
+      await AdminService.initialize().timeout(const Duration(seconds: 3));
+    } catch (_) {}
+    final elapsed = sw.elapsedMilliseconds;
+    if (elapsed < 1000) {
+      await Future.delayed(Duration(milliseconds: 1000 - elapsed));
+    }
+    if (mounted) {
+      setState(() => _isLoading = false);
+    }
+  }
+
+  void _navigateToTab(
+    int tabIndex, {
+    String? memberFilter,
+    String? manageSection,
+  }) {
+    setState(() {
+      _currentTab = tabIndex;
+      if (memberFilter != null) _memberFilter = memberFilter;
+      _manageSection = manageSection;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 450),
+      switchInCurve: Curves.easeOut,
+      switchOutCurve: Curves.easeOut,
+      transitionBuilder: (child, animation) => FadeTransition(
+        opacity: animation,
+        child: child,
+      ),
+      child: _isLoading
+          ? const Scaffold(
+              key: ValueKey('admin-loading'),
+              backgroundColor: Color(0xFF090A0B),
+              body: Unit45LoadingWidget(),
+            )
+          : Scaffold(
+              key: const ValueKey('admin-content'),
+              backgroundColor: AdminTheme.bg,
+              body: SafeArea(
+                child: Align(
+                  alignment: Alignment.topCenter,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 520),
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        NativeTabSwitcher(
+                          tabIndex: _currentTab,
+                          child: _buildCurrentTab(),
+                        ),
+                        Positioned(
+                          left: 19,
+                          right: 19,
+                          bottom: 0,
+                          child: AdminFloatingDock(
+                            currentTab: _currentTab,
+                            onSelectTab: (idx) {
+                              setState(() {
+                                _currentTab = idx;
+                                if (idx == 3) {
+                                  _manageSection = null;
+                                }
+                              });
+                            },
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+    );
+  }
+
+  Widget _buildCurrentTab() {
+    switch (_currentTab) {
+      case 0:
+        return AdminHomeTab(onNavigate: _navigateToTab);
+      case 1:
+        return AdminMembersTab(initialFilter: _memberFilter);
+      case 2:
+        return const AdminFinanceTab();
+      case 3:
+        return AdminManageTab(
+          initialSection: _manageSection,
+          onBackToHome: () => _navigateToTab(0),
+        );
+      default:
+        return AdminHomeTab(onNavigate: _navigateToTab);
+    }
+  }
+}

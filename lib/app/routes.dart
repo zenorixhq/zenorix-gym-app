@@ -1,3 +1,4 @@
+import 'package:fitnessapp/features/admin/presentation/screens/admin_panel_screen.dart';
 import 'package:fitnessapp/features/auth/presentation/screens/login_screen.dart';
 import 'package:fitnessapp/features/auth/presentation/screens/signup_screen.dart';
 import 'package:fitnessapp/features/auth/services/auth_service.dart';
@@ -36,6 +37,7 @@ class AppRoutes {
   static const String signup = '/signup';
   static const String home = '/';
   static const String coachStudio = '/coach-studio';
+  static const String adminPanel = '/admin-panel';
   static const String workoutDetails = '/workout-details';
   static const String workoutSession = '/workout-session';
   static const String workoutCompleted = '/workout-completed';
@@ -121,6 +123,9 @@ class AppRoutes {
         path: coachStudio,
         fadeOnly: true,
         redirect: (context, state) {
+          if (AuthService.isAuthenticated && AuthService.isAdmin) {
+            return AppRoutes.adminPanel;
+          }
           if (AuthService.isAuthenticated && !AuthService.isTrainer) {
             return AppRoutes.home;
           }
@@ -129,6 +134,21 @@ class AppRoutes {
         builder: (context, state) {
           final initialTab = state.extra as int? ?? 0;
           return CoachStudioScreen(initialTab: initialTab);
+        },
+      ),
+      _buildRoute(
+        path: adminPanel,
+        fadeOnly: true,
+        builder: (context, state) {
+          if (state.extra is Map<String, dynamic>) {
+            final map = state.extra as Map<String, dynamic>;
+            return AdminPanelScreen(
+              initialTab: map['tab'] as int? ?? 0,
+              initialManageSection: map['section'] as String?,
+            );
+          }
+          final initialTab = state.extra as int? ?? 0;
+          return AdminPanelScreen(initialTab: initialTab);
         },
       ),
       _buildRoute(
@@ -144,6 +164,9 @@ class AppRoutes {
         path: '/',
         fadeOnly: true,
         redirect: (context, state) {
+          if (AuthService.isAuthenticated && AuthService.isAdmin) {
+            return AppRoutes.adminPanel;
+          }
           if (AuthService.isAuthenticated && AuthService.isTrainer) {
             return AppRoutes.coachStudio;
           }

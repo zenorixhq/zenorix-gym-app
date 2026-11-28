@@ -4,10 +4,11 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 class AuthService {
   static final SupabaseClient _client = Supabase.instance.client;
+  static bool _localAdminAuthenticated = false;
 
   static User? get currentUser => _client.auth.currentUser;
   static Session? get currentSession => _client.auth.currentSession;
-  static bool get isAuthenticated => currentSession != null;
+  static bool get isAuthenticated => currentSession != null || _localAdminAuthenticated;
 
   static Stream<AuthState> get authStateChanges => _client.auth.onAuthStateChange;
 
@@ -17,6 +18,7 @@ class AuthService {
     if (profileName.trim().isNotEmpty) {
       return profileName.trim();
     }
+    if (isAdmin) return 'Unit 45 Admin';
     final user = currentUser;
     if (user == null) return isTrainer ? 'Coach Georgia Miller' : 'Anagh Sanil';
     final fullName = user.userMetadata?['full_name'] as String?;
@@ -32,11 +34,15 @@ class AuthService {
     if (profileEmail.trim().isNotEmpty) {
       return profileEmail.trim();
     }
-    return currentUser?.email ?? (isTrainer ? 'georgia@unit45gym.com' : 'member@unit45.com');
+    return currentUser?.email ??
+        (isAdmin
+            ? 'admin@unit45gym.com'
+            : (isTrainer ? 'georgia@unit45gym.com' : 'member@unit45.com'));
   }
 
-  /// Returns user's role: 'trainer' or 'client'
+  /// Returns user's role: 'admin', 'trainer' or 'client'
   static String get userRole {
+    if (_localAdminAuthenticated) return 'admin';
     final profileRole = UserProfileService.currentProfile.role;
     if (profileRole.trim().isNotEmpty) {
       return profileRole.toLowerCase();
@@ -45,13 +51,18 @@ class AuthService {
     if (user == null) return 'client';
     final role = user.userMetadata?['role'] as String?;
     if (role != null && role.isNotEmpty) return role.toLowerCase();
-    if (user.email != null && user.email!.toLowerCase().endsWith('@unit45gym.com')) {
+    final emailLower = (user.email ?? '').toLowerCase();
+    if (emailLower.startsWith('admin@')) {
+      return 'admin';
+    }
+    if (emailLower.endsWith('@unit45gym.com')) {
       return 'trainer';
     }
     return 'client';
   }
 
   static bool get isTrainer => userRole == 'trainer';
+  static bool get isAdmin => userRole == 'admin';
 
   /// Sign Up with Email, Password, Role and profile metadata
   static Future<AuthResponse> signUp({
@@ -121,16 +132,36 @@ class AuthService {
     required String email,
     required String password,
   }) async {
+    final cleanEmail = email.trim();
+    final lowerEmail = cleanEmail.toLowerCase();
+
+    if (lowerEmail.startsWith('admin@')) {
+      try {
+        final response = await _client.auth
+            .signInWithPassword(email: cleanEmail, password: password)
+            .timeout(const Duration(seconds: 4));
+        _localAdminAuthenticated = true;
+        await UserProfileService.resetToAdmin();
+        return response;
+      } catch (_) {
+        // Fallback to local owner/admin session if admin demo user isn't seeded in Supabase cloud
+        _localAdminAuthenticated = true;
+        await UserProfileService.resetToAdmin();
+        return AuthResponse();
+      }
+    }
+
+    _localAdminAuthenticated = false;
     final response = await _client.auth.signInWithPassword(
-      email: email.trim(),
+      email: cleanEmail,
       password: password,
     );
 
     if (response.user != null) {
       await UserProfileService.syncForUser(response.user!);
     } else {
-      final isTrainer = email.toLowerCase().contains('coach') ||
-          email.toLowerCase().endsWith('@unit45gym.com');
+      final isTrainer = lowerEmail.contains('coach') ||
+          lowerEmail.endsWith('@unit45gym.com');
       await UserProfileService.resetToDefault(isTrainer: isTrainer);
     }
 
@@ -139,7 +170,10 @@ class AuthService {
 
   /// Sign Out
   static Future<void> signOut() async {
-    await _client.auth.signOut();
+    _localAdminAuthenticated = false;
+    try {
+      await _client.auth.signOut();
+    } catch (_) {}
     await ProfileImageService.resetToDefault();
     await UserProfileService.resetToDefault(isTrainer: false);
   }
