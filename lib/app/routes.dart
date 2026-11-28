@@ -29,7 +29,6 @@ import 'package:fitnessapp/features/workout/presentation/screens/workout_details
 import 'package:fitnessapp/features/workout/presentation/screens/workout_library_screen.dart';
 import 'package:fitnessapp/features/workout/presentation/screens/workout_session_screen.dart';
 import 'package:fitnessapp/shared/layout/main_screen.dart';
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -61,8 +60,7 @@ class AppRoutes {
   static final GlobalKey<NavigatorState> rootNavigatorKey =
       GlobalKey<NavigatorState>(debugLabel: 'rootNavigator');
 
-  /// Smooth native push/pop transition used strictly on mobile app builds (!kIsWeb).
-  /// On web (kIsWeb), routes continue using standard default page rendering.
+  /// Smooth page-to-page push/pop transition used across all platforms.
   static GoRoute _buildRoute({
     required String path,
     String? Function(BuildContext, GoRouterState)? redirect,
@@ -72,41 +70,41 @@ class AppRoutes {
     return GoRoute(
       path: path,
       redirect: redirect,
-      builder: kIsWeb ? builder : null,
-      pageBuilder: kIsWeb
-          ? null
-          : (context, state) {
-              return CustomTransitionPage<void>(
-                key: state.pageKey,
-                child: builder(context, state),
-                transitionDuration: Duration(milliseconds: fadeOnly ? 450 : 300),
-                reverseTransitionDuration: const Duration(milliseconds: 260),
-                transitionsBuilder:
-                    (context, animation, secondaryAnimation, child) {
-                  final curved = CurvedAnimation(
-                    parent: animation,
-                    curve: Curves.easeOutCubic,
-                    reverseCurve: Curves.easeInCubic,
-                  );
-                  if (fadeOnly) {
-                    return FadeTransition(
-                      opacity: Tween<double>(begin: 0.0, end: 1.0).animate(curved),
-                      child: child,
-                    );
-                  }
-                  return FadeTransition(
-                    opacity: Tween<double>(begin: 0.0, end: 1.0).animate(curved),
-                    child: SlideTransition(
-                      position: Tween<Offset>(
-                        begin: const Offset(0.08, 0.0),
-                        end: Offset.zero,
-                      ).animate(curved),
-                      child: child,
-                    ),
-                  );
-                },
+      pageBuilder: (context, state) {
+        return CustomTransitionPage<void>(
+          key: state.pageKey,
+          child: builder(context, state),
+          transitionDuration: Duration(milliseconds: fadeOnly ? 420 : 300),
+          reverseTransitionDuration: const Duration(milliseconds: 260),
+          transitionsBuilder:
+              (context, animation, secondaryAnimation, child) {
+            final curved = CurvedAnimation(
+              parent: animation,
+              curve: Curves.easeOutCubic,
+              reverseCurve: Curves.easeInCubic,
+            );
+            if (fadeOnly) {
+              return FadeTransition(
+                opacity: Tween<double>(begin: 0.0, end: 1.0).animate(curved),
+                child: child,
               );
-            },
+            }
+            return FadeTransition(
+              opacity: Tween<double>(begin: 0.0, end: 1.0).animate(curved),
+              child: SlideTransition(
+                position: Tween<Offset>(
+                  begin: const Offset(0.08, 0.0),
+                  end: Offset.zero,
+                ).animate(curved),
+                child: ScaleTransition(
+                  scale: Tween<double>(begin: 0.985, end: 1.0).animate(curved),
+                  child: child,
+                ),
+              ),
+            );
+          },
+        );
+      },
     );
   }
 

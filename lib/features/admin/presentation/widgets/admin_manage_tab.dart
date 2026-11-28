@@ -57,32 +57,64 @@ class _AdminManageTabState extends State<AdminManageTab> {
 
   @override
   Widget build(BuildContext context) {
+    final Widget page;
     switch (_activeSection) {
       case 'community':
-        return _buildCommunitySubPage();
+        page = _buildCommunitySubPage();
+        break;
       case 'staff':
-        return _buildStaffSubPage();
+        page = _buildStaffSubPage();
+        break;
       case 'operations':
-        return _buildOperationsSubPage();
+        page = _buildOperationsSubPage();
+        break;
       case 'inventory':
-        return _buildInventorySubPage();
+        page = _buildInventorySubPage();
+        break;
       case 'suppliers':
-        return _buildSuppliersSubPage();
+        page = _buildSuppliersSubPage();
+        break;
       case 'marketing':
-        return _buildMarketingSubPage();
+        page = _buildMarketingSubPage();
+        break;
       case 'offers':
-        return _buildOffersSubPage();
+        page = _buildOffersSubPage();
+        break;
       case 'retention':
-        return _buildRetentionSubPage();
+        page = _buildRetentionSubPage();
+        break;
       case 'analytics':
-        return _buildAnalyticsSubPage();
+        page = _buildAnalyticsSubPage();
+        break;
       case 'classes':
-        return _buildClassesSubPage();
+        page = _buildClassesSubPage();
+        break;
       case 'attendance':
-        return _buildAttendanceSubPage();
+        page = _buildAttendanceSubPage();
+        break;
       default:
-        return _buildManageHub();
+        page = _buildManageHub();
     }
+
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 260),
+      switchInCurve: Curves.easeOutCubic,
+      switchOutCurve: Curves.easeInCubic,
+      transitionBuilder: (child, animation) => FadeTransition(
+        opacity: animation,
+        child: SlideTransition(
+          position: Tween<Offset>(
+            begin: const Offset(0.05, 0.0),
+            end: Offset.zero,
+          ).animate(animation),
+          child: child,
+        ),
+      ),
+      child: KeyedSubtree(
+        key: ValueKey<String>(_activeSection ?? 'hub'),
+        child: page,
+      ),
+    );
   }
 
   // ==================== MANAGE HUB ====================

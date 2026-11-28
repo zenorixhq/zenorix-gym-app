@@ -64,16 +64,49 @@ class _AdminMembersTabState extends State<AdminMembersTab> {
     return ValueListenableBuilder<List<AdminMemberRecord>>(
       valueListenable: AdminService.membersNotifier,
       builder: (context, members, _) {
+        final String viewKey;
+        final Widget viewWidget;
         if (_selectedMemberId != null) {
           final member = members.firstWhere(
             (m) => m.id == _selectedMemberId,
             orElse: () => members.first,
           );
           if (_isRenewing) {
-            return _buildRenewView(member);
+            viewKey = 'renew_${member.id}';
+            viewWidget = _buildRenewView(member);
+          } else {
+            viewKey = 'profile_${member.id}';
+            viewWidget = _buildMemberProfileView(member);
           }
-          return _buildMemberProfileView(member);
+        } else {
+          viewKey = 'list';
+          viewWidget = _buildDirectoryView(members);
         }
+
+        return AnimatedSwitcher(
+          duration: const Duration(milliseconds: 260),
+          switchInCurve: Curves.easeOutCubic,
+          switchOutCurve: Curves.easeInCubic,
+          transitionBuilder: (child, animation) => FadeTransition(
+            opacity: animation,
+            child: SlideTransition(
+              position: Tween<Offset>(
+                begin: const Offset(0.05, 0.0),
+                end: Offset.zero,
+              ).animate(animation),
+              child: child,
+            ),
+          ),
+          child: KeyedSubtree(
+            key: ValueKey<String>(viewKey),
+            child: viewWidget,
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildDirectoryView(List<AdminMemberRecord> members) {
 
         final query = _searchCtrl.text.trim().toLowerCase();
         final filtered = members.where((m) {
@@ -376,8 +409,6 @@ class _AdminMembersTabState extends State<AdminMembersTab> {
             ],
           ),
         );
-      },
-    );
   }
 
   Widget _buildMemberProfileView(AdminMemberRecord member) {

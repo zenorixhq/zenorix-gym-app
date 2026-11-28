@@ -40,9 +40,11 @@ class _NativeIndexedTabTransitionState extends State<NativeIndexedTabTransition>
   @override
   void didUpdateWidget(NativeIndexedTabTransition oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (!kIsWeb && widget.currentIndex != oldWidget.currentIndex) {
+    if (widget.currentIndex != oldWidget.currentIndex) {
       _direction = widget.currentIndex >= oldWidget.currentIndex ? 1 : -1;
-      HapticFeedback.selectionClick();
+      if (!kIsWeb) {
+        HapticFeedback.selectionClick();
+      }
       _controller.forward(from: 0.0);
     }
   }
@@ -55,8 +57,6 @@ class _NativeIndexedTabTransitionState extends State<NativeIndexedTabTransition>
 
   @override
   Widget build(BuildContext context) {
-    if (kIsWeb) return widget.child;
-
     final curved = CurvedAnimation(
       parent: _controller,
       curve: Curves.easeOutCubic,
@@ -66,7 +66,7 @@ class _NativeIndexedTabTransitionState extends State<NativeIndexedTabTransition>
       opacity: Tween<double>(begin: 0.25, end: 1.0).animate(curved),
       child: SlideTransition(
         position: Tween<Offset>(
-          begin: Offset(0.055 * _direction, 0.0),
+          begin: Offset(0.06 * _direction, 0.0),
           end: Offset.zero,
         ).animate(curved),
         child: ScaleTransition(
@@ -122,8 +122,6 @@ class _NativeTabSwitcherState extends State<NativeTabSwitcher> {
 
   @override
   Widget build(BuildContext context) {
-    if (kIsWeb) return widget.child;
-
     return AnimatedSwitcher(
       duration: widget.duration,
       switchInCurve: Curves.easeOutCubic,
