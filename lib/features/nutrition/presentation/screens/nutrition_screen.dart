@@ -3,6 +3,9 @@ import 'package:fitnessapp/app/theme/app_spacing.dart';
 import 'package:fitnessapp/app/theme/app_typography.dart';
 import 'package:fitnessapp/app/routes.dart';
 import 'package:fitnessapp/features/badges/services/achievement_notification_service.dart';
+import 'package:fitnessapp/features/inbody/models/inbody_record.dart';
+import 'package:fitnessapp/features/inbody/presentation/widgets/edit_goal_physique_dialog.dart';
+import 'package:fitnessapp/features/inbody/services/inbody_service.dart';
 import 'package:fitnessapp/features/nutrition/presentation/widgets/suggested_food_section.dart';
 import 'package:fitnessapp/features/nutrition/presentation/widgets/water_intake_card.dart';
 import 'package:fitnessapp/features/nutrition/services/nutrition_service.dart';
@@ -99,12 +102,21 @@ class _NutritionScreenState extends State<NutritionScreen> {
                       fontFamily: "ClashDisplay",
                     ),
                   ),
-                  const IconTextBadge(
-                    text: '12 week',
-                    backgroundColor: AppColors.white,
-                    borderColor: AppColors.divider,
-                    icon: HugeIcons.strokeRoundedStarCircle,
-                    iconColor: AppColors.purpleDark,
+                  ValueListenableBuilder<InBodyRecord>(
+                    valueListenable: InbodyService.latestRecordNotifier,
+                    builder: (_, record, _) {
+                      final weeks = record.targetWeeks;
+                      return GestureDetector(
+                        onTap: () => EditGoalPhysiqueDialog.show(context),
+                        child: IconTextBadge(
+                          text: '$weeks week',
+                          backgroundColor: AppColors.white,
+                          borderColor: AppColors.divider,
+                          icon: HugeIcons.strokeRoundedStarCircle,
+                          iconColor: AppColors.purpleDark,
+                        ),
+                      );
+                    },
                   ),
                 ],
               ),

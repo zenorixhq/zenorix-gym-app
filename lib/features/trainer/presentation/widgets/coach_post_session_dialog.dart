@@ -1,5 +1,6 @@
 import 'package:fitnessapp/app/theme/app_radii.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
+import 'package:fitnessapp/features/admin/services/admin_service.dart';
 import 'package:fitnessapp/features/trainer/data/gym_classes_data.dart';
 import 'package:fitnessapp/features/trainer/services/gym_classes_service.dart';
 import 'package:flutter/material.dart';
@@ -39,6 +40,7 @@ class _CoachPostSessionDialogState extends State<CoachPostSessionDialog> {
   int _maxCapacity = 15;
   String? _errorMsg;
   bool _isPosting = false;
+  late String _selectedTrainer;
 
   final List<String> _categories = [
     'Strength',
@@ -51,6 +53,30 @@ class _CoachPostSessionDialogState extends State<CoachPostSessionDialog> {
 
   final List<int> _durations = [30, 45, 60, 75, 90];
   final List<String> _intensities = ['Moderate', 'High', 'Very high'];
+
+  /// Returns the list of trainer names from admin staff (Trainer role only),
+  /// always including 'Georgia Miller' as a fallback.
+  List<String> get _trainerNames {
+    final staff = AdminService.staffNotifier.value;
+    final trainers = staff
+        .where((s) => s.role.toLowerCase() == 'trainer')
+        .map((s) => s.name)
+        .toList();
+    if (!trainers.contains('Georgia Miller')) {
+      trainers.insert(0, 'Georgia Miller');
+    }
+    return trainers;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    // Initialise _selectedTrainer to the passed-in name, or first available trainer
+    final names = _trainerNames;
+    _selectedTrainer = names.contains(widget.trainerName)
+        ? widget.trainerName
+        : (names.isNotEmpty ? names.first : 'Georgia Miller');
+  }
 
   @override
   void dispose() {
@@ -144,7 +170,7 @@ class _CoachPostSessionDialogState extends State<CoachPostSessionDialog> {
     final time = _formatTimeLabel(_selectedTime);
     final dateIso = _formatDateIso(_selectedDate);
     final description = _descController.text.trim().isEmpty
-        ? 'High energy training session coached by ${widget.trainerName}.'
+        ? 'High energy training session coached by $_selectedTrainer.'
         : _descController.text.trim();
 
     setState(() {
@@ -155,7 +181,7 @@ class _CoachPostSessionDialogState extends State<CoachPostSessionDialog> {
     final newClass = GymClassItem(
       id: 'session_${DateTime.now().millisecondsSinceEpoch}',
       title: title,
-      instructor: widget.trainerName,
+      instructor: _selectedTrainer,
       category: _selectedCategory == 'PT' ? 'PT' : 'Class',
       categoryTag: _selectedCategory,
       time: time,
@@ -186,12 +212,14 @@ class _CoachPostSessionDialogState extends State<CoachPostSessionDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final trainers = _trainerNames;
+
     return Dialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
       backgroundColor: Colors.white,
       insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 520, maxHeight: 720),
+        constraints: const BoxConstraints(maxWidth: 520, maxHeight: 760),
         child: Padding(
           padding: const EdgeInsets.all(AppSpacing.xl),
           child: Column(
@@ -206,7 +234,7 @@ class _CoachPostSessionDialogState extends State<CoachPostSessionDialog> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'COACH STUDIO · ${widget.trainerName.toUpperCase()}',
+                          'COACH STUDIO · ${_selectedTrainer.toUpperCase()}',
                           style: const TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w700,
@@ -241,6 +269,54 @@ class _CoachPostSessionDialogState extends State<CoachPostSessionDialog> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      // ── Trainer selector ──────────────────────────────
+                      const Text(
+                        'ASSIGN TRAINER',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF64748B),
+                          letterSpacing: 0.6,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF8FAFC),
+                          borderRadius: BorderRadius.circular(AppRadii.md),
+                          border: Border.all(color: const Color(0xFFE2E8F0)),
+                        ),
+                        child: DropdownButtonHideUnderline(
+                          child: DropdownButton<String>(
+                            value: trainers.contains(_selectedTrainer)
+                                ? _selectedTrainer
+                                : trainers.first,
+                            isExpanded: true,
+                            items: trainers.map((name) {
+                              return DropdownMenuItem(
+                                value: name,
+                                child: Row(
+                                  children: [
+                                    const Icon(Icons.sports_gymnastics_rounded,
+                                        size: 15, color: Color(0xFF7C3AED)),
+                                    const SizedBox(width: 8),
+                                    Text(name,
+                                        style: const TextStyle(
+                                            fontSize: 14,
+                                            fontWeight: FontWeight.w600)),
+                                  ],
+                                ),
+                              );
+                            }).toList(),
+                            onChanged: (val) {
+                              if (val != null) setState(() => _selectedTrainer = val);
+                            },
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+
                       // Session Title
                       const Text(
                         'SESSION TITLE',
@@ -268,7 +344,7 @@ class _CoachPostSessionDialogState extends State<CoachPostSessionDialog> {
                       ),
                       const SizedBox(height: 14),
 
-                      // Date & Time Picker Row (Calendar + Clock)
+                      // Date & Time Picker Row
                       Row(
                         children: [
                           Expanded(

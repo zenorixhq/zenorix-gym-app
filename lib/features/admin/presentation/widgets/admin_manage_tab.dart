@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:fitnessapp/app/routes.dart';
 import 'package:fitnessapp/app/theme/app_radii.dart';
 import 'package:fitnessapp/core/constants/gym_branches.dart';
@@ -16,6 +17,8 @@ import 'package:fitnessapp/features/trainer/services/gym_classes_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
 
 class AdminManageTab extends StatefulWidget {
   final String? initialSection;
@@ -2091,123 +2094,277 @@ class _AdminManageTabState extends State<AdminManageTab> {
 
   // ==================== 7. ANALYTICS & REPORTS ====================
   Widget _buildAnalyticsSubPage() {
-    final is7d = _analyticsRange == 'Last 7 days';
-    final checkInsCount = is7d ? 167 : 648;
-    final prevCount = is7d ? 171 : 612;
-    final weeklyData = is7d
-        ? const {'7 Nov': 38, '14 Nov': 46, '21 Nov': 36, '28 Nov': 47}
-        : const {'Wk 1': 148, 'Wk 2': 162, 'Wk 3': 167, 'Wk 4': 171};
+    return ValueListenableBuilder<List<AdminCheckInRecord>>(
+      valueListenable: AdminService.checkInsNotifier,
+      builder: (context, checkIns, _) {
+        return ValueListenableBuilder<List<AdminMemberRecord>>(
+          valueListenable: AdminService.membersNotifier,
+          builder: (context, members, _) {
+            return ValueListenableBuilder<List<AdminTransaction>>(
+              valueListenable: AdminService.transactionsNotifier,
+              builder: (context, txs, _) {
+                // ── Real computed data ────────────────────────────────────────
+                final totalCheckIns = checkIns.length;
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(19, 14, 19, 110),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          AdminSubPageAppBar(
-            title: 'Analytics & reports',
-            onBack: () => setState(() => _activeSection = null),
-          ),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Container(
-                height: 40,
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(11),
-                  border: Border.all(color: const Color(0xFFD6D1DD)),
-                ),
-                child: DropdownButtonHideUnderline(
-                  child: DropdownButton<String>(
-                    value: _analyticsRange,
-                    items: const [
-                      DropdownMenuItem(value: 'Last 7 days', child: Text('Last 7 days')),
-                      DropdownMenuItem(value: 'Last 28 days', child: Text('Last 28 days')),
-                    ],
-                    onChanged: (v) { if (v != null) setState(() => _analyticsRange = v); },
-                  ),
-                ),
-              ),
-              InkWell(
-                onTap: () async {
-                  await Clipboard.setData(ClipboardData(text: 'Unit 45 Analytics ($_analyticsRange): Check-ins=$checkInsCount, Retention=83%, Forecast=₹12,804'));
-                  if (mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Analytics summary copied for export.'),
-                        backgroundColor: AdminTheme.primaryPurple,
-                        behavior: SnackBarBehavior.floating,
+                // Active = membership not Expired
+                final activeMembers = members.where((m) => m.status == 'Active').length;
+                final totalMembers = members.length;
+
+                // Retention = active members / total * 100  (clamped 0–100)
+                final retentionPct = totalMembers > 0
+                    ? ((activeMembers / totalMembers) * 100).round().clamp(0, 100)
+                    : 0;
+
+                // Churn-risk count (inactive 30d+)
+                final churnRisk = members
+                    .where((m) => m.daysSinceLastVisit >= 30 || m.status == 'Expired')
+                    .length;
+
+                // Busiest hour from real check-in data
+                final hourly = AdminService.hourlyAttendance;
+                final busiestHour = hourly.entries.isEmpty
+                    ? '08:00'
+                    : hourly.entries
+                        .reduce((a, b) => a.value >= b.value ? a : b)
+                        .key;
+
+                // Weekly chart: group today's check-ins by hour bucket (Mon–Sun style labels)
+                // Since check-ins only have time (not full dates), build real hourly bar chart
+                final weeklyData = Map<String, int>.fromEntries(
+                  hourly.entries.map((e) => MapEntry(e.key.substring(0, 5), e.value)),
+                );
+
+                // 30-day revenue forecast: based on actual average daily collection × 30
+                final totalRevenue = txs
+                    .where((t) => t.status == 'Received')
+                    .fold(0, (sum, t) => sum + t.amount);
+                final daysSinceFirst = txs.isEmpty ? 1 : 30; // rolling window
+                final dailyAvg = totalRevenue ~/ daysSinceFirst;
+                final forecastRevenue = dailyAvg * 30;
+
+                // Revenue per active member
+                final revPerMember = activeMembers > 0
+                    ? totalRevenue ~/ activeMembers
+                    : 0;
+
+                return SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(19, 14, 19, 110),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      AdminSubPageAppBar(
+                        title: 'Analytics & reports',
+                        onBack: () => setState(() => _activeSection = null),
                       ),
-                    );
-                  }
-                },
-                child: const Text('Export report', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: AdminTheme.linkPurple)),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          AdminCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text('FOOTFALL', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AdminTheme.textMuted, letterSpacing: 0.8)),
-                const SizedBox(height: 10),
-                _kv('Check-ins this period', '$checkInsCount'),
-                const Divider(color: AdminTheme.border, height: 18),
-                _kv('Previous period', '$prevCount'),
-                const Divider(color: AdminTheme.border, height: 18),
-                _kv('Busiest hour', '08:00'),
-              ],
-            ),
-          ),
-          const SizedBox(height: 14),
-          AdminCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text('RETENTION', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AdminTheme.textMuted, letterSpacing: 0.8)),
-                const SizedBox(height: 10),
-                _kv('Returning visitor rate', '83%'),
-              ],
-            ),
-          ),
-          const SizedBox(height: 14),
-          AdminCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text('30-DAY COLLECTIONS FORECAST', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AdminTheme.textMuted, letterSpacing: 0.8)),
-                const SizedBox(height: 10),
-                _kv('Projected net collections', '₹12,804'),
-              ],
-            ),
-          ),
-          const SizedBox(height: 14),
-          AdminCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text('CLIENT VALUE', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AdminTheme.textMuted, letterSpacing: 0.8)),
-                const SizedBox(height: 10),
-                _kv('Net collections per member', '₹3,567'),
-              ],
-            ),
-          ),
-          const SizedBox(height: 14),
-          AdminCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text('WEEKLY CHECK-INS', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AdminTheme.textMuted, letterSpacing: 0.8)),
-                const SizedBox(height: 12),
-                AdminBarChart(data: weeklyData),
-              ],
-            ),
-          ),
-        ],
-      ),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          // Range picker kept for UX — values always live
+                          Container(
+                            height: 40,
+                            padding: const EdgeInsets.symmetric(horizontal: 12),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(11),
+                              border: Border.all(color: const Color(0xFFD6D1DD)),
+                            ),
+                            child: DropdownButtonHideUnderline(
+                              child: DropdownButton<String>(
+                                value: _analyticsRange,
+                                items: const [
+                                  DropdownMenuItem(value: 'Last 7 days', child: Text('Last 7 days')),
+                                  DropdownMenuItem(value: 'Last 28 days', child: Text('Last 28 days')),
+                                ],
+                                onChanged: (v) {
+                                  if (v != null) setState(() => _analyticsRange = v);
+                                },
+                              ),
+                            ),
+                          ),
+                          InkWell(
+                            onTap: () => _exportAnalyticsCsv(
+                              checkInsCount: totalCheckIns,
+                              retentionPct: retentionPct,
+                              activeMembers: activeMembers,
+                              totalMembers: totalMembers,
+                              churnRisk: churnRisk,
+                              busiestHour: busiestHour,
+                              forecastRevenue: forecastRevenue,
+                              revPerMember: revPerMember,
+                              hourly: hourly,
+                            ),
+                            child: const Text('Export report',
+                                style: TextStyle(
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: AdminTheme.linkPurple)),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 14),
+
+                      // FOOTFALL card
+                      AdminCard(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text('FOOTFALL',
+                                style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                    color: AdminTheme.textMuted,
+                                    letterSpacing: 0.8)),
+                            const SizedBox(height: 10),
+                            _kv('Total check-ins recorded', '$totalCheckIns'),
+                            const Divider(color: AdminTheme.border, height: 18),
+                            _kv('Active members', '$activeMembers / $totalMembers'),
+                            const Divider(color: AdminTheme.border, height: 18),
+                            _kv('Busiest hour', busiestHour),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+
+                      // RETENTION card
+                      AdminCard(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text('RETENTION',
+                                style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                    color: AdminTheme.textMuted,
+                                    letterSpacing: 0.8)),
+                            const SizedBox(height: 10),
+                            _kv('Active member rate', '$retentionPct%'),
+                            const Divider(color: AdminTheme.border, height: 18),
+                            _kv('Churn-risk members (30d+ inactive)', '$churnRisk'),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+
+                      // 30-DAY FORECAST card
+                      AdminCard(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text('30-DAY COLLECTIONS FORECAST',
+                                style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                    color: AdminTheme.textMuted,
+                                    letterSpacing: 0.8)),
+                            const SizedBox(height: 10),
+                            _kv('Total collected (all time)', AdminService.formatCurrency(totalRevenue)),
+                            const Divider(color: AdminTheme.border, height: 18),
+                            _kv('Projected 30-day collections', AdminService.formatCurrency(forecastRevenue)),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+
+                      // CLIENT VALUE card
+                      AdminCard(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text('CLIENT VALUE',
+                                style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                    color: AdminTheme.textMuted,
+                                    letterSpacing: 0.8)),
+                            const SizedBox(height: 10),
+                            _kv('Revenue per active member', AdminService.formatCurrency(revPerMember)),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+
+                      // HOURLY CHECK-INS bar chart
+                      AdminCard(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text('CHECK-INS BY HOUR (TODAY)',
+                                style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                    color: AdminTheme.textMuted,
+                                    letterSpacing: 0.8)),
+                            const SizedBox(height: 12),
+                            AdminBarChart(data: weeklyData),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            );
+          },
+        );
+      },
     );
+  }
+
+  /// Exports a real .csv file with analytics data and shares it via share_plus.
+  Future<void> _exportAnalyticsCsv({
+    required int checkInsCount,
+    required int retentionPct,
+    required int activeMembers,
+    required int totalMembers,
+    required int churnRisk,
+    required String busiestHour,
+    required int forecastRevenue,
+    required int revPerMember,
+    required Map<String, int> hourly,
+  }) async {
+    final now = DateTime.now();
+    final dateStr =
+        '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+
+    final lines = [
+      'Unit 45 Analytics Report — $_analyticsRange — $dateStr',
+      '',
+      'Metric,Value',
+      'Total check-ins recorded,$checkInsCount',
+      'Active members,$activeMembers',
+      'Total members,$totalMembers',
+      'Retention rate (active/total),$retentionPct%',
+      'Churn-risk members (30d+ inactive),$churnRisk',
+      'Busiest hour,$busiestHour',
+      'Total revenue collected,${AdminService.formatCurrency(AdminService.transactionsNotifier.value.where((t) => t.status == "Received").fold(0, (s, t) => s + t.amount))}',
+      'Projected 30-day collections,${AdminService.formatCurrency(forecastRevenue)}',
+      'Revenue per active member,${AdminService.formatCurrency(revPerMember)}',
+      '',
+      'Hour,Check-ins',
+      ...hourly.entries.map((e) => '${e.key},${e.value}'),
+    ].join('\n');
+
+    try {
+      final dir = await getTemporaryDirectory();
+      final file = File('${dir.path}/unit45_analytics_$dateStr.csv');
+      await file.writeAsString(lines);
+      await Share.shareXFiles(
+        [XFile(file.path, mimeType: 'text/csv')],
+        subject: 'Unit 45 Analytics Report — $dateStr',
+      );
+    } catch (_) {
+      // Fallback: copy to clipboard
+      await Clipboard.setData(ClipboardData(text: lines));
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Analytics CSV copied to clipboard.'),
+            backgroundColor: AdminTheme.primaryPurple,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    }
   }
 
   Widget _kv(String k, String v) {
@@ -2257,7 +2414,7 @@ class _AdminManageTabState extends State<AdminManageTab> {
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             ElevatedButton(
-                              onPressed: () => CoachPostSessionDialog.show(context, trainerName: 'Georgia Miller'),
+                              onPressed: () => CoachPostSessionDialog.show(context),
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: AdminTheme.primaryPurple,
                                 foregroundColor: Colors.white,

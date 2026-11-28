@@ -1,9 +1,12 @@
+import 'dart:io';
 import 'package:fitnessapp/app/theme/app_radii.dart';
 import 'package:fitnessapp/features/admin/models/admin_models.dart';
 import 'package:fitnessapp/features/admin/presentation/widgets/admin_ui_components.dart';
 import 'package:fitnessapp/features/admin/services/admin_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
 
 class AdminFinanceTab extends StatefulWidget {
   const AdminFinanceTab({super.key});
@@ -164,9 +167,22 @@ class _AdminFinanceTabState extends State<AdminFinanceTab> {
   void _showExportDialog() {
     final bySource = AdminService.revenueBySource;
     final txs = AdminService.transactionsNotifier.value;
+    final now = DateTime.now();
+    final dateStr =
+        '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+
     final csvLines = [
+      'Unit 45 Finance Report — $dateStr',
+      '',
       'Invoice,Member,Source,Timestamp,Status,Amount',
-      ...txs.map((t) => '${t.invoiceNumber},${t.memberName},${t.source},${t.displayTimestamp},${t.status},${t.amount}'),
+      ...txs.map((t) =>
+          '${t.invoiceNumber},${t.memberName},${t.source},${t.displayTimestamp},${t.status},${t.amount}'),
+      '',
+      'Revenue by source,,,,',
+      'Membership,${bySource['Membership'] ?? 0}',
+      'PT,${bySource['PT'] ?? 0}',
+      'Classes,${bySource['Classes'] ?? 0}',
+      'Store,${bySource['Store'] ?? 0}',
     ].join('\n');
 
     showAdminModal(
@@ -217,25 +233,18 @@ class _AdminFinanceTabState extends State<AdminFinanceTab> {
               const SizedBox(width: 8),
               ElevatedButton.icon(
                 onPressed: () async {
-                  await Clipboard.setData(ClipboardData(text: csvLines));
-                  if (ctx.mounted) {
-                    Navigator.pop(ctx);
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Financial CSV copied to clipboard.'),
-                        backgroundColor: AdminTheme.primaryPurple,
-                        behavior: SnackBarBehavior.floating,
-                      ),
-                    );
-                  }
+                  Navigator.pop(ctx);
+                  await _downloadFinanceCsv(csvLines, dateStr);
                 },
-                icon: const Icon(Icons.copy_rounded, size: 15),
-                label: const Text('Copy CSV', style: TextStyle(fontFamily: 'ClashDisplay')),
+                icon: const Icon(Icons.download_rounded, size: 15),
+                label: const Text('Download CSV',
+                    style: TextStyle(fontFamily: 'ClashDisplay')),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AdminTheme.primaryPurple,
                   foregroundColor: Colors.white,
                   elevation: 0,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadii.full)),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(AppRadii.full)),
                 ),
               ),
             ],
@@ -243,6 +252,30 @@ class _AdminFinanceTabState extends State<AdminFinanceTab> {
         ],
       ),
     );
+  }
+
+  Future<void> _downloadFinanceCsv(String csvLines, String dateStr) async {
+    try {
+      final dir = await getTemporaryDirectory();
+      final file = File('${dir.path}/unit45_finance_$dateStr.csv');
+      await file.writeAsString(csvLines);
+      await Share.shareXFiles(
+        [XFile(file.path, mimeType: 'text/csv')],
+        subject: 'Unit 45 Finance Report — $dateStr',
+      );
+    } catch (_) {
+      // Fallback: clipboard
+      await Clipboard.setData(ClipboardData(text: csvLines));
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Financial CSV copied to clipboard.'),
+            backgroundColor: AdminTheme.primaryPurple,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    }
   }
 
   @override
