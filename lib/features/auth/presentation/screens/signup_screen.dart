@@ -4,6 +4,7 @@ import 'package:fitnessapp/app/theme/app_colors.dart';
 import 'package:fitnessapp/app/theme/app_radii.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
 import 'package:fitnessapp/app/theme/app_typography.dart';
+import 'package:fitnessapp/features/admin/services/admin_service.dart';
 import 'package:fitnessapp/features/auth/services/auth_service.dart';
 import 'package:fitnessapp/features/profile/presentation/widgets/avatar_upload_modal.dart';
 import 'package:fitnessapp/features/profile/services/profile_image_service.dart';
@@ -34,13 +35,14 @@ class _SignUpScreenState extends State<SignUpScreen> {
   final _gymBranchController =
       TextEditingController(text: 'Unit45 Fitness Academy • Kochi');
 
-  String _selectedRole = 'client'; // 'client' or 'trainer'
+  String _selectedRole = 'client'; // auto-detected from invited emails
   String _selectedIdType = 'Passport';
   String? _docFrontBase64;
   String? _selfieBase64;
   bool _enableKyc = false;
   bool _obscurePassword = true;
   bool _isLoading = false;
+  bool _trainerDetected = false; // true when email matches admin invite list
 
   final List<String> _idTypes = [
     'Passport',
@@ -52,6 +54,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
   @override
   void dispose() {
     _nameController.dispose();
+    _emailController.removeListener(_onEmailChanged);
     _emailController.dispose();
     _passwordController.dispose();
     _confirmPasswordController.dispose();
@@ -60,6 +63,27 @@ class _SignUpScreenState extends State<SignUpScreen> {
     _specializationController.dispose();
     _gymBranchController.dispose();
     super.dispose();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _emailController.addListener(_onEmailChanged);
+  }
+
+  /// Auto-detect trainer role when user types an invited trainer email
+  void _onEmailChanged() {
+    final isInvited = AdminService.isInvitedTrainerEmail(_emailController.text);
+    if (isInvited != _trainerDetected) {
+      setState(() {
+        _trainerDetected = isInvited;
+        if (isInvited) {
+          _selectedRole = 'trainer';
+        } else {
+          _selectedRole = 'client';
+        }
+      });
+    }
   }
 
   Future<void> _pickKycDoc({bool fromCamera = false}) async {
@@ -84,7 +108,9 @@ class _SignUpScreenState extends State<SignUpScreen> {
     setState(() => _isLoading = true);
 
     try {
-      final isTrainer = _selectedRole == 'trainer';
+      // AuthService.signUp auto-detects trainer role from invited emails
+      final isTrainer = _selectedRole == 'trainer' ||
+          AdminService.isInvitedTrainerEmail(_emailController.text);
       final response = await AuthService.signUp(
         email: _emailController.text,
         password: _passwordController.text,
@@ -268,113 +294,62 @@ class _SignUpScreenState extends State<SignUpScreen> {
                   ),
                   const SizedBox(height: 20),
 
-                  // Role Selector
-                  Container(
-                    height: 46,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFE2E8F0).withValues(alpha: 0.6),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    padding: const EdgeInsets.all(4),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: GestureDetector(
-                            onTap: () => setState(() => _selectedRole = 'client'),
-                            child: Container(
-                              decoration: BoxDecoration(
-                                color: _selectedRole == 'client'
-                                    ? Colors.white
-                                    : Colors.transparent,
-                                borderRadius: BorderRadius.circular(9),
-                                boxShadow: _selectedRole == 'client'
-                                    ? [
-                                        BoxShadow(
-                                          color: Colors.black.withValues(alpha: 0.06),
-                                          blurRadius: 4,
-                                          offset: const Offset(0, 1),
-                                        ),
-                                      ]
-                                    : null,
-                              ),
-                              alignment: Alignment.center,
-                              child: Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Icon(
-                                    Icons.person_rounded,
-                                    size: 16,
-                                    color: _selectedRole == 'client'
-                                        ? const Color(0xFF7A4DF2)
-                                        : const Color(0xFF64748B),
+                  // Auto-detected trainer banner
+                  if (_trainerDetected) ...[
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                      margin: const EdgeInsets.only(bottom: 16),
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          colors: [Color(0xFF251738), Color(0xFF3A1F5E)],
+                        ),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: const Color(0xFFD4B151), width: 1.2),
+                        boxShadow: [
+                          BoxShadow(
+                            color: const Color(0xFFD4B151).withValues(alpha: 0.15),
+                            blurRadius: 8,
+                            offset: const Offset(0, 2),
+                          ),
+                        ],
+                      ),
+                      child: Row(
+                        children: [
+                          const HugeIcon(
+                            icon: HugeIcons.strokeRoundedCrown,
+                            size: 20,
+                            color: Color(0xFFD4B151),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text(
+                                  'Trainer Account Recognized',
+                                  style: TextStyle(
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: Color(0xFFFAF7EE),
+                                    fontFamily: 'ClashDisplay',
                                   ),
-                                  const SizedBox(width: 6),
-                                  Text(
-                                    'Member',
-                                    style: TextStyle(
-                                      fontFamily: 'ClashDisplay',
-                                      fontWeight: FontWeight.w700,
-                                      fontSize: 13,
-                                      color: _selectedRole == 'client'
-                                          ? const Color(0xFF0F172A)
-                                          : const Color(0xFF64748B),
-                                    ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  'Admin pre-registered this email for coach onboarding.',
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    color: const Color(0xFFFAF7EE).withValues(alpha: 0.7),
                                   ),
-                                ],
-                              ),
+                                ),
+                              ],
                             ),
                           ),
-                        ),
-                        Expanded(
-                          child: GestureDetector(
-                            onTap: () => setState(() => _selectedRole = 'trainer'),
-                            child: Container(
-                              decoration: BoxDecoration(
-                                color: _selectedRole == 'trainer'
-                                    ? Colors.white
-                                    : Colors.transparent,
-                                borderRadius: BorderRadius.circular(9),
-                                boxShadow: _selectedRole == 'trainer'
-                                    ? [
-                                        BoxShadow(
-                                          color: Colors.black.withValues(alpha: 0.06),
-                                          blurRadius: 4,
-                                          offset: const Offset(0, 1),
-                                        ),
-                                      ]
-                                    : null,
-                              ),
-                              alignment: Alignment.center,
-                              child: Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  HugeIcon(
-                                    icon: HugeIcons.strokeRoundedCrown,
-                                    size: 16,
-                                    color: _selectedRole == 'trainer'
-                                        ? const Color(0xFFD4B151)
-                                        : const Color(0xFF64748B),
-                                  ),
-                                  const SizedBox(width: 6),
-                                  Text(
-                                    'Trainer / Coach',
-                                    style: TextStyle(
-                                      fontFamily: 'ClashDisplay',
-                                      fontWeight: FontWeight.w700,
-                                      fontSize: 13,
-                                      color: _selectedRole == 'trainer'
-                                          ? const Color(0xFF0F172A)
-                                          : const Color(0xFF64748B),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
+                  ],
 
                   const SizedBox(height: 24),
 
@@ -496,22 +471,52 @@ class _SignUpScreenState extends State<SignUpScreen> {
                     decoration: BoxDecoration(
                       color: AppColors.white,
                       borderRadius: BorderRadius.circular(AppRadii.md),
-                      border: Border.all(color: Colors.black12, width: 0.5),
+                      border: Border.all(
+                        color: _trainerDetected
+                            ? const Color(0xFFD4B151)
+                            : Colors.black12,
+                        width: _trainerDetected ? 1.5 : 0.5,
+                      ),
                     ),
                     child: TextFormField(
                       controller: _emailController,
                       keyboardType: TextInputType.emailAddress,
                       style: const TextStyle(fontWeight: FontWeight.w500),
-                      decoration: const InputDecoration(
+                      decoration: InputDecoration(
                         hintText: 'alex.morgan@unit45.com',
-                        hintStyle: TextStyle(color: Colors.black26),
-                        prefixIcon: HugeIcon(
+                        hintStyle: const TextStyle(color: Colors.black26),
+                        prefixIcon: const HugeIcon(
                           icon: HugeIcons.strokeRoundedMail01,
                           size: 20,
                           color: AppColors.textMuted,
                         ),
+                        suffixIcon: _trainerDetected
+                            ? const Padding(
+                                padding: EdgeInsets.only(right: 12),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    HugeIcon(
+                                      icon: HugeIcons.strokeRoundedCrown,
+                                      size: 16,
+                                      color: Color(0xFFD4B151),
+                                    ),
+                                    SizedBox(width: 4),
+                                    Text(
+                                      'COACH',
+                                      style: TextStyle(
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.w800,
+                                        color: Color(0xFFD4B151),
+                                        letterSpacing: 0.8,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              )
+                            : null,
                         border: InputBorder.none,
-                        contentPadding: EdgeInsets.symmetric(
+                        contentPadding: const EdgeInsets.symmetric(
                           horizontal: AppSpacing.md,
                           vertical: 16,
                         ),
@@ -525,6 +530,20 @@ class _SignUpScreenState extends State<SignUpScreen> {
                         }
                         return null;
                       },
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    _trainerDetected
+                        ? '✓ Verified trainer email detected. Welcome Coach!'
+                        : 'Trainers: Use the email assigned by club admin to unlock coach setup.',
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: _trainerDetected
+                          ? const Color(0xFF059669)
+                          : const Color(0xFF94A3B8),
+                      fontWeight:
+                          _trainerDetected ? FontWeight.w600 : FontWeight.w400,
                     ),
                   ),
 

@@ -477,17 +477,146 @@ class _AdminManageTabState extends State<AdminManageTab> {
               AdminSubPageAppBar(
                 title: 'Staff directory',
                 onBack: () => setState(() => _activeSection = null),
-                trailing: InkWell(
-                  onTap: () => _openStaffModal(),
-                  child: const Text(
-                    'Add staff',
-                    style: TextStyle(
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.w700,
-                      color: AdminTheme.linkPurple,
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    InkWell(
+                      onTap: () => _openInviteTrainerModal(),
+                      child: const Text(
+                        'Invite trainer',
+                        style: TextStyle(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w700,
+                          color: AdminTheme.linkPurple,
+                        ),
+                      ),
                     ),
-                  ),
+                    const SizedBox(width: 14),
+                    InkWell(
+                      onTap: () => _openStaffModal(),
+                      child: const Text(
+                        'Add staff',
+                        style: TextStyle(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w700,
+                          color: AdminTheme.linkPurple,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
+              ),
+              ValueListenableBuilder<List<String>>(
+                valueListenable: AdminService.invitedTrainerEmailsNotifier,
+                builder: (context, invitedEmails, _) {
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 14),
+                    child: AdminCard(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              const Row(
+                                children: [
+                                  Icon(
+                                    Icons.mark_email_read_rounded,
+                                    size: 18,
+                                    color: Color(0xFF683AD1),
+                                  ),
+                                  SizedBox(width: 8),
+                                  Text(
+                                    'Trainer Login Invitations',
+                                    style: TextStyle(
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w700,
+                                      fontFamily: 'ClashDisplay',
+                                      color: AdminTheme.textPrimary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              InkWell(
+                                onTap: () => _openInviteTrainerModal(),
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 10, vertical: 5),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFF3E8FF),
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  child: const Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(Icons.add,
+                                          size: 14, color: Color(0xFF683AD1)),
+                                      SizedBox(width: 4),
+                                      Text(
+                                        'Invite',
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w700,
+                                          color: Color(0xFF683AD1),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 6),
+                          const Text(
+                            'When trainers sign up using these emails, the app automatically identifies them as coaches with full studio access.',
+                            style: TextStyle(
+                                fontSize: 12, color: AdminTheme.textSecondary),
+                          ),
+                          const SizedBox(height: 12),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: invitedEmails.map((email) {
+                              return Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 10, vertical: 6),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFFAF7EE),
+                                  borderRadius: BorderRadius.circular(8),
+                                  border: Border.all(
+                                      color: const Color(0xFFD4B151), width: 1),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const Icon(Icons.verified,
+                                        size: 14, color: Color(0xFFD4B151)),
+                                    const SizedBox(width: 6),
+                                    Text(
+                                      email,
+                                      style: const TextStyle(
+                                        fontSize: 12.5,
+                                        fontWeight: FontWeight.w600,
+                                        color: Color(0xFF251738),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 6),
+                                    InkWell(
+                                      onTap: () =>
+                                          AdminService.revokeTrainerInvite(email),
+                                      child: const Icon(Icons.close,
+                                          size: 14, color: Color(0xFF94A3B8)),
+                                    ),
+                                  ],
+                                ),
+                              );
+                            }).toList(),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                },
               ),
               ...staffList.map((s) => Padding(
                     padding: const EdgeInsets.only(bottom: 12),
@@ -579,6 +708,106 @@ class _AdminManageTabState extends State<AdminManageTab> {
           ),
         );
       },
+    );
+  }
+
+  void _openInviteTrainerModal() {
+    final emailCtrl = TextEditingController();
+    final nameCtrl = TextEditingController();
+
+    showAdminModal(
+      context: context,
+      builder: (ctx) => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Invite / Pre-register Trainer',
+            style: TextStyle(
+              fontSize: 19,
+              fontWeight: FontWeight.w600,
+              fontFamily: 'ClashDisplay',
+            ),
+          ),
+          const SizedBox(height: 6),
+          const Text(
+            'Enter the trainer\'s email address. When they open the app and sign up with this email, the app will auto-recognize them as a trainer.',
+            style: TextStyle(fontSize: 12.5, color: AdminTheme.textSecondary),
+          ),
+          const SizedBox(height: 14),
+          const Text('Trainer email *',
+              style: TextStyle(fontSize: 12.5, color: AdminTheme.textSecondary)),
+          const SizedBox(height: 6),
+          TextField(
+            controller: emailCtrl,
+            keyboardType: TextInputType.emailAddress,
+            decoration: InputDecoration(
+              hintText: 'coach@unit45gym.com',
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(11)),
+              contentPadding:
+                  const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            ),
+          ),
+          const SizedBox(height: 12),
+          const Text('Trainer name (optional)',
+              style: TextStyle(fontSize: 12.5, color: AdminTheme.textSecondary)),
+          const SizedBox(height: 6),
+          TextField(
+            controller: nameCtrl,
+            decoration: InputDecoration(
+              hintText: 'e.g. Sam Wilson',
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(11)),
+              contentPadding:
+                  const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            ),
+          ),
+          const SizedBox(height: 16),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('Cancel'),
+              ),
+              const SizedBox(width: 8),
+              ElevatedButton(
+                onPressed: () async {
+                  final email = emailCtrl.text.trim();
+                  if (email.isEmpty || !email.contains('@')) return;
+                  await AdminService.inviteTrainerEmail(email);
+
+                  final name = nameCtrl.text.trim();
+                  if (name.isNotEmpty) {
+                    await AdminService.addOrUpdateStaff(
+                      AdminStaffMember(
+                        id: 'st_${DateTime.now().millisecondsSinceEpoch}',
+                        name: name,
+                        role: 'Trainer',
+                        sessionsDelivered: 0,
+                        assignedMembers: 0,
+                        isPresentToday: true,
+                        permissions: const ['Member directory', 'Schedule'],
+                      ),
+                    );
+                  }
+
+                  if (ctx.mounted) Navigator.pop(ctx);
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AdminTheme.primaryPurple,
+                  foregroundColor: Colors.white,
+                  elevation: 0,
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(AppRadii.full)),
+                ),
+                child: const Text('Assign & Invite',
+                    style: TextStyle(
+                        fontFamily: 'ClashDisplay', fontWeight: FontWeight.w600)),
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 

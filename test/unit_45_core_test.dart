@@ -1,5 +1,6 @@
 import 'package:fitnessapp/features/admin/presentation/screens/admin_panel_screen.dart';
 import 'package:fitnessapp/features/admin/services/admin_service.dart';
+import 'package:fitnessapp/features/auth/services/auth_service.dart';
 import 'package:fitnessapp/features/community/models/community_post_model.dart';
 import 'package:fitnessapp/features/community/models/gym_challenge_model.dart';
 import 'package:fitnessapp/features/community/models/leaderboard_model.dart';
@@ -926,6 +927,65 @@ void main() {
       await tester.tap(find.text('Gym community'));
       await tester.pump(const Duration(milliseconds: 250));
       expect(find.text('Write post'), findsOneWidget);
+    });
+  });
+
+  group('Category 9: Admin Trainer Invitation & Unified Auth Flow', () {
+    setUp(() async {
+      SharedPreferences.setMockInitialValues({});
+      await AdminService.resetForTest();
+      await UserProfileService.resetToDefault(isTrainer: false);
+    });
+
+    test('Admin pre-registers trainer email and verifies invitation', () async {
+      const newTrainerEmail = 'coach.sam@unit45gym.com';
+
+      expect(AdminService.isInvitedTrainerEmail(newTrainerEmail), isFalse);
+
+      await AdminService.inviteTrainerEmail(newTrainerEmail);
+      expect(AdminService.isInvitedTrainerEmail(newTrainerEmail), isTrue);
+      expect(AdminService.invitedTrainerEmailsNotifier.value.contains(newTrainerEmail), isTrue);
+
+      // Seed trainers should also be recognized
+      expect(AdminService.isInvitedTrainerEmail('georgia@unit45gym.com'), isTrue);
+      expect(AdminService.isInvitedTrainerEmail('alex@unit45gym.com'), isTrue);
+
+      // Revocation works
+      await AdminService.revokeTrainerInvite(newTrainerEmail);
+      expect(AdminService.isInvitedTrainerEmail(newTrainerEmail), isFalse);
+    });
+
+    test('AuthService.signUp auto-assigns trainer role for invited email', () async {
+      const invitedEmail = 'coach.marcus@unit45gym.com';
+      await AdminService.inviteTrainerEmail(invitedEmail);
+
+      // Sign up with role parameter 'client' (or default)
+      try {
+        await AuthService.signUp(
+          email: invitedEmail,
+          password: 'Password123',
+          fullName: 'Marcus Vance',
+          role: 'client', // Caller passed client, but system auto-detects trainer
+        );
+      } catch (_) {}
+
+      // Profile role should be automatically set to 'trainer'
+      expect(UserProfileService.currentProfile.role, 'trainer');
+    });
+
+    test('AuthService.signUp retains client role for non-invited emails', () async {
+      const memberEmail = 'regular.member@example.com';
+
+      try {
+        await AuthService.signUp(
+          email: memberEmail,
+          password: 'Password123',
+          fullName: 'Regular Member',
+          role: 'client',
+        );
+      } catch (_) {}
+
+      expect(UserProfileService.currentProfile.role, 'client');
     });
   });
 }

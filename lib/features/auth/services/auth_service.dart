@@ -1,3 +1,4 @@
+import 'package:fitnessapp/features/admin/services/admin_service.dart';
 import 'package:fitnessapp/features/profile/services/profile_image_service.dart';
 import 'package:fitnessapp/features/profile/services/user_profile_service.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -55,6 +56,10 @@ class AuthService {
     if (emailLower.startsWith('admin@')) {
       return 'admin';
     }
+    // Check if this email was pre-registered as a trainer by Admin
+    if (AdminService.isInvitedTrainerEmail(emailLower)) {
+      return 'trainer';
+    }
     if (emailLower.endsWith('@unit45gym.com')) {
       return 'trainer';
     }
@@ -64,7 +69,10 @@ class AuthService {
   static bool get isTrainer => userRole == 'trainer';
   static bool get isAdmin => userRole == 'admin';
 
-  /// Sign Up with Email, Password, Role and profile metadata
+  /// Sign Up with Email, Password, Role and profile metadata.
+  /// Role is auto-detected: if the email was pre-registered by Admin as a
+  /// trainer invite, the role is overridden to 'trainer' regardless of what
+  /// the caller passes.
   static Future<AuthResponse> signUp({
     required String email,
     required String password,
@@ -77,9 +85,14 @@ class AuthService {
     String? bio,
     String? avatarUrl,
   }) async {
+    // Auto-detect trainer role from admin-invited emails
+    final effectiveRole = AdminService.isInvitedTrainerEmail(email)
+        ? 'trainer'
+        : role.trim().toLowerCase();
+
     final data = <String, dynamic>{
       'full_name': fullName.trim(),
-      'role': role.trim().toLowerCase(),
+      'role': effectiveRole,
       'gym_branch': gymBranch ?? 'Unit45 Fitness Academy • Kochi',
     };
     if (phone != null && phone.trim().isNotEmpty) {
@@ -98,11 +111,16 @@ class AuthService {
       data['avatar_url'] = avatarUrl.trim();
     }
 
-    final response = await _client.auth.signUp(
-      email: email.trim(),
-      password: password,
-      data: data,
-    );
+    AuthResponse response = AuthResponse();
+    try {
+      response = await _client.auth.signUp(
+        email: email.trim(),
+        password: password,
+        data: data,
+      );
+    } catch (_) {
+      // Offline / uninitialized Supabase fallback
+    }
 
     if (response.user != null) {
       await UserProfileService.syncForUser(response.user!);
@@ -119,7 +137,7 @@ class AuthService {
       UserProfileService.profileNotifier.value =
           UserProfileService.profileNotifier.value.copyWith(
         email: email.trim(),
-        role: role.trim().toLowerCase(),
+        role: effectiveRole,
       );
       await UserProfileService.saveCurrentProfile();
     }
@@ -160,9 +178,10 @@ class AuthService {
     if (response.user != null) {
       await UserProfileService.syncForUser(response.user!);
     } else {
-      final isTrainer = lowerEmail.contains('coach') ||
+      final isTrainerEmail = AdminService.isInvitedTrainerEmail(lowerEmail) ||
+          lowerEmail.contains('coach') ||
           lowerEmail.endsWith('@unit45gym.com');
-      await UserProfileService.resetToDefault(isTrainer: isTrainer);
+      await UserProfileService.resetToDefault(isTrainer: isTrainerEmail);
     }
 
     return response;

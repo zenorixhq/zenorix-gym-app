@@ -48,6 +48,12 @@ class AdminService {
   static final ValueNotifier<List<AdminCheckInRecord>> checkInsNotifier =
       ValueNotifier<List<AdminCheckInRecord>>(_seedCheckIns);
 
+  /// Emails pre-registered by Admin to identify trainers on signup.
+  /// When a user signs up with one of these emails, the system auto-assigns
+  /// the 'trainer' role instead of requiring manual role selection.
+  static final ValueNotifier<List<String>> invitedTrainerEmailsNotifier =
+      ValueNotifier<List<String>>(_seedInvitedTrainerEmails);
+
   static bool _initialized = false;
 
   static Future<void> initialize() async {
@@ -78,6 +84,7 @@ class AdminService {
     campaignsNotifier.value = List<AdminCampaignDraft>.from(_seedCampaigns);
     offersNotifier.value = List<AdminPromoOffer>.from(_seedOffers);
     checkInsNotifier.value = List<AdminCheckInRecord>.from(_seedCheckIns);
+    invitedTrainerEmailsNotifier.value = List<String>.from(_seedInvitedTrainerEmails);
   }
 
   static Map<String, dynamic> exportStateMap() {
@@ -91,6 +98,7 @@ class AdminService {
       'campaigns': campaignsNotifier.value.map((e) => e.toJson()).toList(),
       'offers': offersNotifier.value.map((e) => e.toJson()).toList(),
       'checkIns': checkInsNotifier.value.map((e) => e.toJson()).toList(),
+      'invitedTrainerEmails': invitedTrainerEmailsNotifier.value,
     };
   }
 
@@ -124,6 +132,12 @@ class AdminService {
     campaignsNotifier.value = decodeList('campaigns', AdminCampaignDraft.fromJson, campaignsNotifier.value);
     offersNotifier.value = decodeList('offers', AdminPromoOffer.fromJson, offersNotifier.value);
     checkInsNotifier.value = decodeList('checkIns', AdminCheckInRecord.fromJson, checkInsNotifier.value);
+
+    final rawEmails = map['invitedTrainerEmails'];
+    if (rawEmails is List && rawEmails.isNotEmpty) {
+      invitedTrainerEmailsNotifier.value =
+          rawEmails.whereType<String>().map((e) => e.toLowerCase().trim()).toList();
+    }
   }
 
   static Future<void> _loadFromPrefs() async {
@@ -510,6 +524,35 @@ class AdminService {
     await _persist(reason: 'admin_checkin_recorded');
   }
 
+  // ==================== Trainer Invitation ====================
+
+  /// Check whether an email was pre-registered by Admin as a trainer invite.
+  static bool isInvitedTrainerEmail(String email) {
+    final normalized = email.toLowerCase().trim();
+    return invitedTrainerEmailsNotifier.value.contains(normalized);
+  }
+
+  /// Admin invites a trainer by their email. On signup with this email
+  /// the system will auto-assign the 'trainer' role.
+  static Future<void> inviteTrainerEmail(String email) async {
+    final normalized = email.toLowerCase().trim();
+    final list = List<String>.from(invitedTrainerEmailsNotifier.value);
+    if (!list.contains(normalized)) {
+      list.add(normalized);
+      invitedTrainerEmailsNotifier.value = list;
+      await _persist(reason: 'admin_trainer_invited');
+    }
+  }
+
+  /// Remove a pending trainer invitation.
+  static Future<void> revokeTrainerInvite(String email) async {
+    final normalized = email.toLowerCase().trim();
+    final list = List<String>.from(invitedTrainerEmailsNotifier.value);
+    list.remove(normalized);
+    invitedTrainerEmailsNotifier.value = list;
+    await _persist(reason: 'admin_trainer_revoked');
+  }
+
   /// Post a community post directly from Admin into the shared CommunityService feed
   static Future<void> publishAdminCommunityPost(String message) async {
     await CommunityService.createPost(
@@ -770,6 +813,12 @@ class AdminService {
       contact: '+91 98450 99887',
       category: 'Gear & Supplements',
     ),
+  ];
+
+  static final List<String> _seedInvitedTrainerEmails = [
+    'georgia@unit45gym.com',
+    'alex@unit45gym.com',
+    'maya@unit45gym.com',
   ];
 
   static final List<AdminCampaignDraft> _seedCampaigns = [];

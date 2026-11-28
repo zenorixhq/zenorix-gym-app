@@ -24,7 +24,6 @@ class _LoginScreenState extends State<LoginScreen> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
 
-  String _selectedRole = 'client'; // 'client' or 'trainer'
   bool _obscurePassword = true;
   bool _isLoading = false;
 
@@ -53,11 +52,10 @@ class _LoginScreenState extends State<LoginScreen> {
           await ProfileImageService.syncForCurrentUser(user: response.user);
         }
         if (!mounted) return;
-        final targetIsAdmin = AuthService.isAdmin || _selectedRole == 'admin';
-        final targetIsTrainer = AuthService.isTrainer || _selectedRole == 'trainer';
-        if (targetIsAdmin) {
+        // Auto-detect role from auth service (checks metadata, invited emails, domain)
+        if (AuthService.isAdmin) {
           context.go(AppRoutes.adminPanel);
-        } else if (targetIsTrainer) {
+        } else if (AuthService.isTrainer) {
           context.go(AppRoutes.coachStudio);
         } else {
           context.go(AppRoutes.home);
@@ -89,9 +87,7 @@ class _LoginScreenState extends State<LoginScreen> {
   Future<void> _quickLogin({
     required String email,
     required String password,
-    required String role,
   }) async {
-    setState(() => _selectedRole = role);
     _emailController.text = email;
     _passwordController.text = password;
     await _handleLogin();
@@ -142,13 +138,9 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                   const SizedBox(height: AppSpacing.xxl),
 
-                  Text(
-                    _selectedRole == 'admin'
-                        ? 'Owner & Admin'
-                        : (_selectedRole == 'trainer'
-                            ? 'Trainer Sign In'
-                            : 'Welcome Back'),
-                    style: const TextStyle(
+                  const Text(
+                    'Welcome Back',
+                    style: TextStyle(
                       fontSize: 32,
                       fontWeight: FontWeight.w700,
                       fontFamily: 'ClashDisplay',
@@ -157,170 +149,9 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                   const SizedBox(height: AppSpacing.xs),
                   Text(
-                    _selectedRole == 'admin'
-                        ? 'Unit 45 Operations, Revenue, Members & Staff'
-                        : (_selectedRole == 'trainer'
-                            ? 'Welcome back Coach! Manage classes & athletes'
-                            : 'Sign in to your Unit 45 gym account'),
+                    'Sign in to your Unit 45 account',
                     style: AppTypography.bodySmall.copyWith(
                       color: AppColors.textSecondary,
-                    ),
-                  ),
-
-                  const SizedBox(height: 20),
-
-                  // Role Selector
-                  Container(
-                    height: 46,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFE2E8F0).withValues(alpha: 0.6),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    padding: const EdgeInsets.all(4),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: GestureDetector(
-                            onTap: () => setState(() => _selectedRole = 'client'),
-                            child: Container(
-                              decoration: BoxDecoration(
-                                color: _selectedRole == 'client'
-                                    ? Colors.white
-                                    : Colors.transparent,
-                                borderRadius: BorderRadius.circular(9),
-                                boxShadow: _selectedRole == 'client'
-                                    ? [
-                                        BoxShadow(
-                                          color: Colors.black.withValues(alpha: 0.06),
-                                          blurRadius: 4,
-                                          offset: const Offset(0, 1),
-                                        ),
-                                      ]
-                                    : null,
-                              ),
-                              alignment: Alignment.center,
-                              child: Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Icon(
-                                    Icons.person_rounded,
-                                    size: 15,
-                                    color: _selectedRole == 'client'
-                                        ? const Color(0xFF7A4DF2)
-                                        : const Color(0xFF64748B),
-                                  ),
-                                  const SizedBox(width: 4),
-                                  Text(
-                                    'Member',
-                                    style: TextStyle(
-                                      fontFamily: 'ClashDisplay',
-                                      fontWeight: FontWeight.w700,
-                                      fontSize: 12.5,
-                                      color: _selectedRole == 'client'
-                                          ? const Color(0xFF0F172A)
-                                          : const Color(0xFF64748B),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                        Expanded(
-                          child: GestureDetector(
-                            onTap: () => setState(() => _selectedRole = 'trainer'),
-                            child: Container(
-                              decoration: BoxDecoration(
-                                color: _selectedRole == 'trainer'
-                                    ? Colors.white
-                                    : Colors.transparent,
-                                borderRadius: BorderRadius.circular(9),
-                                boxShadow: _selectedRole == 'trainer'
-                                    ? [
-                                        BoxShadow(
-                                          color: Colors.black.withValues(alpha: 0.06),
-                                          blurRadius: 4,
-                                          offset: const Offset(0, 1),
-                                        ),
-                                      ]
-                                    : null,
-                              ),
-                              alignment: Alignment.center,
-                              child: Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  HugeIcon(
-                                    icon: HugeIcons.strokeRoundedCrown,
-                                    size: 15,
-                                    color: _selectedRole == 'trainer'
-                                        ? const Color(0xFFD4B151)
-                                        : const Color(0xFF64748B),
-                                  ),
-                                  const SizedBox(width: 4),
-                                  Text(
-                                    'Trainer',
-                                    style: TextStyle(
-                                      fontFamily: 'ClashDisplay',
-                                      fontWeight: FontWeight.w700,
-                                      fontSize: 12.5,
-                                      color: _selectedRole == 'trainer'
-                                          ? const Color(0xFF0F172A)
-                                          : const Color(0xFF64748B),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                        Expanded(
-                          child: GestureDetector(
-                            onTap: () => setState(() => _selectedRole = 'admin'),
-                            child: Container(
-                              decoration: BoxDecoration(
-                                color: _selectedRole == 'admin'
-                                    ? Colors.white
-                                    : Colors.transparent,
-                                borderRadius: BorderRadius.circular(9),
-                                boxShadow: _selectedRole == 'admin'
-                                    ? [
-                                        BoxShadow(
-                                          color: Colors.black.withValues(alpha: 0.06),
-                                          blurRadius: 4,
-                                          offset: const Offset(0, 1),
-                                        ),
-                                      ]
-                                    : null,
-                              ),
-                              alignment: Alignment.center,
-                              child: Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Icon(
-                                    Icons.admin_panel_settings_rounded,
-                                    size: 15,
-                                    color: _selectedRole == 'admin'
-                                        ? const Color(0xFF683AD1)
-                                        : const Color(0xFF64748B),
-                                  ),
-                                  const SizedBox(width: 4),
-                                  Text(
-                                    'Admin',
-                                    style: TextStyle(
-                                      fontFamily: 'ClashDisplay',
-                                      fontWeight: FontWeight.w700,
-                                      fontSize: 12.5,
-                                      color: _selectedRole == 'admin'
-                                          ? const Color(0xFF0F172A)
-                                          : const Color(0xFF64748B),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
                     ),
                   ),
 
@@ -339,20 +170,16 @@ class _LoginScreenState extends State<LoginScreen> {
                       controller: _emailController,
                       keyboardType: TextInputType.emailAddress,
                       style: const TextStyle(fontWeight: FontWeight.w500),
-                      decoration: InputDecoration(
-                        hintText: _selectedRole == 'admin'
-                            ? 'admin@unit45gym.com'
-                            : (_selectedRole == 'trainer'
-                                ? 'coach@unit45gym.com'
-                                : 'member@unit45.com'),
-                        hintStyle: const TextStyle(color: Colors.black26),
-                        prefixIcon: const HugeIcon(
+                      decoration: const InputDecoration(
+                        hintText: 'your@email.com',
+                        hintStyle: TextStyle(color: Colors.black26),
+                        prefixIcon: HugeIcon(
                           icon: HugeIcons.strokeRoundedMail01,
                           size: 20,
                           color: AppColors.textMuted,
                         ),
                         border: InputBorder.none,
-                        contentPadding: const EdgeInsets.symmetric(
+                        contentPadding: EdgeInsets.symmetric(
                           horizontal: AppSpacing.md,
                           vertical: 16,
                         ),
@@ -488,7 +315,6 @@ class _LoginScreenState extends State<LoginScreen> {
                               : () => _quickLogin(
                                     email: 'georgia@unit45gym.com',
                                     password: 'Password123',
-                                    role: 'trainer',
                                   ),
                           borderRadius: BorderRadius.circular(12),
                           child: Container(
@@ -542,7 +368,6 @@ class _LoginScreenState extends State<LoginScreen> {
                               : () => _quickLogin(
                                     email: 'member@unit45.com',
                                     password: 'Password123',
-                                    role: 'client',
                                   ),
                           borderRadius: BorderRadius.circular(12),
                           child: Container(
@@ -599,7 +424,6 @@ class _LoginScreenState extends State<LoginScreen> {
                           : () => _quickLogin(
                                 email: 'admin@unit45gym.com',
                                 password: 'Password123',
-                                role: 'admin',
                               ),
                       borderRadius: BorderRadius.circular(12),
                       child: Container(
