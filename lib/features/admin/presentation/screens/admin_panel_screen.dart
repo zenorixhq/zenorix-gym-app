@@ -1,9 +1,12 @@
+import 'package:fitnessapp/app/theme/app_spacing.dart';
 import 'package:fitnessapp/features/admin/presentation/widgets/admin_finance_tab.dart';
 import 'package:fitnessapp/features/admin/presentation/widgets/admin_home_tab.dart';
 import 'package:fitnessapp/features/admin/presentation/widgets/admin_manage_tab.dart';
 import 'package:fitnessapp/features/admin/presentation/widgets/admin_members_tab.dart';
 import 'package:fitnessapp/features/admin/presentation/widgets/admin_ui_components.dart';
 import 'package:fitnessapp/features/admin/services/admin_service.dart';
+import 'package:fitnessapp/features/community/services/community_service.dart';
+import 'package:fitnessapp/features/trainer/services/gym_classes_service.dart';
 import 'package:fitnessapp/shared/widgets/community_floating_button.dart';
 import 'package:fitnessapp/shared/widgets/native_tab_transition.dart';
 import 'package:fitnessapp/shared/widgets/unit45_loading_screen.dart';
@@ -40,7 +43,11 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
   Future<void> _initializeAdminData() async {
     final sw = Stopwatch()..start();
     try {
-      await AdminService.initialize().timeout(const Duration(seconds: 3));
+      await Future.wait([
+        AdminService.initialize(),
+        CommunityService.initialize(),
+        GymClassesService.initialize(),
+      ]).timeout(const Duration(seconds: 3));
     } catch (_) {}
     final elapsed = sw.elapsedMilliseconds;
     if (elapsed < 1000) {
@@ -94,11 +101,15 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
                           tabIndex: _currentTab,
                           child: _buildCurrentTab(),
                         ),
-                        const Positioned(
-                          right: 19,
-                          bottom: 90,
-                          child: CommunityFloatingButton(),
-                        ),
+                        if (_currentTab == 0)
+                          const Positioned(
+                            right: AppSpacing.xl,
+                            bottom: 94,
+                            child: SafeArea(
+                              minimum: EdgeInsets.only(bottom: 6),
+                              child: CommunityFloatingButton(),
+                            ),
+                          ),
                         Positioned(
                           left: 19,
                           right: 19,

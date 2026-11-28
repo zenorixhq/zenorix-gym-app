@@ -1,4 +1,6 @@
 import 'package:fitnessapp/features/admin/presentation/screens/admin_panel_screen.dart';
+import 'package:fitnessapp/features/admin/presentation/screens/admin_profile_screen.dart';
+import 'package:fitnessapp/features/admin/presentation/screens/admin_trainers_clients_screen.dart';
 import 'package:fitnessapp/features/auth/presentation/screens/login_screen.dart';
 import 'package:fitnessapp/features/auth/presentation/screens/signup_screen.dart';
 import 'package:fitnessapp/features/auth/services/auth_service.dart';
@@ -38,6 +40,8 @@ class AppRoutes {
   static const String home = '/';
   static const String coachStudio = '/coach-studio';
   static const String adminPanel = '/admin-panel';
+  static const String adminProfile = '/admin-profile';
+  static const String adminTrainersClients = '/admin-trainers-clients';
   static const String workoutDetails = '/workout-details';
   static const String workoutSession = '/workout-session';
   static const String workoutCompleted = '/workout-completed';
@@ -150,6 +154,14 @@ class AppRoutes {
           final initialTab = state.extra as int? ?? 0;
           return AdminPanelScreen(initialTab: initialTab);
         },
+      ),
+      _buildRoute(
+        path: adminProfile,
+        builder: (context, state) => const AdminProfileScreen(),
+      ),
+      _buildRoute(
+        path: adminTrainersClients,
+        builder: (context, state) => const AdminTrainersClientsScreen(),
       ),
       _buildRoute(
         path: login,

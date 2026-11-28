@@ -186,8 +186,9 @@ class TodaysWorkoutSection extends StatelessWidget {
                                     label: const Text(
                                       'Restart',
                                       style: TextStyle(
-                                        fontSize: 11,
-                                        fontWeight: FontWeight.w700,
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w600,
+                                        fontFamily: 'ClashDisplay',
                                         color: Color(0xFF0F766E),
                                       ),
                                     ),

@@ -1,12 +1,16 @@
+import 'dart:convert';
 import 'package:fitnessapp/app/routes.dart';
+import 'package:fitnessapp/app/theme/app_colors.dart';
 import 'package:fitnessapp/app/theme/app_radii.dart';
+import 'package:fitnessapp/app/theme/app_typography.dart';
 import 'package:fitnessapp/features/admin/models/admin_models.dart';
 import 'package:fitnessapp/features/admin/presentation/widgets/admin_ui_components.dart';
 import 'package:fitnessapp/features/admin/services/admin_service.dart';
-import 'package:fitnessapp/features/auth/services/auth_service.dart';
+import 'package:fitnessapp/features/home/presentation/widgets/notification_icon.dart';
 import 'package:fitnessapp/features/profile/services/profile_image_service.dart';
 import 'package:fitnessapp/features/trainer/models/coach_studio_models.dart';
 import 'package:fitnessapp/features/trainer/services/coach_studio_service.dart';
+import 'package:fitnessapp/shared/widgets/app_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -16,169 +20,120 @@ class AdminHomeTab extends StatelessWidget {
 
   const AdminHomeTab({super.key, required this.onNavigate});
 
-  void _showAccountMenu(BuildContext context) {
+  Widget _buildAdminAvatar(String source) {
+    if (source.startsWith('data:image')) {
+      try {
+        final commaIdx = source.indexOf(',');
+        final base64Str =
+            commaIdx != -1 ? source.substring(commaIdx + 1) : source;
+        return Image.memory(
+          base64Decode(base64Str),
+          width: 50,
+          height: 50,
+          fit: BoxFit.cover,
+        );
+      } catch (_) {}
+    }
+
+    if (source.isNotEmpty && source != ProfileImageService.defaultAvatar) {
+      return AppNetworkImage(
+        imageUrl: source,
+        width: 50,
+        height: 50,
+        fit: BoxFit.cover,
+        errorWidget: _defaultUnit45Avatar(),
+      );
+    }
+
+    return _defaultUnit45Avatar();
+  }
+
+  Widget _defaultUnit45Avatar() {
+    return Container(
+      width: 50,
+      height: 50,
+      decoration: const BoxDecoration(
+        color: Color(0xFF090A0B),
+        shape: BoxShape.circle,
+      ),
+      padding: const EdgeInsets.all(9),
+      child: Image.asset(
+        'assets/images/unit45_emblem_white.png',
+        fit: BoxFit.contain,
+      ),
+    );
+  }
+
+  void _showAdminAlerts(BuildContext context) {
+    final expiring = AdminService.expiringSoonCount;
+    final lowStock = AdminService.lowStockProducts.length;
+    final openWork = AdminService.openWorkItems.length;
     showAdminModal(
       context: context,
       builder: (ctx) => Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Container(
-                width: 42,
-                height: 42,
-                decoration: const BoxDecoration(
-                  color: AdminTheme.lavenderBg,
-                  shape: BoxShape.circle,
-                ),
-                alignment: Alignment.center,
-                child: const Text(
-                  '45',
-                  style: TextStyle(
-                    fontFamily: 'ClashDisplay',
-                    fontWeight: FontWeight.w700,
-                    fontSize: 16,
-                    color: AdminTheme.lavenderInk,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 12),
-              const Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Unit 45 Admin',
-                      style: TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w700,
-                        fontFamily: 'ClashDisplay',
-                        color: AdminTheme.textPrimary,
-                      ),
-                    ),
-                    Text(
-                      'Club Owner • Unit45 Fitness Academy',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: AdminTheme.textSecondary,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              IconButton(
-                onPressed: () => Navigator.pop(ctx),
-                icon: const Icon(Icons.close_rounded, size: 20),
-              ),
-            ],
+          const Text(
+            'Club Alerts',
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w700,
+              fontFamily: 'ClashDisplay',
+              color: AdminTheme.textPrimary,
+            ),
           ),
-          const SizedBox(height: 16),
-          const Divider(color: AdminTheme.border, height: 1),
           const SizedBox(height: 12),
           ListTile(
             contentPadding: EdgeInsets.zero,
             leading: const CircleAvatar(
-              backgroundColor: Color(0xFFEDE9FE),
-              child: Icon(Icons.groups_rounded, color: Color(0xFF7C3AED), size: 20),
+              backgroundColor: Color(0xFFFEF3C7),
+              child: Icon(Icons.card_membership_rounded,
+                  color: Color(0xFFD97706), size: 18),
             ),
-            title: const Text(
-              'Gym Community & Leaderboard',
-              style: TextStyle(
-                fontFamily: 'ClashDisplay',
-                fontWeight: FontWeight.w600,
-                fontSize: 14,
-              ),
-            ),
-            subtitle: const Text(
-              'Social feed, challenges & top rankings',
-              style: TextStyle(fontSize: 12, color: AdminTheme.textSecondary),
-            ),
+            title: Text('$expiring memberships expiring in 7 days',
+                style: const TextStyle(
+                    fontSize: 13.5, fontWeight: FontWeight.w600)),
             onTap: () {
               Navigator.pop(ctx);
-              context.push(AppRoutes.community);
+              onNavigate(1, memberFilter: 'Expiring soon');
             },
           ),
           ListTile(
             contentPadding: EdgeInsets.zero,
             leading: const CircleAvatar(
-              backgroundColor: Color(0xFFFEF3C7),
-              child: Icon(Icons.sports_gymnastics_rounded, color: Color(0xFFD97706), size: 18),
+              backgroundColor: Color(0xFFEDE9FE),
+              child: Icon(Icons.inventory_2_rounded,
+                  color: Color(0xFF683AD1), size: 18),
             ),
-            title: const Text(
-              'Switch to Trainer View',
-              style: TextStyle(
-                fontFamily: 'ClashDisplay',
-                fontWeight: FontWeight.w600,
-                fontSize: 14,
-              ),
-            ),
-            subtitle: const Text(
-              'Coach Georgia Miller studio',
-              style: TextStyle(fontSize: 12, color: AdminTheme.textSecondary),
-            ),
-            onTap: () async {
+            title: Text('$lowStock low-stock store items',
+                style: const TextStyle(
+                    fontSize: 13.5, fontWeight: FontWeight.w600)),
+            onTap: () {
               Navigator.pop(ctx);
-              await AuthService.signIn(
-                email: 'georgia@unit45gym.com',
-                password: 'Password123',
-              );
-              await ProfileImageService.syncForCurrentUser();
-              if (context.mounted) context.go(AppRoutes.coachStudio);
+              onNavigate(3, manageSection: 'inventory');
             },
           ),
           ListTile(
             contentPadding: EdgeInsets.zero,
             leading: const CircleAvatar(
-              backgroundColor: Color(0xFFE0F2FE),
-              child: Icon(Icons.person_rounded, color: Color(0xFF0284C7), size: 18),
+              backgroundColor: Color(0xFFFEE2E2),
+              child: Icon(Icons.build_rounded,
+                  color: Color(0xFFDC2626), size: 18),
             ),
-            title: const Text(
-              'Switch to Member View',
-              style: TextStyle(
-                fontFamily: 'ClashDisplay',
-                fontWeight: FontWeight.w600,
-                fontSize: 14,
-              ),
-            ),
-            subtitle: const Text(
-              'Anagh Sanil member dashboard',
-              style: TextStyle(fontSize: 12, color: AdminTheme.textSecondary),
-            ),
-            onTap: () async {
+            title: Text('$openWork open maintenance items',
+                style: const TextStyle(
+                    fontSize: 13.5, fontWeight: FontWeight.w600)),
+            onTap: () {
               Navigator.pop(ctx);
-              await AuthService.signIn(
-                email: 'member@unit45.com',
-                password: 'Password123',
-              );
-              await ProfileImageService.syncForCurrentUser();
-              if (context.mounted) context.go(AppRoutes.home);
+              onNavigate(3, manageSection: 'operations');
             },
           ),
-          const SizedBox(height: 8),
-          SizedBox(
-            width: double.infinity,
-            child: OutlinedButton.icon(
-              onPressed: () async {
-                final router = GoRouter.of(context);
-                Navigator.pop(ctx);
-                await AuthService.signOut();
-                router.go(AppRoutes.login);
-              },
-              icon: const Icon(Icons.logout_rounded, size: 16, color: Color(0xFFDC2626)),
-              label: const Text(
-                'Sign Out',
-                style: TextStyle(
-                  color: Color(0xFFDC2626),
-                  fontFamily: 'ClashDisplay',
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              style: OutlinedButton.styleFrom(
-                side: const BorderSide(color: Color(0xFFFECACA)),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                padding: const EdgeInsets.symmetric(vertical: 12),
-              ),
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Close'),
             ),
           ),
         ],
@@ -193,13 +148,17 @@ class AdminHomeTab extends StatelessWidget {
       builder: (context, members, _) {
         return ValueListenableBuilder<List<AdminTransaction>>(
           valueListenable: AdminService.transactionsNotifier,
-          builder: (context, _, _) {
+          builder: (context, txs, _) {
             return ValueListenableBuilder<List<AdminCheckInRecord>>(
               valueListenable: AdminService.checkInsNotifier,
               builder: (context, checkIns, _) {
-                final activeCount = AdminService.activeMemberCount;
-                final expiringCount = AdminService.expiringSoonCount;
-                final collectedToday = AdminService.todayCollectedAmount;
+                final activeCount =
+                    members.where((m) => m.status == 'Active').length;
+                final expiringCount =
+                    members.where((m) => m.status == 'Expiring soon').length;
+                final collectedToday = txs
+                    .where((t) => t.isToday && t.status == 'Received')
+                    .fold(0, (sum, t) => sum + t.amount);
                 final lowStockCount = AdminService.lowStockProducts.length;
                 final openWorkCount = AdminService.openWorkItems.length;
 
@@ -211,65 +170,107 @@ class AdminHomeTab extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // 1. Masthead
+                      // 1. Masthead (matches HomeHeader & CoachHeader style)
                       Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
+                          GestureDetector(
+                            onTap: () => context.push(AppRoutes.adminProfile),
+                            behavior: HitTestBehavior.opaque,
+                            child: Row(
                               children: [
-                                Text(
-                                  'Unit45 Fitness Academy · Kochi',
-                                  style: TextStyle(
-                                    fontSize: 12.5,
-                                    fontFamily: 'Satoshi',
-                                    color: AdminTheme.textSecondary,
-                                  ),
+                                ValueListenableBuilder<String>(
+                                  valueListenable:
+                                      ProfileImageService.avatarNotifier,
+                                  builder: (context, activeAvatar, _) {
+                                    return Container(
+                                      width: 50,
+                                      height: 50,
+                                      decoration: BoxDecoration(
+                                        shape: BoxShape.circle,
+                                        border: Border.all(
+                                          color: const Color(0xFF7C3AED),
+                                          width: 1.5,
+                                        ),
+                                      ),
+                                      child: ClipOval(
+                                        child: _buildAdminAvatar(activeAvatar),
+                                      ),
+                                    );
+                                  },
                                 ),
-                                SizedBox(height: 2),
-                                Text(
-                                  'Owner overview',
-                                  style: TextStyle(
-                                    fontSize: 23,
-                                    fontWeight: FontWeight.w600,
-                                    fontFamily: 'ClashDisplay',
-                                    color: AdminTheme.textPrimary,
-                                    letterSpacing: -0.4,
-                                  ),
+                                const SizedBox(width: 12),
+                                Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text('Good Morning,',
+                                        style: AppTypography.bodyMedium),
+                                    Text('Unit 45 Admin 👋',
+                                        style: AppTypography.titleMedium),
+                                  ],
                                 ),
                               ],
                             ),
                           ),
-                          InkWell(
-                            onTap: () => _showAccountMenu(context),
-                            borderRadius: BorderRadius.circular(24),
-                            child: Container(
-                              width: 44,
-                              height: 44,
-                              decoration: BoxDecoration(
-                                color: AdminTheme.lavenderBg,
-                                shape: BoxShape.circle,
-                                border: Border.all(
-                                  color: AdminTheme.heroBorder,
-                                  width: 1.5,
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              GestureDetector(
+                                onTap: () => onNavigate(3),
+                                child: Container(
+                                  width: 44,
+                                  height: 44,
+                                  decoration: BoxDecoration(
+                                    color: AppColors.white,
+                                    borderRadius:
+                                        BorderRadius.circular(AppRadii.full),
+                                    boxShadow: const [
+                                      BoxShadow(
+                                        color: Color(0x0F000000),
+                                        blurRadius: 8,
+                                        offset: Offset(0, 2),
+                                      ),
+                                    ],
+                                    border: Border.all(
+                                        color: const Color(0xFFEDE9FE),
+                                        width: 1.5),
+                                  ),
+                                  child: const Center(
+                                    child: Icon(
+                                      Icons.grid_view_rounded,
+                                      size: 20,
+                                      color: Color(0xFF7C3AED),
+                                    ),
+                                  ),
                                 ),
                               ),
-                              alignment: Alignment.center,
-                              child: const Text(
-                                '45',
-                                style: TextStyle(
-                                  fontFamily: 'ClashDisplay',
-                                  fontWeight: FontWeight.w700,
-                                  fontSize: 16,
-                                  color: AdminTheme.lavenderInk,
+                              const SizedBox(width: 8),
+                              GestureDetector(
+                                onTap: () => _showAdminAlerts(context),
+                                child: NotificationIcon(
+                                  hasNotification: expiringCount > 0 ||
+                                      lowStockCount > 0 ||
+                                      openWorkCount > 0,
                                 ),
                               ),
-                            ),
+                            ],
                           ),
                         ],
                       ),
 
-                      const SizedBox(height: 20),
+                      const SizedBox(height: 16),
+
+                      const Text(
+                        'Owner overview',
+                        style: TextStyle(
+                          fontSize: 21,
+                          fontWeight: FontWeight.w600,
+                          fontFamily: 'ClashDisplay',
+                          color: AdminTheme.textPrimary,
+                          letterSpacing: -0.4,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
 
                       // 2. Gym overview 2x2 grid
                       const Text(
@@ -326,14 +327,29 @@ class AdminHomeTab extends StatelessWidget {
 
                       const SizedBox(height: 14),
 
-                      // 3. Membership Renewals Hero Card
+                      // 3. Membership Renewals Hero Card (dark purple & gold matching Coach Earnings / Upcoming Session)
                       Container(
                         width: double.infinity,
                         padding: const EdgeInsets.all(20),
                         decoration: BoxDecoration(
-                          gradient: AdminTheme.renewHeroGradient,
+                          gradient: const LinearGradient(
+                            colors: [Color(0xFF251738), Color(0xFF381B53)],
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                          ),
                           borderRadius: BorderRadius.circular(18),
-                          border: Border.all(color: AdminTheme.heroBorder),
+                          border: Border.all(
+                            color: const Color(0xFFD4B151),
+                            width: 1.2,
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: const Color(0xFFD4B151)
+                                  .withValues(alpha: 0.14),
+                              blurRadius: 10,
+                              offset: const Offset(0, 3),
+                            ),
+                          ],
                         ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -344,7 +360,7 @@ class AdminHomeTab extends StatelessWidget {
                                 fontSize: 11,
                                 fontWeight: FontWeight.w700,
                                 fontFamily: 'Satoshi',
-                                color: AdminTheme.tagInk,
+                                color: Color(0xFFF3D580),
                                 letterSpacing: 0.8,
                               ),
                             ),
@@ -355,7 +371,7 @@ class AdminHomeTab extends StatelessWidget {
                                 fontSize: 19,
                                 fontWeight: FontWeight.w600,
                                 fontFamily: 'ClashDisplay',
-                                color: AdminTheme.heroHeading,
+                                color: Colors.white,
                               ),
                             ),
                             const SizedBox(height: 14),
@@ -363,11 +379,12 @@ class AdminHomeTab extends StatelessWidget {
                               onPressed: () =>
                                   onNavigate(1, memberFilter: 'Expiring soon'),
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: AdminTheme.primaryPurple,
-                                foregroundColor: Colors.white,
+                                backgroundColor: const Color(0xFFD4B151),
+                                foregroundColor: const Color(0xFF221334),
                                 elevation: 0,
                                 shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(AppRadii.full),
+                                  borderRadius:
+                                      BorderRadius.circular(AppRadii.full),
                                 ),
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: 18,
@@ -378,7 +395,7 @@ class AdminHomeTab extends StatelessWidget {
                                 'Review renewals',
                                 style: TextStyle(
                                   fontSize: 13.5,
-                                  fontWeight: FontWeight.w600,
+                                  fontWeight: FontWeight.w700,
                                   fontFamily: 'ClashDisplay',
                                 ),
                               ),

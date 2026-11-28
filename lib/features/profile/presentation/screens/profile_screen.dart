@@ -326,11 +326,23 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     iconBg: Color(0xFFFFEFEF),
                     title: 'Logout',
                     showChevron: false,
-                      onTap: () async {
-                        final router = GoRouter.of(context);
-                        await AuthService.signOut();
-                        router.go(AppRoutes.login);
-                      },
+                    onTap: () {
+                      final router = GoRouter.of(context);
+                      ConfirmationDialog.show(
+                        context: context,
+                        imagePath: 'assets/images/toast/logout.png',
+                        title: 'Logout?',
+                        description:
+                            'Are you sure you want to log out of your account?',
+                        primaryButtonText: 'Stay Logged In',
+                        secondaryButtonText: 'Logout',
+                        onPrimary: () {},
+                        onSecondary: () async {
+                          await AuthService.signOut();
+                          router.go(AppRoutes.login);
+                        },
+                      );
+                    },
                   ),
                 ],
               ),

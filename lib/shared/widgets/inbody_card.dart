@@ -50,10 +50,11 @@ class InbodyCard extends StatelessWidget {
     final badgeColor = isGood ? AppColors.successGreen : const Color(0xFFDC2626);
 
     return Container(
-      padding: const EdgeInsets.all(AppSpacing.md),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
       decoration: BoxDecoration(
         color: AppColors.white,
-        borderRadius: BorderRadius.circular(AppRadii.lg),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFFE8E6EE)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -63,18 +64,31 @@ class InbodyCard extends StatelessWidget {
             children: [
               iconWidget,
               const SizedBox(width: AppSpacing.sm),
-              Text(
-                title.toUpperCase(),
-                style: AppTypography.labelSmall,
+              Expanded(
+                child: Text(
+                  title.toUpperCase(),
+                  style: const TextStyle(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w700,
+                    fontFamily: 'Satoshi',
+                    color: Color(0xFF777777),
+                    letterSpacing: 0.7,
+                  ),
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
             ],
           ),
-          const SizedBox(height: AppSpacing.lg),
+          const SizedBox(height: 10),
           RichText(
             text: TextSpan(
               text: value,
-              style: AppTypography.displayValue.copyWith(
-                fontWeight: FontWeight.w500,
+              style: const TextStyle(
+                fontSize: 27,
+                fontWeight: FontWeight.w600,
+                fontFamily: 'ClashDisplay',
+                color: Color(0xFF191A21),
+                letterSpacing: -0.5,
               ),
               children: [
                 TextSpan(

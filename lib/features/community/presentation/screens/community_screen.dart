@@ -21,6 +21,12 @@ class _CommunityScreenState extends State<CommunityScreen> {
   int _selectedTabIndex = 0; // 0: Feed, 1: Leaderboard, 2: Challenges
 
   @override
+  void initState() {
+    super.initState();
+    CommunityService.refresh();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),

@@ -17,31 +17,38 @@ class AppBottomNavbar extends StatelessWidget {
     required bool isSelected,
     required String activeIcon,
     required String inactiveIcon,
+    IconData? fallbackIcon,
   }) {
     return AnimatedScale(
-      scale: isSelected ? 1.2 : 1.0,
-      duration: const Duration(milliseconds: 240),
+      scale: isSelected ? 1.15 : 1.0,
+      duration: const Duration(milliseconds: 220),
       curve: kIsWeb ? Curves.easeInOut : Curves.easeOutBack,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 220),
-        padding: (!kIsWeb && isSelected)
-            ? const EdgeInsets.symmetric(horizontal: 10, vertical: 3)
-            : EdgeInsets.zero,
-        decoration: (!kIsWeb && isSelected)
+        padding: isSelected
+            ? const EdgeInsets.symmetric(horizontal: 12, vertical: 4)
+            : const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+        decoration: isSelected
             ? BoxDecoration(
                 color: Colors.white.withValues(alpha: 0.16),
                 borderRadius: BorderRadius.circular(12),
               )
             : null,
-        child: SvgPicture.asset(
-          isSelected ? activeIcon : inactiveIcon,
-          width: 20,
-          height: 20,
-          colorFilter: ColorFilter.mode(
-            isSelected ? Colors.white : Colors.white70,
-            BlendMode.srcIn,
-          ),
-        ),
+        child: fallbackIcon != null
+            ? Icon(
+                fallbackIcon,
+                size: 20,
+                color: isSelected ? Colors.white : Colors.white70,
+              )
+            : SvgPicture.asset(
+                isSelected ? activeIcon : inactiveIcon,
+                width: 20,
+                height: 20,
+                colorFilter: ColorFilter.mode(
+                  isSelected ? Colors.white : Colors.white70,
+                  BlendMode.srcIn,
+                ),
+              ),
       ),
     );
   }
@@ -146,8 +153,10 @@ class AppBottomNavbar extends StatelessWidget {
                       icon: buildNavIcon(
                         isSelected: currentIndex == 0,
                         activeIcon: 'assets/images/nav/home_fill.svg',
-
                         inactiveIcon: 'assets/images/nav/home.svg',
+                        fallbackIcon: currentIndex == 0
+                            ? Icons.home_rounded
+                            : Icons.home_outlined,
                       ),
                       label: "Home",
                     ),

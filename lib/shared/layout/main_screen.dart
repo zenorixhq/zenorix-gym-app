@@ -3,6 +3,7 @@ import 'package:fitnessapp/features/inbody/presentation/screens/inbody_screen.da
 import 'package:fitnessapp/features/nutrition/presentation/screens/nutrition_screen.dart';
 import 'package:fitnessapp/features/nutrition/services/nutrition_service.dart';
 import 'package:fitnessapp/features/trainer/services/booking_service.dart';
+import 'package:fitnessapp/features/trainer/services/gym_classes_service.dart';
 import 'package:fitnessapp/features/workout/presentation/screens/workout_screen.dart';
 import 'package:fitnessapp/features/workout/services/workout_service.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
@@ -38,6 +39,7 @@ class _MainScreenState extends State<MainScreen> {
     try {
       await Future.wait([
         CommunityService.initialize(),
+        GymClassesService.initialize(),
         NutritionService.fetchTodayMealLogs(),
         WorkoutService.fetchRecentWorkouts(),
         BookingService.fetchMyBookings(),
@@ -111,15 +113,16 @@ class _MainScreenState extends State<MainScreen> {
                     ),
                   ),
 
-                  // STATIONARY FLOATING COMMUNITY & LEADERBOARD BUTTON
-                  const Positioned(
-                    right: AppSpacing.xl,
-                    bottom: 94,
-                    child: SafeArea(
-                      minimum: EdgeInsets.only(bottom: 6),
-                      child: CommunityFloatingButton(),
+                  // STATIONARY FLOATING COMMUNITY & LEADERBOARD BUTTON (Home tab only)
+                  if (currentIndex == 0)
+                    const Positioned(
+                      right: AppSpacing.xl,
+                      bottom: 94,
+                      child: SafeArea(
+                        minimum: EdgeInsets.only(bottom: 6),
+                        child: CommunityFloatingButton(),
+                      ),
                     ),
-                  ),
 
                   // FLOATING NAVBAR (Rendered only once loading completes)
                   Positioned(

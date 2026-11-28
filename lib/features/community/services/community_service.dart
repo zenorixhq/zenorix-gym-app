@@ -164,6 +164,12 @@ class CommunityService {
     fetchCloudPosts();
   }
 
+  /// Reloads posts from local storage and cloud so any profile sees latest posts.
+  static Future<void> refresh() async {
+    await _loadFromPrefs();
+    await fetchCloudPosts();
+  }
+
   static Future<void> _loadFromPrefs() async {
     try {
       final prefs = await SharedPreferences.getInstance();

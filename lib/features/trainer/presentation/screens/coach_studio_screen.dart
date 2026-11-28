@@ -76,6 +76,7 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
       await Future.wait([
         CoachStudioService.initialize(),
         CommunityService.initialize(),
+        GymClassesService.initialize(),
         NutritionService.fetchTodayMealLogs(),
       ]).timeout(const Duration(seconds: 3));
     } catch (_) {}
@@ -180,15 +181,45 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
                   ],
                 ),
 
-            // Stationary Floating Gym Community & Leaderboard Button
-            const Positioned(
-              right: AppSpacing.xl,
-              bottom: 94,
-              child: SafeArea(
-                minimum: EdgeInsets.only(bottom: 6),
-                child: CommunityFloatingButton(),
+            // Stationary Floating Gym Community & Leaderboard Button (Home tab only)
+            if (_currentTab == 0 && _activeMemberId == null)
+              const Positioned(
+                right: AppSpacing.xl,
+                bottom: 94,
+                child: SafeArea(
+                  minimum: EdgeInsets.only(bottom: 6),
+                  child: CommunityFloatingButton(),
+                ),
               ),
-            ),
+
+            // Bottom-Right Post Session Button (Schedule tab)
+            if (_currentTab == 1 && _activeMemberId == null)
+              Positioned(
+                right: AppSpacing.xl,
+                bottom: 94,
+                child: SafeArea(
+                  minimum: const EdgeInsets.only(bottom: 6),
+                  child: FloatingActionButton.extended(
+                    heroTag: 'coach_post_session_fab',
+                    onPressed: () => CoachPostSessionDialog.show(
+                      context,
+                      trainerName: coachName,
+                    ),
+                    backgroundColor: const Color(0xFF683AD1),
+                    foregroundColor: Colors.white,
+                    elevation: 4,
+                    icon: const Icon(Icons.add_rounded, size: 20),
+                    label: const Text(
+                      'Post session',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        fontFamily: 'ClashDisplay',
+                      ),
+                    ),
+                  ),
+                ),
+              ),
 
             // Floating Bottom Navigation Dock (Aligned with Client AppBottomNavbar)
             Positioned(
@@ -250,7 +281,7 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
                           ),
                           child: Row(
                             children: [
-                              _buildDockItem(0, 'Home', Icons.dashboard_rounded),
+                              _buildDockItem(0, 'Home', Icons.home_rounded),
                               _buildDockItem(1, 'Schedule', Icons.calendar_month_rounded),
                               _buildDockItem(2, 'Members', Icons.groups_rounded),
                               _buildDockItem(3, 'Plans', Icons.fitness_center_rounded),
@@ -810,11 +841,10 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
       builder: (context, sessions, _) {
         final members = CoachStudioService.membersNotifier.value;
         final now = DateTime.now();
-        final today = DateTime(now.year, now.month, now.day);
         final todayStr = '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
-        final baseDate = _selectedScheduleDate.isBefore(today) ? today : _selectedScheduleDate;
-        final weekDates = List.generate(7, (i) => baseDate.add(Duration(days: i)));
-        final selectedDate = _selectedScheduleDate.isBefore(today) ? today : _selectedScheduleDate;
+        final monday = _selectedScheduleDate.subtract(Duration(days: _selectedScheduleDate.weekday - 1));
+        final weekDates = List.generate(7, (i) => monday.add(Duration(days: i)));
+        final selectedDate = _selectedScheduleDate;
         final selectedDateStr =
             '${selectedDate.year}-${selectedDate.month.toString().padLeft(2, '0')}-${selectedDate.day.toString().padLeft(2, '0')}';
 

@@ -334,8 +334,8 @@ class AdminFloatingDock extends StatelessWidget {
                 padding: const EdgeInsets.all(4),
                 child: Row(
                   children: [
-                    _dockItem(0, 'Home', Icons.home_outlined),
-                    _dockItem(1, 'Members', Icons.groups_outlined),
+                    _dockItem(0, 'Home', Icons.home_rounded),
+                    _dockItem(1, 'Members', Icons.groups_rounded),
                     _dockItem(2, 'Finance', Icons.currency_rupee_rounded),
                     _dockItem(3, 'Manage', Icons.grid_view_rounded),
                   ],

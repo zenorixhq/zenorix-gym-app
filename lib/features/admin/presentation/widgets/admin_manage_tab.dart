@@ -511,6 +511,62 @@ class _AdminManageTabState extends State<AdminManageTab> {
                   ],
                 ),
               ),
+              Padding(
+                padding: const EdgeInsets.only(bottom: 14),
+                child: AdminCard(
+                  onTap: () => context.push(AppRoutes.adminTrainersClients),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 14,
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 38,
+                        height: 38,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFDBEAFE),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: const Icon(
+                          Icons.people_alt_rounded,
+                          color: Color(0xFF2563EB),
+                          size: 20,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      const Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Trainers & clients',
+                              style: TextStyle(
+                                fontSize: 14.5,
+                                fontWeight: FontWeight.w600,
+                                fontFamily: 'ClashDisplay',
+                                color: AdminTheme.textPrimary,
+                              ),
+                            ),
+                            Text(
+                              'Assign clients to trainers by gym branch',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: AdminTheme.textSecondary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const Icon(
+                        Icons.chevron_right_rounded,
+                        color: AdminTheme.textMuted,
+                        size: 20,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
               ValueListenableBuilder<List<String>>(
                 valueListenable: AdminService.invitedTrainerEmailsNotifier,
                 builder: (context, invitedEmails, _) {

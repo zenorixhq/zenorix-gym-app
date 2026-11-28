@@ -41,6 +41,29 @@ class GymClassesService {
   }
 
   static Future<void> importStateMap(dynamic data) async {
+    if (data is Map && data['classes'] is List) {
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        final incoming = (data['classes'] as List)
+            .whereType<Map>()
+            .map((e) => Map<String, dynamic>.from(e))
+            .where((m) => isTodayOrFutureDate(m['scheduledDate']?.toString()))
+            .toList();
+
+        // Keep custom (non-default) classes in SharedPreferences
+        final defaultIds = availableGymClasses.map((c) => c.id).toSet();
+        final customIncoming = incoming
+            .where((m) => !defaultIds.contains(m['id']?.toString()))
+            .map((m) => jsonEncode(m))
+            .toList();
+
+        if (customIncoming.isNotEmpty) {
+          await prefs.setStringList(_storageKey, customIncoming);
+        }
+      } catch (e) {
+        debugPrint('GymClassesService.importStateMap error: $e');
+      }
+    }
     await _loadFromPrefs();
   }
 
