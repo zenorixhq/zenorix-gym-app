@@ -1,4 +1,5 @@
 import 'package:fitnessapp/app/theme/app_radii.dart';
+import 'package:fitnessapp/core/constants/gym_branches.dart';
 import 'package:fitnessapp/features/admin/models/admin_models.dart';
 import 'package:fitnessapp/features/admin/presentation/widgets/admin_ui_components.dart';
 import 'package:fitnessapp/features/admin/services/admin_service.dart';
@@ -16,6 +17,7 @@ class AdminMembersTab extends StatefulWidget {
 class _AdminMembersTabState extends State<AdminMembersTab> {
   final TextEditingController _searchCtrl = TextEditingController();
   late String _statusFilter;
+  String _branchFilter = 'All Branches';
   String? _selectedMemberId;
   bool _isRenewing = false;
 
@@ -76,9 +78,14 @@ class _AdminMembersTabState extends State<AdminMembersTab> {
         final query = _searchCtrl.text.trim().toLowerCase();
         final filtered = members.where((m) {
           if (_statusFilter != 'All' && m.status != _statusFilter) return false;
+          if (_branchFilter != 'All Branches') {
+            final short = GymBranches.shortName(m.gymBranch);
+            if (short != _branchFilter) return false;
+          }
           if (query.isNotEmpty &&
               !m.name.toLowerCase().contains(query) &&
-              !m.plan.toLowerCase().contains(query)) {
+              !m.plan.toLowerCase().contains(query) &&
+              !m.gymBranch.toLowerCase().contains(query)) {
             return false;
           }
           return true;
@@ -170,6 +177,74 @@ class _AdminMembersTabState extends State<AdminMembersTab> {
                 ],
               ),
 
+              const SizedBox(height: 10),
+
+              // Branch Filter Pills (Vyttila / M.G. Road)
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                physics: const BouncingScrollPhysics(),
+                child: Row(
+                  children: [
+                    'All Branches',
+                    'Vyttila',
+                    'M.G. Road',
+                  ].map((branch) {
+                    final isSelected = _branchFilter == branch;
+                    return Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: InkWell(
+                        onTap: () => setState(() => _branchFilter = branch),
+                        borderRadius: BorderRadius.circular(9),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 12, vertical: 6),
+                          decoration: BoxDecoration(
+                            color: isSelected
+                                ? AdminTheme.primaryPurple
+                                : Colors.white,
+                            borderRadius: BorderRadius.circular(9),
+                            border: Border.all(
+                              color: isSelected
+                                  ? AdminTheme.primaryPurple
+                                  : const Color(0xFFD6D1DD),
+                              width: 1,
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.location_on_rounded,
+                                size: 12,
+                                color: isSelected
+                                    ? Colors.white
+                                    : (branch == 'Vyttila'
+                                        ? const Color(0xFF683AD1)
+                                        : (branch == 'M.G. Road'
+                                            ? const Color(0xFFD4B151)
+                                            : const Color(0xFF64748B))),
+                              ),
+                              const SizedBox(width: 5),
+                              Text(
+                                branch,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                  fontFamily: 'ClashDisplay',
+                                  color: isSelected
+                                      ? Colors.white
+                                      : AdminTheme.textPrimary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    );
+                  }).toList(),
+                ),
+              ),
+
               const SizedBox(height: 16),
 
               AdminCard(
@@ -218,12 +293,62 @@ class _AdminMembersTabState extends State<AdminMembersTab> {
                                               ),
                                             ),
                                             const SizedBox(height: 3),
-                                            Text(
-                                              '${m.plan} · ${m.expiryDate}',
-                                              style: const TextStyle(
-                                                fontSize: 12.5,
-                                                color: AdminTheme.textSecondary,
-                                              ),
+                                            Row(
+                                              children: [
+                                                Flexible(
+                                                  child: Text(
+                                                    '${m.plan} · ${m.expiryDate}',
+                                                    maxLines: 1,
+                                                    overflow: TextOverflow.ellipsis,
+                                                    style: const TextStyle(
+                                                      fontSize: 12.5,
+                                                      color: AdminTheme.textSecondary,
+                                                    ),
+                                                  ),
+                                                ),
+                                                const SizedBox(width: 8),
+                                                Container(
+                                                  padding:
+                                                      const EdgeInsets.symmetric(
+                                                          horizontal: 6,
+                                                          vertical: 2),
+                                                  decoration: BoxDecoration(
+                                                    color:
+                                                        const Color(0xFFF1F5F9),
+                                                    borderRadius:
+                                                        BorderRadius.circular(6),
+                                                  ),
+                                                  child: Row(
+                                                    mainAxisSize:
+                                                        MainAxisSize.min,
+                                                    children: [
+                                                      Icon(
+                                                        Icons.location_on_rounded,
+                                                        size: 11,
+                                                        color: m.gymBranch
+                                                                .toLowerCase()
+                                                                .contains('m.g')
+                                                            ? const Color(
+                                                                0xFFD4B151)
+                                                            : const Color(
+                                                                0xFF683AD1),
+                                                      ),
+                                                      const SizedBox(width: 3),
+                                                      Text(
+                                                        GymBranches.shortName(
+                                                            m.gymBranch),
+                                                        style: const TextStyle(
+                                                          fontSize: 10.5,
+                                                          fontWeight:
+                                                              FontWeight.w700,
+                                                          color:
+                                                              Color(0xFF475569),
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                ),
+                                              ],
                                             ),
                                           ],
                                         ),

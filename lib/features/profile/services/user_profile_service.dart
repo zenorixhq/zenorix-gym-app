@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:fitnessapp/core/constants/gym_branches.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -85,7 +86,7 @@ class UserProfile {
         email: json['email'] as String? ?? 'member@unit45.com',
         phone: json['phone'] as String? ?? '+91 98765 43210',
         address: json['address'] as String? ?? 'Marine Drive, Kochi, Kerala 682031',
-        gymBranch: json['gymBranch'] as String? ?? 'Unit45 Fitness Academy • Kochi',
+        gymBranch: json['gymBranch'] as String? ?? GymBranches.vyttila,
         role: json['role'] as String? ?? 'client',
         emergencyContact: json['emergencyContact'] as String?,
         fitnessGoal: json['fitnessGoal'] as String? ?? 'Hypertrophy & Strength',
@@ -112,7 +113,7 @@ class UserProfileService {
     email: 'member@unit45.com',
     phone: '+91 98765 43210',
     address: 'Marine Drive, Kochi, Kerala 682031',
-    gymBranch: 'Unit45 Fitness Academy • Kochi',
+    gymBranch: GymBranches.vyttila,
     role: 'client',
     emergencyContact: '+91 98765 01234 (Dr. Sanil)',
     fitnessGoal: 'Hypertrophy & Strength',
@@ -125,7 +126,7 @@ class UserProfileService {
     email: 'georgia@unit45gym.com',
     phone: '+91 98450 11223',
     address: 'Panampilly Nagar, Kochi, Kerala 682036',
-    gymBranch: 'Unit45 Fitness Academy • Kochi',
+    gymBranch: GymBranches.vyttila,
     role: 'trainer',
     specialization: 'Strength, Mobility & Group Conditioning',
     bio: 'Lead S&C Performance Coach at Unit 45 with 7+ years of athlete programming experience.',
@@ -135,8 +136,8 @@ class UserProfileService {
     fullName: 'Unit 45 Admin',
     email: 'admin@unit45gym.com',
     phone: '+91 98450 00045',
-    address: 'Unit45 Fitness Academy • Kochi',
-    gymBranch: 'Unit45 Fitness Academy • Kochi',
+    address: 'Kochi, Kerala 682036',
+    gymBranch: 'Unit 45 (All Branches)',
     role: 'admin',
     specialization: 'Club Owner & Operations',
     bio: 'Owner and Administrator at Unit 45 Fitness Academy.',

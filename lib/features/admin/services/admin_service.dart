@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:fitnessapp/core/constants/gym_branches.dart';
 import 'package:fitnessapp/core/sync/gym_sync_service.dart';
 import 'package:fitnessapp/features/admin/models/admin_models.dart';
 import 'package:fitnessapp/features/community/services/community_service.dart';
@@ -627,6 +628,7 @@ class AdminService {
       status: 'Active',
       assignedTrainer: 'Georgia Miller',
       phone: '+91 98765 43210',
+      gymBranch: GymBranches.vyttila,
       daysSinceLastVisit: 0,
       lastVisitDate: 'Today',
     ),
@@ -638,6 +640,7 @@ class AdminService {
       status: 'Expiring soon',
       assignedTrainer: 'Georgia Miller',
       phone: '+91 98451 22310',
+      gymBranch: GymBranches.vyttila,
       daysSinceLastVisit: 1,
       lastVisitDate: '27 Nov 2026',
     ),
@@ -649,6 +652,7 @@ class AdminService {
       status: 'Expiring soon',
       assignedTrainer: 'Alex Rivera',
       phone: '+91 98470 55112',
+      gymBranch: GymBranches.mgRoad,
       daysSinceLastVisit: 1,
       lastVisitDate: '27 Nov 2026',
     ),
@@ -660,6 +664,7 @@ class AdminService {
       status: 'Expiring soon',
       assignedTrainer: 'Maya Nair',
       phone: '+91 98950 77881',
+      gymBranch: GymBranches.mgRoad,
       daysSinceLastVisit: 2,
       lastVisitDate: '26 Nov 2026',
     ),
@@ -671,6 +676,7 @@ class AdminService {
       status: 'Active',
       assignedTrainer: 'Georgia Miller',
       phone: '+91 97440 31098',
+      gymBranch: GymBranches.vyttila,
       daysSinceLastVisit: 0,
       lastVisitDate: 'Today',
     ),
@@ -682,6 +688,7 @@ class AdminService {
       status: 'Active',
       assignedTrainer: 'Alex Rivera',
       phone: '+91 99471 80412',
+      gymBranch: GymBranches.mgRoad,
       daysSinceLastVisit: 0,
       lastVisitDate: 'Today',
     ),
@@ -693,6 +700,7 @@ class AdminService {
       status: 'Expired',
       assignedTrainer: 'Maya Nair',
       phone: '+91 98462 11902',
+      gymBranch: GymBranches.vyttila,
       daysSinceLastVisit: 32,
       lastVisitDate: '27 Oct 2026',
     ),
@@ -707,6 +715,7 @@ class AdminService {
       assignedMembers: 3,
       isPresentToday: true,
       permissions: ['Member directory', 'Schedule', 'Operations'],
+      gymBranch: GymBranches.vyttila,
     ),
     const AdminStaffMember(
       id: 'st_2',
@@ -716,6 +725,7 @@ class AdminService {
       assignedMembers: 2,
       isPresentToday: true,
       permissions: ['Member directory', 'Schedule'],
+      gymBranch: GymBranches.mgRoad,
     ),
     const AdminStaffMember(
       id: 'st_3',
@@ -725,6 +735,7 @@ class AdminService {
       assignedMembers: 2,
       isPresentToday: true,
       permissions: ['Member directory', 'Schedule'],
+      gymBranch: GymBranches.vyttila,
     ),
   ];
 

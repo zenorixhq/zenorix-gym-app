@@ -37,6 +37,7 @@ class AdminMemberRecord {
     String? expiryDate,
     String? status,
     String? assignedTrainer,
+    String? gymBranch,
     int? daysSinceLastVisit,
     String? lastVisitDate,
     bool? churnReviewed,
@@ -49,7 +50,7 @@ class AdminMemberRecord {
       status: status ?? this.status,
       assignedTrainer: assignedTrainer ?? this.assignedTrainer,
       phone: phone,
-      gymBranch: gymBranch,
+      gymBranch: gymBranch ?? this.gymBranch,
       daysSinceLastVisit: daysSinceLastVisit ?? this.daysSinceLastVisit,
       lastVisitDate: lastVisitDate ?? this.lastVisitDate,
       churnReviewed: churnReviewed ?? this.churnReviewed,
@@ -95,6 +96,7 @@ class AdminStaffMember {
   final int assignedMembers;
   final bool isPresentToday;
   final List<String> permissions;
+  final String gymBranch;
 
   const AdminStaffMember({
     required this.id,
@@ -104,6 +106,7 @@ class AdminStaffMember {
     required this.assignedMembers,
     this.isPresentToday = true,
     this.permissions = const ['Member directory', 'Schedule'],
+    this.gymBranch = 'Unit 45 • Vyttila, Kochi',
   });
 
   AdminStaffMember copyWith({
@@ -113,6 +116,7 @@ class AdminStaffMember {
     int? assignedMembers,
     bool? isPresentToday,
     List<String>? permissions,
+    String? gymBranch,
   }) {
     return AdminStaffMember(
       id: id,
@@ -122,6 +126,7 @@ class AdminStaffMember {
       assignedMembers: assignedMembers ?? this.assignedMembers,
       isPresentToday: isPresentToday ?? this.isPresentToday,
       permissions: permissions ?? this.permissions,
+      gymBranch: gymBranch ?? this.gymBranch,
     );
   }
 
@@ -137,6 +142,7 @@ class AdminStaffMember {
               ?.map((e) => e.toString())
               .toList() ??
           const ['Member directory', 'Schedule'],
+      gymBranch: json['gymBranch']?.toString() ?? 'Unit 45 • Vyttila, Kochi',
     );
   }
 
@@ -148,6 +154,7 @@ class AdminStaffMember {
         'assignedMembers': assignedMembers,
         'isPresentToday': isPresentToday,
         'permissions': permissions,
+        'gymBranch': gymBranch,
       };
 }
 

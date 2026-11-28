@@ -1,5 +1,6 @@
 import 'package:fitnessapp/app/routes.dart';
 import 'package:fitnessapp/app/theme/app_radii.dart';
+import 'package:fitnessapp/core/constants/gym_branches.dart';
 import 'package:fitnessapp/features/admin/models/admin_models.dart';
 import 'package:fitnessapp/features/admin/presentation/widgets/admin_ui_components.dart';
 import 'package:fitnessapp/features/admin/services/admin_service.dart';
@@ -33,6 +34,7 @@ class AdminManageTab extends StatefulWidget {
 class _AdminManageTabState extends State<AdminManageTab> {
   String? _activeSection; // null = Manage hub
   String _analyticsRange = 'Last 7 days';
+  String _staffBranchFilter = 'All Branches';
   DateTime _selectedClassDate =
       DateTime(DateTime.now().year, DateTime.now().month, DateTime.now().day);
 
@@ -618,7 +620,80 @@ class _AdminManageTabState extends State<AdminManageTab> {
                   );
                 },
               ),
-              ...staffList.map((s) => Padding(
+              // Branch Filter for Staff Directory
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                physics: const BouncingScrollPhysics(),
+                child: Row(
+                  children: [
+                    'All Branches',
+                    'Vyttila',
+                    'M.G. Road',
+                  ].map((branch) {
+                    final isSelected = _staffBranchFilter == branch;
+                    return Padding(
+                      padding: const EdgeInsets.only(right: 8, bottom: 12),
+                      child: InkWell(
+                        onTap: () =>
+                            setState(() => _staffBranchFilter = branch),
+                        borderRadius: BorderRadius.circular(9),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 12, vertical: 6),
+                          decoration: BoxDecoration(
+                            color: isSelected
+                                ? AdminTheme.primaryPurple
+                                : Colors.white,
+                            borderRadius: BorderRadius.circular(9),
+                            border: Border.all(
+                              color: isSelected
+                                  ? AdminTheme.primaryPurple
+                                  : const Color(0xFFD6D1DD),
+                              width: 1,
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.location_on_rounded,
+                                size: 12,
+                                color: isSelected
+                                    ? Colors.white
+                                    : (branch == 'Vyttila'
+                                        ? const Color(0xFF683AD1)
+                                        : (branch == 'M.G. Road'
+                                            ? const Color(0xFFD4B151)
+                                            : const Color(0xFF64748B))),
+                              ),
+                              const SizedBox(width: 5),
+                              Text(
+                                branch,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                  fontFamily: 'ClashDisplay',
+                                  color: isSelected
+                                      ? Colors.white
+                                      : AdminTheme.textPrimary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    );
+                  }).toList(),
+                ),
+              ),
+
+              ...staffList.where((s) {
+                if (_staffBranchFilter != 'All Branches') {
+                  final short = GymBranches.shortName(s.gymBranch);
+                  if (short != _staffBranchFilter) return false;
+                }
+                return true;
+              }).map((s) => Padding(
                     padding: const EdgeInsets.only(bottom: 12),
                     child: AdminCard(
                       child: Column(
@@ -631,14 +706,68 @@ class _AdminManageTabState extends State<AdminManageTab> {
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Text(
-                                      s.name,
-                                      style: const TextStyle(
-                                        fontSize: 16,
-                                        fontWeight: FontWeight.w600,
-                                        fontFamily: 'ClashDisplay',
-                                        color: AdminTheme.textPrimary,
-                                      ),
+                                    Row(
+                                      children: [
+                                        Text(
+                                          s.name,
+                                          style: const TextStyle(
+                                            fontSize: 16,
+                                            fontWeight: FontWeight.w600,
+                                            fontFamily: 'ClashDisplay',
+                                            color: AdminTheme.textPrimary,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 8),
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(
+                                              horizontal: 7, vertical: 2),
+                                          decoration: BoxDecoration(
+                                            color: s.gymBranch
+                                                    .toLowerCase()
+                                                    .contains('m.g')
+                                                ? const Color(0xFFFAF7EE)
+                                                : const Color(0xFFF5F3FF),
+                                            borderRadius:
+                                                BorderRadius.circular(6),
+                                            border: Border.all(
+                                              color: s.gymBranch
+                                                      .toLowerCase()
+                                                      .contains('m.g')
+                                                  ? const Color(0xFFD4B151)
+                                                  : const Color(0xFFC4B5FD),
+                                              width: 0.8,
+                                            ),
+                                          ),
+                                          child: Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              Icon(
+                                                Icons.location_on_rounded,
+                                                size: 11,
+                                                color: s.gymBranch
+                                                        .toLowerCase()
+                                                        .contains('m.g')
+                                                    ? const Color(0xFFD4B151)
+                                                    : const Color(0xFF7C3AED),
+                                              ),
+                                              const SizedBox(width: 3),
+                                              Text(
+                                                GymBranches.shortName(
+                                                    s.gymBranch),
+                                                style: TextStyle(
+                                                  fontSize: 10.5,
+                                                  fontWeight: FontWeight.w700,
+                                                  color: s.gymBranch
+                                                          .toLowerCase()
+                                                          .contains('m.g')
+                                                      ? const Color(0xFF854D0E)
+                                                      : const Color(0xFF5B21B6),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ],
                                     ),
                                     const SizedBox(height: 2),
                                     Text(
@@ -714,99 +843,150 @@ class _AdminManageTabState extends State<AdminManageTab> {
   void _openInviteTrainerModal() {
     final emailCtrl = TextEditingController();
     final nameCtrl = TextEditingController();
+    String branch = GymBranches.vyttila;
 
     showAdminModal(
       context: context,
-      builder: (ctx) => Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'Invite / Pre-register Trainer',
-            style: TextStyle(
-              fontSize: 19,
-              fontWeight: FontWeight.w600,
-              fontFamily: 'ClashDisplay',
-            ),
-          ),
-          const SizedBox(height: 6),
-          const Text(
-            'Enter the trainer\'s email address. When they open the app and sign up with this email, the app will auto-recognize them as a trainer.',
-            style: TextStyle(fontSize: 12.5, color: AdminTheme.textSecondary),
-          ),
-          const SizedBox(height: 14),
-          const Text('Trainer email *',
-              style: TextStyle(fontSize: 12.5, color: AdminTheme.textSecondary)),
-          const SizedBox(height: 6),
-          TextField(
-            controller: emailCtrl,
-            keyboardType: TextInputType.emailAddress,
-            decoration: InputDecoration(
-              hintText: 'coach@unit45gym.com',
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(11)),
-              contentPadding:
-                  const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            ),
-          ),
-          const SizedBox(height: 12),
-          const Text('Trainer name (optional)',
-              style: TextStyle(fontSize: 12.5, color: AdminTheme.textSecondary)),
-          const SizedBox(height: 6),
-          TextField(
-            controller: nameCtrl,
-            decoration: InputDecoration(
-              hintText: 'e.g. Sam Wilson',
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(11)),
-              contentPadding:
-                  const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            ),
-          ),
-          const SizedBox(height: 16),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.end,
-            children: [
-              TextButton(
-                onPressed: () => Navigator.pop(ctx),
-                child: const Text('Cancel'),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModalState) => Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Invite / Pre-register Trainer',
+              style: TextStyle(
+                fontSize: 19,
+                fontWeight: FontWeight.w600,
+                fontFamily: 'ClashDisplay',
               ),
-              const SizedBox(width: 8),
-              ElevatedButton(
-                onPressed: () async {
-                  final email = emailCtrl.text.trim();
-                  if (email.isEmpty || !email.contains('@')) return;
-                  await AdminService.inviteTrainerEmail(email);
-
-                  final name = nameCtrl.text.trim();
-                  if (name.isNotEmpty) {
-                    await AdminService.addOrUpdateStaff(
-                      AdminStaffMember(
-                        id: 'st_${DateTime.now().millisecondsSinceEpoch}',
-                        name: name,
-                        role: 'Trainer',
-                        sessionsDelivered: 0,
-                        assignedMembers: 0,
-                        isPresentToday: true,
-                        permissions: const ['Member directory', 'Schedule'],
+            ),
+            const SizedBox(height: 6),
+            const Text(
+              'Enter the trainer\'s email address. When they open the app and sign up with this email, the app will auto-recognize them as a trainer.',
+              style: TextStyle(fontSize: 12.5, color: AdminTheme.textSecondary),
+            ),
+            const SizedBox(height: 14),
+            const Text('Trainer email *',
+                style: TextStyle(fontSize: 12.5, color: AdminTheme.textSecondary)),
+            const SizedBox(height: 6),
+            TextField(
+              controller: emailCtrl,
+              keyboardType: TextInputType.emailAddress,
+              decoration: InputDecoration(
+                hintText: 'coach@unit45gym.com',
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(11)),
+                contentPadding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              ),
+            ),
+            const SizedBox(height: 12),
+            const Text('Trainer name (optional)',
+                style: TextStyle(fontSize: 12.5, color: AdminTheme.textSecondary)),
+            const SizedBox(height: 6),
+            TextField(
+              controller: nameCtrl,
+              decoration: InputDecoration(
+                hintText: 'e.g. Sam Wilson',
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(11)),
+                contentPadding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              ),
+            ),
+            const SizedBox(height: 12),
+            const Text('Assigned Gym Location',
+                style: TextStyle(fontSize: 12.5, color: AdminTheme.textSecondary)),
+            const SizedBox(height: 6),
+            Container(
+              height: 44,
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(11),
+                border: Border.all(color: const Color(0xFFD6D1DD)),
+              ),
+              child: DropdownButtonHideUnderline(
+                child: DropdownButton<String>(
+                  value: branch,
+                  isExpanded: true,
+                  items: GymBranches.all.map((b) {
+                    return DropdownMenuItem(
+                      value: b,
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.location_on_rounded,
+                            size: 16,
+                            color: b.contains('M.G')
+                                ? const Color(0xFFD4B151)
+                                : const Color(0xFF683AD1),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              b,
+                              style: const TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     );
-                  }
-
-                  if (ctx.mounted) Navigator.pop(ctx);
-                },
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AdminTheme.primaryPurple,
-                  foregroundColor: Colors.white,
-                  elevation: 0,
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(AppRadii.full)),
+                  }).toList(),
+                  onChanged: (v) {
+                    if (v != null) setModalState(() => branch = v);
+                  },
                 ),
-                child: const Text('Assign & Invite',
-                    style: TextStyle(
-                        fontFamily: 'ClashDisplay', fontWeight: FontWeight.w600)),
               ),
-            ],
-          ),
-        ],
+            ),
+            const SizedBox(height: 16),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                TextButton(
+                  onPressed: () => Navigator.pop(ctx),
+                  child: const Text('Cancel'),
+                ),
+                const SizedBox(width: 8),
+                ElevatedButton(
+                  onPressed: () async {
+                    final email = emailCtrl.text.trim();
+                    if (email.isEmpty || !email.contains('@')) return;
+                    await AdminService.inviteTrainerEmail(email);
+
+                    final name = nameCtrl.text.trim();
+                    if (name.isNotEmpty) {
+                      await AdminService.addOrUpdateStaff(
+                        AdminStaffMember(
+                          id: 'st_${DateTime.now().millisecondsSinceEpoch}',
+                          name: name,
+                          role: 'Trainer',
+                          sessionsDelivered: 0,
+                          assignedMembers: 0,
+                          isPresentToday: true,
+                          permissions: const ['Member directory', 'Schedule'],
+                          gymBranch: branch,
+                        ),
+                      );
+                    }
+
+                    if (ctx.mounted) Navigator.pop(ctx);
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AdminTheme.primaryPurple,
+                    foregroundColor: Colors.white,
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(AppRadii.full)),
+                  ),
+                  child: const Text('Assign & Invite',
+                      style: TextStyle(
+                          fontFamily: 'ClashDisplay', fontWeight: FontWeight.w600)),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -814,6 +994,7 @@ class _AdminManageTabState extends State<AdminManageTab> {
   void _openStaffModal({AdminStaffMember? existing}) {
     final nameCtrl = TextEditingController(text: existing?.name ?? '');
     var role = existing?.role ?? 'Trainer';
+    var branch = existing?.gymBranch ?? GymBranches.vyttila;
     final selectedPerms = Set<String>.from(
       existing?.permissions ?? const ['Member directory', 'Schedule'],
     );
@@ -875,6 +1056,53 @@ class _AdminManageTabState extends State<AdminManageTab> {
               ),
             ),
             const SizedBox(height: 12),
+            const Text('Assigned Gym Location',
+                style: TextStyle(fontSize: 12.5, color: AdminTheme.textSecondary)),
+            const SizedBox(height: 6),
+            Container(
+              height: 44,
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(11),
+                border: Border.all(color: const Color(0xFFD6D1DD)),
+              ),
+              child: DropdownButtonHideUnderline(
+                child: DropdownButton<String>(
+                  value: branch,
+                  isExpanded: true,
+                  items: GymBranches.all.map((b) {
+                    return DropdownMenuItem(
+                      value: b,
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.location_on_rounded,
+                            size: 16,
+                            color: b.contains('M.G')
+                                ? const Color(0xFFD4B151)
+                                : const Color(0xFF683AD1),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              b,
+                              style: const TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  }).toList(),
+                  onChanged: (v) {
+                    if (v != null) setModalState(() => branch = v);
+                  },
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
             const Text('Role permissions', style: TextStyle(fontSize: 12.5, color: AdminTheme.textSecondary)),
             ...allPerms.map((p) => CheckboxListTile(
                   dense: true,
@@ -914,6 +1142,7 @@ class _AdminManageTabState extends State<AdminManageTab> {
                         assignedMembers: existing?.assignedMembers ?? 0,
                         isPresentToday: existing?.isPresentToday ?? true,
                         permissions: selectedPerms.toList(),
+                        gymBranch: branch,
                       ),
                     );
                     if (ctx.mounted) Navigator.pop(ctx);

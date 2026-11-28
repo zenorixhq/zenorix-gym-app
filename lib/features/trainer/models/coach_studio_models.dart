@@ -308,6 +308,7 @@ class CoachMember {
   final List<Map<String, dynamic>> loggedWorkouts;
   final String subscriptionTier; // 'Elite 1-on-1 PT', 'Pro Coaching', 'Basic Member'
   final String trainingFocus; // 'Strength & Hypertrophy', 'Fat Loss & Shred', 'Mobility & Rehab', 'Endurance & Cardio'
+  final String gymBranch; // 'Unit 45 • Vyttila, Kochi' or 'Unit 45 • M.G. Road, Kochi'
 
   const CoachMember({
     required this.id,
@@ -327,6 +328,7 @@ class CoachMember {
     this.loggedWorkouts = const [],
     this.subscriptionTier = 'Elite 1-on-1 PT',
     this.trainingFocus = 'Strength & Hypertrophy',
+    this.gymBranch = 'Unit 45 • Vyttila, Kochi',
   });
 
   CoachMember copyWith({
@@ -343,6 +345,7 @@ class CoachMember {
     List<Map<String, dynamic>>? loggedWorkouts,
     String? subscriptionTier,
     String? trainingFocus,
+    String? gymBranch,
   }) {
     return CoachMember(
       id: id,
@@ -362,6 +365,7 @@ class CoachMember {
       loggedWorkouts: loggedWorkouts ?? this.loggedWorkouts,
       subscriptionTier: subscriptionTier ?? this.subscriptionTier,
       trainingFocus: trainingFocus ?? this.trainingFocus,
+      gymBranch: gymBranch ?? this.gymBranch,
     );
   }
 
@@ -383,6 +387,7 @@ class CoachMember {
         'loggedWorkouts': loggedWorkouts,
         'subscriptionTier': subscriptionTier,
         'trainingFocus': trainingFocus,
+        'gymBranch': gymBranch,
       };
 
   factory CoachMember.fromJson(Map<String, dynamic> json) {
@@ -415,6 +420,7 @@ class CoachMember {
           (json['isPTClient'] == false ? 'Basic Member' : 'Elite 1-on-1 PT'),
       trainingFocus: json['trainingFocus'] as String? ??
           (json['goal'] as String? ?? 'Strength & Hypertrophy'),
+      gymBranch: json['gymBranch'] as String? ?? 'Unit 45 • Vyttila, Kochi',
     );
   }
 }

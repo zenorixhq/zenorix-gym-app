@@ -156,6 +156,45 @@ class _CoachMemberProfileViewState extends State<CoachMemberProfileView> {
                       member.isPTClient ? '1-on-1 Personal Training · ${member.goal}' : member.goal,
                       style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
                     ),
+                    const SizedBox(height: 5),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: member.gymBranch.toLowerCase().contains('m.g')
+                            ? const Color(0xFFFAF7EE)
+                            : const Color(0xFFF5F3FF),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(
+                          color: member.gymBranch.toLowerCase().contains('m.g')
+                              ? const Color(0xFFD4B151)
+                              : const Color(0xFFC4B5FD),
+                          width: 0.8,
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.location_on_rounded,
+                            size: 12,
+                            color: member.gymBranch.toLowerCase().contains('m.g')
+                                ? const Color(0xFFD4B151)
+                                : const Color(0xFF7C3AED),
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            member.gymBranch,
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w600,
+                              color: member.gymBranch.toLowerCase().contains('m.g')
+                                  ? const Color(0xFF854D0E)
+                                  : const Color(0xFF5B21B6),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                     const SizedBox(height: 14),
                     SizedBox(
                       width: double.infinity,

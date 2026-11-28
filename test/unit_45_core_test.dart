@@ -1,3 +1,4 @@
+import 'package:fitnessapp/core/constants/gym_branches.dart';
 import 'package:fitnessapp/features/admin/presentation/screens/admin_panel_screen.dart';
 import 'package:fitnessapp/features/admin/services/admin_service.dart';
 import 'package:fitnessapp/features/auth/services/auth_service.dart';
@@ -986,6 +987,82 @@ void main() {
       } catch (_) {}
 
       expect(UserProfileService.currentProfile.role, 'client');
+    });
+  });
+
+  group('Category 10: Multi-Gym Kochi Locations (Vyttila & M.G. Road) & Branch Filtering', () {
+    setUp(() async {
+      SharedPreferences.setMockInitialValues({});
+      await AdminService.resetForTest();
+      await CoachStudioService.initialize();
+      await UserProfileService.resetToDefault(isTrainer: false);
+    });
+
+    test('GymBranches definitions and helper normalization', () {
+      expect(GymBranches.all.length, 2);
+      expect(GymBranches.all.contains(GymBranches.vyttila), isTrue);
+      expect(GymBranches.all.contains(GymBranches.mgRoad), isTrue);
+
+      expect(GymBranches.shortName(GymBranches.vyttila), 'Vyttila');
+      expect(GymBranches.shortName(GymBranches.mgRoad), 'M.G. Road');
+      expect(GymBranches.shortName('Kochi MG Road'), 'M.G. Road');
+
+      expect(GymBranches.normalize('Unit 45 M.G. Road Kochi'), GymBranches.mgRoad);
+      expect(GymBranches.normalize('Vyttila center'), GymBranches.vyttila);
+    });
+
+    test('UserProfile holds gym branch and updates accurately', () async {
+      expect(UserProfileService.currentProfile.gymBranch, GymBranches.vyttila);
+
+      await UserProfileService.updateProfile(
+        fullName: 'Anagh Sanil',
+        phone: '+91 98765 43210',
+        address: 'MG Road, Kochi',
+        gymBranch: GymBranches.mgRoad,
+      );
+
+      expect(UserProfileService.currentProfile.gymBranch, GymBranches.mgRoad);
+    });
+
+    test('Admin Members list can be filtered by Kochi gym branch', () {
+      final allMembers = AdminService.membersNotifier.value;
+      expect(allMembers.isNotEmpty, isTrue);
+
+      final vyttilaMembers = allMembers
+          .where((m) => GymBranches.shortName(m.gymBranch) == 'Vyttila')
+          .toList();
+      final mgRoadMembers = allMembers
+          .where((m) => GymBranches.shortName(m.gymBranch) == 'M.G. Road')
+          .toList();
+
+      expect(vyttilaMembers.isNotEmpty, isTrue);
+      expect(mgRoadMembers.isNotEmpty, isTrue);
+      expect(vyttilaMembers.length + mgRoadMembers.length, allMembers.length);
+
+      // Verify specific seeded assignments
+      expect(vyttilaMembers.any((m) => m.name == 'Anagh Sanil'), isTrue);
+      expect(mgRoadMembers.any((m) => m.name == 'Dev Menon'), isTrue);
+      expect(mgRoadMembers.any((m) => m.name == 'Meera Das'), isTrue);
+    });
+
+    test('Admin Staff list contains trainers from both Vyttila and M.G. Road', () {
+      final staff = AdminService.staffNotifier.value;
+      final georgia = staff.firstWhere((s) => s.name == 'Georgia Miller');
+      final alex = staff.firstWhere((s) => s.name == 'Alex Rivera');
+
+      expect(georgia.gymBranch, GymBranches.vyttila);
+      expect(alex.gymBranch, GymBranches.mgRoad);
+    });
+
+    test('CoachStudio members carry gym branch assignment', () {
+      final members = CoachStudioService.membersNotifier.value;
+      expect(members.isNotEmpty, isTrue);
+
+      final anagh = members.firstWhere((m) => m.name == 'Anagh Sanil');
+      final arjun = members.firstWhere((m) => m.name == 'Arjun Menon');
+
+      expect(anagh.gymBranch, contains('Vyttila'));
+      expect(arjun.gymBranch, contains('M.G. Road'));
     });
   });
 }

@@ -1,6 +1,7 @@
 import 'package:fitnessapp/app/routes.dart';
 import 'package:fitnessapp/app/theme/app_radii.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
+import 'package:fitnessapp/core/constants/gym_branches.dart';
 import 'package:fitnessapp/features/community/services/community_service.dart';
 import 'package:fitnessapp/features/home/presentation/widgets/community_spotlight_card.dart';
 import 'package:fitnessapp/features/nutrition/services/nutrition_service.dart';
@@ -51,6 +52,7 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
 
   // Members Tab state
   String _memberSearchQuery = '';
+  String _memberBranchFilter = 'All Gyms'; // 'All Gyms', 'Vyttila', 'M.G. Road'
   String _memberSegmentFilter = 'All'; // 'All', '1-on-1 PT', 'Fat Loss', 'Hypertrophy', 'At-Risk'
   String _segmentationMode = 'Focus'; // 'Focus' (Training Focus), 'Tier' (Subscription Tier), 'All' (All Members)
 
@@ -1252,11 +1254,16 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
       builder: (context, members, _) {
         final query = _memberSearchQuery.trim().toLowerCase();
         final searchFiltered = members.where((m) {
+          if (_memberBranchFilter != 'All Gyms') {
+            final short = GymBranches.shortName(m.gymBranch);
+            if (short != _memberBranchFilter) return false;
+          }
           if (query.isEmpty) return true;
           return m.name.toLowerCase().contains(query) ||
               m.goal.toLowerCase().contains(query) ||
               m.trainingFocus.toLowerCase().contains(query) ||
-              m.subscriptionTier.toLowerCase().contains(query);
+              m.subscriptionTier.toLowerCase().contains(query) ||
+              m.gymBranch.toLowerCase().contains(query);
         }).toList();
 
         return SingleChildScrollView(
@@ -1318,6 +1325,74 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
                     borderRadius: BorderRadius.circular(16),
                     borderSide: const BorderSide(color: Color(0xFF7C3AED)),
                   ),
+                ),
+              ),
+
+              const SizedBox(height: 12),
+
+              // Gym Location Filter Pills: All Gyms | Vyttila | M.G. Road
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                physics: const BouncingScrollPhysics(),
+                child: Row(
+                  children: [
+                    'All Gyms',
+                    'Vyttila',
+                    'M.G. Road',
+                  ].map((branch) {
+                    final isSelected = _memberBranchFilter == branch;
+                    return Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: InkWell(
+                        onTap: () =>
+                            setState(() => _memberBranchFilter = branch),
+                        borderRadius: BorderRadius.circular(10),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 12, vertical: 6),
+                          decoration: BoxDecoration(
+                            color: isSelected
+                                ? const Color(0xFF7C3AED)
+                                : Colors.white,
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(
+                              color: isSelected
+                                  ? const Color(0xFF7C3AED)
+                                  : const Color(0xFFE2E8F0),
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.location_on_rounded,
+                                size: 12,
+                                color: isSelected
+                                    ? Colors.white
+                                    : (branch == 'Vyttila'
+                                        ? const Color(0xFF7C3AED)
+                                        : (branch == 'M.G. Road'
+                                            ? const Color(0xFFD4B151)
+                                            : const Color(0xFF64748B))),
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                branch,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                  fontFamily: 'ClashDisplay',
+                                  color: isSelected
+                                      ? Colors.white
+                                      : const Color(0xFF1E293B),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    );
+                  }).toList(),
                 ),
               ),
 
@@ -1905,13 +1980,53 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
                             ],
                           ),
                           const SizedBox(height: 2),
-                          Text(
-                            m.goal,
-                            style: const TextStyle(
-                              fontSize: 12,
-                              color: Color(0xFF64748B),
-                              fontWeight: FontWeight.w500,
-                            ),
+                          Row(
+                            children: [
+                              Text(
+                                m.goal,
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  color: Color(0xFF64748B),
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 6, vertical: 1.5),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFF1F5F9),
+                                  borderRadius: BorderRadius.circular(5),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      Icons.location_on_rounded,
+                                      size: 10,
+                                      color: m.gymBranch
+                                              .toLowerCase()
+                                              .contains('m.g')
+                                          ? const Color(0xFFD4B151)
+                                          : const Color(0xFF7C3AED),
+                                    ),
+                                    const SizedBox(width: 2),
+                                    Text(
+                                      GymBranches.shortName(m.gymBranch),
+                                      style: TextStyle(
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.w700,
+                                        color: m.gymBranch
+                                                .toLowerCase()
+                                                .contains('m.g')
+                                            ? const Color(0xFF854D0E)
+                                            : const Color(0xFF5B21B6),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
                           ),
                         ],
                       ),

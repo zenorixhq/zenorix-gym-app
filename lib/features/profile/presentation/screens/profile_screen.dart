@@ -81,6 +81,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         name: userProfile.fullName,
                         email: userProfile.email,
                         phone: userProfile.phone,
+                        gymBranch: userProfile.gymBranch,
                         badgeText: MembershipService.tierBadgeText(activeTier),
                         badgeIcon: MembershipService.tierBadgeIcon(activeTier),
                         badgeBgColor: MembershipService.tierBadgeBgColor(activeTier),

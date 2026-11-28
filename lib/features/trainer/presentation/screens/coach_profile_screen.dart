@@ -2,6 +2,7 @@ import 'package:fitnessapp/app/routes.dart';
 import 'package:fitnessapp/app/theme/app_colors.dart';
 import 'package:fitnessapp/app/theme/app_radii.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
+import 'package:fitnessapp/core/constants/gym_branches.dart';
 import 'package:fitnessapp/features/auth/services/auth_service.dart';
 import 'package:fitnessapp/features/profile/presentation/widgets/avatar_upload_modal.dart';
 import 'package:fitnessapp/features/profile/presentation/widgets/edit_profile_modal.dart';
@@ -198,13 +199,38 @@ class _CoachProfileScreenState extends State<CoachProfileScreen> {
                               color: Color(0xFF64748B),
                             ),
                           ),
-                          const SizedBox(height: 2),
-                          Text(
-                            gymBranch,
-                            style: const TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w500,
-                              color: Color(0xFF94A3B8),
+                          const SizedBox(height: 6),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 3,
+                            ),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFFAF7EE),
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(
+                                color: const Color(0xFFD4B151),
+                                width: 0.9,
+                              ),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(
+                                  Icons.location_on_rounded,
+                                  size: 13,
+                                  color: Color(0xFFD4B151),
+                                ),
+                                const SizedBox(width: 4),
+                                Text(
+                                  GymBranches.normalize(gymBranch),
+                                  style: const TextStyle(
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: Color(0xFF251738),
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                           const SizedBox(height: AppSpacing.md),

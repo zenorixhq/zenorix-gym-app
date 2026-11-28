@@ -1,5 +1,6 @@
 import 'package:fitnessapp/app/theme/app_radii.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
+import 'package:fitnessapp/core/constants/gym_branches.dart';
 import 'package:fitnessapp/features/profile/services/user_profile_service.dart';
 import 'package:fitnessapp/shared/widgets/action_success_toast.dart';
 import 'package:fitnessapp/shared/widgets/pro_action_button.dart';
@@ -29,7 +30,7 @@ class _EditProfileModalState extends State<EditProfileModal> {
   late TextEditingController _nameController;
   late TextEditingController _phoneController;
   late TextEditingController _addressController;
-  late TextEditingController _gymBranchController;
+  late String _selectedGymBranch;
   late TextEditingController _emergencyContactController;
   late TextEditingController _specializationController;
   late TextEditingController _bioController;
@@ -62,7 +63,7 @@ class _EditProfileModalState extends State<EditProfileModal> {
     _nameController = TextEditingController(text: profile.fullName);
     _phoneController = TextEditingController(text: profile.phone);
     _addressController = TextEditingController(text: profile.address);
-    _gymBranchController = TextEditingController(text: profile.gymBranch);
+    _selectedGymBranch = GymBranches.normalize(profile.gymBranch);
     _emergencyContactController =
         TextEditingController(text: profile.emergencyContact ?? '');
     _specializationController =
@@ -82,7 +83,6 @@ class _EditProfileModalState extends State<EditProfileModal> {
     _nameController.dispose();
     _phoneController.dispose();
     _addressController.dispose();
-    _gymBranchController.dispose();
     _emergencyContactController.dispose();
     _specializationController.dispose();
     _bioController.dispose();
@@ -101,7 +101,7 @@ class _EditProfileModalState extends State<EditProfileModal> {
         fullName: _nameController.text.trim(),
         phone: _phoneController.text.trim(),
         address: _addressController.text.trim(),
-        gymBranch: _gymBranchController.text.trim(),
+        gymBranch: _selectedGymBranch,
         emergencyContact: widget.isTrainer
             ? null
             : _emergencyContactController.text.trim(),
@@ -343,12 +343,73 @@ class _EditProfileModalState extends State<EditProfileModal> {
                       ),
                       const SizedBox(height: 14),
 
-                      // Gym Branch
-                      _buildField(
-                        label: 'Assigned Gym Branch',
-                        controller: _gymBranchController,
-                        icon: Icons.fitness_center_outlined,
-                        hintText: 'e.g. Unit45 Fitness Academy • Kochi',
+                      // Gym Branch Dropdown
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'Assigned Gym Branch',
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              fontFamily: 'ClashDisplay',
+                              color: Color(0xFF0F172A),
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Container(
+                            height: 48,
+                            padding: const EdgeInsets.symmetric(horizontal: 14),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFF8FAFC),
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(color: const Color(0xFFE2E8F0)),
+                            ),
+                            child: DropdownButtonHideUnderline(
+                              child: DropdownButton<String>(
+                                value: _selectedGymBranch,
+                                isExpanded: true,
+                                icon: const Icon(
+                                  Icons.keyboard_arrow_down_rounded,
+                                  color: Color(0xFF683AD1),
+                                ),
+                                items: GymBranches.all.map((b) {
+                                  final isVyttila = b == GymBranches.vyttila;
+                                  return DropdownMenuItem(
+                                    value: b,
+                                    child: Row(
+                                      children: [
+                                        Icon(
+                                          Icons.location_on_rounded,
+                                          size: 16,
+                                          color: isVyttila
+                                              ? const Color(0xFF683AD1)
+                                              : const Color(0xFFD4B151),
+                                        ),
+                                        const SizedBox(width: 8),
+                                        Expanded(
+                                          child: Text(
+                                            b,
+                                            style: const TextStyle(
+                                              fontSize: 13,
+                                              fontWeight: FontWeight.w600,
+                                              color: Color(0xFF0F172A),
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  );
+                                }).toList(),
+                                onChanged: (val) {
+                                  if (val != null) {
+                                    setState(() => _selectedGymBranch = val);
+                                  }
+                                },
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                       const SizedBox(height: 16),
 

@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:fitnessapp/app/theme/app_colors.dart';
 import 'package:fitnessapp/app/theme/app_radii.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
+import 'package:fitnessapp/core/constants/gym_branches.dart';
 import 'package:fitnessapp/features/profile/presentation/widgets/avatar_upload_modal.dart';
 import 'package:fitnessapp/features/profile/presentation/widgets/edit_profile_modal.dart';
 import 'package:fitnessapp/features/profile/presentation/widgets/kyc_verification_modal.dart';
@@ -14,6 +15,7 @@ class ProfileHeader extends StatelessWidget {
   final String name;
   final String email;
   final String phone;
+  final String? gymBranch;
 
   final bool showEditButton;
   final String badgeText;
@@ -28,6 +30,7 @@ class ProfileHeader extends StatelessWidget {
     required this.name,
     required this.email,
     required this.phone,
+    this.gymBranch,
     this.showEditButton = true,
     this.badgeText = 'Active Member',
     this.badgeIcon = Icons.circle,
@@ -155,6 +158,37 @@ class ProfileHeader extends StatelessWidget {
                 color: Color(0xFF64748B),
               ),
             ),
+
+            if (gymBranch != null && gymBranch!.trim().isNotEmpty) ...[
+              const SizedBox(height: 6),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF5F3FF),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: const Color(0xFFDDD6FE), width: 0.8),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.location_on_rounded,
+                      size: 13,
+                      color: Color(0xFF7C3AED),
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      GymBranches.normalize(gymBranch),
+                      style: const TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
+                        color: Color(0xFF5B21B6),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
 
             const SizedBox(height: AppSpacing.md),
 

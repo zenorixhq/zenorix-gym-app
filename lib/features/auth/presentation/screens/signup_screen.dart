@@ -4,6 +4,7 @@ import 'package:fitnessapp/app/theme/app_colors.dart';
 import 'package:fitnessapp/app/theme/app_radii.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
 import 'package:fitnessapp/app/theme/app_typography.dart';
+import 'package:fitnessapp/core/constants/gym_branches.dart';
 import 'package:fitnessapp/features/admin/services/admin_service.dart';
 import 'package:fitnessapp/features/auth/services/auth_service.dart';
 import 'package:fitnessapp/features/profile/presentation/widgets/avatar_upload_modal.dart';
@@ -32,8 +33,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
   final _idNumberController = TextEditingController();
   final _phoneController = TextEditingController();
   final _specializationController = TextEditingController();
-  final _gymBranchController =
-      TextEditingController(text: 'Unit45 Fitness Academy • Kochi');
+  String _selectedGymBranch = GymBranches.vyttila;
 
   String _selectedRole = 'client'; // auto-detected from invited emails
   String _selectedIdType = 'Passport';
@@ -61,7 +61,6 @@ class _SignUpScreenState extends State<SignUpScreen> {
     _idNumberController.dispose();
     _phoneController.dispose();
     _specializationController.dispose();
-    _gymBranchController.dispose();
     super.dispose();
   }
 
@@ -119,9 +118,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
         phone: _phoneController.text.trim().isNotEmpty
             ? _phoneController.text.trim()
             : null,
-        gymBranch: _gymBranchController.text.trim().isNotEmpty
-            ? _gymBranchController.text.trim()
-            : 'Unit45 Fitness Academy • Kochi',
+        gymBranch: _selectedGymBranch,
         specialization: isTrainer ? _specializationController.text.trim() : null,
         avatarUrl: isTrainer
             ? ProfileImageService.coachAvatarNotifier.value
@@ -672,6 +669,65 @@ class _SignUpScreenState extends State<SignUpScreen> {
                     ),
                   ),
 
+                  const SizedBox(height: AppSpacing.lg),
+
+                  // Select Gym Location / Branch Dropdown (Available for both members & trainers)
+                  const Text('SELECT GYM LOCATION / BRANCH',
+                      style: AppTypography.sectionLabel),
+                  const SizedBox(height: AppSpacing.sm),
+                  Container(
+                    height: 54,
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    decoration: BoxDecoration(
+                      color: AppColors.white,
+                      borderRadius: BorderRadius.circular(AppRadii.md),
+                      border: Border.all(color: Colors.black12, width: 0.5),
+                    ),
+                    child: DropdownButtonHideUnderline(
+                      child: DropdownButton<String>(
+                        value: _selectedGymBranch,
+                        isExpanded: true,
+                        icon: const Icon(
+                          Icons.keyboard_arrow_down_rounded,
+                          color: Color(0xFF683AD1),
+                        ),
+                        items: GymBranches.all.map((branch) {
+                          final isVyttila = branch == GymBranches.vyttila;
+                          return DropdownMenuItem<String>(
+                            value: branch,
+                            child: Row(
+                              children: [
+                                Icon(
+                                  Icons.location_on_rounded,
+                                  size: 18,
+                                  color: isVyttila
+                                      ? const Color(0xFF683AD1)
+                                      : const Color(0xFFD4B151),
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Text(
+                                    branch,
+                                    style: const TextStyle(
+                                      fontSize: 13.5,
+                                      fontWeight: FontWeight.w600,
+                                      color: Color(0xFF0F172A),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          );
+                        }).toList(),
+                        onChanged: (val) {
+                          if (val != null) {
+                            setState(() => _selectedGymBranch = val);
+                          }
+                        },
+                      ),
+                    ),
+                  ),
+
                   if (_selectedRole == 'trainer') ...[
                     const SizedBox(height: AppSpacing.lg),
 
@@ -709,38 +765,6 @@ class _SignUpScreenState extends State<SignUpScreen> {
                           }
                           return null;
                         },
-                      ),
-                    ),
-
-                    const SizedBox(height: AppSpacing.lg),
-
-                    // Gym Branch
-                    const Text('ASSIGNED GYM BRANCH',
-                        style: AppTypography.sectionLabel),
-                    const SizedBox(height: AppSpacing.sm),
-                    Container(
-                      decoration: BoxDecoration(
-                        color: AppColors.white,
-                        borderRadius: BorderRadius.circular(AppRadii.md),
-                        border: Border.all(color: Colors.black12, width: 0.5),
-                      ),
-                      child: TextFormField(
-                        controller: _gymBranchController,
-                        style: const TextStyle(fontWeight: FontWeight.w500),
-                        decoration: const InputDecoration(
-                          hintText: 'Unit45 Fitness Academy • Kochi',
-                          hintStyle: TextStyle(color: Colors.black26),
-                          prefixIcon: Icon(
-                            Icons.fitness_center_rounded,
-                            size: 20,
-                            color: Color(0xFF7A4DF2),
-                          ),
-                          border: InputBorder.none,
-                          contentPadding: EdgeInsets.symmetric(
-                            horizontal: AppSpacing.md,
-                            vertical: 16,
-                          ),
-                        ),
                       ),
                     ),
                   ],
