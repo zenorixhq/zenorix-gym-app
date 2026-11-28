@@ -1,9 +1,11 @@
 import 'dart:async';
 import 'package:fitnessapp/core/constants/razorpay_constants.dart';
+import 'package:fitnessapp/features/admin/services/admin_service.dart';
 import 'package:fitnessapp/features/auth/services/auth_service.dart';
 import 'package:fitnessapp/features/membership/services/membership_service.dart';
 import 'package:fitnessapp/features/membership/services/razorpay_gateway.dart';
 import 'package:fitnessapp/features/membership/services/razorpay_hosted_checkout.dart';
+import 'package:fitnessapp/features/profile/services/user_profile_service.dart';
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -66,7 +68,13 @@ class HostedPaymentSession {
 }
 
 class PaymentService {
-  static final SupabaseClient _client = Supabase.instance.client;
+  static SupabaseClient? get _client {
+    try {
+      return Supabase.instance.client;
+    } catch (_) {
+      return null;
+    }
+  }
 
   /// Calculate price in rupees based on tier and period
   static int getPriceInRupees({
@@ -140,8 +148,10 @@ class PaymentService {
         await RazorpayHostedCheckoutService.checkPaymentLinkStatus(session.linkId);
 
     if (status.isPaid) {
-      final user = _client.auth.currentUser;
+      final user = _client?.auth.currentUser;
       final paymentId = status.paymentId ?? session.linkId;
+
+      final previousTier = MembershipService.currentTier;
 
       // 1. Record payment in Supabase payments table
       await _recordPaymentLog(
@@ -156,6 +166,15 @@ class PaymentService {
       await MembershipService.upgradeMembership(
         tier: session.tier,
         billingPeriod: session.billingPeriod,
+      );
+
+      // 3. Automatically record to Admin Finances with timestamp & invoice
+      await _notifyAdminFinances(
+        tier: session.tier,
+        billingPeriod: session.billingPeriod,
+        amountInRupees: session.amountInRupees,
+        paymentId: paymentId,
+        isExtension: previousTier == session.tier.toLowerCase(),
       );
 
       return PaymentResult.success(
@@ -196,7 +215,7 @@ class PaymentService {
     );
     final amountInPaise = amountInRupees * 100;
 
-    final user = _client.auth.currentUser;
+    final user = _client?.auth.currentUser;
     final completer = Completer<PaymentResult>();
 
     final options = {
@@ -217,6 +236,8 @@ class PaymentService {
       onSuccess: (paymentId) async {
         debugPrint('Razorpay payment verified: $paymentId');
 
+        final previousTier = MembershipService.currentTier;
+
         // 1. Record payment in Supabase payments table
         await _recordPaymentLog(
           userId: user?.id,
@@ -230,6 +251,15 @@ class PaymentService {
         await MembershipService.upgradeMembership(
           tier: cleanTier,
           billingPeriod: cleanPeriod,
+        );
+
+        // 3. Automatically record to Admin Finances with timestamp & invoice
+        await _notifyAdminFinances(
+          tier: cleanTier,
+          billingPeriod: cleanPeriod,
+          amountInRupees: amountInRupees,
+          paymentId: paymentId,
+          isExtension: previousTier == cleanTier,
         );
 
         if (!completer.isCompleted) {
@@ -265,7 +295,7 @@ class PaymentService {
   }) async {
     final cleanTier = targetTier.toLowerCase();
     final cleanPeriod = billingPeriod.toLowerCase();
-    final user = _client.auth.currentUser;
+    final user = _client?.auth.currentUser;
 
     if (cleanTier == 'basic') {
       await MembershipService.upgradeMembership(
@@ -285,6 +315,8 @@ class PaymentService {
 
     final paymentId = 'pay_test_${DateTime.now().millisecondsSinceEpoch}';
 
+    final previousTier = MembershipService.currentTier;
+
     // 1. Record payment in Supabase payments table
     await _recordPaymentLog(
       userId: user?.id,
@@ -300,10 +332,50 @@ class PaymentService {
       billingPeriod: cleanPeriod,
     );
 
+    // 3. Automatically record to Admin Finances with timestamp & invoice
+    await _notifyAdminFinances(
+      tier: cleanTier,
+      billingPeriod: cleanPeriod,
+      amountInRupees: amountInRupees,
+      paymentId: paymentId,
+      isExtension: previousTier == cleanTier,
+    );
+
     return PaymentResult.success(
       paymentId: paymentId,
       amountInRupees: amountInRupees,
     );
+  }
+
+  /// Dispatches the confirmed payment to AdminService finances and member records
+  static Future<void> _notifyAdminFinances({
+    required String tier,
+    required String billingPeriod,
+    required int amountInRupees,
+    required String paymentId,
+    required bool isExtension,
+  }) async {
+    try {
+      final profile = UserProfileService.profileNotifier.value;
+      final memberName = profile.fullName.trim().isNotEmpty
+          ? profile.fullName.trim()
+          : (AuthService.displayName.trim().isNotEmpty
+              ? AuthService.displayName.trim()
+              : 'Anagh Sanil');
+
+      await AdminService.recordMembershipPayment(
+        memberName: memberName,
+        tier: tier,
+        billingPeriod: billingPeriod,
+        amount: amountInRupees,
+        paymentId: paymentId,
+        isExtension: isExtension,
+        renewalDate: MembershipService.renewalDateNotifier.value,
+        gymBranch: profile.gymBranch,
+      );
+    } catch (e) {
+      debugPrint('PaymentService._notifyAdminFinances notice: $e');
+    }
   }
 
   /// Store payment log in Supabase `payments` table
@@ -314,10 +386,10 @@ class PaymentService {
     required String billingPeriod,
     required int amount,
   }) async {
-    if (userId == null) return;
+    if (userId == null || _client == null) return;
 
     try {
-      await _client.from('payments').insert({
+      await _client!.from('payments').insert({
         'user_id': userId,
         'payment_id': paymentId,
         'tier': tier,

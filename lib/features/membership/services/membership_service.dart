@@ -3,7 +3,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class MembershipService {
-  static final SupabaseClient _client = Supabase.instance.client;
+  static SupabaseClient? get _client {
+    try {
+      return Supabase.instance.client;
+    } catch (_) {
+      return null;
+    }
+  }
 
   /// Calculate renewal date based on billing period
   static DateTime calculateRenewalDate(String billingPeriod, [DateTime? fromDate]) {
@@ -192,7 +198,7 @@ class MembershipService {
   }) async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final user = _client.auth.currentUser;
+      final user = _client?.auth.currentUser;
       final userId = user?.id;
       final updateIso = (updatedAt ?? DateTime.now()).toIso8601String();
 
@@ -234,7 +240,7 @@ class MembershipService {
     await _loadFromLocalSession();
 
     // Listen to auth changes so membership stays in sync on login/logout
-    _client.auth.onAuthStateChange.listen((data) async {
+    _client?.auth.onAuthStateChange.listen((data) async {
       if (_isUpdatingLocally) return; // Prevent overwriting during active upgrade
 
       if (data.session != null) {
@@ -259,7 +265,7 @@ class MembershipService {
 
     try {
       final prefs = await SharedPreferences.getInstance();
-      final user = _client.auth.currentUser;
+      final user = _client?.auth.currentUser;
       final userId = user?.id;
 
       final List<_MembershipCandidate> localCandidates = [];
@@ -376,14 +382,14 @@ class MembershipService {
   static Future<void> fetchRemoteMembership() async {
     if (_isUpdatingLocally) return;
 
-    final user = _client.auth.currentUser;
-    if (user == null) return;
+    final user = _client?.auth.currentUser;
+    if (user == null || _client == null) return;
 
     final List<_MembershipCandidate> candidates = [];
 
     // 1. Candidate from `payments` table
     try {
-      final latestPayment = await _client
+      final latestPayment = await _client!
           .from('payments')
           .select('tier, billing_period, created_at')
           .eq('user_id', user.id)
@@ -419,7 +425,7 @@ class MembershipService {
 
     // 2. Candidate from `user_memberships` table
     try {
-      final data = await _client
+      final data = await _client!
           .from('user_memberships')
           .select()
           .eq('user_id', user.id)
@@ -569,9 +575,9 @@ class MembershipService {
     );
 
     // If metadata was older or missing values, sync winner to userMetadata
-    if (winner.source != 'user_metadata') {
+    if (winner.source != 'user_metadata' && _client != null) {
       try {
-        await _client.auth.updateUser(
+        await _client!.auth.updateUser(
           UserAttributes(data: {
             'membership_tier': winner.tier,
             'billing_period': winner.billingPeriod,
@@ -601,8 +607,13 @@ class MembershipService {
     // Lock out race conditions from auth events
     _isUpdatingLocally = true;
 
-    // Calculate new accurate renewal date based on billing period
-    final newRenewalDate = customRenewalDate ?? calculateRenewalDate(cleanPeriod, now);
+    // Calculate new accurate renewal date based on billing period.
+    // If extending the current active tier and current renewal date is in the future,
+    // push renewal forward from the existing expiration date so no days are lost!
+    final isExtendingActive = currentTierNotifier.value == cleanTier &&
+        renewalDateNotifier.value.isAfter(now);
+    final baseDate = isExtendingActive ? renewalDateNotifier.value : now;
+    final newRenewalDate = customRenewalDate ?? calculateRenewalDate(cleanPeriod, baseDate);
 
     // Optimistically update local state immediately
     currentTierNotifier.value = cleanTier;
@@ -621,8 +632,8 @@ class MembershipService {
       isFrozen: false,
     );
 
-    final user = _client.auth.currentUser;
-    if (user != null) {
+    final user = _client?.auth.currentUser;
+    if (user != null && _client != null) {
       final payload = {
         'user_id': user.id,
         'tier': cleanTier,
@@ -637,17 +648,17 @@ class MembershipService {
 
       // 1. Persist to Supabase Database Table `user_memberships`
       try {
-        await _client.from('user_memberships').upsert(payload, onConflict: 'user_id');
+        await _client!.from('user_memberships').upsert(payload, onConflict: 'user_id');
       } catch (e) {
         debugPrint('user_memberships upsert failed, trying direct update: $e');
         try {
-          await _client.from('user_memberships').update(payload).eq('user_id', user.id);
+          await _client!.from('user_memberships').update(payload).eq('user_id', user.id);
         } catch (_) {}
       }
 
       // 2. Persist to Auth User Metadata
       try {
-        await _client.auth.updateUser(
+        await _client!.auth.updateUser(
           UserAttributes(data: {
             'membership_tier': cleanTier,
             'billing_period': cleanPeriod,
@@ -701,8 +712,8 @@ class MembershipService {
     );
 
     try {
-      final user = _client.auth.currentUser;
-      if (user != null) {
+      final user = _client?.auth.currentUser;
+      if (user != null && _client != null) {
         final payload = {
           'is_frozen': true,
           'frozen_until': until.toIso8601String(),
@@ -712,7 +723,7 @@ class MembershipService {
         };
 
         // Persist to user metadata
-        await _client.auth.updateUser(
+        await _client!.auth.updateUser(
           UserAttributes(data: {
             ...payload,
             'membership_updated_at': now.toIso8601String(),
@@ -721,7 +732,7 @@ class MembershipService {
 
         // Persist to user_memberships if exists
         try {
-          await _client.from('user_memberships').update(payload).eq('user_id', user.id);
+          await _client!.from('user_memberships').update(payload).eq('user_id', user.id);
         } catch (_) {}
       }
       return true;
@@ -747,8 +758,8 @@ class MembershipService {
     );
 
     try {
-      final user = _client.auth.currentUser;
-      if (user != null) {
+      final user = _client?.auth.currentUser;
+      if (user != null && _client != null) {
         final payload = {
           'is_frozen': false,
           'frozen_until': null,
@@ -757,7 +768,7 @@ class MembershipService {
         };
 
         // Persist to user metadata
-        await _client.auth.updateUser(
+        await _client!.auth.updateUser(
           UserAttributes(data: {
             ...payload,
             'membership_updated_at': now.toIso8601String(),
@@ -766,7 +777,7 @@ class MembershipService {
 
         // Persist to user_memberships if exists
         try {
-          await _client.from('user_memberships').update(payload).eq('user_id', user.id);
+          await _client!.from('user_memberships').update(payload).eq('user_id', user.id);
         } catch (_) {}
       }
       return true;

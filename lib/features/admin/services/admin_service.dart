@@ -271,13 +271,22 @@ class AdminService {
     return '₹${parts.join(',')},$last3';
   }
 
+  static const List<String> _monthNames = [
+    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+  ];
+
+  static String formatTimestamp([DateTime? dateTime]) {
+    final now = dateTime ?? DateTime.now();
+    final hour = now.hour == 0 ? 12 : (now.hour > 12 ? now.hour - 12 : now.hour);
+    final minute = now.minute.toString().padLeft(2, '0');
+    final ampm = now.hour >= 12 ? 'PM' : 'AM';
+    return '${now.day} ${_monthNames[now.month - 1]} ${now.year}, $hour:$minute $ampm';
+  }
+
   static String _todayLabel() {
     final now = DateTime.now();
-    const months = [
-      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
-    ];
-    return '${now.day} ${months[now.month - 1]} ${now.year}';
+    return '${now.day} ${_monthNames[now.month - 1]} ${now.year}';
   }
 
   // ==================== Actions ====================
@@ -308,6 +317,7 @@ class AdminService {
       source: 'Membership',
       description: '$plan membership renewal',
       date: _todayLabel(),
+      timestamp: formatTimestamp(),
       status: paymentStatus,
       amount: amount,
       isToday: true,
@@ -365,20 +375,105 @@ class AdminService {
     required int amount,
     required String status,
     String? customDescription,
+    String? timestamp,
   }) async {
+    final now = DateTime.now();
     final tx = AdminTransaction(
-      id: 'tx_${DateTime.now().millisecondsSinceEpoch}',
+      id: 'tx_${now.millisecondsSinceEpoch}',
       invoiceNumber: 'U45-${(10000 + transactionsNotifier.value.length + 30).toString().padLeft(5, '0')}',
       memberName: memberName,
       source: source,
       description: customDescription ?? '$source payment',
       date: _todayLabel(),
+      timestamp: timestamp ?? formatTimestamp(now),
       status: status,
       amount: amount,
       isToday: true,
     );
     transactionsNotifier.value = [tx, ...transactionsNotifier.value];
     await _persist(reason: 'admin_payment_recorded');
+  }
+
+  /// Automatically records membership plan purchases, extensions, and changes made by clients in the app.
+  /// Generates a financial transaction with timestamp, invoice number, and updates the member's active plan.
+  static Future<AdminTransaction> recordMembershipPayment({
+    required String memberName,
+    required String tier,
+    required String billingPeriod,
+    required int amount,
+    String? paymentId,
+    bool isExtension = false,
+    DateTime? renewalDate,
+    String? gymBranch,
+  }) async {
+    final now = DateTime.now();
+    final tierTitle = MembershipService.tierDisplayName(tier);
+    final periodClean = billingPeriod.toLowerCase();
+    final periodLabel = periodClean == 'yearly'
+        ? 'Annual'
+        : (periodClean == 'quarterly' ? 'Quarterly' : 'Monthly');
+
+    final actionLabel = isExtension ? 'membership extension' : 'membership plan change';
+    final description = '$tierTitle ($periodLabel) $actionLabel';
+
+    final invoiceNumber =
+        'U45-${(10000 + transactionsNotifier.value.length + 1).toString().padLeft(5, '0')}';
+
+    final ts = formatTimestamp(now);
+
+    final tx = AdminTransaction(
+      id: paymentId ?? 'tx_${now.millisecondsSinceEpoch}',
+      invoiceNumber: invoiceNumber,
+      memberName: memberName,
+      source: 'Membership',
+      description: description,
+      date: _todayLabel(),
+      timestamp: ts,
+      status: 'Received',
+      amount: amount,
+      isToday: true,
+    );
+
+    transactionsNotifier.value = [tx, ...transactionsNotifier.value];
+
+    // Synchronize member record in membersNotifier
+    final mList = List<AdminMemberRecord>.from(membersNotifier.value);
+    final memberLower = memberName.trim().toLowerCase();
+    final idx = mList.indexWhere((m) =>
+        m.name.trim().toLowerCase() == memberLower ||
+        (m.id == 'm_0' && memberLower.contains('anagh')));
+
+    final renewal = renewalDate ?? MembershipService.renewalDateNotifier.value;
+    final expiryFormatted = '${renewal.day} ${_monthNames[renewal.month - 1]} ${renewal.year}';
+
+    if (idx != -1) {
+      final existing = mList[idx];
+      mList[idx] = existing.copyWith(
+        plan: '$tierTitle ($periodLabel)',
+        expiryDate: expiryFormatted,
+        status: 'Active',
+        gymBranch: (gymBranch != null && gymBranch.isNotEmpty) ? gymBranch : existing.gymBranch,
+        daysSinceLastVisit: 0,
+        lastVisitDate: 'Today',
+      );
+    } else {
+      final newMember = AdminMemberRecord(
+        id: 'm_${now.millisecondsSinceEpoch}',
+        name: memberName,
+        plan: '$tierTitle ($periodLabel)',
+        expiryDate: expiryFormatted,
+        status: 'Active',
+        assignedTrainer: 'Georgia Miller',
+        gymBranch: (gymBranch != null && gymBranch.isNotEmpty) ? gymBranch : GymBranches.vyttila,
+        daysSinceLastVisit: 0,
+        lastVisitDate: 'Today',
+      );
+      mList.insert(0, newMember);
+    }
+    membersNotifier.value = mList;
+
+    await _persist(reason: 'membership_payment_recorded');
+    return tx;
   }
 
   static Future<void> refundTransaction(String txId) async {
@@ -747,6 +842,7 @@ class AdminService {
       source: 'Membership',
       description: 'Membership payment',
       date: '28 Nov 2026',
+      timestamp: '28 Nov 2026, 09:30 AM',
       status: 'Received',
       amount: 2500,
       isToday: true,
@@ -758,6 +854,7 @@ class AdminService {
       source: 'PT',
       description: 'PT payment',
       date: '27 Nov 2026',
+      timestamp: '27 Nov 2026, 04:15 PM',
       status: 'Received',
       amount: 12600,
     ),
@@ -768,6 +865,7 @@ class AdminService {
       source: 'Store',
       description: 'Store purchase · Whey & Bands',
       date: '26 Nov 2026',
+      timestamp: '26 Nov 2026, 11:45 AM',
       status: 'Received',
       amount: 6300,
     ),

@@ -168,6 +168,7 @@ class AdminTransaction {
   final String status; // 'Received', 'Pending', 'Refunded'
   final int amount;
   final bool isToday;
+  final String? timestamp;
 
   const AdminTransaction({
     required this.id,
@@ -179,9 +180,15 @@ class AdminTransaction {
     required this.status,
     required this.amount,
     this.isToday = false,
+    this.timestamp,
   });
 
-  AdminTransaction copyWith({String? status}) {
+  String get displayTimestamp => (timestamp != null && timestamp!.isNotEmpty) ? timestamp! : date;
+
+  AdminTransaction copyWith({
+    String? status,
+    String? timestamp,
+  }) {
     return AdminTransaction(
       id: id,
       invoiceNumber: invoiceNumber,
@@ -192,6 +199,7 @@ class AdminTransaction {
       status: status ?? this.status,
       amount: amount,
       isToday: isToday,
+      timestamp: timestamp ?? this.timestamp,
     );
   }
 
@@ -206,6 +214,7 @@ class AdminTransaction {
       status: json['status']?.toString() ?? 'Received',
       amount: (json['amount'] as num?)?.toInt() ?? 0,
       isToday: json['isToday'] == true,
+      timestamp: json['timestamp']?.toString() ?? json['date']?.toString(),
     );
   }
 
@@ -219,6 +228,7 @@ class AdminTransaction {
         'status': status,
         'amount': amount,
         'isToday': isToday,
+        'timestamp': timestamp ?? date,
       };
 }
 

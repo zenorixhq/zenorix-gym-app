@@ -1,7 +1,10 @@
 import 'package:fitnessapp/core/constants/gym_branches.dart';
+import 'package:fitnessapp/features/admin/models/admin_models.dart';
 import 'package:fitnessapp/features/admin/presentation/screens/admin_panel_screen.dart';
 import 'package:fitnessapp/features/admin/services/admin_service.dart';
 import 'package:fitnessapp/features/auth/services/auth_service.dart';
+import 'package:fitnessapp/features/membership/services/membership_service.dart';
+import 'package:fitnessapp/features/membership/services/payment_service.dart';
 import 'package:fitnessapp/features/community/models/community_post_model.dart';
 import 'package:fitnessapp/features/community/models/gym_challenge_model.dart';
 import 'package:fitnessapp/features/community/models/leaderboard_model.dart';
@@ -1063,6 +1066,114 @@ void main() {
 
       expect(anagh.gymBranch, contains('Vyttila'));
       expect(arjun.gymBranch, contains('M.G. Road'));
+    });
+  });
+
+  group('Category 11: Client Membership Payment Auto-Finance Sync & Timestamps', () {
+    setUp(() async {
+      SharedPreferences.setMockInitialValues({});
+      await AdminService.resetForTest();
+      await UserProfileService.resetToDefault(isTrainer: false);
+      MembershipService.currentTierNotifier.value = 'basic';
+      MembershipService.currentBillingPeriodNotifier.value = 'monthly';
+      MembershipService.renewalDateNotifier.value = DateTime.now().add(const Duration(days: 15));
+    });
+
+    test('AdminTransaction model serializes timestamp and exposes displayTimestamp', () {
+      const tx = AdminTransaction(
+        id: 'tx_test_1',
+        invoiceNumber: 'U45-99999',
+        memberName: 'Anagh Sanil',
+        source: 'Membership',
+        description: 'Pro (Monthly) membership plan change',
+        date: '28 Nov 2026',
+        timestamp: '28 Nov 2026, 04:30 PM',
+        status: 'Received',
+        amount: 999,
+      );
+
+      expect(tx.displayTimestamp, '28 Nov 2026, 04:30 PM');
+      final json = tx.toJson();
+      expect(json['timestamp'], '28 Nov 2026, 04:30 PM');
+
+      final fromJson = AdminTransaction.fromJson(json);
+      expect(fromJson.timestamp, '28 Nov 2026, 04:30 PM');
+      expect(fromJson.displayTimestamp, '28 Nov 2026, 04:30 PM');
+    });
+
+    test('PaymentService.completeTestCheckout automatically records payment in Admin finances with timestamp', () async {
+      final initialTxCount = AdminService.transactionsNotifier.value.length;
+      final initialRevenue = AdminService.todayCollectedAmount;
+
+      // Client upgrades/changes plan to Pro monthly (₹999)
+      final result = await PaymentService.completeTestCheckout(
+        targetTier: 'pro',
+        billingPeriod: 'monthly',
+      );
+
+      expect(result.isSuccess, isTrue);
+      expect(result.amountInRupees, 999);
+      expect(MembershipService.currentTier, 'pro');
+
+      // Verify transaction automatically appeared in Admin finances
+      final txs = AdminService.transactionsNotifier.value;
+      expect(txs.length, initialTxCount + 1);
+
+      final latestTx = txs.first;
+      expect(latestTx.memberName, contains('Anagh'));
+      expect(latestTx.source, 'Membership');
+      expect(latestTx.amount, 999);
+      expect(latestTx.status, 'Received');
+      expect(latestTx.description, contains('Pro'));
+      expect(latestTx.description, contains('membership plan change'));
+      expect(latestTx.timestamp, isNotNull);
+      expect(latestTx.displayTimestamp, contains(':'));
+      expect(latestTx.invoiceNumber, startsWith('U45-'));
+
+      // Verify Admin revenue metrics updated
+      expect(AdminService.todayCollectedAmount, initialRevenue + 999);
+      expect(AdminService.revenueBySource['Membership'], greaterThanOrEqualTo(999));
+
+      // Verify Admin member directory updated
+      final member = AdminService.membersNotifier.value.firstWhere((m) => m.name == 'Anagh Sanil');
+      expect(member.plan, contains('Pro'));
+      expect(member.status, 'Active');
+    });
+
+    test('Extending active membership plan pushes renewal forward and logs extension transaction in finances', () async {
+      // Start with active Pro membership expiring in 20 days
+      MembershipService.currentTierNotifier.value = 'pro';
+      MembershipService.currentBillingPeriodNotifier.value = 'monthly';
+      final existingExpiry = DateTime.now().add(const Duration(days: 20));
+      MembershipService.renewalDateNotifier.value = existingExpiry;
+
+      final initialTxCount = AdminService.transactionsNotifier.value.length;
+
+      // Client pays to extend their Pro plan by 1 month (30 days)
+      final result = await PaymentService.completeTestCheckout(
+        targetTier: 'pro',
+        billingPeriod: 'monthly',
+      );
+
+      expect(result.isSuccess, isTrue);
+      expect(result.amountInRupees, 999);
+
+      // Verify renewal date was pushed forward by ~30 days from previous renewal date (50 days total)
+      final newExpiry = MembershipService.renewalDateNotifier.value;
+      final totalDays = newExpiry.difference(DateTime.now()).inDays;
+      expect(totalDays, greaterThanOrEqualTo(49));
+
+      // Verify extension transaction in Admin finances
+      final latestTx = AdminService.transactionsNotifier.value.first;
+      expect(latestTx.description, contains('extension'));
+      expect(latestTx.amount, 999);
+      expect(latestTx.timestamp, isNotNull);
+      expect(AdminService.transactionsNotifier.value.length, initialTxCount + 1);
+
+      // Verify Member record in Admin directory shows extended expiry date
+      final member = AdminService.membersNotifier.value.firstWhere((m) => m.name == 'Anagh Sanil');
+      expect(member.plan, contains('Pro'));
+      expect(member.status, 'Active');
     });
   });
 }

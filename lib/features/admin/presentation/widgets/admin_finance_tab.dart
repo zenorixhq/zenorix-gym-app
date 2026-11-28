@@ -165,8 +165,8 @@ class _AdminFinanceTabState extends State<AdminFinanceTab> {
     final bySource = AdminService.revenueBySource;
     final txs = AdminService.transactionsNotifier.value;
     final csvLines = [
-      'Invoice,Member,Source,Date,Status,Amount',
-      ...txs.map((t) => '${t.invoiceNumber},${t.memberName},${t.source},${t.date},${t.status},${t.amount}'),
+      'Invoice,Member,Source,Timestamp,Status,Amount',
+      ...txs.map((t) => '${t.invoiceNumber},${t.memberName},${t.source},${t.displayTimestamp},${t.status},${t.amount}'),
     ].join('\n');
 
     showAdminModal(
@@ -442,7 +442,7 @@ class _AdminFinanceTabState extends State<AdminFinanceTab> {
                                         ),
                                         const SizedBox(height: 2),
                                         Text(
-                                          '${tx.date} · ${tx.description} · ${tx.status}',
+                                          '${tx.displayTimestamp} · ${tx.description} · ${tx.status}',
                                           style: const TextStyle(
                                             fontSize: 12,
                                             color: AdminTheme.textSecondary,
@@ -513,7 +513,7 @@ class _AdminFinanceTabState extends State<AdminFinanceTab> {
                 const Divider(color: AdminTheme.border, height: 18),
                 _detailRow('Description', tx.description),
                 const Divider(color: AdminTheme.border, height: 18),
-                _detailRow('Date', tx.date),
+                _detailRow('Date & Time', tx.displayTimestamp),
                 const Divider(color: AdminTheme.border, height: 18),
                 _detailRow('Status', tx.status),
               ],
