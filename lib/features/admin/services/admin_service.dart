@@ -458,7 +458,32 @@ class AdminService {
 
     transactionsNotifier.value = [tx, ...transactionsNotifier.value];
 
-    // Synchronize member record in membersNotifier
+    await syncMemberPlan(
+      memberName: memberName,
+      tier: tier,
+      billingPeriod: billingPeriod,
+      renewalDate: renewalDate,
+      gymBranch: gymBranch,
+    );
+    return tx;
+  }
+
+  /// Synchronizes a member's active membership plan, expiry date, and Coach
+  /// Studio tier across Admin and Trainer views (used by both paid & free plans).
+  static Future<void> syncMemberPlan({
+    required String memberName,
+    required String tier,
+    required String billingPeriod,
+    DateTime? renewalDate,
+    String? gymBranch,
+  }) async {
+    final now = DateTime.now();
+    final tierTitle = MembershipService.tierDisplayName(tier);
+    final periodClean = billingPeriod.toLowerCase();
+    final periodLabel = periodClean == 'yearly'
+        ? 'Annual'
+        : (periodClean == 'quarterly' ? 'Quarterly' : 'Monthly');
+
     final mList = List<AdminMemberRecord>.from(membersNotifier.value);
     final memberLower = memberName.trim().toLowerCase();
     final idx = mList.indexWhere((m) =>
@@ -466,7 +491,8 @@ class AdminService {
         (m.id == 'm_0' && memberLower.contains('anagh')));
 
     final renewal = renewalDate ?? MembershipService.renewalDateNotifier.value;
-    final expiryFormatted = '${renewal.day} ${_monthNames[renewal.month - 1]} ${renewal.year}';
+    final expiryFormatted =
+        '${renewal.day} ${_monthNames[renewal.month - 1]} ${renewal.year}';
 
     if (idx != -1) {
       final existing = mList[idx];
@@ -474,7 +500,9 @@ class AdminService {
         plan: '$tierTitle ($periodLabel)',
         expiryDate: expiryFormatted,
         status: 'Active',
-        gymBranch: (gymBranch != null && gymBranch.isNotEmpty) ? gymBranch : existing.gymBranch,
+        gymBranch: (gymBranch != null && gymBranch.isNotEmpty)
+            ? gymBranch
+            : existing.gymBranch,
         daysSinceLastVisit: 0,
         lastVisitDate: 'Today',
       );
@@ -486,7 +514,9 @@ class AdminService {
         expiryDate: expiryFormatted,
         status: 'Active',
         assignedTrainer: 'Georgia Miller',
-        gymBranch: (gymBranch != null && gymBranch.isNotEmpty) ? gymBranch : GymBranches.vyttila,
+        gymBranch: (gymBranch != null && gymBranch.isNotEmpty)
+            ? gymBranch
+            : GymBranches.vyttila,
         daysSinceLastVisit: 0,
         lastVisitDate: 'Today',
       );
@@ -494,8 +524,12 @@ class AdminService {
     }
     membersNotifier.value = mList;
 
+    await CoachStudioService.syncMemberSubscriptionTier(
+      memberName: memberName,
+      tier: tier,
+    );
+
     await _persist(reason: 'membership_payment_recorded');
-    return tx;
   }
 
   static Future<void> refundTransaction(String txId) async {

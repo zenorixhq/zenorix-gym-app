@@ -203,6 +203,19 @@ class PaymentService {
         tier: 'basic',
         billingPeriod: cleanPeriod,
       );
+      final profile = UserProfileService.profileNotifier.value;
+      final memberName = profile.fullName.trim().isNotEmpty
+          ? profile.fullName.trim()
+          : (AuthService.displayName.trim().isNotEmpty
+              ? AuthService.displayName.trim()
+              : 'Anagh Sanil');
+      await AdminService.syncMemberPlan(
+        memberName: memberName,
+        tier: 'basic',
+        billingPeriod: cleanPeriod,
+        renewalDate: MembershipService.renewalDateNotifier.value,
+        gymBranch: profile.gymBranch,
+      );
       return PaymentResult.success(
         paymentId: 'plan_switch_free',
         amountInRupees: 0,
@@ -301,6 +314,19 @@ class PaymentService {
       await MembershipService.upgradeMembership(
         tier: 'basic',
         billingPeriod: cleanPeriod,
+      );
+      final profile = UserProfileService.profileNotifier.value;
+      final memberName = profile.fullName.trim().isNotEmpty
+          ? profile.fullName.trim()
+          : (AuthService.displayName.trim().isNotEmpty
+              ? AuthService.displayName.trim()
+              : 'Anagh Sanil');
+      await AdminService.syncMemberPlan(
+        memberName: memberName,
+        tier: 'basic',
+        billingPeriod: cleanPeriod,
+        renewalDate: MembershipService.renewalDateNotifier.value,
+        gymBranch: profile.gymBranch,
       );
       return PaymentResult.success(
         paymentId: 'plan_switch_free',

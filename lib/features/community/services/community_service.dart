@@ -25,7 +25,17 @@ class CommunityService {
 
   static bool _initialized = false;
 
+  static bool _resolveIsAdmin() {
+    if (UserProfileService.currentProfile.isAdmin) return true;
+    try {
+      return AuthService.isAdmin;
+    } catch (_) {
+      return false;
+    }
+  }
+
   static bool _resolveIsTrainer() {
+    if (_resolveIsAdmin()) return false;
     if (UserProfileService.currentProfile.isTrainer) return true;
     try {
       return AuthService.isTrainer;
@@ -173,6 +183,7 @@ class CommunityService {
   static Future<void> _loadFromPrefs() async {
     try {
       final prefs = await SharedPreferences.getInstance();
+      await prefs.reload();
       final rawPosts = prefs.getString(_postsStorageKey);
       if (rawPosts != null && rawPosts.isNotEmpty) {
         final decoded = jsonDecode(rawPosts);
@@ -182,7 +193,7 @@ class CommunityService {
               .map((m) => CommunityPost.fromJson(Map<String, dynamic>.from(m)))
               .toList();
           if (loaded.isNotEmpty) {
-            postsNotifier.value = loaded;
+            postsNotifier.value = _mergePosts(postsNotifier.value, loaded);
           }
         }
       }
@@ -223,7 +234,7 @@ class CommunityService {
       debugPrint('CommunityService._persistToPrefs error: $e');
     }
     if (broadcast) {
-      GymSyncService.broadcast(reason);
+      await GymSyncService.broadcast(reason);
     }
   }
 
@@ -286,11 +297,12 @@ class CommunityService {
     final index = current.indexWhere((p) => p.id == postId);
     if (index == -1) return;
 
-    final isTrainer = _resolveIsTrainer();
+    final isAdmin = _resolveIsAdmin();
+    final isTrainer = !isAdmin && _resolveIsTrainer();
     final post = current[index];
     final comment = PostComment(
       id: 'cmt_${DateTime.now().millisecondsSinceEpoch}',
-      authorName: _resolveActorName(isTrainer: isTrainer),
+      authorName: isAdmin ? 'Unit 45 Admin' : _resolveActorName(isTrainer: isTrainer),
       authorAvatar: _resolveActorAvatar(isTrainer: isTrainer),
       text: clean,
       timestamp: DateTime.now(),
@@ -317,7 +329,7 @@ class CommunityService {
     final clean = content.trim();
     if (clean.isEmpty) return;
 
-    final isAdmin = UserProfileService.currentProfile.isAdmin;
+    final isAdmin = _resolveIsAdmin();
     final isTrainer = !isAdmin && _resolveIsTrainer();
     final newPost = CommunityPost(
       id: 'post_${DateTime.now().millisecondsSinceEpoch}',

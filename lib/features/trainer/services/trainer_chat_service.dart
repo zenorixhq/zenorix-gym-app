@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:fitnessapp/core/sync/gym_sync_service.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -59,44 +60,122 @@ class TrainerChatService {
 
   static bool _isInitialized = false;
 
-  /// Initialize chat service and load stored chats or pre-seeded conversations
-  static Future<void> initialize() async {
-    if (_isInitialized) return;
-    _isInitialized = true;
+  static const List<String> _seedConversationIds = [
+    'trainer-georgia',
+    'trainer-alex',
+    'trainer-elena',
+    'trainer-marcus',
+    'trainer-georgia_david_kim',
+    'trainer-georgia_sarah_jenkins',
+    'trainer-georgia_priya_sharma',
+    'trainer-georgia_marcus_lee',
+  ];
 
-    final prefs = await SharedPreferences.getInstance();
-    final Map<String, List<ChatMessage>> loaded = {};
+  static Map<String, dynamic> exportStateMap() {
+    return {
+      'conversations': messagesNotifier.value.map(
+        (cid, msgs) => MapEntry(cid, msgs.map((m) => m.toJson()).toList()),
+      ),
+    };
+  }
 
-    final conversationIds = [
-      'trainer-georgia',
-      'trainer-alex',
-      'trainer-elena',
-      'trainer-marcus',
-      'trainer-georgia_david_kim',
-      'trainer-georgia_sarah_jenkins',
-      'trainer-georgia_priya_sharma',
-      'trainer-georgia_marcus_lee',
-    ];
+  static Future<void> importStateMap(dynamic data) async {
+    if (data is Map && data['conversations'] is Map) {
+      final incomingMap = data['conversations'] as Map;
+      final merged = Map<String, List<ChatMessage>>.from(messagesNotifier.value);
+      var changed = false;
 
-    for (final cid in conversationIds) {
-      final raw = prefs.getString('$_prefKeyPrefix$cid');
-      if (raw != null && raw.isNotEmpty) {
-        try {
-          final list = (jsonDecode(raw) as List)
-              .map((item) => ChatMessage.fromJson(item as Map<String, dynamic>))
-              .toList();
-          loaded[cid] = list;
-          continue;
-        } catch (e) {
-          debugPrint('Error parsing chat for $cid: $e');
+      for (final entry in incomingMap.entries) {
+        final cid = entry.key.toString();
+        if (entry.value is! List) continue;
+        final incomingMsgs = <ChatMessage>[];
+        for (final item in entry.value as List) {
+          if (item is Map) {
+            try {
+              incomingMsgs.add(ChatMessage.fromJson(Map<String, dynamic>.from(item)));
+            } catch (_) {}
+          }
         }
+        if (incomingMsgs.isEmpty) continue;
+        final existing = merged[cid] ?? getSeedMessagesFor(cid);
+        final byId = <String, ChatMessage>{
+          for (final m in existing) m.id: m,
+          for (final m in incomingMsgs) m.id: m,
+        };
+        final combined = byId.values.toList()
+          ..sort((a, b) => a.timestamp.compareTo(b.timestamp));
+        merged[cid] = combined;
+        await _persist(cid, combined);
+        changed = true;
       }
 
-      // Default pre-seeded conversations
-      loaded[cid] = getSeedMessagesFor(cid);
+      if (changed) {
+        messagesNotifier.value = merged;
+        return;
+      }
     }
+    await _reloadFromPrefs();
+  }
 
-    messagesNotifier.value = loaded;
+  static Future<void> _reloadFromPrefs() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.reload();
+      final Map<String, List<ChatMessage>> loaded =
+          Map<String, List<ChatMessage>>.from(messagesNotifier.value);
+
+      final allKeys = <String>{
+        ..._seedConversationIds,
+        ...prefs
+            .getKeys()
+            .where((k) => k.startsWith(_prefKeyPrefix))
+            .map((k) => k.substring(_prefKeyPrefix.length)),
+      };
+
+      for (final cid in allKeys) {
+        final raw = prefs.getString('$_prefKeyPrefix$cid');
+        if (raw != null && raw.isNotEmpty) {
+          try {
+            final parsed = (jsonDecode(raw) as List)
+                .map((item) => ChatMessage.fromJson(Map<String, dynamic>.from(item as Map)))
+                .toList();
+            final existing = loaded[cid] ?? const <ChatMessage>[];
+            final byId = <String, ChatMessage>{
+              for (final m in existing) m.id: m,
+              for (final m in parsed) m.id: m,
+            };
+            loaded[cid] = byId.values.toList()
+              ..sort((a, b) => a.timestamp.compareTo(b.timestamp));
+            continue;
+          } catch (e) {
+            debugPrint('Error parsing chat for $cid: $e');
+          }
+        }
+        loaded.putIfAbsent(cid, () => getSeedMessagesFor(cid));
+      }
+
+      messagesNotifier.value = loaded;
+    } catch (e) {
+      debugPrint('TrainerChatService._reloadFromPrefs error: $e');
+    }
+  }
+
+  /// Initialize chat service and load stored chats or pre-seeded conversations
+  static Future<void> initialize() async {
+    if (_isInitialized) {
+      await _reloadFromPrefs();
+      return;
+    }
+    _isInitialized = true;
+
+    await _reloadFromPrefs();
+
+    GymSyncService.registerModule(
+      key: 'trainer_chat',
+      exporter: exportStateMap,
+      importer: importStateMap,
+    );
+    GymSyncService.registerHandler(_reloadFromPrefs);
   }
 
   static List<ChatMessage> getMessages(String conversationId) {
@@ -133,6 +212,7 @@ class TrainerChatService {
     current[conversationId] = list;
     messagesNotifier.value = current;
     await _persist(conversationId, list);
+    await GymSyncService.broadcast('trainer_chat_message');
   }
 
   static Future<void> _persist(String conversationId, List<ChatMessage> list) async {

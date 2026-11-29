@@ -46,6 +46,8 @@ class _AdminManageTabState extends State<AdminManageTab> {
   void initState() {
     super.initState();
     _activeSection = widget.initialSection;
+    CommunityService.initialize();
+    CommunityService.refresh();
   }
 
   @override

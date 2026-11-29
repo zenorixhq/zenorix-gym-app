@@ -34,6 +34,7 @@ import 'package:fitnessapp/features/trainer/presentation/screens/coach_profile_s
 import 'package:fitnessapp/features/trainer/presentation/screens/coach_studio_screen.dart';
 import 'package:fitnessapp/features/trainer/presentation/screens/trainer_details_screen.dart';
 import 'package:fitnessapp/features/trainer/presentation/widgets/coach_post_session_dialog.dart';
+import 'package:fitnessapp/features/trainer/presentation/widgets/coach_session_dialog.dart';
 import 'package:fitnessapp/shared/layout/main_screen.dart';
 import 'package:fitnessapp/shared/widgets/app_bottom_navbar.dart';
 import 'package:fitnessapp/shared/widgets/unit45_loading_screen.dart';
@@ -1399,6 +1400,116 @@ void main() {
       expect(vyttilaCount, 3);
       expect(find.text('MY MEMBERS'), findsOneWidget);
       expect(find.text('$vyttilaCount'), findsWidgets);
+    });
+  });
+
+  group('Category 15: Plan Sync + Icon, Posted Session Live Detail, Admin Post Author & Chat Sync', () {
+    test('Switching membership to basic syncs AdminService and CoachStudioService member plans', () async {
+      await PaymentService.completeTestCheckout(
+        targetTier: 'basic',
+        billingPeriod: 'monthly',
+      );
+
+      final adminAnagh = AdminService.membersNotifier.value.firstWhere(
+        (m) => m.name.toLowerCase().contains('anagh'),
+      );
+      expect(adminAnagh.plan, 'Basic Member (Monthly)');
+
+      final coachAnagh = CoachStudioService.membersNotifier.value.firstWhere(
+        (m) => m.id == 0,
+      );
+      expect(coachAnagh.subscriptionTier, 'Basic Gym Access');
+    });
+
+    testWidgets('CoachSessionDialog shows live booked count, calorie and workout type for posted session', (tester) async {
+      final now = DateTime.now();
+      final todayStr = '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+      final postedClass = GymClassItem(
+        id: 'posted_hiit_99',
+        title: 'Afternoon Metabolic Burn',
+        instructor: 'Georgia Miller',
+        category: 'Class',
+        categoryTag: 'HIIT',
+        time: '04:00 PM',
+        durationMinutes: 45,
+        intensity: 'High',
+        caloriesBurn: '520–680 kcal',
+        description: 'Fast-paced intervals with kettlebells and sleds.',
+        availableSlots: const ['04:00 PM'],
+        imageTag: 'hiit',
+        maxCapacity: 12,
+        bookedCount: 4,
+        scheduledDate: todayStr,
+      );
+      GymClassesService.classesNotifier.value = [
+        postedClass,
+        ...GymClassesService.classesNotifier.value,
+      ];
+
+      final session = CoachSession(
+        id: 'class_posted_hiit_99',
+        time: '04:00 PM',
+        memberIndex: 2,
+        type: 'Group class',
+        duration: '45 min',
+        status: 'Scheduled',
+        date: todayStr,
+        clientName: 'Group Class (Afternoon Metabolic Burn)',
+        title: 'Afternoon Metabolic Burn',
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: CoachSessionDialog(
+              sessionIndex: 0,
+              session: session,
+              clientName: 'Group Class (Afternoon Metabolic Burn)',
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Afternoon Metabolic Burn'), findsOneWidget);
+      expect(find.text('4 / 12 members booked'), findsOneWidget);
+      expect(find.text('HIIT · High'), findsOneWidget);
+      expect(find.text('520–680 kcal'), findsOneWidget);
+      expect(find.text('Fast-paced intervals with kettlebells and sleds.'), findsOneWidget);
+      // Should NOT show dummy fallback template plan title
+      expect(find.text('Endurance circuit'), findsNothing);
+    });
+
+    test('CommunityService.createPost uses Unit 45 Admin when admin profile has custom name', () async {
+      final prev = UserProfileService.currentProfile;
+      addTearDown(() => UserProfileService.profileNotifier.value = prev);
+
+      UserProfileService.profileNotifier.value = prev.copyWith(
+        fullName: 'dr doom',
+        email: 'admin@unit45gym.com',
+        role: 'admin',
+      );
+
+      await CommunityService.createPost(content: 'Club notice test');
+      final latest = CommunityService.postsNotifier.value.first;
+      expect(latest.authorName, 'Unit 45 Admin');
+      expect(latest.authorBadge, 'Club Owner · Admin');
+      expect(latest.authorName.toLowerCase(), isNot(contains('coach')));
+    });
+
+    test('TrainerChatService exports, imports and persists arbitrary client conversations', () async {
+      await TrainerChatService.initialize();
+      await TrainerChatService.sendMessage(
+        trainerId: 'trainer-georgia_meera_nair',
+        text: 'Ready for mobility session today!',
+        sender: 'user',
+        senderName: 'Meera Nair',
+      );
+
+      final exported = TrainerChatService.exportStateMap();
+      expect(exported['conversations'], isA<Map>());
+      final msgs = TrainerChatService.getMessages('trainer-georgia_meera_nair');
+      expect(msgs.any((m) => m.text == 'Ready for mobility session today!'), isTrue);
     });
   });
 }

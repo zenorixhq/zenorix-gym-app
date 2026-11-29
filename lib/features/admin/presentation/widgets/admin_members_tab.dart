@@ -25,6 +25,31 @@ class _AdminMembersTabState extends State<AdminMembersTab> {
   String _renewPlan = 'Monthly';
   String _renewPaymentStatus = 'Received';
 
+  IconData _planIcon(String plan) {
+    final lower = plan.toLowerCase();
+    if (lower.contains('elite') || lower.contains('annual')) {
+      return Icons.workspace_premium_rounded;
+    }
+    if (lower.contains('pro')) {
+      return Icons.bolt_rounded;
+    }
+    if (lower.contains('pt')) {
+      return Icons.fitness_center_rounded;
+    }
+    return Icons.verified_user_rounded;
+  }
+
+  Color _planIconColor(String plan) {
+    final lower = plan.toLowerCase();
+    if (lower.contains('elite') || lower.contains('annual')) {
+      return const Color(0xFFD4AF37);
+    }
+    if (lower.contains('pro')) {
+      return AdminTheme.primaryPurple;
+    }
+    return const Color(0xFF0D9488);
+  }
+
   @override
   void initState() {
     super.initState();
@@ -330,6 +355,12 @@ class _AdminMembersTabState extends State<AdminMembersTab> {
                                             const SizedBox(height: 3),
                                             Row(
                                               children: [
+                                                Icon(
+                                                  _planIcon(m.plan),
+                                                  size: 13.5,
+                                                  color: _planIconColor(m.plan),
+                                                ),
+                                                const SizedBox(width: 4),
                                                 Flexible(
                                                   child: Text(
                                                     '${m.plan} · ${m.expiryDate}',
@@ -496,15 +527,39 @@ class _AdminMembersTabState extends State<AdminMembersTab> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(
-                      '${member.plan} membership',
-                      style: const TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w600,
-                        fontFamily: 'ClashDisplay',
-                        color: Colors.white,
+                    Expanded(
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 30,
+                            height: 30,
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.18),
+                              borderRadius: BorderRadius.circular(9),
+                            ),
+                            child: Icon(
+                              _planIcon(member.plan),
+                              size: 16,
+                              color: Colors.white,
+                            ),
+                          ),
+                          const SizedBox(width: 9),
+                          Flexible(
+                            child: Text(
+                              '${member.plan} membership',
+                              style: const TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.w600,
+                                fontFamily: 'ClashDisplay',
+                                color: Colors.white,
+                              ),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
+                    const SizedBox(width: 8),
                     Container(
                       padding: const EdgeInsets.symmetric(
                           horizontal: 10, vertical: 3),

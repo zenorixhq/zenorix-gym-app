@@ -3,6 +3,7 @@ import 'package:fitnessapp/app/theme/app_radii.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
 import 'package:fitnessapp/features/auth/services/auth_service.dart';
 import 'package:fitnessapp/features/profile/services/profile_image_service.dart';
+import 'package:fitnessapp/features/profile/services/user_profile_service.dart';
 import 'package:fitnessapp/features/trainer/data/gym_classes_data.dart';
 import 'package:fitnessapp/features/trainer/presentation/widgets/booking_bottom_sheet.dart';
 import 'package:fitnessapp/features/trainer/services/trainer_chat_service.dart';
@@ -92,11 +93,16 @@ class _TrainerChatScreenState extends State<TrainerChatScreen> {
       _msgController.clear();
     }
 
+    final profileName = UserProfileService.currentProfile.fullName.trim();
     final myName = _isCoach
-        ? 'Coach Georgia'
-        : (AuthService.displayName.contains('Georgia')
-            ? 'Anagh Sanil'
-            : AuthService.displayName);
+        ? (profileName.isNotEmpty
+            ? (profileName.toLowerCase().startsWith('coach') ? profileName : 'Coach $profileName')
+            : widget.trainer.name)
+        : (profileName.isNotEmpty
+            ? profileName
+            : (AuthService.displayName.contains('Georgia')
+                ? 'Anagh Sanil'
+                : AuthService.displayName));
 
     final otherName = _isCoach ? (widget.clientName ?? 'Member') : widget.trainer.name;
 
@@ -152,107 +158,105 @@ class _TrainerChatScreenState extends State<TrainerChatScreen> {
     );
   }
 
-  Widget _buildHeaderAvatar() {
-    if (_isCoach) {
-      final isAnagh = widget.clientName != null &&
-          widget.clientName!.toLowerCase().contains('anagh');
-      if (isAnagh) {
-        return ValueListenableBuilder<String>(
-          valueListenable: ProfileImageService.avatarNotifier,
-          builder: (context, avatarUrl, _) {
-            return ClipRRect(
-              borderRadius: BorderRadius.circular(AppRadii.full),
-              child: _buildAvatarImage(
-                avatarUrl.isNotEmpty
-                    ? avatarUrl
-                    : ProfileImageService.defaultAvatar,
-                size: 38,
-              ),
-            );
-          },
-        );
-      }
+  bool get _isDefaultClientTarget {
+    final target = widget.clientName?.trim().toLowerCase() ?? '';
+    if (target.isEmpty) return false;
+    final activeClientName = UserProfileService.currentProfile.fullName.trim().toLowerCase();
+    return target.contains('anagh') ||
+        (activeClientName.isNotEmpty && !UserProfileService.currentProfile.isTrainer && target == activeClientName);
+  }
 
-      // Member initials
-      final initials = widget.clientName != null && widget.clientName!.isNotEmpty
-          ? widget.clientName!.split(' ').map((s) => s.isNotEmpty ? s[0] : '').take(2).join()
-          : 'M';
+  Widget _buildTrainerAvatar({required double size}) {
+    final isPrimaryCoach = widget.trainer.id == 'trainer-georgia' ||
+        widget.trainer.name.toLowerCase().contains('georgia');
+    if (isPrimaryCoach) {
+      return ValueListenableBuilder<String>(
+        valueListenable: ProfileImageService.coachAvatarNotifier,
+        builder: (context, coachUrl, _) {
+          final resolved = coachUrl.isNotEmpty ? coachUrl : widget.trainer.imageUrl;
+          return ClipRRect(
+            borderRadius: BorderRadius.circular(AppRadii.full),
+            child: _buildAvatarImage(resolved, size: size),
+          );
+        },
+      );
+    }
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(AppRadii.full),
+      child: _buildAvatarImage(widget.trainer.imageUrl, size: size),
+    );
+  }
 
-      return Container(
-        width: 38,
-        height: 38,
-        decoration: const BoxDecoration(
-          color: Color(0xFFEDE9FE),
-          shape: BoxShape.circle,
-        ),
-        child: Center(
-          child: Text(
-            initials,
-            style: const TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w700,
-              color: Color(0xFF7C3AED),
-              fontFamily: 'ClashDisplay',
+  Widget _buildClientOrInitialsAvatar({required double size}) {
+    if (_isDefaultClientTarget) {
+      return ValueListenableBuilder<String>(
+        valueListenable: ProfileImageService.avatarNotifier,
+        builder: (context, avatarUrl, _) {
+          return ClipRRect(
+            borderRadius: BorderRadius.circular(AppRadii.full),
+            child: _buildAvatarImage(
+              avatarUrl.isNotEmpty ? avatarUrl : ProfileImageService.defaultAvatar,
+              size: size,
             ),
-          ),
-        ),
+          );
+        },
       );
     }
 
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(AppRadii.full),
-      child: _buildAvatarImage(widget.trainer.imageUrl, size: 38),
+    final initials = widget.clientName != null && widget.clientName!.isNotEmpty
+        ? widget.clientName!.split(' ').map((s) => s.isNotEmpty ? s[0] : '').take(2).join()
+        : 'M';
+
+    return Container(
+      width: size,
+      height: size,
+      decoration: const BoxDecoration(
+        color: Color(0xFFEDE9FE),
+        shape: BoxShape.circle,
+      ),
+      child: Center(
+        child: Text(
+          initials,
+          style: TextStyle(
+            fontSize: size >= 34 ? 14 : 11,
+            fontWeight: FontWeight.w700,
+            color: const Color(0xFF7C3AED),
+            fontFamily: 'ClashDisplay',
+          ),
+        ),
+      ),
     );
+  }
+
+  Widget _buildHeaderAvatar() {
+    if (_isCoach) {
+      return _buildClientOrInitialsAvatar(size: 38);
+    }
+    return _buildTrainerAvatar(size: 38);
   }
 
   Widget _buildIncomingAvatar() {
     if (_isCoach) {
-      final isAnagh = widget.clientName != null &&
-          widget.clientName!.toLowerCase().contains('anagh');
-      if (isAnagh) {
-        return ValueListenableBuilder<String>(
-          valueListenable: ProfileImageService.avatarNotifier,
-          builder: (context, avatarUrl, _) {
-            return ClipRRect(
-              borderRadius: BorderRadius.circular(AppRadii.full),
-              child: _buildAvatarImage(
-                avatarUrl.isNotEmpty
-                    ? avatarUrl
-                    : ProfileImageService.defaultAvatar,
-                size: 28,
-              ),
-            );
-          },
-        );
-      }
-
-      final initials = widget.clientName != null && widget.clientName!.isNotEmpty
-          ? widget.clientName!.split(' ').map((s) => s.isNotEmpty ? s[0] : '').take(2).join()
-          : 'M';
-
-      return Container(
-        width: 28,
-        height: 28,
-        decoration: const BoxDecoration(
-          color: Color(0xFFEDE9FE),
-          shape: BoxShape.circle,
-        ),
-        child: Center(
-          child: Text(
-            initials,
-            style: const TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w700,
-              color: Color(0xFF7C3AED),
-            ),
-          ),
-        ),
-      );
+      return _buildClientOrInitialsAvatar(size: 28);
     }
+    return _buildTrainerAvatar(size: 28);
+  }
 
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(AppRadii.full),
-      child: _buildAvatarImage(widget.trainer.imageUrl, size: 28),
+  Widget _buildOutgoingAvatar() {
+    if (_isCoach) {
+      return _buildTrainerAvatar(size: 26);
+    }
+    return ValueListenableBuilder<String>(
+      valueListenable: ProfileImageService.avatarNotifier,
+      builder: (context, avatarUrl, _) {
+        return ClipRRect(
+          borderRadius: BorderRadius.circular(AppRadii.full),
+          child: _buildAvatarImage(
+            avatarUrl.isNotEmpty ? avatarUrl : ProfileImageService.defaultAvatar,
+            size: 26,
+          ),
+        );
+      },
     );
   }
 
@@ -531,6 +535,10 @@ class _TrainerChatScreenState extends State<TrainerChatScreen> {
                                 ),
                               ),
                             ),
+                            if (isMe) ...[
+                              const SizedBox(width: 8),
+                              _buildOutgoingAvatar(),
+                            ],
                           ],
                         ),
                       );

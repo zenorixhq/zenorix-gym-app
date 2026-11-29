@@ -1232,4 +1232,25 @@ class CoachStudioService {
     membersNotifier.value = list;
     await _persist();
   }
+
+  /// Syncs a client's membership tier change into Coach Studio's member record.
+  static Future<void> syncMemberSubscriptionTier({
+    required String memberName,
+    required String tier,
+  }) async {
+    final cleanTier = tier.toLowerCase().trim();
+    final mappedTier = cleanTier == 'elite'
+        ? 'Elite 1-on-1 PT'
+        : (cleanTier == 'pro' ? 'Pro Coaching' : 'Basic Gym Access');
+    final lowerName = memberName.trim().toLowerCase();
+    final members = membersNotifier.value;
+    final idx = members.indexWhere((m) =>
+        m.name.trim().toLowerCase() == lowerName ||
+        (m.id == 0 && lowerName.contains('anagh')));
+    if (idx == -1) return;
+    await updateMemberSegmentation(
+      members[idx].id,
+      subscriptionTier: mappedTier,
+    );
+  }
 }
