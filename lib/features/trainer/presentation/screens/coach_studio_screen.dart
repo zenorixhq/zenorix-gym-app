@@ -154,21 +154,6 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
               children: [
                 Column(
                   children: [
-                    if (_currentTab == 0 && _activeMemberId == null)
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(AppSpacing.xl, AppSpacing.lg, AppSpacing.xl, AppSpacing.xs),
-                        child: CoachHeader(
-                          coachName: coachName,
-                          onTapProfile: () async {
-                            final selectedTab = await context.push<int>(AppRoutes.coachProfile);
-                            if (selectedTab != null && mounted) {
-                              _switchTab(selectedTab);
-                            }
-                          },
-                          onTapCalendar: () => _switchTab(1),
-                          onTapAlerts: () => CoachAlertsDialog.show(context),
-                        ),
-                      ),
                     Expanded(
                       child: NativeTabSwitcher(
                         tabIndex: _activeMemberId != null ? (100 + _activeMemberId!) : _currentTab,
@@ -292,10 +277,32 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
         final members = CoachStudioService.membersNotifier.value;
 
         return SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl, vertical: 8),
+          physics: const AlwaysScrollableScrollPhysics(
+            parent: BouncingScrollPhysics(),
+          ),
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.xl,
+            AppSpacing.xl,
+            AppSpacing.xl,
+            110,
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              CoachHeader(
+                coachName: coachName,
+                onTapProfile: () async {
+                  final selectedTab =
+                      await context.push<int>(AppRoutes.coachProfile);
+                  if (selectedTab != null && mounted) {
+                    _switchTab(selectedTab);
+                  }
+                },
+                onTapCalendar: () => _switchTab(1),
+                onTapAlerts: () => CoachAlertsDialog.show(context),
+              ),
+              const SizedBox(height: AppSpacing.xl),
+
               // Trainer Overview 2x2 Grid
               const Text(
                 'TRAINER OVERVIEW',
@@ -717,10 +724,10 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
 
   Widget _buildMetricCard(String title, String value, IconData icon) {
     return Container(
-      padding: const EdgeInsets.all(13),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(17),
+        borderRadius: BorderRadius.circular(18),
         border: Border.all(color: const Color(0xFFE8E6EE)),
       ),
       child: Column(
@@ -728,12 +735,18 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
         children: [
           Row(
             children: [
-              Icon(icon, size: 14, color: const Color(0xFF777777)),
+              Icon(icon, size: 15, color: const Color(0xFF777777)),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
                   title.toUpperCase(),
-                  style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: Color(0xFF777777), letterSpacing: 0.5),
+                  style: const TextStyle(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w700,
+                    fontFamily: 'Satoshi',
+                    color: Color(0xFF777777),
+                    letterSpacing: 0.7,
+                  ),
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
@@ -743,10 +756,11 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
           Text(
             value,
             style: const TextStyle(
-              fontSize: 24,
+              fontSize: 27,
               fontWeight: FontWeight.w600,
               fontFamily: 'ClashDisplay',
-              color: Color(0xFF0F172A),
+              color: Color(0xFF191A21),
+              letterSpacing: -0.5,
             ),
           ),
         ],
@@ -759,12 +773,12 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
   // ==========================================
   Future<void> _pickScheduleDate() async {
     final now = DateTime.now();
-    final first = DateTime(now.year, now.month, now.day).subtract(const Duration(days: 7));
+    final today = DateTime(now.year, now.month, now.day);
     final picked = await showDatePicker(
       context: context,
-      initialDate: _selectedScheduleDate,
-      firstDate: first,
-      lastDate: DateTime(now.year, now.month, now.day).add(const Duration(days: 365)),
+      initialDate: _selectedScheduleDate.isBefore(today) ? today : _selectedScheduleDate,
+      firstDate: today,
+      lastDate: today.add(const Duration(days: 365)),
       builder: (context, child) {
         return Theme(
           data: Theme.of(context).copyWith(
@@ -826,9 +840,11 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
               physics: const AlwaysScrollableScrollPhysics(
                 parent: BouncingScrollPhysics(),
               ),
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.lg,
-                vertical: 8,
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.xl,
+                AppSpacing.md,
+                AppSpacing.xl,
+                110,
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -1138,9 +1154,12 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
 
   // 7-Day Calendar Strip (matching Image 2)
   Widget _buildScheduleCalendarStrip(List<DateTime> weekDates) {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
     return Row(
       children: List.generate(7, (i) {
         final dayDate = weekDates[i];
+        final isPast = dayDate.isBefore(today);
         final isSelected = _selectedScheduleDate.year == dayDate.year &&
             _selectedScheduleDate.month == dayDate.month &&
             _selectedScheduleDate.day == dayDate.day;
@@ -1149,8 +1168,21 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 2.5),
             child: GestureDetector(
-              onTap: () => setState(() => _selectedScheduleDate = dayDate),
-              child: AnimatedContainer(
+              onTap: () {
+                if (isPast) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Past dates cannot be selected or booked.'),
+                      behavior: SnackBarBehavior.floating,
+                    ),
+                  );
+                  return;
+                }
+                setState(() => _selectedScheduleDate = dayDate);
+              },
+              child: Opacity(
+                opacity: isPast ? 0.42 : 1.0,
+                child: AnimatedContainer(
                 duration: const Duration(milliseconds: 180),
                 padding: const EdgeInsets.symmetric(vertical: 10),
                 decoration: BoxDecoration(
@@ -1199,6 +1231,7 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
                     ),
                   ],
                 ),
+                ),
               ),
             ),
           ),
@@ -1231,7 +1264,7 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
         }).toList();
 
         return SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: 8),
+          padding: const EdgeInsets.fromLTRB(AppSpacing.xl, AppSpacing.md, AppSpacing.xl, 110),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -2247,7 +2280,7 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
                 : const []);
 
         return SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: 8),
+          padding: const EdgeInsets.fromLTRB(AppSpacing.xl, AppSpacing.md, AppSpacing.xl, 110),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

@@ -167,7 +167,7 @@ class AdminHomeTab extends StatelessWidget {
                   physics: const AlwaysScrollableScrollPhysics(
                     parent: BouncingScrollPhysics(),
                   ),
-                  padding: const EdgeInsets.fromLTRB(19, 18, 19, 110),
+                  padding: const EdgeInsets.fromLTRB(20, 20, 20, 110),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [

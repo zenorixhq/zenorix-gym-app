@@ -302,10 +302,13 @@ class _TrainerDetailsScreenState extends State<TrainerDetailsScreen> {
     );
   }
 
-  // 3. Mon to Sun 7-Day Calendar Strip
+  // 3. Mon to Sun 7-Day Calendar Strip (static strip; past dates disabled for booking)
   Widget _buildCalendarStrip() {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
     return Row(
       children: _weekDays.map((day) {
+        final isPast = day.isBefore(today);
         final isSelected = day.year == _selectedDate.year &&
             day.month == _selectedDate.month &&
             day.day == _selectedDate.day;
@@ -314,8 +317,21 @@ class _TrainerDetailsScreenState extends State<TrainerDetailsScreen> {
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 2.5),
             child: GestureDetector(
-              onTap: () => setState(() => _selectedDate = day),
-              child: AnimatedContainer(
+              onTap: () {
+                if (isPast) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Older dates cannot be booked.'),
+                      behavior: SnackBarBehavior.floating,
+                    ),
+                  );
+                  return;
+                }
+                setState(() => _selectedDate = day);
+              },
+              child: Opacity(
+                opacity: isPast ? 0.42 : 1.0,
+                child: AnimatedContainer(
                 duration: const Duration(milliseconds: 180),
                 padding: const EdgeInsets.symmetric(vertical: 10),
                 decoration: BoxDecoration(
@@ -363,6 +379,7 @@ class _TrainerDetailsScreenState extends State<TrainerDetailsScreen> {
                       ),
                     ),
                   ],
+                ),
                 ),
               ),
             ),
@@ -1147,7 +1164,10 @@ class _TrainerDetailsScreenState extends State<TrainerDetailsScreen> {
                                 ),
                               )
                             : ElevatedButton(
-                                onPressed: isSubmitting
+                                onPressed: isSubmitting ||
+                                        DateTime(date.year, date.month, date.day).isBefore(
+                                          DateTime(DateTime.now().year, DateTime.now().month, DateTime.now().day),
+                                        )
                                     ? null
                                     : () async {
                                         setModalState(() => isSubmitting = true);

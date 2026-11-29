@@ -137,7 +137,7 @@ class _AdminManageTabState extends State<AdminManageTab> {
                   physics: const AlwaysScrollableScrollPhysics(
                     parent: BouncingScrollPhysics(),
                   ),
-                  padding: const EdgeInsets.fromLTRB(19, 18, 19, 110),
+                  padding: const EdgeInsets.fromLTRB(20, 20, 20, 110),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -339,7 +339,7 @@ class _AdminManageTabState extends State<AdminManageTab> {
           physics: const AlwaysScrollableScrollPhysics(
             parent: BouncingScrollPhysics(),
           ),
-          padding: const EdgeInsets.fromLTRB(19, 14, 19, 110),
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 110),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -507,7 +507,7 @@ class _AdminManageTabState extends State<AdminManageTab> {
       builder: (context, staffList, _) {
         return SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
-          padding: const EdgeInsets.fromLTRB(19, 14, 19, 110),
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 110),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -1447,7 +1447,7 @@ class _AdminManageTabState extends State<AdminManageTab> {
 
         return SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
-          padding: const EdgeInsets.fromLTRB(19, 14, 19, 110),
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 110),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -1699,7 +1699,7 @@ class _AdminManageTabState extends State<AdminManageTab> {
 
         return SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
-          padding: const EdgeInsets.fromLTRB(19, 14, 19, 110),
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 110),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -1919,8 +1919,9 @@ class _AdminManageTabState extends State<AdminManageTab> {
       builder: (context, suppliers, _) {
         final products = AdminService.inventoryNotifier.value;
         return SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(19, 14, 19, 110),
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 110),
           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               AdminSubPageAppBar(
                 title: 'Suppliers',
@@ -1997,7 +1998,7 @@ class _AdminManageTabState extends State<AdminManageTab> {
       valueListenable: AdminService.campaignsNotifier,
       builder: (context, campaigns, _) {
         return SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(19, 14, 19, 110),
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 110),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -2154,8 +2155,9 @@ class _AdminManageTabState extends State<AdminManageTab> {
       valueListenable: AdminService.offersNotifier,
       builder: (context, offers, _) {
         return SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(19, 14, 19, 110),
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 110),
           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               AdminSubPageAppBar(
                 title: 'Offers',
@@ -2245,7 +2247,7 @@ class _AdminManageTabState extends State<AdminManageTab> {
       builder: (context, _, _) {
         final inactive = AdminService.inactiveOrChurnRiskMembers;
         return SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(19, 14, 19, 110),
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 110),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -2390,7 +2392,7 @@ class _AdminManageTabState extends State<AdminManageTab> {
                     : 0;
 
                 return SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(19, 14, 19, 110),
+                  padding: const EdgeInsets.fromLTRB(20, 20, 20, 110),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -2645,7 +2647,7 @@ class _AdminManageTabState extends State<AdminManageTab> {
                 .toList();
 
             return SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(19, 14, 19, 110),
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 110),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -2803,8 +2805,9 @@ class _AdminManageTabState extends State<AdminManageTab> {
       valueListenable: AdminService.checkInsNotifier,
       builder: (context, checkIns, _) {
         return SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(19, 14, 19, 110),
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 110),
           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               AdminSubPageAppBar(
                 title: 'Attendance',

@@ -175,6 +175,17 @@ class BookingService {
 
   /// Create a new Class or Personal Training booking
   static Future<bool> createBooking(BookingModel booking) async {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final bookingDay = DateTime(
+      booking.bookingDate.year,
+      booking.bookingDate.month,
+      booking.bookingDate.day,
+    );
+    if (bookingDay.isBefore(today)) {
+      return false; // Reject bookings on past dates
+    }
+
     await _loadFromPrefs();
 
     // Assign temporary local id if missing

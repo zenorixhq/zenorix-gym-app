@@ -128,7 +128,7 @@ class _AdminMembersTabState extends State<AdminMembersTab> {
           physics: const AlwaysScrollableScrollPhysics(
             parent: BouncingScrollPhysics(),
           ),
-          padding: const EdgeInsets.fromLTRB(19, 18, 19, 110),
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 110),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -424,8 +424,9 @@ class _AdminMembersTabState extends State<AdminMembersTab> {
       physics: const AlwaysScrollableScrollPhysics(
         parent: BouncingScrollPhysics(),
       ),
-      padding: const EdgeInsets.fromLTRB(19, 14, 19, 110),
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 110),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           AdminSubPageAppBar(
             title: 'Member profile',
@@ -637,8 +638,9 @@ class _AdminMembersTabState extends State<AdminMembersTab> {
       physics: const AlwaysScrollableScrollPhysics(
         parent: BouncingScrollPhysics(),
       ),
-      padding: const EdgeInsets.fromLTRB(19, 14, 19, 110),
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 110),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           AdminSubPageAppBar(
             title: 'Renew membership',
