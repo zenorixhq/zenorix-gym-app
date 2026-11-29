@@ -7,6 +7,7 @@ import 'package:fitnessapp/features/auth/services/auth_service.dart';
 import 'package:fitnessapp/features/membership/services/membership_service.dart';
 import 'package:fitnessapp/features/membership/services/payment_service.dart';
 import 'package:fitnessapp/features/community/models/community_post_model.dart';
+import 'package:fitnessapp/features/community/presentation/screens/community_screen.dart';
 import 'package:fitnessapp/features/community/models/gym_challenge_model.dart';
 import 'package:fitnessapp/features/community/models/leaderboard_model.dart';
 import 'package:fitnessapp/features/community/services/community_service.dart';
@@ -30,6 +31,7 @@ import 'package:fitnessapp/features/workout/services/workout_library_service.dar
 import 'package:fitnessapp/features/splash/presentation/screens/splash_screen.dart';
 import 'package:fitnessapp/features/trainer/presentation/screens/coach_profile_screen.dart';
 import 'package:fitnessapp/features/trainer/presentation/screens/coach_studio_screen.dart';
+import 'package:fitnessapp/features/trainer/presentation/screens/trainer_details_screen.dart';
 import 'package:fitnessapp/shared/layout/main_screen.dart';
 import 'package:fitnessapp/shared/widgets/app_bottom_navbar.dart';
 import 'package:fitnessapp/shared/widgets/unit45_loading_screen.dart';
@@ -1266,6 +1268,24 @@ void main() {
       expect((mktTop - staffTop).abs(), lessThanOrEqualTo(4.0));
       expect((classesTop - staffTop).abs(), lessThanOrEqualTo(4.0));
       expect((attendanceTop - staffTop).abs(), lessThanOrEqualTo(4.0));
+    });
+
+    testWidgets('TrainerDetailsScreen and CommunityScreen render without layout errors', (tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: TrainerDetailsScreen(),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Trainers & Classes'), findsOneWidget);
+
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: CommunityScreen(),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Gym Community'), findsOneWidget);
     });
   });
 }
