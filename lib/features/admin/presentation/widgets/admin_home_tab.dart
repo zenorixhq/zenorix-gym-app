@@ -3,6 +3,7 @@ import 'package:fitnessapp/app/routes.dart';
 import 'package:fitnessapp/app/theme/app_colors.dart';
 import 'package:fitnessapp/app/theme/app_radii.dart';
 import 'package:fitnessapp/app/theme/app_typography.dart';
+import 'package:fitnessapp/core/utils/greeting_helper.dart';
 import 'package:fitnessapp/features/admin/models/admin_models.dart';
 import 'package:fitnessapp/features/admin/presentation/widgets/admin_ui_components.dart';
 import 'package:fitnessapp/features/admin/services/admin_service.dart';
@@ -203,7 +204,7 @@ class AdminHomeTab extends StatelessWidget {
                                 Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Text('Good Morning,',
+                                    Text(timeOfDayGreeting(),
                                         style: AppTypography.bodyMedium),
                                     Text('Unit 45 Admin 👋',
                                         style: AppTypography.titleMedium),
@@ -258,19 +259,7 @@ class AdminHomeTab extends StatelessWidget {
                         ],
                       ),
 
-                      const SizedBox(height: 16),
-
-                      const Text(
-                        'Owner overview',
-                        style: TextStyle(
-                          fontSize: 21,
-                          fontWeight: FontWeight.w600,
-                          fontFamily: 'ClashDisplay',
-                          color: AdminTheme.textPrimary,
-                          letterSpacing: -0.4,
-                        ),
-                      ),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 18),
 
                       // 2. Gym overview 2x2 grid
                       const Text(

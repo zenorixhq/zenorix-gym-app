@@ -52,18 +52,11 @@ class _CreatePostModalState extends State<CreatePostModal> {
       stats = {'Volume': '${_volumeCtrl.text.trim()} kg', 'Status': 'Completed'};
     }
 
-    String? imageUrl;
-    if (_selectedCategory == 'Physique Check') {
-      imageUrl =
-          'https://images.unsplash.com/photo-1583454110551-21f2fa2afe61?auto=format&fit=crop&w=800&q=80';
-    }
-
     final messenger = ScaffoldMessenger.maybeOf(context);
     CommunityService.createPost(
       content: text,
       postType: _selectedCategory.toLowerCase(),
       stats: stats,
-      imageUrl: imageUrl,
     );
 
     Navigator.pop(context);

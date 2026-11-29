@@ -1,6 +1,5 @@
 import 'package:fitnessapp/app/theme/app_radii.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
-import 'package:fitnessapp/app/theme/app_typography.dart';
 import 'package:fitnessapp/core/utils/icon_mapper.dart';
 import 'package:fitnessapp/features/inbody/models/inbody_record.dart';
 import 'package:fitnessapp/features/inbody/services/inbody_service.dart';
@@ -26,7 +25,16 @@ class InbodySection extends StatelessWidget {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('INBODY OVERVIEW', style: AppTypography.sectionLabel),
+            const Text(
+              'INBODY OVERVIEW',
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                fontFamily: 'Satoshi',
+                color: Color(0xFF777777),
+                letterSpacing: 0.8,
+              ),
+            ),
             const SizedBox(height: AppSpacing.md),
             LayoutBuilder(
               builder: (context, constraints) {

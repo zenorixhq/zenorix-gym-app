@@ -86,51 +86,51 @@ class _MainScreenState extends State<MainScreen> {
             )
           : Scaffold(
               key: const ValueKey('main-content'),
-              body: Stack(
-                children: [
-                  // SCREEN CONTENT (App-only smooth tab transitions)
-                  NativeIndexedTabTransition(
-                    currentIndex: currentIndex,
-                    child: IndexedStack(
-                      index: currentIndex,
-                      children: [
-                        HomeScreen(
-                          onNavigateToInbody: () {
-                            setState(() {
-                              currentIndex = 1;
-                            });
-                          },
-                          onNavigateToNutrition: () {
-                            setState(() {
-                              currentIndex = 3;
-                            });
-                          },
-                        ),
-                        const InbodyScreen(),
-                        const WorkoutScreen(),
-                        NutritionScreen(key: ValueKey('nutrition-$currentIndex')),
-                      ],
-                    ),
-                  ),
-
-                  // STATIONARY FLOATING COMMUNITY & LEADERBOARD BUTTON (Home tab only)
-                  if (currentIndex == 0)
-                    const Positioned(
-                      right: AppSpacing.xl,
-                      bottom: 94,
-                      child: SafeArea(
-                        minimum: EdgeInsets.only(bottom: 6),
-                        child: CommunityFloatingButton(),
+              body: SafeArea(
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    // SCREEN CONTENT
+                    NativeIndexedTabTransition(
+                      currentIndex: currentIndex,
+                      child: IndexedStack(
+                        index: currentIndex,
+                        children: [
+                          HomeScreen(
+                            onNavigateToInbody: () {
+                              setState(() {
+                                currentIndex = 1;
+                              });
+                            },
+                            onNavigateToNutrition: () {
+                              setState(() {
+                                currentIndex = 3;
+                              });
+                            },
+                          ),
+                          const InbodyScreen(),
+                          const WorkoutScreen(),
+                          NutritionScreen(key: ValueKey('nutrition-$currentIndex')),
+                        ],
                       ),
                     ),
 
-                  // FLOATING NAVBAR (Rendered only once loading completes)
-                  Positioned(
-                    left: AppSpacing.xl,
-                    right: AppSpacing.xl,
-                    bottom: 0,
-                    child: SafeArea(
-                      minimum: const EdgeInsets.only(bottom: AppSpacing.xl),
+                    // STATIONARY FLOATING COMMUNITY & LEADERBOARD BUTTON (Home tab only)
+                    if (currentIndex == 0)
+                      const Positioned(
+                        right: AppSpacing.xl,
+                        bottom: 94,
+                        child: SafeArea(
+                          minimum: EdgeInsets.only(bottom: 6),
+                          child: CommunityFloatingButton(),
+                        ),
+                      ),
+
+                    // FLOATING NAVBAR (Rendered only once loading completes)
+                    Positioned(
+                      left: AppSpacing.xl,
+                      right: AppSpacing.xl,
+                      bottom: 0,
                       child: AppBottomNavbar(
                         currentIndex: currentIndex,
                         onTap: (index) {
@@ -140,8 +140,8 @@ class _MainScreenState extends State<MainScreen> {
                         },
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
     );

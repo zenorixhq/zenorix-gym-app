@@ -22,9 +22,10 @@ import 'package:fitnessapp/features/workout/models/workout_program.dart';
 import 'package:fitnessapp/features/workout/services/workout_library_service.dart';
 import 'package:fitnessapp/shared/widgets/community_floating_button.dart';
 import 'package:fitnessapp/shared/widgets/native_tab_transition.dart';
+import 'package:fitnessapp/shared/widgets/unit45_floating_dock.dart';
 import 'package:fitnessapp/shared/widgets/unit45_loading_screen.dart';
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 
 class CoachStudioScreen extends StatefulWidget {
@@ -153,20 +154,21 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
               children: [
                 Column(
                   children: [
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(AppSpacing.xl, AppSpacing.lg, AppSpacing.xl, AppSpacing.xs),
-                      child: CoachHeader(
-                        coachName: coachName,
-                        onTapProfile: () async {
-                          final selectedTab = await context.push<int>(AppRoutes.coachProfile);
-                          if (selectedTab != null && mounted) {
-                            _switchTab(selectedTab);
-                          }
-                        },
-                        onTapCalendar: () => _switchTab(1),
-                        onTapAlerts: () => CoachAlertsDialog.show(context),
+                    if (_currentTab == 0 && _activeMemberId == null)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(AppSpacing.xl, AppSpacing.lg, AppSpacing.xl, AppSpacing.xs),
+                        child: CoachHeader(
+                          coachName: coachName,
+                          onTapProfile: () async {
+                            final selectedTab = await context.push<int>(AppRoutes.coachProfile);
+                            if (selectedTab != null && mounted) {
+                              _switchTab(selectedTab);
+                            }
+                          },
+                          onTapCalendar: () => _switchTab(1),
+                          onTapAlerts: () => CoachAlertsDialog.show(context),
+                        ),
                       ),
-                    ),
                     Expanded(
                       child: NativeTabSwitcher(
                         tabIndex: _activeMemberId != null ? (100 + _activeMemberId!) : _currentTab,
@@ -201,10 +203,21 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
                   minimum: const EdgeInsets.only(bottom: 6),
                   child: FloatingActionButton.extended(
                     heroTag: 'coach_post_session_fab',
-                    onPressed: () => CoachPostSessionDialog.show(
-                      context,
-                      trainerName: coachName,
-                    ),
+                    onPressed: () async {
+                      final posted = await CoachPostSessionDialog.show(
+                        context,
+                        trainerName: coachName,
+                      );
+                      if (posted != null && posted.scheduledDate != null && mounted) {
+                        final parsed = DateTime.tryParse(posted.scheduledDate!);
+                        if (parsed != null) {
+                          setState(() {
+                            _selectedScheduleDate = DateTime(
+                                parsed.year, parsed.month, parsed.day);
+                          });
+                        }
+                      }
+                    },
                     backgroundColor: const Color(0xFF683AD1),
                     foregroundColor: Colors.white,
                     elevation: 4,
@@ -221,77 +234,26 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
                 ),
               ),
 
-            // Floating Bottom Navigation Dock (Aligned with Client AppBottomNavbar)
+            // Floating Bottom Navigation Dock (Unified across Client, Trainer, Admin)
             Positioned(
               left: AppSpacing.xl,
               right: AppSpacing.xl,
               bottom: 0,
-              child: SafeArea(
-                minimum: const EdgeInsets.only(bottom: AppSpacing.xl),
-                child: Center(
-                  child: Container(
-                    constraints: const BoxConstraints(maxWidth: 480),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(AppRadii.xl),
-                      // Golden Outer Glow matching client AppBottomNavbar
-                      boxShadow: const [
-                        BoxShadow(
-                          color: Color.fromRGBO(182, 164, 47, 0.25),
-                          blurRadius: 9.33,
-                          spreadRadius: 1,
-                        ),
-                        BoxShadow(
-                          color: Color.fromRGBO(219, 203, 96, 0.45),
-                          blurRadius: 18,
-                          spreadRadius: 2,
-                        ),
-                      ],
-                    ),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(AppRadii.xl),
-                      child: Container(
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(AppRadii.xl),
-                          border: Border.all(
-                            color: const Color.fromRGBO(206, 190, 85, 1),
-                            width: 2,
-                          ),
-                          image: const DecorationImage(
-                            image: AssetImage('assets/images/navbar_bg.png'),
-                            fit: BoxFit.fill,
-                            opacity: 0.4,
-                            colorFilter: ColorFilter.mode(
-                              Color(0xFF432600),
-                              BlendMode.darken,
-                            ),
-                          ),
-                        ),
-                        child: Container(
-                          padding: const EdgeInsets.all(5),
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(AppRadii.xl),
-                            gradient: LinearGradient(
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                              colors: [
-                                Colors.white.withValues(alpha: 0.06),
-                                Colors.black.withValues(alpha: 0.08),
-                              ],
-                            ),
-                          ),
-                          child: Row(
-                            children: [
-                              _buildDockItem(0, 'Home', Icons.home_rounded),
-                              _buildDockItem(1, 'Schedule', Icons.calendar_month_rounded),
-                              _buildDockItem(2, 'Members', Icons.groups_rounded),
-                              _buildDockItem(3, 'Plans', Icons.fitness_center_rounded),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
+              child: Unit45FloatingDock(
+                currentIndex: _activeMemberId == null ? _currentTab : 2,
+                onTap: _switchTab,
+                items: const [
+                  Unit45DockItem(label: 'Home', icon: Icons.home_rounded),
+                  Unit45DockItem(
+                    label: 'Schedule',
+                    icon: Icons.calendar_month_rounded,
                   ),
-                ),
+                  Unit45DockItem(label: 'Members', icon: Icons.groups_rounded),
+                  Unit45DockItem(
+                    label: 'Plans',
+                    icon: Icons.fitness_center_rounded,
+                  ),
+                ],
               ),
             ),
           ],
@@ -300,50 +262,6 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
     );
       },
     ),
-    );
-  }
-
-  Widget _buildDockItem(int index, String label, IconData icon) {
-    final isSelected = _currentTab == index && _activeMemberId == null;
-
-    return Expanded(
-      child: GestureDetector(
-        onTap: () => _switchTab(index),
-        behavior: HitTestBehavior.opaque,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          padding: const EdgeInsets.symmetric(vertical: 7),
-          decoration: BoxDecoration(
-            color: isSelected ? Colors.white.withValues(alpha: 0.15) : Colors.transparent,
-            borderRadius: BorderRadius.circular(14),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              AnimatedScale(
-                scale: (!kIsWeb && isSelected) ? 1.18 : 1.0,
-                duration: const Duration(milliseconds: 220),
-                curve: Curves.easeOutBack,
-                child: Icon(
-                  icon,
-                  size: 19,
-                  color: isSelected ? Colors.white : const Color(0xFFDFD6C8),
-                ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                label,
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                  color: isSelected ? Colors.white : const Color(0xFFDFD6C8),
-                  fontFamily: 'ClashDisplay',
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
     );
   }
 
@@ -384,6 +302,7 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w700,
+                  fontFamily: 'Satoshi',
                   color: Color(0xFF777777),
                   letterSpacing: 0.8,
                 ),
@@ -515,83 +434,114 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
                       ? activeSession.clientName
                       : (activeSession?.memberIndex == 2 ? 'Group class' : (activeMember?.name ?? 'Anagh Sanil'));
 
-                  return Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(18),
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [Color(0xFFFFF8FC), Color(0xFFF9F9FB)],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
+                  return ClipRRect(
+                    borderRadius: BorderRadius.circular(AppRadii.xl),
+                    child: Container(
+                      width: double.infinity,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(AppRadii.xl),
+                        gradient: const LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [
+                            Color(0x4DFFFFFF),
+                            Color(0xCCF8FAFF),
+                            Color(0xE6F5F8FF),
+                            Color(0x33FFFFFF),
+                          ],
+                          stops: [0.11, 0.32, 0.49, 0.76],
+                        ),
+                        border: Border.all(width: 0.5, color: Colors.white24),
                       ),
-                      borderRadius: BorderRadius.circular(18),
-                      border: Border.all(color: const Color(0xFFE2E8F0)),
-                    ),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.center,
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Text(
-                                "TODAY'S SESSION PLAN",
-                                style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: Color(0xFF777777), letterSpacing: 0.8),
-                              ),
-                              const SizedBox(height: 6),
-                              Text(
-                                todayNextIndex < 0 ? 'All sessions complete' : sessionTitle,
-                                style: const TextStyle(
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.w700,
-                                  color: Color(0xFF951745),
-                                  fontFamily: 'ClashDisplay',
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                todayNextIndex < 0
-                                    ? 'Today’s coaching is complete.'
-                                    : '${activeSession?.time ?? ''} · $activeClientName',
-                                style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
-                              ),
-                              const SizedBox(height: 14),
-                              ElevatedButton(
-                                onPressed: () {
-                                  if (todayNextIndex < 0 || activeSession == null) {
-                                    _switchTab(1);
-                                  } else {
-                                    final origIndex = sessions.indexOf(activeSession);
-                                    CoachSessionDialog.show(
-                                      context,
-                                      sessionIndex: origIndex >= 0 ? origIndex : 0,
-                                      session: activeSession,
-                                      clientName: activeClientName,
-                                    );
-                                  }
-                                },
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: const Color(0xFF991648),
-                                  foregroundColor: Colors.white,
-                                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                                  elevation: 0,
-                                ),
-                                child: Text(
-                                  todayNextIndex < 0 ? 'View schedule' : 'Open session',
-                                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, fontFamily: 'ClashDisplay'),
-                                ),
-                              ),
-                            ],
+                      child: Stack(
+                        children: [
+                          Positioned.fill(
+                            child: SvgPicture.asset(
+                              'assets/images/line.svg',
+                              fit: BoxFit.cover,
+                            ),
                           ),
-                        ),
-                        const SizedBox(width: 8),
-                        Image.asset(
-                          'assets/images/dumbell.png',
-                          height: 105,
-                          fit: BoxFit.contain,
-                        ),
-                      ],
+                          Padding(
+                            padding: const EdgeInsets.only(
+                              left: AppSpacing.md,
+                              bottom: AppSpacing.md,
+                              top: AppSpacing.md,
+                            ),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.center,
+                              children: [
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      const Text(
+                                        "TODAY'S SESSION PLAN",
+                                        style: TextStyle(
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.w700,
+                                          color: Color(0xFF777777),
+                                          letterSpacing: 0.5,
+                                        ),
+                                      ),
+                                      const SizedBox(height: AppSpacing.smd),
+                                      Text(
+                                        todayNextIndex < 0 ? 'All sessions complete' : sessionTitle,
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          fontSize: 16,
+                                          fontWeight: FontWeight.bold,
+                                          color: Color(0xFF951745),
+                                          fontFamily: 'ClashDisplay',
+                                        ),
+                                      ),
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        todayNextIndex < 0
+                                            ? 'Today’s coaching is complete.'
+                                            : '${activeSession?.time ?? ''} · $activeClientName',
+                                        style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                                      ),
+                                      const SizedBox(height: AppSpacing.md),
+                                      ElevatedButton(
+                                        onPressed: () {
+                                          if (todayNextIndex < 0 || activeSession == null) {
+                                            _switchTab(1);
+                                          } else {
+                                            final origIndex = sessions.indexOf(activeSession);
+                                            CoachSessionDialog.show(
+                                              context,
+                                              sessionIndex: origIndex >= 0 ? origIndex : 0,
+                                              session: activeSession,
+                                              clientName: activeClientName,
+                                            );
+                                          }
+                                        },
+                                        style: ElevatedButton.styleFrom(
+                                          backgroundColor: const Color(0xFF991648),
+                                          foregroundColor: Colors.white,
+                                          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: 10),
+                                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                          elevation: 0,
+                                        ),
+                                        child: Text(
+                                          todayNextIndex < 0 ? 'View schedule' : 'Open session',
+                                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, fontFamily: 'ClashDisplay'),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                Image.asset(
+                                  'assets/images/dumbell.png',
+                                  height: 140,
+                                  fit: BoxFit.contain,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   );
                 },
@@ -898,39 +848,6 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
                           ),
                         ),
                       ),
-                      ElevatedButton.icon(
-                        onPressed: () async {
-                          final posted = await CoachPostSessionDialog.show(
-                            context,
-                            trainerName: activeTrainerName.isNotEmpty ? activeTrainerName : 'Georgia Miller',
-                          );
-                          if (posted != null && posted.scheduledDate != null && mounted) {
-                            final parsed = DateTime.tryParse(posted.scheduledDate!);
-                            if (parsed != null) {
-                              setState(() {
-                                _selectedScheduleDate = DateTime(parsed.year, parsed.month, parsed.day);
-                              });
-                            }
-                          }
-                        },
-                        icon: const Icon(Icons.add_rounded, size: 16),
-                        label: const Text(
-                          'Post Session',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                            fontFamily: 'ClashDisplay',
-                          ),
-                        ),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF7C3AED),
-                          foregroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                          elevation: 0,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
                       Container(
                         width: 40,
                         height: 40,

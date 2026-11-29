@@ -1,15 +1,21 @@
 import 'dart:convert';
 import 'package:fitnessapp/app/routes.dart';
+import 'package:fitnessapp/app/theme/app_colors.dart';
+import 'package:fitnessapp/app/theme/app_radii.dart';
+import 'package:fitnessapp/app/theme/app_spacing.dart';
 import 'package:fitnessapp/core/constants/gym_branches.dart';
 import 'package:fitnessapp/features/admin/presentation/widgets/admin_ui_components.dart';
 import 'package:fitnessapp/features/auth/services/auth_service.dart';
 import 'package:fitnessapp/features/profile/presentation/widgets/avatar_upload_modal.dart';
+import 'package:fitnessapp/features/profile/presentation/widgets/profile_menu_tile.dart';
 import 'package:fitnessapp/features/profile/services/profile_image_service.dart';
 import 'package:fitnessapp/shared/widgets/app_network_image.dart';
 import 'package:fitnessapp/shared/widgets/confirmation_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:hugeicons/hugeicons.dart';
 
+/// Admin Profile Screen aligned visually with Client ProfileScreen & CoachProfileScreen.
 class AdminProfileScreen extends StatefulWidget {
   const AdminProfileScreen({super.key});
 
@@ -28,8 +34,8 @@ class _AdminProfileScreenState extends State<AdminProfileScreen> {
             commaIdx != -1 ? source.substring(commaIdx + 1) : source;
         return Image.memory(
           base64Decode(base64Str),
-          width: 74,
-          height: 74,
+          width: 84,
+          height: 84,
           fit: BoxFit.cover,
         );
       } catch (_) {}
@@ -38,8 +44,8 @@ class _AdminProfileScreenState extends State<AdminProfileScreen> {
     if (source.isNotEmpty && source != ProfileImageService.defaultAvatar) {
       return AppNetworkImage(
         imageUrl: source,
-        width: 74,
-        height: 74,
+        width: 84,
+        height: 84,
         fit: BoxFit.cover,
         errorWidget: _defaultUnit45Emblem(),
       );
@@ -50,13 +56,13 @@ class _AdminProfileScreenState extends State<AdminProfileScreen> {
 
   Widget _defaultUnit45Emblem() {
     return Container(
-      width: 74,
-      height: 74,
+      width: 84,
+      height: 84,
       decoration: const BoxDecoration(
         color: Color(0xFF090A0B),
         shape: BoxShape.circle,
       ),
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(16),
       child: Image.asset(
         'assets/images/unit45_emblem_white.png',
         fit: BoxFit.contain,
@@ -138,58 +144,6 @@ class _AdminProfileScreenState extends State<AdminProfileScreen> {
     );
   }
 
-  void _showNotificationsModal() {
-    showAdminModal(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setModalState) => Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'Notifications',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w700,
-                fontFamily: 'ClashDisplay',
-                color: AdminTheme.textPrimary,
-              ),
-            ),
-            const SizedBox(height: 10),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              activeThumbColor: AdminTheme.primaryPurple,
-              title: const Text(
-                'Club & Renewal Alerts',
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  fontFamily: 'ClashDisplay',
-                ),
-              ),
-              subtitle: const Text(
-                'Membership expiries, payments & check-in alerts',
-                style: TextStyle(fontSize: 12, color: AdminTheme.textSecondary),
-              ),
-              value: _notificationsEnabled,
-              onChanged: (v) {
-                setModalState(() => _notificationsEnabled = v);
-                setState(() => _notificationsEnabled = v);
-              },
-            ),
-            Align(
-              alignment: Alignment.centerRight,
-              child: TextButton(
-                onPressed: () => Navigator.pop(ctx),
-                child: const Text('Done'),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
   void _showSecurityModal() {
     showAdminModal(
       context: context,
@@ -227,381 +181,263 @@ class _AdminProfileScreenState extends State<AdminProfileScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AdminTheme.bg,
       appBar: AppBar(
-        backgroundColor: AdminTheme.bg,
+        backgroundColor: Colors.transparent,
         elevation: 0,
         scrolledUnderElevation: 0,
         leading: IconButton(
           onPressed: () => context.pop(),
           icon: const Icon(
-            Icons.arrow_back_ios_new_rounded,
-            color: AdminTheme.textPrimary,
-            size: 20,
+            Icons.arrow_back_ios,
+            color: AppColors.black,
+            size: 24,
           ),
         ),
-        title: const Text(
+        title: Text(
           'Profile',
           style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.w700,
+            fontSize: 24,
             fontFamily: 'ClashDisplay',
-            color: AdminTheme.textPrimary,
+            fontWeight: FontWeight.w600,
+            color: AppColors.black.withValues(alpha: 0.8),
           ),
         ),
         centerTitle: true,
       ),
       body: SafeArea(
-        child: Align(
-          alignment: Alignment.topCenter,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 520),
-            child: SingleChildScrollView(
-              physics: const BouncingScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(19, 8, 19, 32),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // 1. Identity Card (matches uploaded UI)
-                  AdminCard(
-                    padding: const EdgeInsets.symmetric(
-                      vertical: 22,
-                      horizontal: 18,
-                    ),
-                    child: Column(
-                      children: [
-                        GestureDetector(
-                          onTap: () => AvatarUploadModal.show(
-                            context,
-                            title: 'Update Club Owner Photo',
-                          ),
-                          child: Stack(
-                            clipBehavior: Clip.none,
-                            children: [
-                              ValueListenableBuilder<String>(
-                                valueListenable:
-                                    ProfileImageService.avatarNotifier,
-                                builder: (_, activeAvatar, _) {
-                                  return Container(
-                                    width: 76,
-                                    height: 76,
-                                    decoration: BoxDecoration(
-                                      shape: BoxShape.circle,
-                                      border: Border.all(
-                                        color: const Color(0xFF7C3AED),
-                                        width: 2,
-                                      ),
-                                    ),
-                                    child: ClipOval(
-                                      child: _buildAdminAvatar(activeAvatar),
-                                    ),
-                                  );
-                                },
-                              ),
-                              Positioned(
-                                right: -2,
-                                bottom: -2,
-                                child: Container(
-                                  width: 26,
-                                  height: 26,
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFF683AD1),
-                                    shape: BoxShape.circle,
-                                    border: Border.all(
-                                      color: Colors.white,
-                                      width: 2,
-                                    ),
-                                  ),
-                                  child: const Icon(
-                                    Icons.camera_alt_rounded,
-                                    size: 13,
-                                    color: Colors.white,
+        top: false,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(AppSpacing.xl),
+          child: Column(
+            spacing: AppSpacing.xxl,
+            children: [
+              // 1. Identity Card (matches Client ProfileHeader & CoachProfileScreen)
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(
+                  vertical: AppSpacing.xxl,
+                  horizontal: AppSpacing.lg,
+                ),
+                decoration: BoxDecoration(
+                  color: AppColors.white,
+                  borderRadius: BorderRadius.circular(AppRadii.xl),
+                ),
+                child: Column(
+                  children: [
+                    GestureDetector(
+                      onTap: () => AvatarUploadModal.show(
+                        context,
+                        title: 'Update Club Owner Photo',
+                      ),
+                      child: Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          ValueListenableBuilder<String>(
+                            valueListenable: ProfileImageService.avatarNotifier,
+                            builder: (_, activeAvatar, _) {
+                              return Container(
+                                width: 84,
+                                height: 84,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: const Color(0xFF7C3AED),
+                                    width: 2.5,
                                   ),
                                 ),
-                              ),
-                            ],
+                                child: ClipOval(
+                                  child: _buildAdminAvatar(activeAvatar),
+                                ),
+                              );
+                            },
                           ),
-                        ),
-                        const SizedBox(height: 12),
-                        const Text(
-                          'Unit45 Fitness',
-                          style: TextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.w700,
-                            fontFamily: 'ClashDisplay',
-                            color: AdminTheme.textPrimary,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 5,
-                          ),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFFEF3C7),
-                            borderRadius: BorderRadius.circular(20),
-                          ),
-                          child: const Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                Icons.vpn_key_rounded,
-                                size: 13,
-                                color: Color(0xFFB45309),
-                              ),
-                              SizedBox(width: 6),
-                              Text(
-                                'Club Owner',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w700,
-                                  color: Color(0xFF92400E),
+                          Positioned(
+                            right: -2,
+                            bottom: -2,
+                            child: Container(
+                              width: 28,
+                              height: 28,
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF7C3AED),
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: Colors.white,
+                                  width: 2,
                                 ),
                               ),
-                            ],
+                              child: const Icon(
+                                Icons.camera_alt_rounded,
+                                size: 14,
+                                color: Colors.white,
+                              ),
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
-
-                  const SizedBox(height: 14),
-
-                  // 2. Menu Card (matches uploaded UI)
-                  AdminCard(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 6,
+                    const SizedBox(height: AppSpacing.md),
+                    const Text(
+                      'Unit45 Fitness',
+                      style: TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w700,
+                        fontFamily: 'ClashDisplay',
+                        color: AppColors.textPrimary,
+                      ),
                     ),
-                    child: Column(
-                      children: [
-                        _menuTile(
-                          icon: Icons.location_on_rounded,
-                          iconColor: const Color(0xFF16A34A),
-                          iconBg: const Color(0xFFDCFCE7),
-                          title: 'Branch details',
-                          subtitle: 'Kochi',
-                          onTap: _showBranchDetails,
-                        ),
-                        const Divider(color: AdminTheme.border, height: 1),
-                        _menuTile(
-                          icon: Icons.people_alt_rounded,
-                          iconColor: const Color(0xFF2563EB),
-                          iconBg: const Color(0xFFDBEAFE),
-                          title: 'Trainers & clients',
-                          subtitle: 'Manage branch assignments',
-                          onTap: () =>
-                              context.push(AppRoutes.adminTrainersClients),
-                        ),
-                        const Divider(color: AdminTheme.border, height: 1),
-                        _menuTile(
-                          icon: Icons.notifications_none_rounded,
-                          iconColor: const Color(0xFFD97706),
-                          iconBg: const Color(0xFFFEF3C7),
-                          title: 'Notifications',
-                          onTap: _showNotificationsModal,
-                        ),
-                        const Divider(color: AdminTheme.border, height: 1),
-                        _menuTile(
-                          icon: Icons.shield_outlined,
-                          iconColor: const Color(0xFF683AD1),
-                          iconBg: const Color(0xFFEDE9FE),
-                          title: 'Password & security',
-                          onTap: _showSecurityModal,
-                        ),
-                        const Divider(color: AdminTheme.border, height: 1),
-                        _menuTile(
-                          icon: Icons.groups_rounded,
-                          iconColor: const Color(0xFF7C3AED),
-                          iconBg: const Color(0xFFEDE9FE),
-                          title: 'Gym Community & Leaderboard',
-                          subtitle: 'Social feed, challenges & rankings',
-                          onTap: () => context.push(AppRoutes.community),
-                        ),
-                      ],
-                    ),
-                  ),
-
-                  const SizedBox(height: 18),
-
-                  // 3. Switch view pills
-                  const Padding(
-                    padding: EdgeInsets.only(left: 4, bottom: 8),
-                    child: Text(
-                      'Switch view',
+                    const SizedBox(height: 2),
+                    const Text(
+                      'admin@unit45gym.com',
                       style: TextStyle(
                         fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                        color: AdminTheme.textSecondary,
+                        color: AppColors.textSecondary,
                       ),
                     ),
-                  ),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: InkWell(
-                          onTap: () async {
-                            final router = GoRouter.of(context);
-                            await AuthService.signIn(
-                              email: 'georgia@unit45gym.com',
-                              password: 'Password123',
-                            );
-                            await ProfileImageService.syncForCurrentUser();
-                            router.go(AppRoutes.coachStudio);
-                          },
-                          borderRadius: BorderRadius.circular(14),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(vertical: 13),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFEDE9FE),
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                            alignment: Alignment.center,
-                            child: const Text(
-                              'Trainer view',
-                              style: TextStyle(
-                                fontSize: 13.5,
-                                fontWeight: FontWeight.w700,
-                                fontFamily: 'ClashDisplay',
-                                color: Color(0xFF683AD1),
-                              ),
+                    const SizedBox(height: AppSpacing.sm),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFEF3C7),
+                        borderRadius: BorderRadius.circular(AppRadii.full),
+                      ),
+                      child: const Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.vpn_key_rounded,
+                            size: 13,
+                            color: Color(0xFFB45309),
+                          ),
+                          SizedBox(width: 6),
+                          Text(
+                            'Club Owner',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xFF92400E),
                             ),
                           ),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: InkWell(
-                          onTap: () async {
-                            final router = GoRouter.of(context);
-                            await AuthService.signIn(
-                              email: 'member@unit45.com',
-                              password: 'Password123',
-                            );
-                            await ProfileImageService.syncForCurrentUser();
-                            router.go(AppRoutes.home);
-                          },
-                          borderRadius: BorderRadius.circular(14),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(vertical: 13),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFEDE9FE),
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                            alignment: Alignment.center,
-                            child: const Text(
-                              'Member view',
-                              style: TextStyle(
-                                fontSize: 13.5,
-                                fontWeight: FontWeight.w700,
-                                fontFamily: 'ClashDisplay',
-                                color: Color(0xFF683AD1),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-
-                  const SizedBox(height: 24),
-
-                  // 4. Sign out button (opens 1-click ConfirmationDialog)
-                  Center(
-                    child: TextButton(
-                      onPressed: () {
-                        final router = GoRouter.of(context);
-                        ConfirmationDialog.show(
-                          context: context,
-                          imagePath: 'assets/images/toast/logout.png',
-                          title: 'Logout?',
-                          description:
-                              'Are you sure you want to log out of your account?',
-                          primaryButtonText: 'Stay Logged In',
-                          secondaryButtonText: 'Logout',
-                          onPrimary: () {},
-                          onSecondary: () async {
-                            await AuthService.signOut();
-                            router.go(AppRoutes.login);
-                          },
-                        );
-                      },
-                      child: const Text(
-                        'Sign out',
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                          color: Color(0xFFDC2626),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _menuTile({
-    required IconData icon,
-    required Color iconColor,
-    required Color iconBg,
-    required String title,
-    String? subtitle,
-    required VoidCallback onTap,
-  }) {
-    return InkWell(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 12),
-        child: Row(
-          children: [
-            Container(
-              width: 38,
-              height: 38,
-              decoration: BoxDecoration(
-                color: iconBg,
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Icon(icon, color: iconColor, size: 20),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: const TextStyle(
-                      fontSize: 14.5,
-                      fontWeight: FontWeight.w600,
-                      fontFamily: 'ClashDisplay',
-                      color: AdminTheme.textPrimary,
-                    ),
-                  ),
-                  if (subtitle != null && subtitle.isNotEmpty) ...[
-                    const SizedBox(height: 1),
-                    Text(
-                      subtitle,
-                      style: const TextStyle(
-                        fontSize: 12,
-                        color: AdminTheme.textSecondary,
+                        ],
                       ),
                     ),
                   ],
+                ),
+              ),
+
+              // 2. Menu Tiles (matches Client & Trainer ProfileMenuTile layout)
+              Column(
+                spacing: AppSpacing.sm,
+                children: [
+                  ProfileMenuTile(
+                    icon: Icons.location_on_rounded,
+                    iconColor: const Color(0xFF16A34A),
+                    iconBg: const Color(0xFFDCFCE7),
+                    title: 'Branch details',
+                    subtitle: 'Vyttila & M.G. Road · Kochi',
+                    onTap: _showBranchDetails,
+                  ),
+                  ProfileMenuTile(
+                    icon: Icons.people_alt_rounded,
+                    iconColor: const Color(0xFF2563EB),
+                    iconBg: const Color(0xFFDBEAFE),
+                    title: 'Trainers & clients',
+                    subtitle: 'Manage branch assignments',
+                    onTap: () => context.push(AppRoutes.adminTrainersClients),
+                  ),
+                  ProfileMenuTile(
+                    icon: Icons.groups_rounded,
+                    iconColor: const Color(0xFF7C3AED),
+                    iconBg: const Color(0xFFEDE9FE),
+                    title: 'Gym Community & Leaderboard',
+                    subtitle: 'Social feed, challenges & rankings',
+                    onTap: () => context.push(AppRoutes.community),
+                  ),
+                  ProfileMenuTile(
+                    icon: Icons.shield_outlined,
+                    iconColor: const Color(0xFF7C3AED),
+                    iconBg: const Color(0xFFEDE9FE),
+                    title: 'Password & security',
+                    subtitle: 'Role-based console protection',
+                    onTap: _showSecurityModal,
+                  ),
+                  ProfileMenuTile(
+                    icon: HugeIcons.strokeRoundedNotification01,
+                    iconColor: const Color(0xFFF59E0B),
+                    iconBg: const Color(0xFFEEF2FF),
+                    title: 'Notifications',
+                    subtitle: 'Manage club alerts and renewal updates',
+                    switchValue: _notificationsEnabled,
+                    onSwitchChanged: (v) {
+                      setState(() => _notificationsEnabled = v);
+                    },
+                    onTap: () {
+                      setState(() => _notificationsEnabled = !_notificationsEnabled);
+                    },
+                  ),
+                  ProfileMenuTile(
+                    icon: Icons.sports_rounded,
+                    iconColor: const Color(0xFF7C3AED),
+                    iconBg: const Color(0xFFEDE9FE),
+                    title: 'Switch to Coach Studio',
+                    subtitle: 'View coaching workspace as Coach Georgia',
+                    onTap: () async {
+                      final router = GoRouter.of(context);
+                      await AuthService.signIn(
+                        email: 'georgia@unit45gym.com',
+                        password: 'Password123',
+                      );
+                      await ProfileImageService.syncForCurrentUser();
+                      router.go(AppRoutes.coachStudio);
+                    },
+                  ),
+                  ProfileMenuTile(
+                    icon: Icons.person_rounded,
+                    iconColor: const Color(0xFF7C3AED),
+                    iconBg: const Color(0xFFEDE9FE),
+                    title: 'Switch to Member View',
+                    subtitle: 'Access workouts and schedule as Anagh Sanil',
+                    onTap: () async {
+                      final router = GoRouter.of(context);
+                      await AuthService.signIn(
+                        email: 'member@unit45.com',
+                        password: 'Password123',
+                      );
+                      await ProfileImageService.syncForCurrentUser();
+                      router.go(AppRoutes.home);
+                    },
+                  ),
+                  ProfileMenuTile(
+                    icon: HugeIcons.strokeRoundedLogoutSquare01,
+                    iconColor: const Color(0xFFC10000),
+                    iconBg: const Color(0xFFFFEFEF),
+                    title: 'Logout',
+                    subtitle: 'Sign out of your Unit 45 admin account',
+                    showChevron: false,
+                    onTap: () {
+                      final router = GoRouter.of(context);
+                      ConfirmationDialog.show(
+                        context: context,
+                        imagePath: 'assets/images/toast/logout.png',
+                        title: 'Logout?',
+                        description:
+                            'Are you sure you want to log out of your account?',
+                        primaryButtonText: 'Stay Logged In',
+                        secondaryButtonText: 'Logout',
+                        onPrimary: () {},
+                        onSecondary: () async {
+                          await AuthService.signOut();
+                          router.go(AppRoutes.login);
+                        },
+                      );
+                    },
+                  ),
                 ],
               ),
-            ),
-            const Icon(
-              Icons.chevron_right_rounded,
-              color: AdminTheme.textMuted,
-              size: 20,
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

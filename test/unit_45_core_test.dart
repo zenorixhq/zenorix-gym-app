@@ -908,7 +908,7 @@ void main() {
       await tester.pump(const Duration(seconds: 2));
       await tester.pump(const Duration(milliseconds: 600));
 
-      expect(find.text('Owner overview'), findsOneWidget);
+      expect(find.text('Unit 45 Admin 👋'), findsOneWidget);
       expect(find.text('ACTIVE MEMBERS'), findsOneWidget);
       expect(find.text('Review renewals'), findsOneWidget);
 

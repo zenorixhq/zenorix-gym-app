@@ -6,6 +6,8 @@ import 'package:fitnessapp/features/admin/services/admin_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:pdf/pdf.dart';
+import 'package:pdf/widgets.dart' as pw;
 import 'package:share_plus/share_plus.dart';
 
 class AdminFinanceTab extends StatefulWidget {
@@ -523,6 +525,7 @@ class _AdminFinanceTabState extends State<AdminFinanceTab> {
       ),
       padding: const EdgeInsets.fromLTRB(19, 14, 19, 110),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           AdminSubPageAppBar(
             title: 'Transaction',
@@ -565,22 +568,22 @@ class _AdminFinanceTabState extends State<AdminFinanceTab> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     InkWell(
-                      onTap: () {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text('Invoice ${tx.invoiceNumber} ready to print/share.'),
-                            backgroundColor: AdminTheme.primaryPurple,
-                            behavior: SnackBarBehavior.floating,
+                      onTap: () => _exportInvoicePdf(tx),
+                      child: const Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.picture_as_pdf_rounded,
+                              size: 16, color: AdminTheme.linkPurple),
+                          SizedBox(width: 6),
+                          Text(
+                            'Print invoice (PDF)',
+                            style: TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w700,
+                              color: AdminTheme.linkPurple,
+                            ),
                           ),
-                        );
-                      },
-                      child: const Text(
-                        'Print invoice',
-                        style: TextStyle(
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w700,
-                          color: AdminTheme.linkPurple,
-                        ),
+                        ],
                       ),
                     ),
                     if (tx.status != 'Refunded')
@@ -601,6 +604,150 @@ class _AdminFinanceTabState extends State<AdminFinanceTab> {
                 ),
               ],
             ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _exportInvoicePdf(AdminTransaction tx) async {
+    try {
+      final doc = pw.Document();
+      doc.addPage(
+        pw.Page(
+          pageFormat: PdfPageFormat.a4,
+          margin: const pw.EdgeInsets.all(32),
+          build: (pw.Context ctx) {
+            return pw.Column(
+              crossAxisAlignment: pw.CrossAxisAlignment.start,
+              children: [
+                pw.Row(
+                  mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                  children: [
+                    pw.Column(
+                      crossAxisAlignment: pw.CrossAxisAlignment.start,
+                      children: [
+                        pw.Text(
+                          'UNIT 45 FITNESS ACADEMY',
+                          style: pw.TextStyle(
+                            fontSize: 20,
+                            fontWeight: pw.FontWeight.bold,
+                            color: PdfColor.fromHex('#683AD1'),
+                          ),
+                        ),
+                        pw.SizedBox(height: 4),
+                        pw.Text(
+                          'Vyttila & M.G. Road, Kochi, Kerala',
+                          style: const pw.TextStyle(
+                            fontSize: 11,
+                            color: PdfColors.grey700,
+                          ),
+                        ),
+                      ],
+                    ),
+                    pw.Container(
+                      padding: const pw.EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 6,
+                      ),
+                      decoration: pw.BoxDecoration(
+                        color: PdfColor.fromHex('#EDE9FE'),
+                        borderRadius: pw.BorderRadius.circular(6),
+                      ),
+                      child: pw.Text(
+                        'INVOICE ${tx.invoiceNumber}',
+                        style: pw.TextStyle(
+                          fontSize: 11,
+                          fontWeight: pw.FontWeight.bold,
+                          color: PdfColor.fromHex('#683AD1'),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                pw.SizedBox(height: 24),
+                pw.Divider(color: PdfColors.grey300),
+                pw.SizedBox(height: 18),
+                _pdfRow('Member', tx.memberName),
+                _pdfRow('Description', tx.description),
+                _pdfRow('Source', tx.source),
+                _pdfRow('Date & Time', tx.displayTimestamp),
+                _pdfRow('Payment Status', tx.status),
+                pw.SizedBox(height: 18),
+                pw.Divider(color: PdfColors.grey300),
+                pw.SizedBox(height: 14),
+                pw.Row(
+                  mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                  children: [
+                    pw.Text(
+                      'TOTAL AMOUNT',
+                      style: pw.TextStyle(
+                        fontSize: 14,
+                        fontWeight: pw.FontWeight.bold,
+                      ),
+                    ),
+                    pw.Text(
+                      'INR ${tx.amount}',
+                      style: pw.TextStyle(
+                        fontSize: 18,
+                        fontWeight: pw.FontWeight.bold,
+                        color: PdfColor.fromHex('#683AD1'),
+                      ),
+                    ),
+                  ],
+                ),
+                pw.Spacer(),
+                pw.Divider(color: PdfColors.grey200),
+                pw.SizedBox(height: 8),
+                pw.Text(
+                  'Thank you for training with Unit 45 Fitness Academy.',
+                  style: const pw.TextStyle(
+                    fontSize: 10,
+                    color: PdfColors.grey600,
+                  ),
+                ),
+              ],
+            );
+          },
+        ),
+      );
+
+      final bytes = await doc.save();
+      final dir = await getTemporaryDirectory();
+      final safeInv = tx.invoiceNumber.replaceAll(RegExp(r'[^a-zA-Z0-9_-]'), '_');
+      final file = File('${dir.path}/unit45_invoice_$safeInv.pdf');
+      await file.writeAsBytes(bytes);
+
+      await Share.shareXFiles(
+        [XFile(file.path, mimeType: 'application/pdf')],
+        subject: 'Unit 45 Invoice ${tx.invoiceNumber}',
+      );
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Could not export PDF invoice: $e'),
+            backgroundColor: Colors.redAccent,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    }
+  }
+
+  pw.Widget _pdfRow(String label, String value) {
+    return pw.Padding(
+      padding: const pw.EdgeInsets.symmetric(vertical: 6),
+      child: pw.Row(
+        mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+        children: [
+          pw.Text(
+            label,
+            style: const pw.TextStyle(fontSize: 12, color: PdfColors.grey700),
+          ),
+          pw.Text(
+            value,
+            style: pw.TextStyle(fontSize: 12, fontWeight: pw.FontWeight.bold),
           ),
         ],
       ),

@@ -111,8 +111,8 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
                             ),
                           ),
                         Positioned(
-                          left: 19,
-                          right: 19,
+                          left: AppSpacing.xl,
+                          right: AppSpacing.xl,
                           bottom: 0,
                           child: AdminFloatingDock(
                             currentTab: _currentTab,

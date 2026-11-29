@@ -54,16 +54,20 @@ class TrainersAndBookingsBanner extends StatelessWidget {
             padding: const EdgeInsets.all(AppSpacing.lg),
             decoration: BoxDecoration(
               gradient: const LinearGradient(
-                colors: [Color(0xFF2E1065), Color(0xFF581C87)],
+                colors: [Color(0xFF251738), Color(0xFF381B53)],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),
-              borderRadius: BorderRadius.circular(AppRadii.xl),
-              boxShadow: const [
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(
+                color: const Color(0xFFD4B151),
+                width: 1.2,
+              ),
+              boxShadow: [
                 BoxShadow(
-                  color: Color.fromRGBO(124, 58, 237, 0.2),
-                  blurRadius: 14,
-                  offset: Offset(0, 4),
+                  color: const Color(0xFFD4B151).withValues(alpha: 0.14),
+                  blurRadius: 10,
+                  offset: const Offset(0, 3),
                 ),
               ],
             ),
@@ -78,8 +82,12 @@ class TrainersAndBookingsBanner extends StatelessWidget {
                         vertical: 3,
                       ),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF10B981),
+                        color: const Color(0xFFD4B151).withValues(alpha: 0.2),
                         borderRadius: BorderRadius.circular(AppRadii.full),
+                        border: Border.all(
+                          color: const Color(0xFFD4B151),
+                          width: 0.8,
+                        ),
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
@@ -87,7 +95,7 @@ class TrainersAndBookingsBanner extends StatelessWidget {
                           const Icon(
                             Icons.check_circle_rounded,
                             size: 11,
-                            color: Colors.white,
+                            color: Color(0xFFF3D580),
                           ),
                           const SizedBox(width: 4),
                           Text(
@@ -95,7 +103,7 @@ class TrainersAndBookingsBanner extends StatelessWidget {
                             style: const TextStyle(
                               fontSize: 9.5,
                               fontWeight: FontWeight.w700,
-                              color: Colors.white,
+                              color: Color(0xFFF3D580),
                               letterSpacing: 0.5,
                             ),
                           ),
@@ -112,14 +120,14 @@ class TrainersAndBookingsBanner extends StatelessWidget {
                             style: TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w600,
-                              color: Color(0xFFC084FC),
+                              color: Color(0xFFF3D580),
                             ),
                           ),
                           SizedBox(width: 2),
                           Icon(
                             Icons.chevron_right_rounded,
                             size: 16,
-                            color: Color(0xFFC084FC),
+                            color: Color(0xFFF3D580),
                           ),
                         ],
                       ),
@@ -142,10 +150,10 @@ class TrainersAndBookingsBanner extends StatelessWidget {
                             Container(
                           width: 48,
                           height: 48,
-                          color: const Color(0xFF7C3AED),
+                          color: const Color(0xFF381B53),
                           child: const Icon(
                             Icons.fitness_center,
-                            color: Colors.white,
+                            color: Color(0xFFF3D580),
                           ),
                         ),
                       ),
@@ -169,7 +177,7 @@ class TrainersAndBookingsBanner extends StatelessWidget {
                             '${nextBooking.timeSlot} · Led by ${nextBooking.instructor}',
                             style: const TextStyle(
                               fontSize: 12,
-                              color: Color(0xFFE9D5FF),
+                              color: Color(0xFFCBD5E1),
                               fontWeight: FontWeight.w500,
                             ),
                           ),
@@ -197,22 +205,23 @@ class TrainersAndBookingsBanner extends StatelessWidget {
                         icon: const Icon(
                           Icons.chat_bubble_outline_rounded,
                           size: 14,
-                          color: Colors.white,
+                          color: Color(0xFFF3D580),
                         ),
                         label: Text(
                           'Message ${trainer.shortName}',
                           style: const TextStyle(
                             fontSize: 11.5,
                             fontWeight: FontWeight.w600,
+                            fontFamily: 'ClashDisplay',
                             color: Colors.white,
                           ),
                         ),
                         style: OutlinedButton.styleFrom(
-                          side: const BorderSide(color: Color(0xFFA855F7)),
+                          side: const BorderSide(color: Color(0xFFD4B151)),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(AppRadii.full),
                           ),
-                          padding: const EdgeInsets.symmetric(vertical: 8),
+                          padding: const EdgeInsets.symmetric(vertical: 9),
                         ),
                       ),
                     ),
@@ -221,19 +230,20 @@ class TrainersAndBookingsBanner extends StatelessWidget {
                       child: ElevatedButton(
                         onPressed: () => context.push(AppRoutes.trainerDetails),
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF7C3AED),
-                          foregroundColor: Colors.white,
+                          backgroundColor: const Color(0xFFD4B151),
+                          foregroundColor: const Color(0xFF221334),
                           elevation: 0,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(AppRadii.full),
                           ),
-                          padding: const EdgeInsets.symmetric(vertical: 8),
+                          padding: const EdgeInsets.symmetric(vertical: 9),
                         ),
                         child: const Text(
                           'Manage Slot',
                           style: TextStyle(
                             fontSize: 11.5,
-                            fontWeight: FontWeight.w600,
+                            fontWeight: FontWeight.w700,
+                            fontFamily: 'ClashDisplay',
                           ),
                         ),
                       ),

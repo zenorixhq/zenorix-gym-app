@@ -1,5 +1,5 @@
 import 'package:fitnessapp/app/theme/app_radii.dart';
-import 'package:fitnessapp/app/theme/app_spacing.dart';
+import 'package:fitnessapp/shared/widgets/unit45_floating_dock.dart';
 import 'package:flutter/material.dart';
 
 /// Design tokens matching `admin.html` & existing Unit 45 Studio aesthetics
@@ -164,29 +164,27 @@ class AdminSubPageAppBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
-      child: Stack(
-        alignment: Alignment.center,
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Row(
         children: [
-          Align(
-            alignment: Alignment.centerLeft,
-            child: InkWell(
-              onTap: onBack,
-              borderRadius: BorderRadius.circular(20),
-              child: const Padding(
-                padding: EdgeInsets.all(6),
-                child: Icon(
-                  Icons.chevron_left_rounded,
-                  size: 28,
-                  color: AdminTheme.textPrimary,
-                ),
+          InkWell(
+            onTap: onBack,
+            borderRadius: BorderRadius.circular(20),
+            child: const Padding(
+              padding: EdgeInsets.all(6),
+              child: Icon(
+                Icons.chevron_left_rounded,
+                size: 28,
+                color: AdminTheme.textPrimary,
               ),
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 42),
+          const SizedBox(width: 6),
+          Expanded(
             child: Text(
               title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: const TextStyle(
                 fontSize: 21,
                 fontWeight: FontWeight.w600,
@@ -194,15 +192,12 @@ class AdminSubPageAppBar extends StatelessWidget {
                 color: AdminTheme.textPrimary,
                 letterSpacing: -0.3,
               ),
-              textAlign: TextAlign.center,
-              overflow: TextOverflow.ellipsis,
             ),
           ),
-          if (trailing != null)
-            Align(
-              alignment: Alignment.centerRight,
-              child: trailing!,
-            ),
+          if (trailing != null) ...[
+            const SizedBox(width: 8),
+            trailing!,
+          ],
         ],
       ),
     );
@@ -290,102 +285,15 @@ class AdminFloatingDock extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
-      minimum: const EdgeInsets.only(bottom: AppSpacing.xl),
-      child: Center(
-        child: Container(
-          constraints: const BoxConstraints(maxWidth: 482),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(18),
-            boxShadow: const [
-              BoxShadow(
-                color: Color.fromRGBO(182, 164, 47, 0.25),
-                blurRadius: 9.33,
-                spreadRadius: 1,
-              ),
-              BoxShadow(
-                color: Color.fromRGBO(219, 203, 96, 0.45),
-                blurRadius: 18,
-                spreadRadius: 2,
-              ),
-            ],
-          ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(18),
-            child: Container(
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(
-                  color: AdminTheme.goldBorder,
-                  width: 1.8,
-                ),
-                gradient: const LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [
-                    Color(0xFF54420F),
-                    Color(0xFF251815),
-                    Color(0xFF39220B),
-                  ],
-                  stops: [0.0, 0.55, 1.0],
-                ),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(4),
-                child: Row(
-                  children: [
-                    _dockItem(0, 'Home', Icons.home_rounded),
-                    _dockItem(1, 'Members', Icons.groups_rounded),
-                    _dockItem(2, 'Finance', Icons.currency_rupee_rounded),
-                    _dockItem(3, 'Manage', Icons.grid_view_rounded),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _dockItem(int index, String label, IconData icon) {
-    final isSelected = currentTab == index;
-    return Expanded(
-      child: GestureDetector(
-        onTap: () => onSelectTab(index),
-        behavior: HitTestBehavior.opaque,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 220),
-          curve: Curves.easeOutCubic,
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          decoration: BoxDecoration(
-            color: isSelected
-                ? Colors.white.withValues(alpha: 0.14)
-                : Colors.transparent,
-            borderRadius: BorderRadius.circular(14),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                icon,
-                size: 19,
-                color: isSelected ? Colors.white : const Color(0xFFDFD6C8),
-              ),
-              const SizedBox(height: 3),
-              Text(
-                label,
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                  fontFamily: 'ClashDisplay',
-                  color: isSelected ? Colors.white : const Color(0xFFDFD6C8),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
+    return Unit45FloatingDock(
+      currentIndex: currentTab,
+      onTap: onSelectTab,
+      items: const [
+        Unit45DockItem(label: 'Home', icon: Icons.home_rounded),
+        Unit45DockItem(label: 'Members', icon: Icons.groups_rounded),
+        Unit45DockItem(label: 'Finance', icon: Icons.currency_rupee_rounded),
+        Unit45DockItem(label: 'Manage', icon: Icons.grid_view_rounded),
+      ],
     );
   }
 }

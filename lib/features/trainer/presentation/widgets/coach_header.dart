@@ -3,6 +3,7 @@ import 'package:fitnessapp/app/theme/app_colors.dart';
 import 'package:fitnessapp/app/theme/app_radii.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
 import 'package:fitnessapp/app/theme/app_typography.dart';
+import 'package:fitnessapp/core/utils/greeting_helper.dart';
 import 'package:fitnessapp/features/home/presentation/widgets/notification_icon.dart';
 import 'package:fitnessapp/features/profile/services/profile_image_service.dart';
 import 'package:fitnessapp/shared/widgets/app_network_image.dart';
@@ -88,7 +89,7 @@ class CoachHeader extends StatelessWidget {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Good Morning,', style: AppTypography.bodyMedium),
+                  Text(timeOfDayGreeting(), style: AppTypography.bodyMedium),
                   Text('$coachName 👋', style: AppTypography.titleMedium),
                 ],
               ),

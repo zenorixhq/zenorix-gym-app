@@ -514,30 +514,54 @@ class _AdminManageTabState extends State<AdminManageTab> {
               AdminSubPageAppBar(
                 title: 'Staff directory',
                 onBack: () => setState(() => _activeSection = null),
-                trailing: Row(
-                  mainAxisSize: MainAxisSize.min,
+              ),
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
                   children: [
-                    InkWell(
-                      onTap: () => _openInviteTrainerModal(),
-                      child: const Text(
+                    OutlinedButton.icon(
+                      onPressed: () => _openInviteTrainerModal(),
+                      icon: const Icon(Icons.person_add_alt_1_rounded, size: 15),
+                      label: const Text(
                         'Invite trainer',
                         style: TextStyle(
-                          fontSize: 13.5,
+                          fontSize: 12.5,
                           fontWeight: FontWeight.w700,
-                          color: AdminTheme.linkPurple,
+                          fontFamily: 'ClashDisplay',
                         ),
                       ),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: AdminTheme.linkPurple,
+                        side: const BorderSide(color: AdminTheme.heroBorder),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(AppRadii.full),
+                        ),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 12, vertical: 8),
+                      ),
                     ),
-                    const SizedBox(width: 14),
-                    InkWell(
-                      onTap: () => _openStaffModal(),
-                      child: const Text(
+                    const SizedBox(width: 10),
+                    ElevatedButton.icon(
+                      onPressed: () => _openStaffModal(),
+                      icon: const Icon(Icons.add_rounded, size: 15),
+                      label: const Text(
                         'Add staff',
                         style: TextStyle(
-                          fontSize: 13.5,
+                          fontSize: 12.5,
                           fontWeight: FontWeight.w700,
-                          color: AdminTheme.linkPurple,
+                          fontFamily: 'ClashDisplay',
                         ),
+                      ),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AdminTheme.primaryPurple,
+                        foregroundColor: Colors.white,
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(AppRadii.full),
+                        ),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 12, vertical: 8),
                       ),
                     ),
                   ],
