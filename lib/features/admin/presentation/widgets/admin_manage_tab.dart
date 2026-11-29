@@ -14,6 +14,7 @@ import 'package:fitnessapp/features/trainer/models/coach_studio_models.dart';
 import 'package:fitnessapp/features/trainer/presentation/widgets/coach_post_session_dialog.dart';
 import 'package:fitnessapp/features/trainer/services/coach_studio_service.dart';
 import 'package:fitnessapp/features/trainer/services/gym_classes_service.dart';
+import 'package:fitnessapp/shared/widgets/native_tab_transition.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -100,6 +101,7 @@ class _AdminManageTabState extends State<AdminManageTab> {
       duration: const Duration(milliseconds: 260),
       switchInCurve: Curves.easeOutCubic,
       switchOutCurve: Curves.easeInCubic,
+      layoutBuilder: topAlignedSwitcherLayout,
       transitionBuilder: (child, animation) => FadeTransition(
         opacity: animation,
         child: SlideTransition(
@@ -1919,6 +1921,7 @@ class _AdminManageTabState extends State<AdminManageTab> {
       builder: (context, suppliers, _) {
         final products = AdminService.inventoryNotifier.value;
         return SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
           padding: const EdgeInsets.fromLTRB(20, 20, 20, 110),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -1998,6 +2001,7 @@ class _AdminManageTabState extends State<AdminManageTab> {
       valueListenable: AdminService.campaignsNotifier,
       builder: (context, campaigns, _) {
         return SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
           padding: const EdgeInsets.fromLTRB(20, 20, 20, 110),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -2155,6 +2159,7 @@ class _AdminManageTabState extends State<AdminManageTab> {
       valueListenable: AdminService.offersNotifier,
       builder: (context, offers, _) {
         return SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
           padding: const EdgeInsets.fromLTRB(20, 20, 20, 110),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -2247,6 +2252,7 @@ class _AdminManageTabState extends State<AdminManageTab> {
       builder: (context, _, _) {
         final inactive = AdminService.inactiveOrChurnRiskMembers;
         return SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
           padding: const EdgeInsets.fromLTRB(20, 20, 20, 110),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -2392,6 +2398,7 @@ class _AdminManageTabState extends State<AdminManageTab> {
                     : 0;
 
                 return SingleChildScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
                   padding: const EdgeInsets.fromLTRB(20, 20, 20, 110),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -2615,8 +2622,25 @@ class _AdminManageTabState extends State<AdminManageTab> {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(k, style: const TextStyle(fontSize: 13.5, color: AdminTheme.textSecondary)),
-        Text(v, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, fontFamily: 'ClashDisplay', color: AdminTheme.textPrimary)),
+        Expanded(
+          child: Text(
+            k,
+            style: const TextStyle(fontSize: 13.5, color: AdminTheme.textSecondary),
+          ),
+        ),
+        const SizedBox(width: 12),
+        Flexible(
+          child: Text(
+            v,
+            textAlign: TextAlign.end,
+            style: const TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w600,
+              fontFamily: 'ClashDisplay',
+              color: AdminTheme.textPrimary,
+            ),
+          ),
+        ),
       ],
     );
   }
@@ -2647,6 +2671,7 @@ class _AdminManageTabState extends State<AdminManageTab> {
                 .toList();
 
             return SingleChildScrollView(
+              physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
               padding: const EdgeInsets.fromLTRB(20, 20, 20, 110),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -2805,6 +2830,7 @@ class _AdminManageTabState extends State<AdminManageTab> {
       valueListenable: AdminService.checkInsNotifier,
       builder: (context, checkIns, _) {
         return SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
           padding: const EdgeInsets.fromLTRB(20, 20, 20, 110),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,

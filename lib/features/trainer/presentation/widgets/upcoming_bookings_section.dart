@@ -41,8 +41,7 @@ class UpcomingBookingsSection extends StatelessWidget {
     return ValueListenableBuilder<List<BookingModel>>(
       valueListenable: BookingService.myBookingsNotifier,
       builder: (context, allBookings, _) {
-        final activeBookings =
-            allBookings.where((b) => b.isConfirmed).toList();
+        final activeBookings = BookingService.filterUpcoming(allBookings);
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,

@@ -41,8 +41,7 @@ class TrainersAndBookingsBanner extends StatelessWidget {
     return ValueListenableBuilder<List<BookingModel>>(
       valueListenable: BookingService.myBookingsNotifier,
       builder: (context, allBookings, _) {
-        final activeBookings =
-            allBookings.where((b) => b.isConfirmed).toList();
+        final activeBookings = BookingService.filterUpcoming(allBookings);
 
         // 1. If user has an active upcoming booking, surface an urgent/actionable session card
         if (activeBookings.isNotEmpty) {

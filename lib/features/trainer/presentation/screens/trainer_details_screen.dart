@@ -782,7 +782,7 @@ class _TrainerDetailsScreenState extends State<TrainerDetailsScreen> {
     return ValueListenableBuilder<List<BookingModel>>(
       valueListenable: BookingService.myBookingsNotifier,
       builder: (context, bookings, _) {
-        final active = bookings.where((b) => b.isConfirmed).toList();
+        final active = BookingService.filterUpcoming(bookings);
 
         if (active.isEmpty) {
           return Container(

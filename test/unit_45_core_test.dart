@@ -1,6 +1,7 @@
 import 'package:fitnessapp/core/constants/gym_branches.dart';
 import 'package:fitnessapp/features/admin/models/admin_models.dart';
 import 'package:fitnessapp/features/admin/presentation/screens/admin_panel_screen.dart';
+import 'package:fitnessapp/features/admin/presentation/widgets/admin_manage_tab.dart';
 import 'package:fitnessapp/features/admin/services/admin_service.dart';
 import 'package:fitnessapp/features/auth/services/auth_service.dart';
 import 'package:fitnessapp/features/membership/services/membership_service.dart';
@@ -1174,6 +1175,97 @@ void main() {
       final member = AdminService.membersNotifier.value.firstWhere((m) => m.name == 'Anagh Sanil');
       expect(member.plan, contains('Pro'));
       expect(member.status, 'Active');
+    });
+  });
+
+  group('Category 13: Booking Upcoming Date Filter & Admin Sub-Page Alignment', () {
+    test('BookingService.filterUpcoming excludes past dates and keeps today and future sorted', () {
+      final now = DateTime(2026, 11, 29, 10, 30);
+      final bookings = [
+        BookingModel(
+          id: 'past-nov-28',
+          userId: 'u1',
+          bookingType: 'pt',
+          title: 'Yesterday PT',
+          instructor: 'Georgia',
+          bookingDate: DateTime(2026, 11, 28, 18, 0),
+          timeSlot: '06:00 PM',
+          status: 'confirmed',
+        ),
+        BookingModel(
+          id: 'future-dec-02',
+          userId: 'u1',
+          bookingType: 'class',
+          title: 'Future Mobility',
+          instructor: 'Maya Nair',
+          bookingDate: DateTime(2026, 12, 2, 9, 0),
+          timeSlot: '09:00 AM',
+          status: 'confirmed',
+        ),
+        BookingModel(
+          id: 'today-nov-29-morning',
+          userId: 'u1',
+          bookingType: 'pt',
+          title: 'Today PT Earlier',
+          instructor: 'Georgia',
+          bookingDate: DateTime(2026, 11, 29, 7, 0),
+          timeSlot: '07:00 AM',
+          status: 'confirmed',
+        ),
+        BookingModel(
+          id: 'today-cancelled',
+          userId: 'u1',
+          bookingType: 'class',
+          title: 'Cancelled Class',
+          instructor: 'Georgia',
+          bookingDate: DateTime(2026, 11, 30, 8, 0),
+          timeSlot: '08:00 AM',
+          status: 'cancelled',
+        ),
+      ];
+
+      final upcoming = BookingService.filterUpcoming(bookings, now: now);
+      expect(upcoming.map((b) => b.id).toList(), [
+        'today-nov-29-morning',
+        'future-dec-02',
+      ]);
+      expect(BookingService.isTodayOrFuture(DateTime(2026, 11, 28, 23, 59), now), isFalse);
+      expect(BookingService.isTodayOrFuture(DateTime(2026, 11, 29, 0, 0), now), isTrue);
+    });
+
+    testWidgets('AdminManageTab aligns Operations, Marketing, Class schedule, and Attendance near top', (tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: AdminManageTab(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      Future<double> measureAppBarTop(String menuLabel, String expectedHeader) async {
+        await tester.ensureVisible(find.text(menuLabel));
+        await tester.tap(find.text(menuLabel));
+        await tester.pumpAndSettle();
+        final backFinder = find.byIcon(Icons.chevron_left_rounded);
+        expect(backFinder, findsOneWidget);
+        expect(find.text(expectedHeader), findsWidgets);
+        final top = tester.getTopLeft(backFinder).dy;
+        await tester.tap(backFinder);
+        await tester.pumpAndSettle();
+        return top;
+      }
+
+      final staffTop = await measureAppBarTop('Staff directory', 'Staff directory');
+      final opsTop = await measureAppBarTop('Operations', 'Operations');
+      final mktTop = await measureAppBarTop('Marketing', 'Marketing');
+      final classesTop = await measureAppBarTop('Classes & group sessions', 'Class schedule');
+      final attendanceTop = await measureAppBarTop('Check-in log', 'Attendance');
+
+      expect((opsTop - staffTop).abs(), lessThanOrEqualTo(4.0));
+      expect((mktTop - staffTop).abs(), lessThanOrEqualTo(4.0));
+      expect((classesTop - staffTop).abs(), lessThanOrEqualTo(4.0));
+      expect((attendanceTop - staffTop).abs(), lessThanOrEqualTo(4.0));
     });
   });
 }

@@ -3,6 +3,7 @@ import 'package:fitnessapp/core/constants/gym_branches.dart';
 import 'package:fitnessapp/features/admin/models/admin_models.dart';
 import 'package:fitnessapp/features/admin/presentation/widgets/admin_ui_components.dart';
 import 'package:fitnessapp/features/admin/services/admin_service.dart';
+import 'package:fitnessapp/shared/widgets/native_tab_transition.dart';
 import 'package:flutter/material.dart';
 
 class AdminMembersTab extends StatefulWidget {
@@ -87,6 +88,7 @@ class _AdminMembersTabState extends State<AdminMembersTab> {
           duration: const Duration(milliseconds: 260),
           switchInCurve: Curves.easeOutCubic,
           switchOutCurve: Curves.easeInCubic,
+          layoutBuilder: topAlignedSwitcherLayout,
           transitionBuilder: (child, animation) => FadeTransition(
             opacity: animation,
             child: SlideTransition(

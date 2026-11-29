@@ -25,8 +25,27 @@ class BookingService {
   static final List<BookingModel> _localBookingsCache = [];
   static bool _hasLoadedFromPrefs = false;
 
+  static bool isTodayOrFuture(DateTime date, [DateTime? now]) {
+    final ref = now ?? DateTime.now();
+    final today = DateTime(ref.year, ref.month, ref.day);
+    final local = date.toLocal();
+    final bookingDay = DateTime(local.year, local.month, local.day);
+    return !bookingDay.isBefore(today);
+  }
+
+  static List<BookingModel> filterUpcoming(
+    List<BookingModel> bookings, {
+    DateTime? now,
+  }) {
+    final upcoming = bookings
+        .where((b) => b.isConfirmed && isTodayOrFuture(b.bookingDate, now))
+        .toList();
+    upcoming.sort((a, b) => a.bookingDate.compareTo(b.bookingDate));
+    return upcoming;
+  }
+
   static List<BookingModel> get activeBookings =>
-      myBookingsNotifier.value.where((b) => b.isConfirmed).toList();
+      filterUpcoming(myBookingsNotifier.value);
 
   static Future<void> initialize() => _loadFromPrefs();
 

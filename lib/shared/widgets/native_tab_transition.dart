@@ -80,6 +80,22 @@ class _NativeIndexedTabTransitionState extends State<NativeIndexedTabTransition>
 
 /// App-only (!kIsWeb) directional switcher for tab views rendered by index.
 /// On web (kIsWeb), renders [child] directly with zero overhead or visual change.
+/// Shared AnimatedSwitcher layout builder that anchors switching pages to the
+/// top edge and expands cleanly so shorter sub-pages never float centered.
+Widget topAlignedSwitcherLayout(
+  Widget? currentChild,
+  List<Widget> previousChildren,
+) {
+  return Stack(
+    alignment: Alignment.topCenter,
+    fit: StackFit.expand,
+    children: [
+      ...previousChildren,
+      ?currentChild,
+    ],
+  );
+}
+
 class NativeTabSwitcher extends StatefulWidget {
   final int tabIndex;
   final Widget child;
@@ -126,6 +142,7 @@ class _NativeTabSwitcherState extends State<NativeTabSwitcher> {
       duration: widget.duration,
       switchInCurve: Curves.easeOutCubic,
       switchOutCurve: Curves.easeInCubic,
+      layoutBuilder: topAlignedSwitcherLayout,
       transitionBuilder: (child, animation) {
         final beginOffset = widget.verticalSubtle
             ? const Offset(0.0, 0.03)

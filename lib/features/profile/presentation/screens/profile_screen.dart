@@ -115,7 +115,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     valueListenable: BookingService.myBookingsNotifier,
                     builder: (context, bookings, _) {
                       final activeCount =
-                          bookings.where((b) => b.isConfirmed).length;
+                          BookingService.filterUpcoming(bookings).length;
                       final profileName =
                           UserProfileService.currentProfile.fullName.trim().toLowerCase();
                       final matchingMembers = AdminService.membersNotifier.value.where(
