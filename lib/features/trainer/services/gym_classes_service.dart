@@ -171,60 +171,92 @@ class GymClassesService {
     }
   }
 
-  /// Post a new class session created by a trainer
-  static Future<void> postClass(GymClassItem newClass) async {
+  /// Post a new class or 1-on-1 client session created by a trainer or admin.
+  static Future<void> postClass(
+    GymClassItem newClass, {
+    String? targetClientName,
+  }) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final customJsonList = prefs.getStringList(_storageKey) ?? [];
+      final isGroupSession = targetClientName == null ||
+          targetClientName.trim().isEmpty ||
+          targetClientName == 'Group session';
 
-      final classMap = <String, dynamic>{
-        'id': newClass.id,
-        'title': newClass.title,
-        'instructor': newClass.instructor,
-        'category': newClass.category,
-        'categoryTag': newClass.categoryTag,
-        'time': newClass.time,
-        'durationMinutes': newClass.durationMinutes,
-        'intensity': newClass.intensity,
-        'caloriesBurn': newClass.caloriesBurn,
-        'description': newClass.description,
-        'availableSlots': newClass.availableSlots,
-        'imageTag': newClass.imageTag,
-        'maxCapacity': newClass.maxCapacity,
-        'bookedCount': newClass.bookedCount,
-        'scheduledDate': newClass.scheduledDate,
-      };
-
-      customJsonList.insert(0, jsonEncode(classMap));
-      await prefs.setStringList(_storageKey, customJsonList);
-
-      // Update reactive notifier immediately
-      final updatedList = List<GymClassItem>.from(classesNotifier.value);
-      updatedList.removeWhere((c) => c.id == newClass.id);
-      updatedList.insert(0, newClass);
-      classesNotifier.value = updatedList;
-
-      // Register this session in Coach Studio's schedule for the exact specified date
       final now = DateTime.now();
-      final todayStr = '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
-      final sessionDate = (newClass.scheduledDate != null && newClass.scheduledDate!.isNotEmpty)
-          ? newClass.scheduledDate!
-          : todayStr;
-      await CoachStudioService.addOrUpdateSession(
-        CoachSession(
-          id: 'class_${newClass.id}',
-          time: newClass.time,
-          memberIndex: 2, // Group Class index
-          type: 'Group class',
-          duration: '${newClass.durationMinutes} min',
-          status: 'Scheduled',
-          date: sessionDate,
-          clientName: 'Group Class (${newClass.title})',
-          title: newClass.title,
-          instructor: newClass.instructor,
-        ),
-        broadcast: false,
-      );
+      final todayStr =
+          '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+      final sessionDate =
+          (newClass.scheduledDate != null && newClass.scheduledDate!.isNotEmpty)
+              ? newClass.scheduledDate!
+              : todayStr;
+
+      if (isGroupSession) {
+        final prefs = await SharedPreferences.getInstance();
+        final customJsonList = prefs.getStringList(_storageKey) ?? [];
+
+        final classMap = <String, dynamic>{
+          'id': newClass.id,
+          'title': newClass.title,
+          'instructor': newClass.instructor,
+          'category': newClass.category,
+          'categoryTag': newClass.categoryTag,
+          'time': newClass.time,
+          'durationMinutes': newClass.durationMinutes,
+          'intensity': newClass.intensity,
+          'caloriesBurn': newClass.caloriesBurn,
+          'description': newClass.description,
+          'availableSlots': newClass.availableSlots,
+          'imageTag': newClass.imageTag,
+          'maxCapacity': newClass.maxCapacity,
+          'bookedCount': newClass.bookedCount,
+          'scheduledDate': newClass.scheduledDate,
+        };
+
+        customJsonList.insert(0, jsonEncode(classMap));
+        await prefs.setStringList(_storageKey, customJsonList);
+
+        // Update reactive notifier immediately
+        final updatedList = List<GymClassItem>.from(classesNotifier.value);
+        updatedList.removeWhere((c) => c.id == newClass.id);
+        updatedList.insert(0, newClass);
+        classesNotifier.value = updatedList;
+
+        await CoachStudioService.addOrUpdateSession(
+          CoachSession(
+            id: 'class_${newClass.id}',
+            time: newClass.time,
+            memberIndex: 2, // Group Class index
+            type: 'Group class',
+            duration: '${newClass.durationMinutes} min',
+            status: 'Scheduled',
+            date: sessionDate,
+            clientName: 'Group Class (${newClass.title})',
+            title: newClass.title,
+            instructor: newClass.instructor,
+          ),
+          broadcast: false,
+        );
+      } else {
+        final clientName = targetClientName.trim();
+        final members = CoachStudioService.membersNotifier.value;
+        final matchedIdx = members.indexWhere(
+          (m) => m.name.trim().toLowerCase() == clientName.toLowerCase(),
+        );
+        await CoachStudioService.addOrUpdateSession(
+          CoachSession(
+            id: 'pt_${newClass.id}',
+            time: newClass.time,
+            memberIndex: matchedIdx >= 0 ? members[matchedIdx].id : 0,
+            type: '1-on-1 PT',
+            duration: '${newClass.durationMinutes} min',
+            status: 'Scheduled',
+            date: sessionDate,
+            clientName: clientName,
+            title: newClass.title,
+            instructor: newClass.instructor,
+          ),
+          broadcast: false,
+        );
+      }
 
       // Broadcast event so client and trainer views refresh in real time
       await GymSyncService.broadcast('gym_class_posted');

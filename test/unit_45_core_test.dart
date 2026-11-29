@@ -1,6 +1,7 @@
 import 'package:fitnessapp/core/constants/gym_branches.dart';
 import 'package:fitnessapp/features/admin/models/admin_models.dart';
 import 'package:fitnessapp/features/admin/presentation/screens/admin_panel_screen.dart';
+import 'package:fitnessapp/features/admin/presentation/widgets/admin_home_tab.dart';
 import 'package:fitnessapp/features/admin/presentation/widgets/admin_manage_tab.dart';
 import 'package:fitnessapp/features/admin/services/admin_service.dart';
 import 'package:fitnessapp/features/auth/services/auth_service.dart';
@@ -32,6 +33,7 @@ import 'package:fitnessapp/features/splash/presentation/screens/splash_screen.da
 import 'package:fitnessapp/features/trainer/presentation/screens/coach_profile_screen.dart';
 import 'package:fitnessapp/features/trainer/presentation/screens/coach_studio_screen.dart';
 import 'package:fitnessapp/features/trainer/presentation/screens/trainer_details_screen.dart';
+import 'package:fitnessapp/features/trainer/presentation/widgets/coach_post_session_dialog.dart';
 import 'package:fitnessapp/shared/layout/main_screen.dart';
 import 'package:fitnessapp/shared/widgets/app_bottom_navbar.dart';
 import 'package:fitnessapp/shared/widgets/unit45_loading_screen.dart';
@@ -1286,6 +1288,117 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('Gym Community'), findsOneWidget);
+    });
+  });
+
+  group('Category 14: Post Session Client/Group Selector, Coach Overview Sync & Admin Today Filter', () {
+    testWidgets('CoachPostSessionDialog shows Client or Group session dropdown instead of Assign Trainer', (tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: CoachPostSessionDialog(trainerName: 'Georgia Miller'),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('ASSIGN TRAINER'), findsNothing);
+      expect(find.text('CLIENT OR GROUP SESSION'), findsOneWidget);
+      expect(find.text('Group session'), findsOneWidget);
+    });
+
+    test('GymClassesService.postClass schedules 1-on-1 PT session when targetClientName is provided', () async {
+      final now = DateTime.now();
+      final todayStr = '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+      final item = GymClassItem(
+        id: 'pt_test_client_1',
+        title: 'Custom Squat Prep',
+        instructor: 'Georgia Miller',
+        category: 'PT',
+        categoryTag: 'PT',
+        time: '10:30 AM',
+        durationMinutes: 45,
+        intensity: 'Moderate',
+        caloriesBurn: '350 kcal',
+        description: '1-on-1 PT session',
+        availableSlots: const ['10:30 AM'],
+        imageTag: 'pt',
+        maxCapacity: 1,
+        scheduledDate: todayStr,
+      );
+
+      await GymClassesService.postClass(item, targetClientName: 'Anagh Sanil');
+
+      final added = CoachStudioService.sessionsNotifier.value
+          .where((s) => s.id == 'pt_pt_test_client_1')
+          .toList();
+      expect(added.length, 1);
+      expect(added.first.type, '1-on-1 PT');
+      expect(added.first.clientName, 'Anagh Sanil');
+    });
+
+    testWidgets('AdminHomeTab Today at the gym excludes tomorrow sessions', (tester) async {
+      final now = DateTime.now();
+      final todayStr = '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+      final tomorrow = now.add(const Duration(days: 1));
+      final tomorrowStr = '${tomorrow.year}-${tomorrow.month.toString().padLeft(2, '0')}-${tomorrow.day.toString().padLeft(2, '0')}';
+
+      final original = List<CoachSession>.from(CoachStudioService.sessionsNotifier.value);
+      addTearDown(() => CoachStudioService.sessionsNotifier.value = original);
+
+      CoachStudioService.sessionsNotifier.value = [
+        CoachSession(
+          id: 'today_only_test',
+          time: '09:00',
+          memberIndex: 0,
+          type: '1-on-1 PT',
+          duration: '50 min',
+          status: 'Scheduled',
+          date: todayStr,
+          clientName: 'Anagh Sanil',
+          title: 'Today Strength Session',
+        ),
+        CoachSession(
+          id: 'tomorrow_excluded_test',
+          time: '18:00',
+          memberIndex: 1,
+          type: 'Group class',
+          duration: '45 min',
+          status: 'Scheduled',
+          date: tomorrowStr,
+          clientName: 'Group',
+          title: 'Tomorrow Should Hide',
+        ),
+      ];
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: AdminHomeTab(onNavigate: (tab, {String? memberFilter, String? manageSection}) {}),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Today at the gym'), findsOneWidget);
+      expect(find.text('Today Strength Session'), findsOneWidget);
+      expect(find.text('Tomorrow Should Hide'), findsNothing);
+    });
+
+    testWidgets('CoachStudioScreen Home My members count matches branch-filtered members (3 for Vyttila)', (tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: CoachStudioScreen(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final vyttilaCount = CoachStudioService.membersNotifier.value
+          .where((m) => GymBranches.shortName(m.gymBranch) == 'Vyttila')
+          .length;
+      expect(vyttilaCount, 3);
+      expect(find.text('MY MEMBERS'), findsOneWidget);
+      expect(find.text('$vyttilaCount'), findsWidgets);
     });
   });
 }

@@ -399,8 +399,13 @@ class AdminHomeTab extends StatelessWidget {
                       ValueListenableBuilder<List<CoachSession>>(
                         valueListenable: CoachStudioService.sessionsNotifier,
                         builder: (context, sessions, _) {
+                          final now = DateTime.now();
+                          final todayStr =
+                              '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
                           final active = sessions
-                              .where((s) => s.status != 'Cancelled')
+                              .where((s) =>
+                                  s.status != 'Cancelled' &&
+                                  (s.date.isEmpty || s.date == todayStr))
                               .take(2)
                               .toList();
                           return AdminCard(

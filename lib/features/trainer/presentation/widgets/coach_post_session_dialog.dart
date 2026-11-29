@@ -1,7 +1,11 @@
 import 'package:fitnessapp/app/theme/app_radii.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
+import 'package:fitnessapp/core/constants/gym_branches.dart';
 import 'package:fitnessapp/features/admin/services/admin_service.dart';
+import 'package:fitnessapp/features/auth/services/auth_service.dart';
+import 'package:fitnessapp/features/profile/services/user_profile_service.dart';
 import 'package:fitnessapp/features/trainer/data/gym_classes_data.dart';
+import 'package:fitnessapp/features/trainer/services/coach_studio_service.dart';
 import 'package:fitnessapp/features/trainer/services/gym_classes_service.dart';
 import 'package:flutter/material.dart';
 
@@ -40,7 +44,8 @@ class _CoachPostSessionDialogState extends State<CoachPostSessionDialog> {
   int _maxCapacity = 15;
   String? _errorMsg;
   bool _isPosting = false;
-  late String _selectedTrainer;
+  static const String _groupSessionOption = 'Group session';
+  String _selectedTarget = _groupSessionOption;
 
   final List<String> _categories = [
     'Strength',
@@ -54,28 +59,43 @@ class _CoachPostSessionDialogState extends State<CoachPostSessionDialog> {
   final List<int> _durations = [30, 45, 60, 75, 90];
   final List<String> _intensities = ['Moderate', 'High', 'Very high'];
 
-  /// Returns the list of trainer names from admin staff (Trainer role only),
-  /// always including 'Georgia Miller' as a fallback.
-  List<String> get _trainerNames {
-    final staff = AdminService.staffNotifier.value;
-    final trainers = staff
-        .where((s) => s.role.toLowerCase() == 'trainer')
-        .map((s) => s.name)
-        .toList();
-    if (!trainers.contains('Georgia Miller')) {
-      trainers.insert(0, 'Georgia Miller');
+  /// Returns `'Group session'` followed by eligible client names (scoped to the
+  /// trainer's gym branch when logged in as a trainer, or all clients for admin).
+  List<String> get _sessionTargetOptions {
+    final trainerBranch = GymBranches.shortName(
+      UserProfileService.currentProfile.gymBranch,
+    );
+    final isAdmin = AuthService.isAdmin;
+    final seen = <String>{};
+    final clients = <String>[];
+
+    for (final m in CoachStudioService.membersNotifier.value) {
+      if (!isAdmin && GymBranches.shortName(m.gymBranch) != trainerBranch) {
+        continue;
+      }
+      final name = m.name.trim();
+      if (name.isNotEmpty && seen.add(name.toLowerCase())) {
+        clients.add(name);
+      }
     }
-    return trainers;
+    for (final m in AdminService.membersNotifier.value) {
+      if (!isAdmin && GymBranches.shortName(m.gymBranch) != trainerBranch) {
+        continue;
+      }
+      final name = m.name.trim();
+      if (name.isNotEmpty && seen.add(name.toLowerCase())) {
+        clients.add(name);
+      }
+    }
+    return [_groupSessionOption, ...clients];
   }
+
+  String get _trainerName =>
+      widget.trainerName.trim().isNotEmpty ? widget.trainerName.trim() : 'Georgia Miller';
 
   @override
   void initState() {
     super.initState();
-    // Initialise _selectedTrainer to the passed-in name, or first available trainer
-    final names = _trainerNames;
-    _selectedTrainer = names.contains(widget.trainerName)
-        ? widget.trainerName
-        : (names.isNotEmpty ? names.first : 'Georgia Miller');
   }
 
   @override
@@ -169,8 +189,9 @@ class _CoachPostSessionDialogState extends State<CoachPostSessionDialog> {
 
     final time = _formatTimeLabel(_selectedTime);
     final dateIso = _formatDateIso(_selectedDate);
+    final isGroupSession = _selectedTarget == _groupSessionOption;
     final description = _descController.text.trim().isEmpty
-        ? 'High energy training session coached by $_selectedTrainer.'
+        ? 'High energy training session coached by $_trainerName.'
         : _descController.text.trim();
 
     setState(() {
@@ -181,8 +202,8 @@ class _CoachPostSessionDialogState extends State<CoachPostSessionDialog> {
     final newClass = GymClassItem(
       id: 'session_${DateTime.now().millisecondsSinceEpoch}',
       title: title,
-      instructor: _selectedTrainer,
-      category: _selectedCategory == 'PT' ? 'PT' : 'Class',
+      instructor: _trainerName,
+      category: (!isGroupSession || _selectedCategory == 'PT') ? 'PT' : 'Class',
       categoryTag: _selectedCategory,
       time: time,
       durationMinutes: _durationMinutes,
@@ -191,18 +212,25 @@ class _CoachPostSessionDialogState extends State<CoachPostSessionDialog> {
       description: description,
       availableSlots: [time],
       imageTag: _selectedCategory.toLowerCase(),
-      maxCapacity: _maxCapacity,
+      maxCapacity: isGroupSession ? _maxCapacity : 1,
       bookedCount: 0,
       scheduledDate: dateIso,
     );
 
-    await GymClassesService.postClass(newClass);
+    await GymClassesService.postClass(
+      newClass,
+      targetClientName: isGroupSession ? null : _selectedTarget,
+    );
 
     if (mounted) {
       Navigator.of(context).pop(newClass);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Posted "$title" for ${_formatDateLabel(_selectedDate)} at $time!'),
+          content: Text(
+            isGroupSession
+                ? 'Posted "$title" for ${_formatDateLabel(_selectedDate)} at $time!'
+                : 'Scheduled "$title" for $_selectedTarget on ${_formatDateLabel(_selectedDate)} at $time!',
+          ),
           backgroundColor: const Color(0xFF10B981),
           behavior: SnackBarBehavior.floating,
         ),
@@ -212,7 +240,10 @@ class _CoachPostSessionDialogState extends State<CoachPostSessionDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final trainers = _trainerNames;
+    final targetOptions = _sessionTargetOptions;
+    final activeTarget = targetOptions.contains(_selectedTarget)
+        ? _selectedTarget
+        : _groupSessionOption;
 
     return Dialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
@@ -234,7 +265,7 @@ class _CoachPostSessionDialogState extends State<CoachPostSessionDialog> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'COACH STUDIO · ${_selectedTrainer.toUpperCase()}',
+                          'COACH STUDIO · ${_trainerName.toUpperCase()}',
                           style: const TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w700,
@@ -269,9 +300,9 @@ class _CoachPostSessionDialogState extends State<CoachPostSessionDialog> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // ── Trainer selector ──────────────────────────────
+                      // ── Client or Group session selector ──────────────────────────────
                       const Text(
-                        'ASSIGN TRAINER',
+                        'CLIENT OR GROUP SESSION',
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
@@ -289,28 +320,42 @@ class _CoachPostSessionDialogState extends State<CoachPostSessionDialog> {
                         ),
                         child: DropdownButtonHideUnderline(
                           child: DropdownButton<String>(
-                            value: trainers.contains(_selectedTrainer)
-                                ? _selectedTrainer
-                                : trainers.first,
+                            value: activeTarget,
                             isExpanded: true,
-                            items: trainers.map((name) {
+                            items: targetOptions.map((option) {
+                              final isGroup = option == _groupSessionOption;
                               return DropdownMenuItem(
-                                value: name,
+                                value: option,
                                 child: Row(
                                   children: [
-                                    const Icon(Icons.sports_gymnastics_rounded,
-                                        size: 15, color: Color(0xFF7C3AED)),
+                                    Icon(
+                                      isGroup
+                                          ? Icons.groups_rounded
+                                          : Icons.person_rounded,
+                                      size: 15,
+                                      color: const Color(0xFF7C3AED),
+                                    ),
                                     const SizedBox(width: 8),
-                                    Text(name,
-                                        style: const TextStyle(
-                                            fontSize: 14,
-                                            fontWeight: FontWeight.w600)),
+                                    Text(
+                                      option,
+                                      style: const TextStyle(
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
                                   ],
                                 ),
                               );
                             }).toList(),
                             onChanged: (val) {
-                              if (val != null) setState(() => _selectedTrainer = val);
+                              if (val != null) {
+                                setState(() {
+                                  _selectedTarget = val;
+                                  if (val != _groupSessionOption) {
+                                    _selectedCategory = 'PT';
+                                  }
+                                });
+                              }
                             },
                           ),
                         ),
@@ -608,15 +653,19 @@ class _CoachPostSessionDialogState extends State<CoachPostSessionDialog> {
                                 Row(
                                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                   children: [
-                                    const Text(
-                                      'MAX CAPACITY',
-                                      style: TextStyle(
-                                        fontSize: 11,
-                                        fontWeight: FontWeight.w700,
-                                        color: Color(0xFF64748B),
-                                        letterSpacing: 0.6,
+                                    const Flexible(
+                                      child: Text(
+                                        'MAX CAPACITY',
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w700,
+                                          color: Color(0xFF64748B),
+                                          letterSpacing: 0.6,
+                                        ),
                                       ),
                                     ),
+                                    const SizedBox(width: 4),
                                     Text(
                                       '$_maxCapacity spots',
                                       style: const TextStyle(

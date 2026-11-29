@@ -269,14 +269,44 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
   // TAB 0: HOME VIEW
   // ==========================================
   Widget _buildHomeTab(String coachName) {
+    final activeTrainerName = coachName
+        .replaceFirst(RegExp(r'^Coach\s+', caseSensitive: false), '')
+        .trim();
+    final now = DateTime.now();
+    final todayStr =
+        '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+
     return ValueListenableBuilder<List<CoachSession>>(
       valueListenable: CoachStudioService.sessionsNotifier,
       builder: (context, sessions, _) {
-        final completedCount = sessions.where((s) => s.isCompleted).length;
-        // nextIndex removed
-        final members = CoachStudioService.membersNotifier.value;
+        return ValueListenableBuilder<List<CoachMember>>(
+          valueListenable: CoachStudioService.membersNotifier,
+          builder: (context, allMembers, _) {
+            final trainerBranch = GymBranches.shortName(
+              UserProfileService.currentProfile.gymBranch,
+            );
+            final branchMembers = allMembers
+                .where((m) => GymBranches.shortName(m.gymBranch) == trainerBranch)
+                .toList();
+            final todaySessions = sessions.where((s) {
+              if (s.status == 'Cancelled') return false;
+              if (s.instructor != null && s.instructor!.isNotEmpty) {
+                final instLower = s.instructor!.toLowerCase();
+                final coachLower = activeTrainerName.toLowerCase();
+                if (!instLower.contains('georgia') &&
+                    (coachLower.isEmpty || !instLower.contains(coachLower))) {
+                  return false;
+                }
+              }
+              return s.date.isEmpty || s.date == todayStr;
+            }).toList();
+            final completedCount =
+                todaySessions.where((s) => s.isCompleted).length;
+            final groupClassCount = todaySessions
+                .where((s) => s.type.toLowerCase().contains('group'))
+                .length;
 
-        return SingleChildScrollView(
+            return SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(
             parent: BouncingScrollPhysics(),
           ),
@@ -318,9 +348,9 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
 
               Row(
                 children: [
-                  Expanded(child: _buildMetricCard('Sessions today', '${sessions.length}', Icons.event_available_rounded)),
+                  Expanded(child: _buildMetricCard('Sessions today', '${todaySessions.length}', Icons.event_available_rounded)),
                   const SizedBox(width: 10),
-                  Expanded(child: _buildMetricCard('My members', '${members.length}', Icons.people_outline_rounded)),
+                  Expanded(child: _buildMetricCard('My members', '${branchMembers.length}', Icons.people_outline_rounded)),
                 ],
               ),
               const SizedBox(height: 10),
@@ -328,7 +358,7 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
                 children: [
                   Expanded(child: _buildMetricCard('Completed', '$completedCount', Icons.check_circle_outline_rounded)),
                   const SizedBox(width: 10),
-                  Expanded(child: _buildMetricCard('Group classes', '1', Icons.fitness_center_rounded)),
+                  Expanded(child: _buildMetricCard('Group classes', '$groupClassCount', Icons.fitness_center_rounded)),
                 ],
               ),
 
@@ -427,8 +457,8 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
                   final todayNextIndex = todaySessions.indexWhere((s) => !s.isCompleted);
 
                   final activeSession = todayNextIndex >= 0 ? todaySessions[todayNextIndex] : null;
-                  final activeMember = (activeSession != null && activeSession.memberIndex < members.length)
-                      ? members[activeSession.memberIndex]
+                  final activeMember = (activeSession != null && activeSession.memberIndex < allMembers.length)
+                      ? allMembers[activeSession.memberIndex]
                       : null;
                   final sessionTitle = (activeSession != null && activeSession.title.isNotEmpty)
                       ? activeSession.title
@@ -650,7 +680,7 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
                   border: Border.all(color: const Color(0xFFE2E8F0)),
                 ),
                 child: Column(
-                  children: members.map((m) {
+                  children: branchMembers.map((m) {
                     return InkWell(
                       onTap: () => setState(() => _activeMemberId = m.id),
                       child: Padding(
@@ -717,6 +747,8 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
               const SizedBox(height: 120),
             ],
           ),
+        );
+          },
         );
       },
     );
