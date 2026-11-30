@@ -145,8 +145,12 @@ class ConnectedDevicesModal extends StatelessWidget {
                       return _buildDeviceCard(
                         title: 'Google Fit',
                         subtitle: isConnected
-                            ? 'Google Fit Active • Tap Calibrate to sync steps'
-                            : 'Sync daily steps, active energy & fitness data',
+                            ? (WearablesService.isHealthConnectSupported
+                                ? 'Auto-sync active via Health Connect'
+                                : 'Google Fit Active • Tap Calibrate to sync steps')
+                            : (WearablesService.isHealthConnectSupported
+                                ? 'Auto-sync steps, calories & HR via Health Connect'
+                                : 'Sync daily steps, active energy & fitness data'),
                         iconData: Icons.favorite_rounded,
                         iconColor: const Color(0xFFEA4335), // Google Red
                         iconBg: const Color(0xFFFEE2E2),
@@ -158,6 +162,33 @@ class ConnectedDevicesModal extends StatelessWidget {
                         onToggle: () async {
                           if (isConnected) {
                             await WearablesService.disconnectGoogleFit();
+                          } else if (WearablesService.isHealthConnectSupported) {
+                            final ok = await WearablesService.connectGoogleFit();
+                            if (!context.mounted) return;
+                            if (ok) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text(
+                                    'Google Fit / Health Connect connected! Real-time sync enabled.',
+                                  ),
+                                  backgroundColor: Color(0xFF10B981),
+                                  behavior: SnackBarBehavior.floating,
+                                ),
+                              );
+                            } else {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: const Text(
+                                    'Health Connect permission needed. You can also enter metrics manually.',
+                                  ),
+                                  behavior: SnackBarBehavior.floating,
+                                  action: SnackBarAction(
+                                    label: 'Manual',
+                                    onPressed: () => _showCalibrationDialog(context),
+                                  ),
+                                ),
+                              );
+                            }
                           } else {
                             _showCalibrationDialog(context);
                           }

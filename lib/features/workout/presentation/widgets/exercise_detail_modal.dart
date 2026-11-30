@@ -671,6 +671,13 @@ class _ExerciseDetailModalState extends State<ExerciseDetailModal> {
         reps: reps,
         sets: sets,
       );
+      await CoachStudioService.completeWorkoutFromClient(
+        memberId: CoachStudioService.resolveClientMember()?.id ?? 0,
+        workoutTitle: ex.title,
+        calories: estCalories,
+        durationMinutes: estMinutes,
+        exercisesCount: 1,
+      );
       if (context.mounted) {
         Navigator.of(context).pop();
         ScaffoldMessenger.of(context).showSnackBar(

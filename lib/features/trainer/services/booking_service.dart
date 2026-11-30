@@ -44,6 +44,23 @@ class BookingService {
     return upcoming;
   }
 
+  /// Includes both confirmed and completed bookings for today or future
+  /// so the client's My Bookings tab reflects trainer-completed sessions.
+  static List<BookingModel> filterMyBookings(
+    List<BookingModel> bookings, {
+    DateTime? now,
+  }) {
+    final list = bookings
+        .where(
+          (b) =>
+              (b.isConfirmed || b.isCompleted) &&
+              isTodayOrFuture(b.bookingDate, now),
+        )
+        .toList();
+    list.sort((a, b) => a.bookingDate.compareTo(b.bookingDate));
+    return list;
+  }
+
   static List<BookingModel> get activeBookings =>
       filterUpcoming(myBookingsNotifier.value);
 
@@ -67,7 +84,9 @@ class BookingService {
           memberIndex: 0, // Anagh Sanil
           type: sessionType,
           duration: '${b.durationMinutes} min',
-          status: b.isCancelled ? 'Cancelled' : 'Scheduled',
+          status: b.isCompleted
+              ? 'Completed'
+              : (b.isCancelled ? 'Cancelled' : 'Scheduled'),
           date: dateStr,
           clientName: 'Anagh Sanil',
           title: b.title,
@@ -158,6 +177,7 @@ class BookingService {
   /// Fetch all bookings for the logged-in user
   static Future<List<BookingModel>> fetchMyBookings() async {
     await _loadFromPrefs();
+    await reloadFromPrefs();
     myBookingsNotifier.value = List.from(_localBookingsCache);
 
     final client = _client;
@@ -178,8 +198,27 @@ class BookingService {
           .toList();
 
       if (remoteList.isNotEmpty) {
-        _localBookingsCache.clear();
-        _localBookingsCache.addAll(remoteList);
+        // Merge remote bookings with local cache without wiping trainer-posted PT sessions
+        // or locally completed statuses.
+        final byKey = <String, BookingModel>{};
+        for (final local in _localBookingsCache) {
+          final key = local.id ??
+              '${local.title}_${formatDate(local.bookingDate)}_${local.timeSlot}';
+          byKey[key] = local;
+        }
+        for (final remote in remoteList) {
+          final key = remote.id ??
+              '${remote.title}_${formatDate(remote.bookingDate)}_${remote.timeSlot}';
+          final existing = byKey[key];
+          if (existing != null && existing.isCompleted && !remote.isCompleted) {
+            byKey[key] = remote.copyWith(status: 'completed');
+          } else {
+            byKey[key] = remote;
+          }
+        }
+        _localBookingsCache
+          ..clear()
+          ..addAll(byKey.values);
         await _saveToPrefs();
       }
 
@@ -327,6 +366,57 @@ class BookingService {
     } catch (e) {
       debugPrint('BookingService.cancelBooking notice: $e');
       return true;
+    }
+  }
+
+  /// Marks a matching client booking as completed when the trainer completes
+  /// the session from the Coach Schedule tab.
+  static Future<void> markBookingCompleted({
+    required String sessionId,
+    String? title,
+    String? date,
+    String? timeSlot,
+  }) async {
+    await _loadFromPrefs();
+    bool updatedAny = false;
+    final normTitle = title?.trim().toLowerCase() ?? '';
+    final normTime = timeSlot?.trim().toLowerCase() ?? '';
+
+    for (int i = 0; i < _localBookingsCache.length; i++) {
+      final b = _localBookingsCache[i];
+      if (b.isCancelled || b.isCompleted) continue;
+      final idMatch = b.id != null && b.id == sessionId;
+      final dateMatch =
+          date == null || date.isEmpty || formatDate(b.bookingDate) == date;
+      final timeMatch =
+          normTime.isEmpty || b.timeSlot.trim().toLowerCase() == normTime;
+      final titleMatch =
+          normTitle.isEmpty || b.title.trim().toLowerCase() == normTitle;
+
+      if (idMatch || (dateMatch && timeMatch && titleMatch)) {
+        _localBookingsCache[i] = b.copyWith(status: 'completed');
+        updatedAny = true;
+      }
+    }
+
+    if (updatedAny) {
+      await _saveToPrefs();
+      myBookingsNotifier.value = List.from(_localBookingsCache);
+      await GymSyncService.broadcast('session_completed');
+    }
+
+    final client = _client;
+    final user = client?.auth.currentUser;
+    if (user == null || client == null) return;
+    try {
+      await client
+          .from('bookings')
+          .update({'status': 'completed'})
+          .eq('id', sessionId)
+          .eq('user_id', user.id)
+          .timeout(const Duration(seconds: 4));
+    } catch (e) {
+      debugPrint('BookingService.markBookingCompleted notice: $e');
     }
   }
 }

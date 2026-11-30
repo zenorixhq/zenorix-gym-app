@@ -416,7 +416,7 @@ class _WorkoutCompletedScreenState extends State<WorkoutCompletedScreen> {
 
                         // Also notify and update Coach Studio so trainer sees workout logged & completed
                         await CoachStudioService.completeWorkoutFromClient(
-                          memberId: 0,
+                          memberId: CoachStudioService.resolveClientMember()?.id ?? 0,
                           workoutTitle: resolvedTitle,
                           calories: resolvedCalories,
                           durationMinutes: resolvedDuration,

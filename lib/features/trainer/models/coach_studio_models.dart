@@ -106,6 +106,7 @@ class CoachSession {
   bool get isScheduled => status == 'Scheduled';
 
   CoachSession copyWith({
+    String? id,
     String? status,
     CoachWorkoutPlan? customPlan,
     bool clearCustomPlan = false,
@@ -115,7 +116,7 @@ class CoachSession {
     String? instructor,
   }) {
     return CoachSession(
-      id: id,
+      id: id ?? this.id,
       time: time,
       memberIndex: memberIndex,
       type: type,

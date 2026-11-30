@@ -32,12 +32,19 @@ class _TrainerChatScreenState extends State<TrainerChatScreen> {
 
   String get _conversationId {
     if (widget.clientName != null && widget.clientName!.trim().isNotEmpty) {
-      final slug = widget.clientName!.toLowerCase().replaceAll(' ', '_');
+      final slug = widget.clientName!.trim().toLowerCase().replaceAll(' ', '_');
       if (slug.contains('anagh')) {
-        // Shared conversation between Coach Georgia and client Anagh Sanil
+        // Shared conversation between Coach and primary client Anagh Sanil
         return widget.trainer.id;
       }
       return '${widget.trainer.id}_$slug';
+    }
+    final activeName = UserProfileService.currentProfile.fullName.trim().toLowerCase();
+    if (activeName.isNotEmpty && !activeName.contains('anagh')) {
+      final candidate = '${widget.trainer.id}_${activeName.replaceAll(' ', '_')}';
+      if (TrainerChatService.messagesNotifier.value.containsKey(candidate)) {
+        return candidate;
+      }
     }
     return widget.trainer.id;
   }
@@ -169,7 +176,7 @@ class _TrainerChatScreenState extends State<TrainerChatScreen> {
   Widget _buildTrainerAvatar({required double size}) {
     final isPrimaryCoach = widget.trainer.id == 'trainer-georgia' ||
         widget.trainer.name.toLowerCase().contains('georgia');
-    if (isPrimaryCoach) {
+    if (_isCoach || isPrimaryCoach) {
       return ValueListenableBuilder<String>(
         valueListenable: ProfileImageService.coachAvatarNotifier,
         builder: (context, coachUrl, _) {

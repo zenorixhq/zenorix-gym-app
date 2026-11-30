@@ -2,7 +2,9 @@ import 'package:fitnessapp/features/community/services/community_service.dart';
 import 'package:fitnessapp/features/inbody/presentation/screens/inbody_screen.dart';
 import 'package:fitnessapp/features/nutrition/presentation/screens/nutrition_screen.dart';
 import 'package:fitnessapp/features/nutrition/services/nutrition_service.dart';
+import 'package:fitnessapp/features/profile/services/wearables_service.dart';
 import 'package:fitnessapp/features/trainer/services/booking_service.dart';
+import 'package:fitnessapp/features/trainer/services/coach_studio_service.dart';
 import 'package:fitnessapp/features/trainer/services/gym_classes_service.dart';
 import 'package:fitnessapp/features/workout/presentation/screens/workout_screen.dart';
 import 'package:fitnessapp/features/workout/services/workout_service.dart';
@@ -23,21 +25,37 @@ class MainScreen extends StatefulWidget {
   State<MainScreen> createState() => _MainScreenState();
 }
 
-class _MainScreenState extends State<MainScreen> {
+class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
   late int currentIndex;
   bool _isLoading = true;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     currentIndex = widget.initialIndex;
     _loadInitialData();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed &&
+        WearablesService.isGoogleFitConnectedNotifier.value) {
+      WearablesService.syncNow();
+    }
   }
 
   Future<void> _loadInitialData() async {
     final stopwatch = Stopwatch()..start();
     try {
       await Future.wait([
+        CoachStudioService.reloadFromPrefs(),
         CommunityService.initialize(),
         GymClassesService.initialize(),
         NutritionService.fetchTodayMealLogs(),

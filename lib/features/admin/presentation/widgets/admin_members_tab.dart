@@ -8,8 +8,13 @@ import 'package:flutter/material.dart';
 
 class AdminMembersTab extends StatefulWidget {
   final String initialFilter;
+  final ValueChanged<bool>? onSubPageChanged;
 
-  const AdminMembersTab({super.key, this.initialFilter = 'All'});
+  const AdminMembersTab({
+    super.key,
+    this.initialFilter = 'All',
+    this.onSubPageChanged,
+  });
 
   @override
   State<AdminMembersTab> createState() => _AdminMembersTabState();
@@ -20,6 +25,7 @@ class _AdminMembersTabState extends State<AdminMembersTab> {
   late String _statusFilter;
   String _branchFilter = 'All Branches';
   String? _selectedMemberId;
+  bool _lastReportedSubPage = false;
   bool _isRenewing = false;
 
   String _renewPlan = 'Monthly';
@@ -87,6 +93,13 @@ class _AdminMembersTabState extends State<AdminMembersTab> {
 
   @override
   Widget build(BuildContext context) {
+    final isSubPage = _selectedMemberId != null;
+    if (isSubPage != _lastReportedSubPage) {
+      _lastReportedSubPage = isSubPage;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) widget.onSubPageChanged?.call(isSubPage);
+      });
+    }
     return ValueListenableBuilder<List<AdminMemberRecord>>(
       valueListenable: AdminService.membersNotifier,
       builder: (context, members, _) {

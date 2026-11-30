@@ -1,6 +1,7 @@
 import 'package:fitnessapp/app/routes.dart';
 import 'package:fitnessapp/app/theme/app_colors.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
+import 'package:fitnessapp/features/profile/services/user_profile_service.dart';
 import 'package:fitnessapp/features/trainer/services/coach_studio_service.dart';
 import 'package:fitnessapp/features/workout/models/workout_exercise.dart';
 import 'package:fitnessapp/features/workout/presentation/widgets/recent_workouts_section.dart';
@@ -54,13 +55,10 @@ class WorkoutScreen extends StatelessWidget {
             CoachStudioService.membersNotifier,
             CoachStudioService.completedMembersTodayNotifier,
             WorkoutService.isTodayWorkoutCompletedNotifier,
+            UserProfileService.profileNotifier,
           ]),
           builder: (context, _) {
-            final members = CoachStudioService.membersNotifier.value;
-            final client = members.isNotEmpty
-                ? members.firstWhere((m) => m.id == 0,
-                    orElse: () => members.first)
-                : null;
+            final client = CoachStudioService.resolveClientMember();
             final customPlan = client?.customPlan;
             final assignedProgId = client?.assignedProgramId;
             final hasAssignedProg = assignedProgId != null && assignedProgId.isNotEmpty;
@@ -71,106 +69,61 @@ class WorkoutScreen extends StatelessWidget {
                     : null);
             final upcomingList = client?.upcomingWorkouts ?? [];
 
-            final upcomingExercises = upcomingList.isNotEmpty
-                ? upcomingList.map((w) {
-                    final match = WorkoutLibraryService.allExercises.cast<WorkoutExercise?>().firstWhere(
-                      (e) =>
-                          e!.title.toLowerCase().trim() == w.name.toLowerCase().trim() ||
-                          e.title.toLowerCase().contains(w.name.toLowerCase()) ||
-                          w.name.toLowerCase().contains(e.title.toLowerCase()),
-                      orElse: () => null,
-                    );
+            final upcomingExercises = upcomingList.map((w) {
+              final match = WorkoutLibraryService.allExercises.cast<WorkoutExercise?>().firstWhere(
+                (e) =>
+                    e!.title.toLowerCase().trim() == w.name.toLowerCase().trim() ||
+                    e.title.toLowerCase().contains(w.name.toLowerCase()) ||
+                    w.name.toLowerCase().contains(e.title.toLowerCase()),
+                orElse: () => null,
+              );
 
-                    final hasExplicitWeight = w.weight.isNotEmpty && w.weight.toLowerCase() != 'bodyweight';
-                    final resolvedWeight = hasExplicitWeight
-                        ? (w.weight.toLowerCase().contains('kg')
-                            ? w.weight
-                            : '${w.weight} kg Recommended')
-                        : (match != null && match.recommendedWeight.isNotEmpty
-                            ? match.recommendedWeight
-                            : (CoachStudioService.resolveDefaultWeightForExercise(w.name) != 'Bodyweight'
-                                ? '${CoachStudioService.resolveDefaultWeightForExercise(w.name)} kg Recommended'
-                                : 'Bodyweight'));
+              final rawW = w.weight.trim();
+              final resolvedWeight = rawW.isNotEmpty
+                  ? (rawW.toLowerCase() == 'bodyweight'
+                      ? 'Bodyweight'
+                      : (rawW.toLowerCase().contains('kg')
+                          ? rawW
+                          : '$rawW kg Recommended'))
+                  : (match != null && match.recommendedWeight.isNotEmpty
+                      ? match.recommendedWeight
+                      : (CoachStudioService.resolveDefaultWeightForExercise(w.name) != 'Bodyweight'
+                          ? '${CoachStudioService.resolveDefaultWeightForExercise(w.name)} kg Recommended'
+                          : 'Bodyweight'));
 
-                    final (defSets, defReps) = CoachStudioService.resolveDefaultSetsRepsForExercise(w.name);
-                    final isGeneric3x10 = (w.sets == '3' && w.reps == '10') || w.sets.isEmpty || w.reps.isEmpty;
-                    final setsVal = isGeneric3x10 && match != null
-                        ? match.sets
-                        : (w.sets.isNotEmpty ? (w.sets.contains('Set') ? w.sets : '${w.sets} Sets') : '$defSets Sets');
-                    final repsVal = isGeneric3x10 && match != null
-                        ? match.reps
-                        : (w.reps.isNotEmpty ? (w.reps.contains('Rep') ? w.reps : '${w.reps} Reps') : '$defReps Reps');
+              final (defSets, defReps) = CoachStudioService.resolveDefaultSetsRepsForExercise(w.name);
+              final isGeneric3x10 = !w.isCoachPrescribed &&
+                  ((w.sets == '3' && w.reps == '10') || w.sets.isEmpty || w.reps.isEmpty);
+              final setsVal = isGeneric3x10 && match != null
+                  ? match.sets
+                  : (w.sets.isNotEmpty ? (w.sets.contains('Set') ? w.sets : '${w.sets} Sets') : '$defSets Sets');
+              final repsVal = isGeneric3x10 && match != null
+                  ? match.reps
+                  : (w.reps.isNotEmpty ? (w.reps.contains('Rep') ? w.reps : '${w.reps} Reps') : '$defReps Reps');
 
-                    final isCoachItem = w.isCoachPrescribed;
+              final isCoachItem = w.isCoachPrescribed;
 
-                    if (match != null) {
-                      return match.copyWith(
-                        sets: setsVal,
-                        reps: repsVal,
-                        recommendedWeight: resolvedWeight,
-                        category: isCoachItem ? 'Coach Prescribed' : match.category,
-                      );
-                    }
+              if (match != null) {
+                return match.copyWith(
+                  sets: setsVal,
+                  reps: repsVal,
+                  recommendedWeight: resolvedWeight,
+                  category: isCoachItem ? 'Coach Prescribed' : match.category,
+                );
+              }
 
-                    return WorkoutExercise(
-                      title: w.name,
-                      image: 'assets/images/workout/exercise_card_image.png',
-                      sets: setsVal,
-                      reps: repsVal,
-                      recommendedWeight: resolvedWeight,
-                      primaryMuscle: 'Strength',
-                      equipment: 'Gym',
-                      difficulty: 'Intermediate',
-                      category: isCoachItem ? 'Coach Prescribed' : 'Custom Workout',
-                    );
-                  }).toList()
-                : (activeCoachPlan != null
-                    ? activeCoachPlan.exercises.map((e) {
-                        final match = WorkoutLibraryService.allExercises.cast<WorkoutExercise?>().firstWhere(
-                          (ex) =>
-                              ex!.title.toLowerCase().trim() == e.name.toLowerCase().trim() ||
-                              ex.title.toLowerCase().contains(e.name.toLowerCase()) ||
-                              e.name.toLowerCase().contains(ex.title.toLowerCase()),
-                          orElse: () => null,
-                        );
-
-                        final (defSets, defReps) = CoachStudioService.resolveDefaultSetsRepsForExercise(
-                          e.name,
-                          explicitTarget: e.target,
-                        );
-
-                        final resolvedWeight = e.weight.isNotEmpty && e.weight.toLowerCase() != 'bodyweight'
-                            ? (e.weight.toLowerCase().contains('kg')
-                                ? e.weight
-                                : '${e.weight} kg Recommended')
-                            : (match != null && match.recommendedWeight.isNotEmpty
-                                ? match.recommendedWeight
-                                : (CoachStudioService.resolveDefaultWeightForExercise(e.name) != 'Bodyweight'
-                                    ? '${CoachStudioService.resolveDefaultWeightForExercise(e.name)} kg Recommended'
-                                    : 'Bodyweight'));
-
-                        if (match != null) {
-                          return match.copyWith(
-                            sets: '$defSets Sets',
-                            reps: '$defReps Reps',
-                            recommendedWeight: resolvedWeight,
-                            category: 'Coach Prescribed',
-                          );
-                        }
-
-                        return WorkoutExercise(
-                          title: e.name,
-                          image: 'assets/images/workout/exercise_card_image.png',
-                          sets: '$defSets Sets',
-                          reps: '$defReps Reps',
-                          recommendedWeight: resolvedWeight,
-                          primaryMuscle: 'Strength',
-                          equipment: 'Gym',
-                          difficulty: 'Intermediate',
-                          category: 'Coach Prescribed',
-                        );
-                      }).toList()
-                    : <WorkoutExercise>[]);
+              return WorkoutExercise(
+                title: w.name,
+                image: 'assets/images/workout/exercise_card_image.png',
+                sets: setsVal,
+                reps: repsVal,
+                recommendedWeight: resolvedWeight,
+                primaryMuscle: 'Strength',
+                equipment: 'Gym',
+                difficulty: 'Intermediate',
+                category: isCoachItem ? 'Coach Prescribed' : 'Custom Workout',
+              );
+            }).toList();
 
             return SingleChildScrollView(
               physics: const AlwaysScrollableScrollPhysics(
@@ -216,6 +169,8 @@ class WorkoutScreen extends StatelessWidget {
                         : "Upcoming plans",
                     exercises: upcomingExercises,
                     isCoachAssigned: true,
+                    isCompletedToday: WorkoutService.isTodayWorkoutCompletedNotifier.value ||
+                        CoachStudioService.isMemberWorkoutCompletedToday(client?.id ?? 0),
                     startButtonText: activeCoachPlan != null
                         ? _formatStartButton(activeCoachPlan.title)
                         : 'Start Plan',
@@ -269,7 +224,7 @@ class WorkoutScreen extends StatelessWidget {
                                 exercisesCompleted: upcomingExercises.length,
                               );
                               await CoachStudioService.completeWorkoutFromClient(
-                                memberId: 0,
+                                memberId: client?.id ?? 0,
                                 workoutTitle: planTitle,
                                 calories: 360,
                                 durationMinutes: 45,
@@ -312,9 +267,9 @@ class WorkoutScreen extends StatelessWidget {
                                 ],
                               ),
                             );
-                            if (confirm == true) {
+                            if (confirm == true && client != null) {
                               await CoachStudioService.deleteUpcomingWorkout(
-                                memberId: 0,
+                                memberId: client.id,
                                 workoutIndex: index,
                               );
                               if (context.mounted) {

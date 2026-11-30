@@ -2,22 +2,30 @@ import 'package:fitnessapp/app/theme/app_colors.dart';
 import 'package:fitnessapp/app/theme/app_radii.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
 import 'package:fitnessapp/app/theme/app_typography.dart';
-import 'package:fitnessapp/features/inbody/models/inbody_record.dart';
 import 'package:fitnessapp/features/inbody/presentation/widgets/edit_goal_physique_dialog.dart';
 import 'package:fitnessapp/features/inbody/presentation/widgets/goal_stat_card.dart';
 import 'package:fitnessapp/features/inbody/services/inbody_service.dart';
+import 'package:fitnessapp/features/trainer/models/coach_studio_models.dart';
 import 'package:fitnessapp/shared/widgets/icon_text_badge.dart';
 import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
 
 class GoalPhysiqueSection extends StatelessWidget {
-  const GoalPhysiqueSection({super.key});
+  final CoachMember? targetMember;
+
+  const GoalPhysiqueSection({super.key, this.targetMember});
 
   @override
   Widget build(BuildContext context) {
-    return ValueListenableBuilder<InBodyRecord>(
-      valueListenable: InbodyService.latestRecordNotifier,
-      builder: (context, record, _) {
+    return AnimatedBuilder(
+      animation: Listenable.merge([
+        InbodyService.latestRecordNotifier,
+        InbodyService.memberGoalsNotifier,
+      ]),
+      builder: (context, _) {
+        final record = targetMember != null
+            ? InbodyService.getGoalRecordForMember(targetMember!)
+            : InbodyService.latestRecordNotifier.value;
         final weightDiff =
             (record.weight - record.targetWeight).abs().toStringAsFixed(1);
         final weightFooter = record.weight > record.targetWeight
@@ -84,12 +92,18 @@ class GoalPhysiqueSection extends StatelessWidget {
                   ),
                   const Spacer(),
                   GestureDetector(
-                    onTap: () => EditGoalPhysiqueDialog.show(context),
+                    onTap: () => EditGoalPhysiqueDialog.show(
+                      context,
+                      targetMember: targetMember,
+                    ),
                     child: IconTextBadge(text: '${record.targetWeeks} week'),
                   ),
                   const SizedBox(width: AppSpacing.xs),
                   InkWell(
-                    onTap: () => EditGoalPhysiqueDialog.show(context),
+                    onTap: () => EditGoalPhysiqueDialog.show(
+                      context,
+                      targetMember: targetMember,
+                    ),
                     borderRadius: BorderRadius.circular(AppRadii.full),
                     child: Container(
                       padding: const EdgeInsets.symmetric(

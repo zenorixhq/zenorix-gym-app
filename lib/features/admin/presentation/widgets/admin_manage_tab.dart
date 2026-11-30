@@ -24,11 +24,13 @@ import 'package:share_plus/share_plus.dart';
 class AdminManageTab extends StatefulWidget {
   final String? initialSection;
   final VoidCallback? onBackToHome;
+  final ValueChanged<bool>? onSubPageChanged;
 
   const AdminManageTab({
     super.key,
     this.initialSection,
     this.onBackToHome,
+    this.onSubPageChanged,
   });
 
   @override
@@ -37,6 +39,7 @@ class AdminManageTab extends StatefulWidget {
 
 class _AdminManageTabState extends State<AdminManageTab> {
   String? _activeSection; // null = Manage hub
+  bool _lastReportedSubPage = false;
   String _analyticsRange = 'Last 7 days';
   String _staffBranchFilter = 'All Branches';
   DateTime _selectedClassDate =
@@ -60,6 +63,13 @@ class _AdminManageTabState extends State<AdminManageTab> {
 
   @override
   Widget build(BuildContext context) {
+    final isSubPage = _activeSection != null;
+    if (isSubPage != _lastReportedSubPage) {
+      _lastReportedSubPage = isSubPage;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) widget.onSubPageChanged?.call(isSubPage);
+      });
+    }
     final Widget page;
     switch (_activeSection) {
       case 'community':
@@ -2692,7 +2702,10 @@ class _AdminManageTabState extends State<AdminManageTab> {
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             ElevatedButton(
-                              onPressed: () => CoachPostSessionDialog.show(context),
+                              onPressed: () => CoachPostSessionDialog.show(
+                                context,
+                                isAdminMode: true,
+                              ),
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: AdminTheme.primaryPurple,
                                 foregroundColor: Colors.white,

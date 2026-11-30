@@ -103,7 +103,7 @@ class _CoachWorkoutEditorDialogState extends State<CoachWorkoutEditorDialog> {
     for (final c in _exerciseControllers) {
       final name = c.nameCtrl.text.trim();
       final target = c.targetCtrl.text.trim();
-      final weight = c.weightCtrl.text.trim().isEmpty || c.weightCtrl.text.trim().toLowerCase() == 'bodyweight'
+      final weight = c.weightCtrl.text.trim().isEmpty
           ? CoachStudioService.resolveDefaultWeightForExercise(name)
           : c.weightCtrl.text.trim();
       final cue = c.cueCtrl.text.trim();

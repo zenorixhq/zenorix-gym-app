@@ -1,7 +1,9 @@
 import 'dart:convert';
 import 'package:fitnessapp/core/sync/gym_sync_service.dart';
 import 'package:fitnessapp/features/nutrition/services/water_service.dart';
+import 'package:fitnessapp/features/profile/services/user_profile_service.dart';
 import 'package:fitnessapp/features/trainer/models/coach_studio_models.dart';
+import 'package:fitnessapp/features/trainer/services/booking_service.dart';
 import 'package:fitnessapp/features/trainer/services/gym_classes_service.dart';
 import 'package:fitnessapp/features/workout/models/workout_exercise.dart';
 import 'package:fitnessapp/features/workout/models/workout_program.dart';
@@ -81,6 +83,24 @@ class CoachStudioService {
   static final ValueNotifier<Set<int>> completedMembersTodayNotifier =
       ValueNotifier<Set<int>>({});
 
+  /// Resolves the CoachMember record for the currently logged-in client
+  /// (matches by full name if available, falling back to id == 0).
+  static CoachMember? resolveClientMember() {
+    final members = membersNotifier.value;
+    if (members.isEmpty) return null;
+    final profile = UserProfileService.currentProfile;
+    if (!profile.isTrainer && !profile.isAdmin) {
+      final targetName = profile.fullName.trim().toLowerCase();
+      if (targetName.isNotEmpty) {
+        final byName = members.where(
+          (m) => m.name.trim().toLowerCase() == targetName,
+        );
+        if (byName.isNotEmpty) return byName.first;
+      }
+    }
+    return members.firstWhere((m) => m.id == 0, orElse: () => members.first);
+  }
+
   static bool isMemberWorkoutCompletedToday(int memberId) {
     return completedMembersTodayNotifier.value.contains(memberId);
   }
@@ -96,6 +116,7 @@ class CoachStudioService {
   }
 
   static bool _initialized = false;
+  static int _mutationEpoch = 0;
 
   static List<CoachSession> get _defaultSessions => [
         CoachSession(
@@ -476,7 +497,8 @@ class CoachStudioService {
     String targetReps = w.reps.trim();
 
     final resolvedW = resolveDefaultWeightForExercise(w.name, fallback: 'Bodyweight');
-    if (targetWeight.isEmpty || targetWeight.toLowerCase() == 'bodyweight') {
+    if (targetWeight.isEmpty ||
+        (!w.isCoachPrescribed && targetWeight.toLowerCase() == 'bodyweight')) {
       targetWeight = resolvedW;
     }
 
@@ -583,9 +605,11 @@ class CoachStudioService {
 
   /// Reload persisted state from SharedPreferences (called on cross-tab sync triggers)
   static Future<void> reloadFromPrefs() async {
+    final epochAtStart = _mutationEpoch;
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.reload();
+      if (_mutationEpoch != epochAtStart) return;
       final raw = prefs.getString(_prefKey) ?? prefs.getString('unit45_coach_studio_v1');
       if (raw != null && raw.isNotEmpty) {
         final decoded = jsonDecode(raw);
@@ -671,6 +695,7 @@ class CoachStudioService {
   }
 
   static Future<void> _persist({bool broadcast = true}) async {
+    _mutationEpoch++;
     try {
       final prefs = await SharedPreferences.getInstance();
       final map = {
@@ -724,6 +749,14 @@ class CoachStudioService {
           exercisesCompleted: plan.exercises.length,
         );
       }
+
+      // Sync completed status back to client My Bookings
+      await BookingService.markBookingCompleted(
+        sessionId: current.id,
+        title: current.title,
+        date: current.date,
+        timeSlot: current.time,
+      );
     }
 
     await _persist();
@@ -750,20 +783,31 @@ class CoachStudioService {
     final set = Set<int>.from(completedMembersTodayNotifier.value);
     set.add(memberId);
     completedMembersTodayNotifier.value = set;
+    if (memberId == 0 || resolveClientMember()?.id == memberId) {
+      WorkoutService.isTodayWorkoutCompletedNotifier.value = true;
+    }
 
-    // 3. Add to member's loggedWorkouts and advance upcoming workouts
+    // 3. Add to member's loggedWorkouts and pop completed workout(s) from upcomingWorkouts FIFO queue
     final mList = List<CoachMember>.from(membersNotifier.value);
     final mIdx = mList.indexWhere((m) => m.id == memberId);
     if (mIdx != -1) {
       final upcoming = List<CoachUpcomingWorkout>.from(mList[mIdx].upcomingWorkouts);
-      final removeIdx = upcoming.indexWhere((u) =>
-          u.name.toLowerCase().contains(workoutTitle.toLowerCase()) ||
-          workoutTitle.toLowerCase().contains(u.name.toLowerCase()) ||
-          u.date.toLowerCase() == 'today');
-      if (removeIdx != -1) {
-        upcoming.removeAt(removeIdx);
-      } else if (upcoming.isNotEmpty) {
-        upcoming.removeAt(0);
+      if (exercisesCount > 1) {
+        final removeCount = exercisesCount.clamp(0, upcoming.length);
+        upcoming.removeRange(0, removeCount);
+      } else {
+        final normTitle = workoutTitle.trim().toLowerCase();
+        var removeIdx = upcoming.indexWhere((u) => u.name.trim().toLowerCase() == normTitle);
+        if (removeIdx == -1) {
+          removeIdx = upcoming.indexWhere((u) =>
+              u.name.toLowerCase().contains(normTitle) ||
+              normTitle.contains(u.name.toLowerCase()));
+        }
+        if (removeIdx != -1) {
+          upcoming.removeAt(removeIdx);
+        } else if (upcoming.isNotEmpty) {
+          upcoming.removeAt(0);
+        }
       }
 
       final newLog = <String, dynamic>{
@@ -780,6 +824,9 @@ class CoachStudioService {
       mList[mIdx] = mList[mIdx].copyWith(
         upcomingWorkouts: upcoming,
         loggedWorkouts: existingLogs,
+        clearCustomPlan: upcoming.isEmpty,
+        clearAssignedProgramId: upcoming.isEmpty,
+        assignedPlanIndex: upcoming.isEmpty ? -1 : mList[mIdx].assignedPlanIndex,
       );
       membersNotifier.value = mList;
     }
@@ -798,15 +845,44 @@ class CoachStudioService {
     await _persist();
   }
 
+  static List<CoachUpcomingWorkout> _mergeUpcomingQueue(
+    List<CoachUpcomingWorkout> current,
+    List<CoachUpcomingWorkout> incoming, {
+    required bool updateInPlace,
+  }) {
+    final queue = List<CoachUpcomingWorkout>.from(current);
+    if (!updateInPlace) {
+      queue.addAll(incoming);
+      return queue;
+    }
+    for (final item in incoming) {
+      final norm = item.name.trim().toLowerCase();
+      final matchIdx = queue.indexWhere((q) => q.name.trim().toLowerCase() == norm);
+      if (matchIdx != -1) {
+        queue[matchIdx] = CoachUpcomingWorkout(
+          name: item.name,
+          date: queue[matchIdx].date,
+          sets: item.sets,
+          reps: item.reps,
+          weight: item.weight,
+          isCoachPrescribed: true,
+        );
+      } else {
+        queue.add(item);
+      }
+    }
+    return queue;
+  }
+
   /// Update custom workout plan for a PT member
   static Future<void> setMemberCustomPlan(int memberId, CoachWorkoutPlan plan) async {
     final list = List<CoachMember>.from(membersNotifier.value);
     final idx = list.indexWhere((m) => m.id == memberId);
     if (idx == -1) return;
 
-    final upcoming = plan.exercises.map((e) {
+    final updatedExercises = plan.exercises.map((e) {
       final (s, r) = resolveDefaultSetsRepsForExercise(e.name, explicitTarget: e.target);
-      final w = e.weight.trim().isNotEmpty && e.weight.trim().toLowerCase() != 'bodyweight'
+      final w = e.weight.trim().isNotEmpty
           ? e.weight.trim()
           : resolveDefaultWeightForExercise(e.name);
       return CoachUpcomingWorkout(
@@ -818,14 +894,27 @@ class CoachStudioService {
       );
     }).toList();
 
+    // Update matching exercises in-place in the FIFO queue so edited weights/sets/reps
+    // take effect immediately, and append any newly added exercises to the back.
+    final queue = _mergeUpcomingQueue(
+      list[idx].upcomingWorkouts,
+      updatedExercises,
+      updateInPlace: true,
+    );
+
     list[idx] = list[idx].copyWith(
       customPlan: plan,
-      upcomingWorkouts: upcoming,
+      upcomingWorkouts: queue,
     );
     membersNotifier.value = list;
 
-    // Reset completed today state so client can do their newly edited plan
-    clearMemberWorkoutCompletedToday(memberId);
+    // Reset completed today state without firing a premature _persist()
+    final completedSet = Set<int>.from(completedMembersTodayNotifier.value);
+    completedSet.remove(memberId);
+    completedMembersTodayNotifier.value = completedSet;
+    if (memberId == 0) {
+      WorkoutService.isTodayWorkoutCompletedNotifier.value = false;
+    }
 
     // Also update any scheduled sessions for this member
     final sList = List<CoachSession>.from(sessionsNotifier.value);
@@ -878,7 +967,11 @@ class CoachStudioService {
       final offsetDays = i == 0 ? 0 : (i <= 2 ? 1 : 2);
       final rawSets = ex.sets.replaceAll(RegExp(r'[^0-9/]'), '').split('/').last;
       final rawReps = ex.reps.replaceAll(RegExp(r'[^0-9]'), '');
-      final rawWeight = ex.recommendedWeight.split(' ').first;
+      final recLower = ex.recommendedWeight.trim().toLowerCase();
+      final numMatch = RegExp(r'[0-9]+(?:\.[0-9]+)?').firstMatch(ex.recommendedWeight);
+      final rawWeight = recLower == 'bodyweight'
+          ? 'Bodyweight'
+          : (numMatch != null ? numMatch.group(0)! : ex.recommendedWeight.split(' ').first);
       final (defSets, defReps) = resolveDefaultSetsRepsForExercise(ex.title);
       final defWeight = resolveDefaultWeightForExercise(ex.title);
 
@@ -887,17 +980,25 @@ class CoachStudioService {
         date: i == 0 ? _dateToday() : _dateOffset(offsetDays),
         sets: rawSets.isNotEmpty ? rawSets : defSets,
         reps: rawReps.isNotEmpty ? rawReps : defReps,
-        weight: rawWeight.isNotEmpty && rawWeight.toLowerCase() != 'bodyweight'
-            ? rawWeight
-            : defWeight,
+        weight: rawWeight.isNotEmpty ? rawWeight : defWeight,
       ));
     }
+
+    final isSameProgram = list[idx].assignedProgramId == program.id ||
+        (list[idx].customPlan != null &&
+            list[idx].customPlan!.title.trim().toLowerCase() ==
+                program.title.trim().toLowerCase());
+    final existingUpcoming = _mergeUpcomingQueue(
+      list[idx].upcomingWorkouts,
+      upcoming,
+      updateInPlace: isSameProgram,
+    );
 
     list[idx] = list[idx].copyWith(
       assignedProgramId: program.id,
       assignedPlanIndex: -1,
       customPlan: coachPlan,
-      upcomingWorkouts: upcoming,
+      upcomingWorkouts: existingUpcoming,
     );
     membersNotifier.value = list;
 
@@ -942,11 +1043,18 @@ class CoachStudioService {
       );
     }).toList();
 
+    final isSameTemplate = list[idx].assignedPlanIndex == planIndex;
+    final existingUpcoming = _mergeUpcomingQueue(
+      list[idx].upcomingWorkouts,
+      upcoming,
+      updateInPlace: isSameTemplate,
+    );
+
     list[idx] = list[idx].copyWith(
       assignedPlanIndex: planIndex,
       assignedProgramId: '',
       customPlan: plan,
-      upcomingWorkouts: upcoming,
+      upcomingWorkouts: existingUpcoming,
     );
     membersNotifier.value = list;
 
@@ -1086,7 +1194,12 @@ class CoachStudioService {
     if (workoutIndex < 0 || workoutIndex >= upcoming.length) return;
     upcoming.removeAt(workoutIndex);
 
-    list[idx] = list[idx].copyWith(upcomingWorkouts: upcoming);
+    list[idx] = list[idx].copyWith(
+      upcomingWorkouts: upcoming,
+      clearCustomPlan: upcoming.isEmpty,
+      clearAssignedProgramId: upcoming.isEmpty,
+      assignedPlanIndex: upcoming.isEmpty ? -1 : list[idx].assignedPlanIndex,
+    );
     membersNotifier.value = list;
     await _persist();
   }
@@ -1120,6 +1233,24 @@ class CoachStudioService {
     await _persist();
   }
 
+  static int _findMatchingSessionIndex(
+    List<CoachSession> list,
+    CoachSession target,
+  ) {
+    final byId = list.indexWhere((s) => s.id == target.id);
+    if (byId != -1) return byId;
+    final tTitle = target.title.trim().toLowerCase();
+    final tDate = target.date.trim();
+    final tTime = target.time.trim().toLowerCase();
+    if (tTitle.isEmpty) return -1;
+    return list.indexWhere((s) {
+      if (s.status.toLowerCase() == 'cancelled') return false;
+      return s.title.trim().toLowerCase() == tTitle &&
+          s.date.trim() == tDate &&
+          s.time.trim().toLowerCase() == tTime;
+    });
+  }
+
   /// Add or update a session booked by a client
   static Future<void> addOrUpdateSession(
     CoachSession session, {
@@ -1130,9 +1261,19 @@ class CoachStudioService {
         ? session.copyWith(date: _dateToday())
         : session;
     final list = List<CoachSession>.from(sessionsNotifier.value);
-    final idx = list.indexWhere((s) => s.id == sessionWithDate.id);
+    final idx = _findMatchingSessionIndex(list, sessionWithDate);
     if (idx != -1) {
-      list[idx] = sessionWithDate;
+      final existing = list[idx];
+      final effectiveStatus =
+          existing.status == 'Completed' && sessionWithDate.status == 'Scheduled'
+              ? 'Completed'
+              : sessionWithDate.status;
+      // Preserve trainer-posted class_/pt_ prefix ID so class counts & details stay linked
+      final keepExistingId = existing.id.startsWith('class_') || existing.id.startsWith('pt_');
+      list[idx] = sessionWithDate.copyWith(
+        id: keepExistingId ? existing.id : sessionWithDate.id,
+        status: effectiveStatus,
+      );
     } else {
       list.insert(0, sessionWithDate);
     }
@@ -1150,12 +1291,22 @@ class CoachStudioService {
       final sessionWithDate = session.date.isEmpty
           ? session.copyWith(date: _dateToday())
           : session;
-      final idx = list.indexWhere((s) => s.id == sessionWithDate.id);
+      final idx = _findMatchingSessionIndex(list, sessionWithDate);
       if (idx != -1) {
-        if (list[idx].status != sessionWithDate.status ||
-            list[idx].time != sessionWithDate.time ||
-            list[idx].date != sessionWithDate.date) {
-          list[idx] = sessionWithDate;
+        final existing = list[idx];
+        final effectiveStatus =
+            existing.status == 'Completed' && sessionWithDate.status == 'Scheduled'
+                ? 'Completed'
+                : sessionWithDate.status;
+        final keepExistingId = existing.id.startsWith('class_') || existing.id.startsWith('pt_');
+        final merged = sessionWithDate.copyWith(
+          id: keepExistingId ? existing.id : sessionWithDate.id,
+          status: effectiveStatus,
+        );
+        if (existing.status != merged.status ||
+            existing.time != merged.time ||
+            existing.date != merged.date) {
+          list[idx] = merged;
           changed = true;
         }
       } else {

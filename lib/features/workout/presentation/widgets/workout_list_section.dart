@@ -15,6 +15,7 @@ class WorkoutListSection extends StatelessWidget {
   final VoidCallback? onStart;
   final VoidCallback? onLogProgress;
   final String? startButtonText;
+  final bool isCompletedToday;
 
   const WorkoutListSection({
     super.key,
@@ -25,6 +26,7 @@ class WorkoutListSection extends StatelessWidget {
     this.onStart,
     this.onLogProgress,
     this.startButtonText,
+    this.isCompletedToday = false,
   });
 
   @override
@@ -36,7 +38,38 @@ class WorkoutListSection extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Expanded(
-              child: Text(title.toUpperCase(), style: AppTypography.sectionLabel),
+              child: Row(
+                children: [
+                  Flexible(
+                    child: Text(title.toUpperCase(), style: AppTypography.sectionLabel),
+                  ),
+                  if (isCompletedToday) ...[
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFD1FAE5),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: const Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.check_circle_rounded, size: 12, color: Color(0xFF047857)),
+                          SizedBox(width: 3),
+                          Text(
+                            'Completed',
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xFF047857),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ],
+              ),
             ),
             if (exercises.isNotEmpty && (onStart != null || onLogProgress != null))
               Row(

@@ -1,13 +1,24 @@
 import 'dart:convert';
+import 'package:fitnessapp/core/sync/gym_sync_service.dart';
 import 'package:fitnessapp/features/inbody/models/inbody_record.dart';
+import 'package:fitnessapp/features/profile/services/user_profile_service.dart';
+import 'package:fitnessapp/features/trainer/models/coach_studio_models.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class InbodyService {
-  static final SupabaseClient _client = Supabase.instance.client;
+  static SupabaseClient? get _client {
+    try {
+      return Supabase.instance.client;
+    } catch (_) {
+      return null;
+    }
+  }
   static const String _storageKey = 'u45_latest_inbody_scan';
   static const String _historyKey = 'u45_inbody_history_scans';
+  static const String _memberGoalsKey = 'u45_member_physique_goals_v1';
+  static bool _syncRegistered = false;
 
   /// Reactive notifier holding the member's most recent InBody scan composition
   static final ValueNotifier<InBodyRecord> latestRecordNotifier =
@@ -17,12 +28,94 @@ class InbodyService {
   static final ValueNotifier<List<InBodyRecord>> scanHistoryNotifier =
       ValueNotifier<List<InBodyRecord>>([InBodyRecord.initial()]);
 
+  /// Per-member goal physique records (for trainer view of non-primary members)
+  static final ValueNotifier<Map<int, InBodyRecord>> memberGoalsNotifier =
+      ValueNotifier<Map<int, InBodyRecord>>({});
+
   static InBodyRecord get current => latestRecordNotifier.value;
+
+  static bool _isPrimaryClient(CoachMember member) {
+    if (member.id == 0) return true;
+    final profile = UserProfileService.currentProfile;
+    if (!profile.isTrainer && !profile.isAdmin) {
+      final pName = profile.fullName.trim().toLowerCase();
+      if (pName.isNotEmpty && member.name.trim().toLowerCase() == pName) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /// Returns the Goal Physique record for a given CoachMember
+  static InBodyRecord getGoalRecordForMember(CoachMember member) {
+    if (_isPrimaryClient(member)) {
+      return latestRecordNotifier.value;
+    }
+    final existing = memberGoalsNotifier.value[member.id];
+    if (existing != null) return existing;
+    final base = InBodyRecord.initial();
+    return base.copyWith(
+      bodyFatPercent: member.bodyFat > 0 ? member.bodyFat.toDouble() : base.bodyFatPercent,
+      muscleMass: member.muscleMass > 0 ? member.muscleMass.toDouble() : base.muscleMass,
+    );
+  }
 
   /// Initialize and load cached scan from local storage and cloud
   static Future<void> initialize() async {
+    if (!_syncRegistered) {
+      _syncRegistered = true;
+      GymSyncService.registerModule(
+        key: 'inbody_goals',
+        exporter: () => {
+          'latest': latestRecordNotifier.value.toJson(),
+          'memberGoals': memberGoalsNotifier.value.map(
+            (k, v) => MapEntry(k.toString(), v.toJson()),
+          ),
+        },
+        importer: (data) async {
+          if (data is Map) {
+            if (data['latest'] is Map) {
+              latestRecordNotifier.value = InBodyRecord.fromJson(
+                Map<String, dynamic>.from(data['latest'] as Map),
+              );
+              final prefs = await SharedPreferences.getInstance();
+              await prefs.setString(
+                _storageKey,
+                jsonEncode(latestRecordNotifier.value.toJson()),
+              );
+            }
+            if (data['memberGoals'] is Map) {
+              final map = <int, InBodyRecord>{};
+              (data['memberGoals'] as Map).forEach((k, v) {
+                final id = int.tryParse(k.toString());
+                if (id != null && v is Map) {
+                  map[id] = InBodyRecord.fromJson(Map<String, dynamic>.from(v));
+                }
+              });
+              memberGoalsNotifier.value = map;
+              final prefs = await SharedPreferences.getInstance();
+              await prefs.setString(
+                _memberGoalsKey,
+                jsonEncode(map.map((k, v) => MapEntry(k.toString(), v.toJson()))),
+              );
+            }
+          }
+        },
+      );
+      GymSyncService.registerHandler(reloadFromPrefs);
+    }
     await _loadFromLocal();
     fetchLatestInBody();
+  }
+
+  static Future<void> reloadFromPrefs() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.reload();
+      await _loadFromLocal();
+    } catch (e) {
+      debugPrint('InbodyService.reloadFromPrefs notice: $e');
+    }
   }
 
   /// Fast-load cached record from SharedPreferences & Auth metadata
@@ -46,13 +139,28 @@ class InbodyService {
           scanHistoryNotifier.value = historyList;
         }
       }
+
+      final cachedMemberGoals = prefs.getString(_memberGoalsKey);
+      if (cachedMemberGoals != null && cachedMemberGoals.isNotEmpty) {
+        final decoded = jsonDecode(cachedMemberGoals);
+        if (decoded is Map) {
+          final map = <int, InBodyRecord>{};
+          decoded.forEach((k, v) {
+            final id = int.tryParse(k.toString());
+            if (id != null && v is Map) {
+              map[id] = InBodyRecord.fromJson(Map<String, dynamic>.from(v));
+            }
+          });
+          memberGoalsNotifier.value = map;
+        }
+      }
     } catch (e) {
       debugPrint('InbodyService._loadFromLocal error: $e');
     }
 
     // Also check Supabase Auth metadata cache
     try {
-      final user = _client.auth.currentUser;
+      final user = _client?.auth.currentUser;
       if (user != null) {
         final metaScan = user.userMetadata?['latest_inbody'];
         if (metaScan != null) {
@@ -69,12 +177,13 @@ class InbodyService {
     await _loadFromLocal();
 
     try {
-      final user = _client.auth.currentUser;
-      if (user == null) {
+      final client = _client;
+      final user = client?.auth.currentUser;
+      if (user == null || client == null) {
         return latestRecordNotifier.value;
       }
 
-      final response = await _client
+      final response = await client
           .from('inbody_logs')
           .select()
           .eq('user_id', user.id)
@@ -161,12 +270,13 @@ class InbodyService {
   /// Non-blocking background sync for InBody scans with tight timeouts
   static Future<void> _syncScanToSupabase(InBodyRecord newRecord) async {
     try {
-      final user = _client.auth.currentUser;
-      if (user == null) return;
+      final client = _client;
+      final user = client?.auth.currentUser;
+      if (user == null || client == null) return;
 
       // 1. Auth metadata cache (3s timeout)
       try {
-        await _client.auth
+        await client.auth
             .updateUser(UserAttributes(data: {
               'latest_inbody': newRecord.toJson(),
             }))
@@ -189,7 +299,7 @@ class InbodyService {
           'created_at': DateTime.now().toUtc().toIso8601String(),
         };
 
-        await _client.from('inbody_logs').insert(payload).timeout(const Duration(seconds: 3));
+        await client.from('inbody_logs').insert(payload).timeout(const Duration(seconds: 3));
         debugPrint('InbodyService: Successfully saved InBody scan to Supabase inbody_logs');
       } catch (e) {
         debugPrint('InbodyService inbody_logs insert notice: $e');
@@ -245,17 +355,62 @@ class InbodyService {
       debugPrint('InbodyService._syncGoalsToSupabase background error: $e');
     });
 
+    await GymSyncService.broadcast('inbody_goals_updated');
+    return true;
+  }
+
+  /// Updates physique goals for a specific CoachMember (from Trainer view)
+  static Future<bool> updateMemberPhysiqueGoals({
+    required CoachMember member,
+    required double targetWeight,
+    required double targetBodyFat,
+    required double targetMuscle,
+    required int targetWeeks,
+  }) async {
+    if (_isPrimaryClient(member)) {
+      return updatePhysiqueGoals(
+        targetWeight: targetWeight,
+        targetBodyFat: targetBodyFat,
+        targetMuscle: targetMuscle,
+        targetWeeks: targetWeeks,
+      );
+    }
+
+    final current = getGoalRecordForMember(member);
+    final updated = current.copyWith(
+      targetWeight: targetWeight,
+      targetBodyFat: targetBodyFat,
+      targetMuscle: targetMuscle,
+      targetWeeks: targetWeeks,
+    );
+
+    final nextMap = Map<int, InBodyRecord>.from(memberGoalsNotifier.value);
+    nextMap[member.id] = updated;
+    memberGoalsNotifier.value = nextMap;
+
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(
+        _memberGoalsKey,
+        jsonEncode(nextMap.map((k, v) => MapEntry(k.toString(), v.toJson()))),
+      );
+    } catch (e) {
+      debugPrint('InbodyService.updateMemberPhysiqueGoals prefs error: $e');
+    }
+
+    await GymSyncService.broadcast('inbody_goals_updated');
     return true;
   }
 
   /// Non-blocking background sync for physique goals with tight timeouts
   static Future<void> _syncGoalsToSupabase(InBodyRecord updated) async {
     try {
-      final user = _client.auth.currentUser;
-      if (user == null) return;
+      final client = _client;
+      final user = client?.auth.currentUser;
+      if (user == null || client == null) return;
 
       try {
-        await _client.auth
+        await client.auth
             .updateUser(UserAttributes(data: {
               'latest_inbody': updated.toJson(),
             }))
@@ -263,7 +418,7 @@ class InbodyService {
       } catch (_) {}
 
       try {
-        await _client
+        await client
             .from('inbody_logs')
             .update({
               'target_weight': updated.targetWeight,

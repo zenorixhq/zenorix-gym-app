@@ -11,19 +11,25 @@ import 'package:flutter/material.dart';
 
 class CoachPostSessionDialog extends StatefulWidget {
   final String trainerName;
+  final bool isAdminMode;
 
   const CoachPostSessionDialog({
     super.key,
     this.trainerName = 'Georgia Miller',
+    this.isAdminMode = false,
   });
 
   static Future<GymClassItem?> show(
     BuildContext context, {
     String trainerName = 'Georgia Miller',
+    bool isAdminMode = false,
   }) {
     return showDialog<GymClassItem>(
       context: context,
-      builder: (_) => CoachPostSessionDialog(trainerName: trainerName),
+      builder: (_) => CoachPostSessionDialog(
+        trainerName: trainerName,
+        isAdminMode: isAdminMode,
+      ),
     );
   }
 
@@ -46,6 +52,22 @@ class _CoachPostSessionDialogState extends State<CoachPostSessionDialog> {
   bool _isPosting = false;
   static const String _groupSessionOption = 'Group session';
   String _selectedTarget = _groupSessionOption;
+  late String _selectedTrainerName;
+
+  bool get _isAdmin => widget.isAdminMode || AuthService.isAdmin;
+
+  List<String> get _trainerOptions {
+    final seen = <String>{};
+    final list = <String>[];
+    for (final t in gymTrainers) {
+      if (seen.add(t.name.toLowerCase())) list.add(t.name);
+    }
+    for (final s in AdminService.staffNotifier.value) {
+      final n = s.name.trim();
+      if (n.isNotEmpty && seen.add(n.toLowerCase())) list.add(n);
+    }
+    return list;
+  }
 
   final List<String> _categories = [
     'Strength',
@@ -90,12 +112,18 @@ class _CoachPostSessionDialogState extends State<CoachPostSessionDialog> {
     return [_groupSessionOption, ...clients];
   }
 
-  String get _trainerName =>
-      widget.trainerName.trim().isNotEmpty ? widget.trainerName.trim() : 'Georgia Miller';
+  String get _trainerName => _isAdmin
+      ? _selectedTrainerName
+      : (widget.trainerName.trim().isNotEmpty
+          ? widget.trainerName.trim()
+          : 'Georgia Miller');
 
   @override
   void initState() {
     super.initState();
+    _selectedTrainerName = widget.trainerName.trim().isNotEmpty
+        ? widget.trainerName.trim()
+        : 'Georgia Miller';
   }
 
   @override
@@ -189,7 +217,7 @@ class _CoachPostSessionDialogState extends State<CoachPostSessionDialog> {
 
     final time = _formatTimeLabel(_selectedTime);
     final dateIso = _formatDateIso(_selectedDate);
-    final isGroupSession = _selectedTarget == _groupSessionOption;
+    final isGroupSession = _isAdmin || _selectedTarget == _groupSessionOption;
     final description = _descController.text.trim().isEmpty
         ? 'High energy training session coached by $_trainerName.'
         : _descController.text.trim();
@@ -300,66 +328,166 @@ class _CoachPostSessionDialogState extends State<CoachPostSessionDialog> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // ── Client or Group session selector ──────────────────────────────
-                      const Text(
-                        'CLIENT OR GROUP SESSION',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                          color: Color(0xFF64748B),
-                          letterSpacing: 0.6,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFF8FAFC),
-                          borderRadius: BorderRadius.circular(AppRadii.md),
-                          border: Border.all(color: const Color(0xFFE2E8F0)),
-                        ),
-                        child: DropdownButtonHideUnderline(
-                          child: DropdownButton<String>(
-                            value: activeTarget,
-                            isExpanded: true,
-                            items: targetOptions.map((option) {
-                              final isGroup = option == _groupSessionOption;
-                              return DropdownMenuItem(
-                                value: option,
-                                child: Row(
-                                  children: [
-                                    Icon(
-                                      isGroup
-                                          ? Icons.groups_rounded
-                                          : Icons.person_rounded,
-                                      size: 15,
-                                      color: const Color(0xFF7C3AED),
-                                    ),
-                                    const SizedBox(width: 8),
-                                    Text(
-                                      option,
-                                      style: const TextStyle(
-                                        fontSize: 14,
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              );
-                            }).toList(),
-                            onChanged: (val) {
-                              if (val != null) {
-                                setState(() {
-                                  _selectedTarget = val;
-                                  if (val != _groupSessionOption) {
-                                    _selectedCategory = 'PT';
-                                  }
-                                });
-                              }
-                            },
+                      if (_isAdmin) ...[
+                        // ── Admin View: Group Session + Assign Trainer only ──────────
+                        const Text(
+                          'SESSION TYPE',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFF64748B),
+                            letterSpacing: 0.6,
                           ),
                         ),
-                      ),
+                        const SizedBox(height: 6),
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 12,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF5F3FF),
+                            borderRadius: BorderRadius.circular(AppRadii.md),
+                            border: Border.all(color: const Color(0xFFDDD6FE)),
+                          ),
+                          child: const Row(
+                            children: [
+                              Icon(
+                                Icons.groups_rounded,
+                                size: 16,
+                                color: Color(0xFF7C3AED),
+                              ),
+                              SizedBox(width: 8),
+                              Text(
+                                'Group session',
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w700,
+                                  color: Color(0xFF5B21B6),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        const Text(
+                          'ASSIGN TRAINER',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFF64748B),
+                            letterSpacing: 0.6,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF8FAFC),
+                            borderRadius: BorderRadius.circular(AppRadii.md),
+                            border: Border.all(color: const Color(0xFFE2E8F0)),
+                          ),
+                          child: DropdownButtonHideUnderline(
+                            child: DropdownButton<String>(
+                              value: _trainerOptions.contains(_selectedTrainerName)
+                                  ? _selectedTrainerName
+                                  : _trainerOptions.first,
+                              isExpanded: true,
+                              items: _trainerOptions
+                                  .map(
+                                    (tName) => DropdownMenuItem(
+                                      value: tName,
+                                      child: Row(
+                                        children: [
+                                          const Icon(
+                                            Icons.sports_gymnastics_rounded,
+                                            size: 15,
+                                            color: Color(0xFF7C3AED),
+                                          ),
+                                          const SizedBox(width: 8),
+                                          Text(
+                                            tName,
+                                            style: const TextStyle(
+                                              fontSize: 14,
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  )
+                                  .toList(),
+                              onChanged: (val) {
+                                if (val != null) {
+                                  setState(() => _selectedTrainerName = val);
+                                }
+                              },
+                            ),
+                          ),
+                        ),
+                      ] else ...[
+                        // ── Trainer View: Client or Group session selector ───────────
+                        const Text(
+                          'CLIENT OR GROUP SESSION',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFF64748B),
+                            letterSpacing: 0.6,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF8FAFC),
+                            borderRadius: BorderRadius.circular(AppRadii.md),
+                            border: Border.all(color: const Color(0xFFE2E8F0)),
+                          ),
+                          child: DropdownButtonHideUnderline(
+                            child: DropdownButton<String>(
+                              value: activeTarget,
+                              isExpanded: true,
+                              items: targetOptions.map((option) {
+                                final isGroup = option == _groupSessionOption;
+                                return DropdownMenuItem(
+                                  value: option,
+                                  child: Row(
+                                    children: [
+                                      Icon(
+                                        isGroup
+                                            ? Icons.groups_rounded
+                                            : Icons.person_rounded,
+                                        size: 15,
+                                        color: const Color(0xFF7C3AED),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Text(
+                                        option,
+                                        style: const TextStyle(
+                                          fontSize: 14,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                );
+                              }).toList(),
+                              onChanged: (val) {
+                                if (val != null) {
+                                  setState(() {
+                                    _selectedTarget = val;
+                                    if (val != _groupSessionOption) {
+                                      _selectedCategory = 'PT';
+                                    }
+                                  });
+                                }
+                              },
+                            ),
+                          ),
+                        ),
+                      ],
                       const SizedBox(height: 14),
 
                       // Session Title
@@ -645,54 +773,56 @@ class _CoachPostSessionDialogState extends State<CoachPostSessionDialog> {
                               ],
                             ),
                           ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                  children: [
-                                    const Flexible(
-                                      child: Text(
-                                        'MAX CAPACITY',
-                                        overflow: TextOverflow.ellipsis,
-                                        style: TextStyle(
-                                          fontSize: 11,
-                                          fontWeight: FontWeight.w700,
-                                          color: Color(0xFF64748B),
-                                          letterSpacing: 0.6,
+                          if (_isAdmin || activeTarget == _groupSessionOption) ...[
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      const Flexible(
+                                        child: Text(
+                                          'MAX CAPACITY',
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.w700,
+                                            color: Color(0xFF64748B),
+                                            letterSpacing: 0.6,
+                                          ),
                                         ),
                                       ),
-                                    ),
-                                    const SizedBox(width: 4),
-                                    Text(
-                                      '$_maxCapacity spots',
-                                      style: const TextStyle(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w700,
-                                        color: Color(0xFF7C3AED),
+                                      const SizedBox(width: 4),
+                                      Text(
+                                        '$_maxCapacity spots',
+                                        style: const TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w700,
+                                          color: Color(0xFF7C3AED),
+                                        ),
                                       ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 6),
+                                  SliderTheme(
+                                    data: SliderTheme.of(context).copyWith(
+                                      activeTrackColor: const Color(0xFF7C3AED),
+                                      thumbColor: const Color(0xFF7C3AED),
                                     ),
-                                  ],
-                                ),
-                                const SizedBox(height: 6),
-                                SliderTheme(
-                                  data: SliderTheme.of(context).copyWith(
-                                    activeTrackColor: const Color(0xFF7C3AED),
-                                    thumbColor: const Color(0xFF7C3AED),
+                                    child: Slider(
+                                      value: _maxCapacity.toDouble(),
+                                      min: 2,
+                                      max: 30,
+                                      divisions: 28,
+                                      onChanged: (v) => setState(() => _maxCapacity = v.round()),
+                                    ),
                                   ),
-                                  child: Slider(
-                                    value: _maxCapacity.toDouble(),
-                                    min: 2,
-                                    max: 30,
-                                    divisions: 28,
-                                    onChanged: (v) => setState(() => _maxCapacity = v.round()),
-                                  ),
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
-                          ),
+                          ],
                         ],
                       ),
                       const SizedBox(height: 14),

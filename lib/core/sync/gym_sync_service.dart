@@ -214,6 +214,21 @@ class GymSyncService {
     await _broadcastFullCloudState(reason: reason);
   }
 
+  static const Map<String, List<String>> _targetedReasonModules = {
+    'coach_studio_state_updated': ['coach_studio'],
+    'upcoming_workout_added': ['coach_studio'],
+    'client_booking_created': ['bookings', 'coach_studio'],
+    'client_booking_cancelled': ['bookings', 'coach_studio'],
+    'session_completed': ['bookings', 'coach_studio'],
+    'gym_class_posted': ['gym_classes', 'coach_studio', 'bookings'],
+    'community_post_created': ['community'],
+    'community_like_toggled': ['community'],
+    'community_comment_added': ['community'],
+    'trainer_chat_message': ['trainer_chat'],
+    'inbody_goals_updated': ['inbody_goals'],
+    'profile_avatars_updated': ['profile_avatars'],
+  };
+
   static Future<void> _broadcastFullCloudState({required String reason}) async {
     if (_cloudChannel == null) return;
     if (!_isCloudSubscribed) {
@@ -222,8 +237,34 @@ class GymSyncService {
       return;
     }
     try {
+      final targetKeys = _targetedReasonModules[reason];
+      if (targetKeys == null) {
+        // Send each module individually on catchup/full sync so no single
+        // WebSocket frame exceeds Supabase Realtime's broadcast size limit.
+        for (final entry in _stateExporters.entries) {
+          try {
+            final moduleData = entry.value();
+            if (moduleData.isEmpty) continue;
+            await _cloudChannel!.sendBroadcastMessage(
+              event: _cloudEventName,
+              payload: {
+                'type': 'sync_update',
+                'sender_id': _deviceId,
+                'reason': '${reason}_${entry.key}',
+                'timestamp': _localSyncTimestamp,
+                'modules': {entry.key: moduleData},
+              },
+            );
+          } catch (e) {
+            debugPrint('GymSyncService: Error broadcasting module ${entry.key}: $e');
+          }
+        }
+        return;
+      }
+
       final exportedModules = <String, dynamic>{};
       for (final entry in _stateExporters.entries) {
+        if (!targetKeys.contains(entry.key)) continue;
         try {
           exportedModules[entry.key] = entry.value();
         } catch (e) {

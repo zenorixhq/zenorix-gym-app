@@ -1,7 +1,9 @@
 import 'package:fitnessapp/app/routes.dart';
 import 'package:fitnessapp/app/theme/app_radii.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
+import 'package:fitnessapp/features/inbody/presentation/widgets/goal_physique_section.dart';
 import 'package:fitnessapp/features/nutrition/services/nutrition_service.dart';
+import 'package:fitnessapp/features/profile/services/user_profile_service.dart';
 import 'package:fitnessapp/features/trainer/data/gym_classes_data.dart';
 import 'package:fitnessapp/features/trainer/models/coach_studio_models.dart';
 import 'package:fitnessapp/features/trainer/presentation/widgets/coach_add_upcoming_dialog.dart';
@@ -200,10 +202,17 @@ class _CoachMemberProfileViewState extends State<CoachMemberProfileView> {
                       width: double.infinity,
                       child: OutlinedButton.icon(
                         onPressed: () {
+                          final myName = UserProfileService.currentProfile.fullName.trim().toLowerCase();
+                          final activeTrainer = gymTrainers.firstWhere(
+                            (t) => myName.isNotEmpty &&
+                                (t.name.toLowerCase() == myName ||
+                                    myName.contains(t.shortName.toLowerCase())),
+                            orElse: () => gymTrainers.first,
+                          );
                           context.push(
                             AppRoutes.trainerChat,
                             extra: {
-                              'trainer': gymTrainers.first,
+                              'trainer': activeTrainer,
                               'clientName': member.name,
                             },
                           );
@@ -355,6 +364,11 @@ class _CoachMemberProfileViewState extends State<CoachMemberProfileView> {
                   ],
                 ),
               ),
+
+              const SizedBox(height: 20),
+
+              // Goal Physique (synced with client's InBody Goal Physique)
+              GoalPhysiqueSection(targetMember: member),
 
               const SizedBox(height: 20),
 

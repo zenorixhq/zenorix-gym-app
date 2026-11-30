@@ -4,6 +4,7 @@ import 'package:fitnessapp/core/sync/gym_sync_service.dart';
 import 'package:fitnessapp/features/admin/models/admin_models.dart';
 import 'package:fitnessapp/features/community/services/community_service.dart';
 import 'package:fitnessapp/features/membership/services/membership_service.dart';
+import 'package:fitnessapp/features/profile/services/profile_image_service.dart';
 import 'package:fitnessapp/features/trainer/data/gym_classes_data.dart';
 import 'package:fitnessapp/features/trainer/models/coach_studio_models.dart';
 import 'package:fitnessapp/features/trainer/services/coach_studio_service.dart';
@@ -712,6 +713,7 @@ class AdminService {
       postType: 'general',
       authorNameOverride: 'Unit 45 Admin',
       authorBadgeOverride: 'Club Owner · Admin',
+      authorAvatarOverride: ProfileImageService.avatarNotifier.value,
     );
   }
 

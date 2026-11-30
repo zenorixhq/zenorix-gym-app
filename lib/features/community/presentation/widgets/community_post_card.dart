@@ -5,6 +5,7 @@ import 'package:fitnessapp/features/community/models/community_post_model.dart';
 import 'package:fitnessapp/features/community/presentation/widgets/post_comments_modal.dart';
 import 'package:fitnessapp/features/community/services/community_service.dart';
 import 'package:fitnessapp/features/profile/services/profile_image_service.dart';
+import 'package:fitnessapp/features/profile/services/user_profile_service.dart';
 import 'package:flutter/material.dart';
 
 class CommunityPostCard extends StatelessWidget {
@@ -59,26 +60,55 @@ class CommunityPostCard extends StatelessWidget {
               children: [
                 ClipRRect(
                   borderRadius: BorderRadius.circular(AppRadii.full),
-                  child: ProfileImageService.buildAvatarWidget(
-                    post.authorAvatar,
-                    size: 44,
-                    fallback: Container(
-                      width: 44,
-                      height: 44,
-                      color: const Color(0xFF7C3AED),
-                      child: Center(
-                        child: Text(
-                          post.authorName.isNotEmpty
-                              ? post.authorName[0].toUpperCase()
-                              : 'U',
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.bold,
+                  child: (UserProfileService.currentProfile.isAdmin &&
+                          (post.authorName == 'Unit 45 Admin' ||
+                              post.authorBadge.contains('Admin')))
+                      ? ValueListenableBuilder<String>(
+                          valueListenable: ProfileImageService.avatarNotifier,
+                          builder: (_, activeAvatar, _) =>
+                              ProfileImageService.buildAvatarWidget(
+                            activeAvatar.isNotEmpty
+                                ? activeAvatar
+                                : post.authorAvatar,
+                            size: 44,
+                            fallback: Container(
+                              width: 44,
+                              height: 44,
+                              color: const Color(0xFF7C3AED),
+                              child: Center(
+                                child: Text(
+                                  post.authorName.isNotEmpty
+                                      ? post.authorName[0].toUpperCase()
+                                      : 'U',
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        )
+                      : ProfileImageService.buildAvatarWidget(
+                          post.authorAvatar,
+                          size: 44,
+                          fallback: Container(
+                            width: 44,
+                            height: 44,
+                            color: const Color(0xFF7C3AED),
+                            child: Center(
+                              child: Text(
+                                post.authorName.isNotEmpty
+                                    ? post.authorName[0].toUpperCase()
+                                    : 'U',
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
                           ),
                         ),
-                      ),
-                    ),
-                  ),
                 ),
                 const SizedBox(width: AppSpacing.md),
                 Expanded(

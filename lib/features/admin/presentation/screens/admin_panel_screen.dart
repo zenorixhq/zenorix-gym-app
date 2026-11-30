@@ -30,6 +30,7 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
   late int _currentTab;
   String _memberFilter = 'All';
   String? _manageSection;
+  bool _isInSubPage = false;
   bool _isLoading = true;
 
   @override
@@ -37,6 +38,7 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
     super.initState();
     _currentTab = widget.initialTab;
     _manageSection = widget.initialManageSection;
+    _isInSubPage = _currentTab == 3 && _manageSection != null;
     _initializeAdminData();
   }
 
@@ -67,6 +69,7 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
       _currentTab = tabIndex;
       if (memberFilter != null) _memberFilter = memberFilter;
       _manageSection = manageSection;
+      _isInSubPage = tabIndex == 3 && manageSection != null;
     });
   }
 
@@ -110,22 +113,24 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
                               child: CommunityFloatingButton(),
                             ),
                           ),
-                        Positioned(
-                          left: AppSpacing.xl,
-                          right: AppSpacing.xl,
-                          bottom: 0,
-                          child: AdminFloatingDock(
-                            currentTab: _currentTab,
-                            onSelectTab: (idx) {
-                              setState(() {
-                                _currentTab = idx;
-                                if (idx == 3) {
-                                  _manageSection = null;
-                                }
-                              });
-                            },
+                        if (!_isInSubPage)
+                          Positioned(
+                            left: AppSpacing.xl,
+                            right: AppSpacing.xl,
+                            bottom: 0,
+                            child: AdminFloatingDock(
+                              currentTab: _currentTab,
+                              onSelectTab: (idx) {
+                                setState(() {
+                                  _currentTab = idx;
+                                  _isInSubPage = false;
+                                  if (idx == 3) {
+                                    _manageSection = null;
+                                  }
+                                });
+                              },
+                            ),
                           ),
-                        ),
                       ],
                     ),
                   ),
@@ -140,13 +145,25 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
       case 0:
         return AdminHomeTab(onNavigate: _navigateToTab);
       case 1:
-        return AdminMembersTab(initialFilter: _memberFilter);
+        return AdminMembersTab(
+          initialFilter: _memberFilter,
+          onSubPageChanged: (inSub) {
+            if (_isInSubPage != inSub) {
+              setState(() => _isInSubPage = inSub);
+            }
+          },
+        );
       case 2:
         return const AdminFinanceTab();
       case 3:
         return AdminManageTab(
           initialSection: _manageSection,
           onBackToHome: () => _navigateToTab(0),
+          onSubPageChanged: (inSub) {
+            if (_isInSubPage != inSub) {
+              setState(() => _isInSubPage = inSub);
+            }
+          },
         );
       default:
         return AdminHomeTab(onNavigate: _navigateToTab);

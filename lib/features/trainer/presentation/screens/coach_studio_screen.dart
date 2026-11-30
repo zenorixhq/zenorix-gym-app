@@ -76,7 +76,7 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
     try {
       await Future.wait([
         CoachStudioService.initialize(),
-        CommunityService.initialize(),
+        CommunityService.refresh(),
         GymClassesService.initialize(),
         NutritionService.fetchTodayMealLogs(),
       ]).timeout(const Duration(seconds: 3));
@@ -2034,10 +2034,17 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
                       ),
                       tooltip: 'Message ${m.name}',
                       onPressed: () {
+                        final myName = UserProfileService.currentProfile.fullName.trim().toLowerCase();
+                        final activeTrainer = gymTrainers.firstWhere(
+                          (t) => myName.isNotEmpty &&
+                              (t.name.toLowerCase() == myName ||
+                                  myName.contains(t.shortName.toLowerCase())),
+                          orElse: () => gymTrainers.first,
+                        );
                         context.push(
                           AppRoutes.trainerChat,
                           extra: {
-                            'trainer': gymTrainers.first,
+                            'trainer': activeTrainer,
                             'clientName': m.name,
                           },
                         );

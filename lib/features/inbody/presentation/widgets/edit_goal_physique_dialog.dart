@@ -4,18 +4,21 @@ import 'package:fitnessapp/app/theme/app_radii.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
 import 'package:fitnessapp/features/badges/services/achievement_notification_service.dart';
 import 'package:fitnessapp/features/inbody/services/inbody_service.dart';
+import 'package:fitnessapp/features/trainer/models/coach_studio_models.dart';
 import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
 
 class EditGoalPhysiqueDialog extends StatefulWidget {
-  const EditGoalPhysiqueDialog({super.key});
+  final CoachMember? targetMember;
 
-  static Future<void> show(BuildContext context) {
+  const EditGoalPhysiqueDialog({super.key, this.targetMember});
+
+  static Future<void> show(BuildContext context, {CoachMember? targetMember}) {
     return showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => const EditGoalPhysiqueDialog(),
+      builder: (_) => EditGoalPhysiqueDialog(targetMember: targetMember),
     );
   }
 
@@ -38,7 +41,9 @@ class _EditGoalPhysiqueDialogState extends State<EditGoalPhysiqueDialog> {
   @override
   void initState() {
     super.initState();
-    final cur = InbodyService.current;
+    final cur = widget.targetMember != null
+        ? InbodyService.getGoalRecordForMember(widget.targetMember!)
+        : InbodyService.current;
     _targetWeightController =
         TextEditingController(text: cur.targetWeight.toStringAsFixed(1));
     _targetBodyFatController =
@@ -64,6 +69,30 @@ class _EditGoalPhysiqueDialogState extends State<EditGoalPhysiqueDialog> {
     final weight = double.tryParse(_targetWeightController.text) ?? 75.0;
     final fat = double.tryParse(_targetBodyFatController.text) ?? 18.0;
     final muscle = double.tryParse(_targetMuscleController.text) ?? 38.5;
+
+    if (widget.targetMember != null) {
+      await InbodyService.updateMemberPhysiqueGoals(
+        member: widget.targetMember!,
+        targetWeight: weight,
+        targetBodyFat: fat,
+        targetMuscle: muscle,
+        targetWeeks: _selectedWeeks,
+      );
+      if (!mounted) return;
+      setState(() => _isLoading = false);
+      Navigator.of(context).pop();
+      final messenger = ScaffoldMessenger.maybeOf(
+        AppRoutes.rootNavigatorKey.currentContext ?? context,
+      );
+      messenger?.showSnackBar(
+        SnackBar(
+          content: Text('Updated goal physique for ${widget.targetMember!.name}'),
+          backgroundColor: const Color(0xFF10B981),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return;
+    }
 
     await InbodyService.updatePhysiqueGoals(
       targetWeight: weight,

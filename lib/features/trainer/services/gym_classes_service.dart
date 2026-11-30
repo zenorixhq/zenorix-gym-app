@@ -1,7 +1,9 @@
 import 'dart:convert';
 import 'package:fitnessapp/core/sync/gym_sync_service.dart';
 import 'package:fitnessapp/features/trainer/data/gym_classes_data.dart';
+import 'package:fitnessapp/features/trainer/models/booking_model.dart';
 import 'package:fitnessapp/features/trainer/models/coach_studio_models.dart';
+import 'package:fitnessapp/features/trainer/services/booking_service.dart';
 import 'package:fitnessapp/features/trainer/services/coach_studio_service.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -241,11 +243,13 @@ class GymClassesService {
         final matchedIdx = members.indexWhere(
           (m) => m.name.trim().toLowerCase() == clientName.toLowerCase(),
         );
+        final resolvedMemberId = matchedIdx >= 0 ? members[matchedIdx].id : 0;
+        final ptId = 'pt_${newClass.id}';
         await CoachStudioService.addOrUpdateSession(
           CoachSession(
-            id: 'pt_${newClass.id}',
+            id: ptId,
             time: newClass.time,
-            memberIndex: matchedIdx >= 0 ? members[matchedIdx].id : 0,
+            memberIndex: resolvedMemberId,
             type: '1-on-1 PT',
             duration: '${newClass.durationMinutes} min',
             status: 'Scheduled',
@@ -255,6 +259,24 @@ class GymClassesService {
             instructor: newClass.instructor,
           ),
           broadcast: false,
+        );
+
+        // Sync 1-on-1 PT session into client's BookingService so it appears in
+        // client's Home Upcoming Sessions & Schedule -> My Bookings
+        final parsedDate = DateTime.tryParse(sessionDate) ?? now;
+        await BookingService.createBooking(
+          BookingModel(
+            id: ptId,
+            userId: 'client_me',
+            bookingType: 'pt',
+            title: newClass.title,
+            instructor: newClass.instructor,
+            bookingDate: parsedDate,
+            timeSlot: newClass.time,
+            durationMinutes: newClass.durationMinutes,
+            location: 'Unit 45 Gym',
+            status: 'confirmed',
+          ),
         );
       }
 

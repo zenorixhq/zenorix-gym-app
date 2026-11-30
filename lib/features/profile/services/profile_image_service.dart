@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
+import 'package:fitnessapp/core/sync/gym_sync_service.dart';
 import 'package:fitnessapp/features/admin/services/admin_service.dart';
 import 'package:fitnessapp/features/profile/services/user_profile_service.dart';
 import 'package:flutter/material.dart';
@@ -118,9 +119,55 @@ class ProfileImageService {
 
   static final ImagePicker _picker = ImagePicker();
   static StreamSubscription<AuthState>? _authSubscription;
+  static bool _syncRegistered = false;
+
+  static Map<String, dynamic> exportAvatarsMap() {
+    final map = <String, dynamic>{};
+    final cAv = avatarNotifier.value;
+    if (cAv.isNotEmpty && cAv != defaultAvatar && cAv.length <= 28000) {
+      map['clientAvatar'] = cAv;
+    }
+    final tAv = coachAvatarNotifier.value;
+    if (tAv.isNotEmpty && tAv != defaultCoachAvatar && tAv.length <= 28000) {
+      map['coachAvatar'] = tAv;
+    }
+    return map;
+  }
+
+  static Future<void> importAvatarsMap(dynamic data) async {
+    if (data is! Map) return;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final incomingClient = data['clientAvatar'] as String?;
+      if (incomingClient != null &&
+          incomingClient.isNotEmpty &&
+          incomingClient != defaultCoachAvatar &&
+          incomingClient != coachAvatarNotifier.value) {
+        avatarNotifier.value = incomingClient;
+        await prefs.setString(_avatarStorageKey, incomingClient);
+      }
+      final incomingCoach = data['coachAvatar'] as String?;
+      if (incomingCoach != null &&
+          incomingCoach.isNotEmpty &&
+          incomingCoach != defaultAvatar) {
+        coachAvatarNotifier.value = incomingCoach;
+        await prefs.setString(_coachAvatarStorageKey, incomingCoach);
+      }
+    } catch (e) {
+      debugPrint('ProfileImageService.importAvatarsMap error: $e');
+    }
+  }
 
   /// Initialize and load saved avatar & KYC data, and attach auth listener
   static Future<void> initialize() async {
+    if (!_syncRegistered) {
+      _syncRegistered = true;
+      GymSyncService.registerModule(
+        key: 'profile_avatars',
+        exporter: exportAvatarsMap,
+        importer: importAvatarsMap,
+      );
+    }
     try {
       await syncForCurrentUser();
 
@@ -150,15 +197,18 @@ class ProfileImageService {
               .toLowerCase();
       final isTrainerUser = _isTrainerAccount(activeUser);
 
-      // 1. Check user-scoped & email-scoped local storage first
+      // 1. Check user-scoped & email-scoped local storage first (only for non-trainer accounts
+      // so trainer email/user keys never collide with client avatar or trigger coach reset)
       String? savedAvatar;
-      if (activeEmail.isNotEmpty) {
-        savedAvatar = prefs.getString(_emailAvatarKey(activeEmail));
+      if (!isTrainerUser) {
+        if (activeEmail.isNotEmpty) {
+          savedAvatar = prefs.getString(_emailAvatarKey(activeEmail));
+        }
+        if ((savedAvatar == null || savedAvatar.isEmpty) && userId != null) {
+          savedAvatar = prefs.getString(_userAvatarKey(userId));
+        }
       }
-      if ((savedAvatar == null || savedAvatar.isEmpty) && userId != null) {
-        savedAvatar = prefs.getString(_userAvatarKey(userId));
-      }
-      // Fallback to legacy global key if user-specific key not yet set
+      // Fallback to legacy global client key
       savedAvatar ??= prefs.getString(_avatarStorageKey);
 
       final hasLocalCroppedAvatar =
@@ -260,8 +310,17 @@ class ProfileImageService {
           avatarNotifier.value = defaultAvatar;
         }
       } else {
-        // When trainer is logged in, preserve client avatar as clean default
-        avatarNotifier.value = defaultAvatar;
+        // When trainer is logged in, load the client's saved avatar (never coach photo)
+        final clientSaved = prefs.getString(_avatarStorageKey);
+        if (clientSaved != null &&
+            clientSaved.trim().isNotEmpty &&
+            clientSaved != defaultCoachAvatar &&
+            clientSaved != savedCoachAvatar &&
+            !clientSaved.contains('photo-1594381898411-846e7d193883')) {
+          avatarNotifier.value = clientSaved.trim();
+        } else {
+          avatarNotifier.value = defaultAvatar;
+        }
       }
     } catch (e) {
       debugPrint('ProfileImageService.syncForCurrentUser error: $e');
@@ -308,6 +367,7 @@ class ProfileImageService {
     } catch (e) {
       debugPrint('ProfileImageService.setAvatar error: $e');
     }
+    await GymSyncService.broadcast('profile_avatars_updated');
   }
 
   /// Update coach avatar URL or base64 data
@@ -341,6 +401,7 @@ class ProfileImageService {
     } catch (e) {
       debugPrint('ProfileImageService.setCoachAvatar error: $e');
     }
+    await GymSyncService.broadcast('profile_avatars_updated');
   }
 
   /// Universal avatar builder supporting base64 data URLs, network URLs, and fallbacks

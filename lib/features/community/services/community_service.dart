@@ -69,7 +69,14 @@ class CommunityService {
   /// Export snapshot for cross-device / cross-tab realtime sync
   static Map<String, dynamic> exportStateMap() {
     return {
-      'posts': postsNotifier.value.map((p) => p.toJson()).toList(),
+      'posts': postsNotifier.value.map((p) {
+        final json = p.toJson();
+        final av = json['author_avatar'] as String?;
+        if (av != null && av.startsWith('data:image') && av.length > 20000) {
+          json['author_avatar'] = ProfileImageService.defaultAvatar;
+        }
+        return json;
+      }).toList(),
       'challenges': challengesNotifier.value.map((c) => c.toJson()).toList(),
     };
   }

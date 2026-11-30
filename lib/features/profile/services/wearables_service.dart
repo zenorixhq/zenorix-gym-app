@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'dart:io' show Platform;
 import 'package:fitnessapp/features/workout/services/workout_service.dart';
 import 'package:flutter/foundation.dart';
+import 'package:health/health.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -31,6 +33,35 @@ class WearablesService {
       ValueNotifier<int>(0);
   static final ValueNotifier<bool> isSyncingNotifier =
       ValueNotifier<bool>(false);
+  static final ValueNotifier<bool> autoSyncEnabledNotifier =
+      ValueNotifier<bool>(true);
+
+  static final Health _health = Health();
+  static bool _healthConfigured = false;
+  static Timer? _realtimeTimer;
+
+  static bool get isHealthConnectSupported =>
+      !kIsWeb && (Platform.isAndroid || Platform.isIOS);
+
+  static const List<HealthDataType> _healthTypes = [
+    HealthDataType.STEPS,
+    HealthDataType.ACTIVE_ENERGY_BURNED,
+    HealthDataType.HEART_RATE,
+    HealthDataType.WORKOUT,
+  ];
+
+  static const List<HealthDataAccess> _healthPermissions = [
+    HealthDataAccess.READ,
+    HealthDataAccess.READ,
+    HealthDataAccess.READ,
+    HealthDataAccess.READ_WRITE,
+  ];
+
+  static Future<void> _ensureHealthConfigured() async {
+    if (_healthConfigured) return;
+    await _health.configure();
+    _healthConfigured = true;
+  }
 
   static bool get hasAnyConnectedDevice =>
       isGoogleFitConnectedNotifier.value ||
@@ -74,6 +105,11 @@ class WearablesService {
       syncedActiveCaloriesNotifier.value = savedCal ?? 0;
 
       currentHeartRateNotifier.value = 0;
+
+      if (isGoogleFitConnectedNotifier.value && isHealthConnectSupported) {
+        startRealtimeSync();
+        unawaited(syncNow());
+      }
     } catch (e) {
       debugPrint('WearablesService.initialize error: $e');
     }
@@ -135,10 +171,27 @@ class WearablesService {
     await _persistState();
   }
 
-  /// Connect Google Fit
+  /// Connect Google Fit (Health Connect on Android / Apple Health on iOS)
   static Future<bool> connectGoogleFit({int? initialSteps, int? initialCal}) async {
     isSyncingNotifier.value = true;
     try {
+      if (isHealthConnectSupported) {
+        await _ensureHealthConfigured();
+        final granted = await _health.requestAuthorization(
+          _healthTypes,
+          permissions: _healthPermissions,
+        );
+        if (!granted) {
+          return false;
+        }
+        isGoogleFitConnectedNotifier.value = true;
+        await _fetchFromHealthConnect();
+        lastSyncedAtNotifier.value = DateTime.now();
+        await _persistState();
+        startRealtimeSync();
+        return true;
+      }
+
       await Future.delayed(const Duration(milliseconds: 600));
 
       isGoogleFitConnectedNotifier.value = true;
@@ -167,6 +220,7 @@ class WearablesService {
   /// Disconnect Google Fit
   static Future<void> disconnectGoogleFit() async {
     isGoogleFitConnectedNotifier.value = false;
+    stopRealtimeSync();
     if (!hasAnyConnectedDevice) {
       syncedStepsNotifier.value = 0;
       syncedActiveCaloriesNotifier.value = 0;
@@ -224,6 +278,7 @@ class WearablesService {
 
   /// Disconnect all devices and reset data
   static Future<void> disconnectAll() async {
+    stopRealtimeSync();
     isGoogleFitConnectedNotifier.value = false;
     isWearOSConnectedNotifier.value = false;
     isSamsungHealthConnectedNotifier.value = false;
@@ -234,12 +289,74 @@ class WearablesService {
     await _persistState();
   }
 
-  /// Manual "Sync Now" trigger
+  /// Starts periodic 60-second foreground sync when Google Fit / Health Connect is active
+  static void startRealtimeSync() {
+    if (!isHealthConnectSupported || !autoSyncEnabledNotifier.value) return;
+    _realtimeTimer?.cancel();
+    _realtimeTimer = Timer.periodic(const Duration(seconds: 60), (_) {
+      if (isGoogleFitConnectedNotifier.value && !isSyncingNotifier.value) {
+        syncNow();
+      }
+    });
+  }
+
+  static void stopRealtimeSync() {
+    _realtimeTimer?.cancel();
+    _realtimeTimer = null;
+  }
+
+  static Future<void> _fetchFromHealthConnect() async {
+    await _ensureHealthConfigured();
+    final now = DateTime.now();
+    final midnight = DateTime(now.year, now.month, now.day);
+
+    final steps = await _health.getTotalStepsInInterval(midnight, now);
+    syncedStepsNotifier.value = steps.clamp(0, 100000);
+
+    final energyPoints = await _health.getHealthDataFromTypes(
+      startTime: midnight,
+      endTime: now,
+      types: [HealthDataType.ACTIVE_ENERGY_BURNED],
+    );
+    double totalCal = 0;
+    for (final p in _health.removeDuplicates(energyPoints)) {
+      if (p.value is NumericHealthValue) {
+        totalCal += (p.value as NumericHealthValue).numericValue.toDouble();
+      }
+    }
+    final roundedCal = totalCal.round().clamp(0, 10000);
+    final diff = roundedCal - syncedActiveCaloriesNotifier.value;
+    syncedActiveCaloriesNotifier.value = roundedCal;
+    if (diff != 0) {
+      WorkoutService.todayCaloriesBurnedNotifier.value =
+          (WorkoutService.todayCaloriesBurnedNotifier.value + diff)
+              .clamp(0, 10000);
+    }
+
+    final hrPoints = await _health.getHealthDataFromTypes(
+      startTime: now.subtract(const Duration(hours: 6)),
+      endTime: now,
+      types: [HealthDataType.HEART_RATE],
+    );
+    if (hrPoints.isNotEmpty) {
+      hrPoints.sort((a, b) => b.dateTo.compareTo(a.dateTo));
+      final latest = hrPoints.first.value;
+      if (latest is NumericHealthValue) {
+        currentHeartRateNotifier.value = latest.numericValue.round();
+      }
+    }
+  }
+
+  /// Sync now (queries Health Connect on Android/iOS, or refreshes timestamp on Web)
   static Future<void> syncNow() async {
-    if (!hasAnyConnectedDevice) return;
+    if (!hasAnyConnectedDevice || isSyncingNotifier.value) return;
     isSyncingNotifier.value = true;
     try {
-      await Future.delayed(const Duration(milliseconds: 800));
+      if (isGoogleFitConnectedNotifier.value && isHealthConnectSupported) {
+        await _fetchFromHealthConnect();
+      } else {
+        await Future.delayed(const Duration(milliseconds: 500));
+      }
       lastSyncedAtNotifier.value = DateTime.now();
       await _persistState();
     } catch (e) {
@@ -257,6 +374,18 @@ class WearablesService {
   }) async {
     if (!hasAnyConnectedDevice) return;
     try {
+      if (isGoogleFitConnectedNotifier.value && isHealthConnectSupported) {
+        await _ensureHealthConfigured();
+        final end = DateTime.now();
+        final start = end.subtract(Duration(minutes: durationMinutes.clamp(1, 300)));
+        await _health.writeWorkoutData(
+          activityType: HealthWorkoutActivityType.STRENGTH_TRAINING,
+          start: start,
+          end: end,
+          totalEnergyBurned: calories,
+          title: title,
+        );
+      }
       debugPrint(
         'WearablesService: Logged completed workout "$title" ($calories kcal, $durationMinutes min) with Google Fit / Health Connect telemetry',
       );

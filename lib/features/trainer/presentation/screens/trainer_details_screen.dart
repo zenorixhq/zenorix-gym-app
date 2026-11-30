@@ -123,7 +123,7 @@ class _TrainerDetailsScreenState extends State<TrainerDetailsScreen> {
   }
 
   bool _isBooked(GymClassItem item, DateTime date) {
-    final active = BookingService.activeBookings;
+    final active = BookingService.filterMyBookings(BookingService.myBookingsNotifier.value);
     return active.any((b) =>
         b.title.trim().toLowerCase() == item.title.trim().toLowerCase() &&
         b.bookingDate.year == date.year &&
@@ -132,7 +132,7 @@ class _TrainerDetailsScreenState extends State<TrainerDetailsScreen> {
   }
 
   BookingModel? _getBooking(GymClassItem item, DateTime date) {
-    final active = BookingService.activeBookings;
+    final active = BookingService.filterMyBookings(BookingService.myBookingsNotifier.value);
     try {
       return active.firstWhere((b) =>
           b.title.trim().toLowerCase() == item.title.trim().toLowerCase() &&
@@ -782,7 +782,7 @@ class _TrainerDetailsScreenState extends State<TrainerDetailsScreen> {
     return ValueListenableBuilder<List<BookingModel>>(
       valueListenable: BookingService.myBookingsNotifier,
       builder: (context, bookings, _) {
-        final active = BookingService.filterUpcoming(bookings);
+        final active = BookingService.filterMyBookings(bookings);
 
         if (active.isEmpty) {
           return Container(
@@ -984,17 +984,34 @@ class _TrainerDetailsScreenState extends State<TrainerDetailsScreen> {
                     vertical: 9,
                   ),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFD1FAE5),
+                    color: b.isCompleted
+                        ? const Color(0xFFEDE9FE)
+                        : const Color(0xFFD1FAE5),
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: const Text(
-                    'Booked',
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                      fontFamily: 'ClashDisplay',
-                      color: Color(0xFF047857),
-                    ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (b.isCompleted) ...[
+                        const Icon(
+                          Icons.check_circle_rounded,
+                          size: 14,
+                          color: Color(0xFF683AD1),
+                        ),
+                        const SizedBox(width: 4),
+                      ],
+                      Text(
+                        b.isCompleted ? 'Completed' : 'Booked',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          fontFamily: 'ClashDisplay',
+                          color: b.isCompleted
+                              ? const Color(0xFF683AD1)
+                              : const Color(0xFF047857),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],
@@ -1114,56 +1131,89 @@ class _TrainerDetailsScreenState extends State<TrainerDetailsScreen> {
                         _buildFactRow('Estimated burn', item.caloriesBurn),
                       _buildFactRow('Availability', '$availableSpots open'),
                       const SizedBox(height: 20),
-                      // Reserve / Cancel CTA
-                      SizedBox(
-                        width: double.infinity,
-                        height: 46,
-                        child: isBooked
-                            ? ElevatedButton(
-                                onPressed: isSubmitting
-                                    ? null
-                                    : () async {
-                                        setModalState(() => isSubmitting = true);
-                                        try {
-                                          final existing = _getBooking(item, date);
-                                          if (existing != null && existing.id != null) {
-                                            await BookingService.cancelBooking(existing.id!);
-                                          }
-                                          if (context.mounted) {
-                                            Navigator.pop(dialogCtx);
-                                            ScaffoldMessenger.of(this.context).showSnackBar(
-                                              const SnackBar(
-                                                content: Text('Reservation cancelled'),
-                                                backgroundColor: Color(0xFFDC2626),
-                                                behavior: SnackBarBehavior.floating,
-                                              ),
-                                            );
-                                            setState(() {});
-                                          }
-                                        } finally {
-                                          if (dialogCtx.mounted) {
-                                            setModalState(() => isSubmitting = false);
-                                          }
-                                        }
-                                      },
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: const Color(0xFFFEE2E2),
-                                  foregroundColor: const Color(0xFFDC2626),
-                                  elevation: 0,
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(12),
+                      // Reserve / Cancel CTA (hidden for completed sessions)
+                      Builder(
+                        builder: (_) {
+                          final existing = _getBooking(item, date);
+                          final isCompleted = existing?.isCompleted ?? false;
+                          if (isCompleted) {
+                            return Container(
+                              width: double.infinity,
+                              height: 46,
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFEDE9FE),
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: const Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(
+                                    Icons.check_circle_rounded,
+                                    size: 18,
+                                    color: Color(0xFF683AD1),
                                   ),
-                                ),
-                                child: const Text(
-                                  'Cancel reservation',
-                                  style: TextStyle(
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.w700,
-                                    fontFamily: 'ClashDisplay',
+                                  SizedBox(width: 8),
+                                  Text(
+                                    'Session Completed',
+                                    style: TextStyle(
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w700,
+                                      fontFamily: 'ClashDisplay',
+                                      color: Color(0xFF683AD1),
+                                    ),
                                   ),
-                                ),
-                              )
-                            : ElevatedButton(
+                                ],
+                              ),
+                            );
+                          }
+                          return SizedBox(
+                            width: double.infinity,
+                            height: 46,
+                            child: isBooked
+                                ? ElevatedButton(
+                                    onPressed: isSubmitting
+                                        ? null
+                                        : () async {
+                                            setModalState(() => isSubmitting = true);
+                                            try {
+                                              if (existing != null && existing.id != null) {
+                                                await BookingService.cancelBooking(existing.id!);
+                                              }
+                                              if (context.mounted) {
+                                                Navigator.pop(dialogCtx);
+                                                ScaffoldMessenger.of(this.context).showSnackBar(
+                                                  const SnackBar(
+                                                    content: Text('Reservation cancelled'),
+                                                    backgroundColor: Color(0xFFDC2626),
+                                                    behavior: SnackBarBehavior.floating,
+                                                  ),
+                                                );
+                                                setState(() {});
+                                              }
+                                            } finally {
+                                              if (dialogCtx.mounted) {
+                                                setModalState(() => isSubmitting = false);
+                                              }
+                                            }
+                                          },
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: const Color(0xFFFEE2E2),
+                                      foregroundColor: const Color(0xFFDC2626),
+                                      elevation: 0,
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(12),
+                                      ),
+                                    ),
+                                    child: const Text(
+                                      'Cancel reservation',
+                                      style: TextStyle(
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.w700,
+                                        fontFamily: 'ClashDisplay',
+                                      ),
+                                    ),
+                                  )
+                                : ElevatedButton(
                                 onPressed: isSubmitting ||
                                         DateTime(date.year, date.month, date.day).isBefore(
                                           DateTime(DateTime.now().year, DateTime.now().month, DateTime.now().day),
@@ -1230,6 +1280,8 @@ class _TrainerDetailsScreenState extends State<TrainerDetailsScreen> {
                                         ),
                                       ),
                               ),
+                      );
+                        },
                       ),
                     ],
                   ),

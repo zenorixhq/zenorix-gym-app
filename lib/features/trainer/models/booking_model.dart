@@ -30,7 +30,38 @@ class BookingModel {
   bool get isPersonalTraining => bookingType.toLowerCase() == 'pt';
   bool get isClass => bookingType.toLowerCase() == 'class';
   bool get isConfirmed => status.toLowerCase() == 'confirmed';
+  bool get isCompleted => status.toLowerCase() == 'completed';
   bool get isCancelled => status.toLowerCase() == 'cancelled';
+
+  BookingModel copyWith({
+    String? id,
+    String? userId,
+    String? bookingType,
+    String? title,
+    String? instructor,
+    DateTime? bookingDate,
+    String? timeSlot,
+    int? durationMinutes,
+    String? location,
+    String? status,
+    String? notes,
+    DateTime? createdAt,
+  }) {
+    return BookingModel(
+      id: id ?? this.id,
+      userId: userId ?? this.userId,
+      bookingType: bookingType ?? this.bookingType,
+      title: title ?? this.title,
+      instructor: instructor ?? this.instructor,
+      bookingDate: bookingDate ?? this.bookingDate,
+      timeSlot: timeSlot ?? this.timeSlot,
+      durationMinutes: durationMinutes ?? this.durationMinutes,
+      location: location ?? this.location,
+      status: status ?? this.status,
+      notes: notes ?? this.notes,
+      createdAt: createdAt ?? this.createdAt,
+    );
+  }
 
   factory BookingModel.fromJson(Map<String, dynamic> json) {
     DateTime parsedDate;

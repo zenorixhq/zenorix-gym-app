@@ -13,10 +13,13 @@ import 'package:fitnessapp/features/community/models/gym_challenge_model.dart';
 import 'package:fitnessapp/features/community/models/leaderboard_model.dart';
 import 'package:fitnessapp/features/community/services/community_service.dart';
 import 'package:fitnessapp/features/home/presentation/widgets/community_spotlight_card.dart';
+import 'package:fitnessapp/features/inbody/presentation/widgets/goal_physique_section.dart';
+import 'package:fitnessapp/features/inbody/services/inbody_service.dart';
 import 'package:fitnessapp/features/nutrition/models/food_model.dart';
 import 'package:fitnessapp/features/nutrition/models/meal_type.dart';
 import 'package:fitnessapp/features/nutrition/services/nutrition_service.dart';
 import 'package:fitnessapp/features/profile/presentation/widgets/edit_profile_modal.dart';
+import 'package:fitnessapp/features/profile/services/profile_image_service.dart';
 import 'package:fitnessapp/features/profile/services/user_profile_service.dart';
 import 'package:fitnessapp/features/trainer/data/gym_classes_data.dart';
 import 'package:fitnessapp/features/trainer/models/booking_model.dart';
@@ -1510,6 +1513,316 @@ void main() {
       expect(exported['conversations'], isA<Map>());
       final msgs = TrainerChatService.getMessages('trainer-georgia_meera_nair');
       expect(msgs.any((m) => m.text == 'Ready for mobility session today!'), isTrue);
+    });
+
+    test('Deleting all upcoming workouts from trainer clears customPlan & assignedProgramId', () async {
+      await Future<void>.delayed(const Duration(milliseconds: 120));
+      await CoachStudioService.initialize();
+      final m0 = CoachStudioService.membersNotifier.value.firstWhere((m) => m.id == 0);
+      final count = m0.upcomingWorkouts.length;
+      for (int i = 0; i < count; i++) {
+        await CoachStudioService.deleteUpcomingWorkout(memberId: 0, workoutIndex: 0);
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      final updated = CoachStudioService.membersNotifier.value.firstWhere((m) => m.id == 0);
+      expect(updated.upcomingWorkouts, isEmpty);
+      expect(updated.customPlan, isNull);
+      expect(updated.assignedProgramId, isNull);
+    });
+
+    testWidgets('GoalPhysiqueSection displays and syncs trainer goal edits for primary client', (tester) async {
+      await CoachStudioService.initialize();
+      final m0 = CoachStudioService.membersNotifier.value.firstWhere((m) => m.id == 0);
+      await InbodyService.updateMemberPhysiqueGoals(
+        member: m0,
+        targetWeight: 71.5,
+        targetBodyFat: 14.0,
+        targetMuscle: 40.0,
+        targetWeeks: 8,
+      );
+      expect(InbodyService.latestRecordNotifier.value.targetWeight, 71.5);
+      expect(InbodyService.latestRecordNotifier.value.targetBodyFat, 14.0);
+      expect(InbodyService.latestRecordNotifier.value.targetWeeks, 8);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: GoalPhysiqueSection(targetMember: m0),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('GOAL PHYSIQUE'), findsOneWidget);
+      expect(find.text('71.5KG'), findsOneWidget);
+      expect(find.text('8 WEEK'), findsOneWidget);
+    });
+
+    test('Completing a session in CoachStudioService marks client booking as completed', () async {
+      await Future<void>.delayed(const Duration(milliseconds: 120));
+      await CoachStudioService.initialize();
+      await BookingService.initialize();
+      final today = DateTime.now();
+      final booking = BookingModel(
+        id: 'bk_sync_complete_1',
+        userId: 'client_me',
+        bookingType: 'pt',
+        title: '1-on-1 PT with Georgia',
+        instructor: 'Georgia Miller',
+        bookingDate: today,
+        timeSlot: '10:00',
+        durationMinutes: 60,
+        status: 'confirmed',
+      );
+      await BookingService.createBooking(booking);
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+
+      var sIdx = CoachStudioService.sessionsNotifier.value
+          .indexWhere((s) => s.id == 'bk_sync_complete_1');
+      expect(sIdx, isNot(-1));
+
+      // Scheduled -> In progress -> Completed
+      await CoachStudioService.advanceSession(sIdx);
+      await Future<void>.delayed(const Duration(milliseconds: 120));
+      sIdx = CoachStudioService.sessionsNotifier.value
+          .indexWhere((s) => s.id == 'bk_sync_complete_1');
+      expect(sIdx, isNot(-1));
+      await CoachStudioService.advanceSession(sIdx);
+      await Future<void>.delayed(const Duration(milliseconds: 120));
+
+      final updatedBooking = BookingService.myBookingsNotifier.value
+          .firstWhere((b) => b.id == 'bk_sync_complete_1');
+      expect(updatedBooking.isCompleted, isTrue);
+      expect(
+        BookingService.filterMyBookings(BookingService.myBookingsNotifier.value)
+            .any((b) => b.id == 'bk_sync_complete_1'),
+        isTrue,
+      );
+    });
+
+    testWidgets('Admin CoachPostSessionDialog shows Group session, Assign Trainer, and Coach Studio header', (tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: CoachPostSessionDialog(isAdminMode: true),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Group session'), findsOneWidget);
+      expect(find.text('ASSIGN TRAINER'), findsOneWidget);
+      expect(find.textContaining('COACH STUDIO'), findsOneWidget);
+      expect(find.text('CLIENT OR GROUP SESSION'), findsNothing);
+    });
+
+    test('Assigning new template plan appends to upcomingWorkouts as FIFO queue and preserves explicit weights', () async {
+      await Future<void>.delayed(const Duration(milliseconds: 120));
+      await CoachStudioService.initialize();
+      await CoachStudioService.addUpcomingWorkout(
+        memberId: 0,
+        name: 'Custom Squat',
+        date: 'Today',
+        sets: '4',
+        reps: '8',
+        weight: '85',
+      );
+      final beforeCount = CoachStudioService.membersNotifier.value
+          .firstWhere((m) => m.id == 0)
+          .upcomingWorkouts
+          .length;
+
+      await CoachStudioService.assignTemplatePlan(1, 0);
+      final after = CoachStudioService.membersNotifier.value
+          .firstWhere((m) => m.id == 0)
+          .upcomingWorkouts;
+
+      expect(after.length, greaterThan(beforeCount));
+      final customSquat = after.firstWhere((w) => w.name == 'Custom Squat');
+      expect(customSquat.weight, '85');
+      // First item added remains ahead of newly appended template exercises
+      final customIdx = after.indexWhere((w) => w.name == 'Custom Squat');
+      final hipIdx = after.indexWhere((w) => w.name == 'Hip rotations');
+      expect(customIdx, lessThan(hipIdx));
+    });
+
+    test('AdminService.publishAdminCommunityPost uses ProfileImageService.avatarNotifier as authorAvatar', () async {
+      final prevAvatar = ProfileImageService.avatarNotifier.value;
+      addTearDown(() => ProfileImageService.avatarNotifier.value = prevAvatar);
+
+      const adminDp = 'https://example.com/custom-admin-dp.jpg';
+      ProfileImageService.avatarNotifier.value = adminDp;
+
+      await AdminService.publishAdminCommunityPost('Admin DP sync check');
+      final post = CommunityService.postsNotifier.value.first;
+      expect(post.authorName, 'Unit 45 Admin');
+      expect(post.authorAvatar, adminDp);
+    });
+
+    test('CoachStudioService.setMemberCustomPlan updates edited weights/reps in upcomingWorkouts in-place', () async {
+      await Future<void>.delayed(const Duration(milliseconds: 120));
+      await CoachStudioService.initialize();
+
+      final editedPlan = CoachWorkoutPlan(
+        title: 'Chest & Shoulders Hypertrophy',
+        category: 'Chest',
+        duration: '50 min',
+        exercises: const [
+          CoachExercise(name: 'Bench Press', target: '3 × 6', cue: 'Controlled', weight: '7.5'),
+          CoachExercise(name: 'Incline Dumbbell Press', target: '3 × 8', cue: 'Incline', weight: '10'),
+        ],
+      );
+
+      await CoachStudioService.setMemberCustomPlan(0, editedPlan);
+      final updated = CoachStudioService.membersNotifier.value
+          .firstWhere((m) => m.id == 0)
+          .upcomingWorkouts;
+
+      final bench = updated.firstWhere((w) => w.name == 'Bench Press');
+      final incline = updated.firstWhere((w) => w.name == 'Incline Dumbbell Press');
+      expect(bench.weight, '7.5');
+      expect(bench.reps, '6');
+      expect(incline.weight, '10');
+      expect(incline.reps, '8');
+    });
+
+    test('Booking a trainer-posted group session does not create duplicate CoachSession', () async {
+      await Future<void>.delayed(const Duration(milliseconds: 120));
+      await CoachStudioService.initialize();
+      await BookingService.initialize();
+      await GymClassesService.initialize();
+
+      final today = DateTime.now();
+      final todayStr = '${today.year}-${today.month.toString().padLeft(2, '0')}-${today.day.toString().padLeft(2, '0')}';
+      final posted = GymClassItem(
+        id: 'dedup_grp_1',
+        title: 'Evening Mobility Flow',
+        instructor: 'Georgia Miller',
+        category: 'Class',
+        categoryTag: 'Yoga',
+        time: '06:00 PM',
+        durationMinutes: 45,
+        intensity: 'Moderate',
+        caloriesBurn: '250 kcal',
+        description: 'Mobility flow.',
+        availableSlots: const ['06:00 PM'],
+        imageTag: 'yoga',
+        maxCapacity: 12,
+        scheduledDate: todayStr,
+      );
+      await GymClassesService.postClass(posted);
+
+      await BookingService.createBooking(BookingModel(
+        id: 'bk_client_dedup_1',
+        userId: 'client_me',
+        bookingType: 'class',
+        title: 'Evening Mobility Flow',
+        instructor: 'Georgia Miller',
+        bookingDate: today,
+        timeSlot: '06:00 PM',
+        durationMinutes: 45,
+        status: 'confirmed',
+      ));
+
+      final matching = CoachStudioService.sessionsNotifier.value
+          .where((s) => s.title == 'Evening Mobility Flow' && s.date == todayStr && s.time == '06:00 PM')
+          .toList();
+      expect(matching.length, 1);
+    });
+
+    test('Posting a 1-on-1 PT session syncs to BookingService without duplicating CoachSession', () async {
+      await Future<void>.delayed(const Duration(milliseconds: 120));
+      await CoachStudioService.initialize();
+      await BookingService.initialize();
+      await GymClassesService.initialize();
+
+      final today = DateTime.now();
+      final todayStr = '${today.year}-${today.month.toString().padLeft(2, '0')}-${today.day.toString().padLeft(2, '0')}';
+      final ptItem = GymClassItem(
+        id: 'pt_sync_client_1',
+        title: 'Strength Assessment PT',
+        instructor: 'Georgia Miller',
+        category: 'PT',
+        categoryTag: 'PT',
+        time: '11:30 AM',
+        durationMinutes: 60,
+        intensity: 'High',
+        caloriesBurn: '400 kcal',
+        description: '1-on-1 PT.',
+        availableSlots: const ['11:30 AM'],
+        imageTag: 'pt',
+        maxCapacity: 1,
+        scheduledDate: todayStr,
+      );
+      await GymClassesService.postClass(ptItem, targetClientName: 'Anagh Sanil');
+
+      expect(
+        BookingService.myBookingsNotifier.value.any((b) => b.title == 'Strength Assessment PT' && b.isConfirmed),
+        isTrue,
+      );
+      final sessions = CoachStudioService.sessionsNotifier.value
+          .where((s) => s.title == 'Strength Assessment PT' && s.date == todayStr)
+          .toList();
+      expect(sessions.length, 1);
+    });
+
+    testWidgets('CoachPostSessionDialog hides MAX CAPACITY when a client is selected instead of Group session', (tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: CoachPostSessionDialog(isAdminMode: false),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('MAX CAPACITY'), findsOneWidget);
+
+      await tester.tap(find.text('Group session'));
+      await tester.pumpAndSettle();
+      final anaghOption = find.text('Anagh Sanil').last;
+      await tester.tap(anaghOption);
+      await tester.pumpAndSettle();
+
+      expect(find.text('MAX CAPACITY'), findsNothing);
+    });
+
+    test('completeWorkoutFromClient removes logged exercise from upcomingWorkouts and marks today completed', () async {
+      await Future<void>.delayed(const Duration(milliseconds: 120));
+      await CoachStudioService.initialize();
+
+      await CoachStudioService.addUpcomingWorkout(
+        memberId: 0,
+        name: 'Single Log Press',
+        date: 'Today',
+        sets: '3',
+        reps: '10',
+        weight: '40',
+      );
+      expect(
+        CoachStudioService.membersNotifier.value
+            .firstWhere((m) => m.id == 0)
+            .upcomingWorkouts
+            .any((w) => w.name == 'Single Log Press'),
+        isTrue,
+      );
+
+      await CoachStudioService.completeWorkoutFromClient(
+        memberId: 0,
+        workoutTitle: 'Single Log Press',
+        calories: 150,
+        durationMinutes: 15,
+        exercisesCount: 1,
+      );
+
+      expect(
+        CoachStudioService.membersNotifier.value
+            .firstWhere((m) => m.id == 0)
+            .upcomingWorkouts
+            .any((w) => w.name == 'Single Log Press'),
+        isFalse,
+      );
+      expect(CoachStudioService.isMemberWorkoutCompletedToday(0), isTrue);
     });
   });
 }
