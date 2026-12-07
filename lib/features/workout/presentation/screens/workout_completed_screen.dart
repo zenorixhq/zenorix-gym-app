@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:fitnessapp/app/theme/app_colors.dart';
 import 'package:fitnessapp/app/theme/app_radii.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
@@ -16,7 +18,6 @@ import 'package:fitnessapp/shared/widgets/pro_action_button.dart';
 import 'package:fitnessapp/features/profile/services/wearables_service.dart';
 import 'package:fitnessapp/features/trainer/services/coach_studio_service.dart';
 import 'package:fitnessapp/features/workout/services/workout_service.dart';
-import 'package:fitnessapp/shared/widgets/unit45_loading_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hugeicons/hugeicons.dart';
@@ -28,6 +29,14 @@ class WorkoutCompletedArgs {
   final int? durationMinutes;
   final int? totalSets;
   final int? totalReps;
+  final String? formattedDuration;
+  final double? totalVolumeKg;
+  final Map<String, ({double weight, int reps, int sets})>?
+      loggedExerciseSummaries;
+  final Map<String, List<({double weight, int reps})>>? loggedSetLists;
+  final bool isTrainerMode;
+  final int? targetMemberId;
+  final String? targetMemberName;
 
   const WorkoutCompletedArgs({
     required this.exercises,
@@ -36,6 +45,13 @@ class WorkoutCompletedArgs {
     this.durationMinutes,
     this.totalSets,
     this.totalReps,
+    this.formattedDuration,
+    this.totalVolumeKg,
+    this.loggedExerciseSummaries,
+    this.loggedSetLists,
+    this.isTrainerMode = false,
+    this.targetMemberId,
+    this.targetMemberName,
   });
 }
 
@@ -58,6 +74,14 @@ class WorkoutCompletedScreen extends StatefulWidget {
   final int? durationMinutes;
   final int? totalSets;
   final int? totalReps;
+  final String? formattedDuration;
+  final double? totalVolumeKg;
+  final Map<String, ({double weight, int reps, int sets})>?
+      loggedExerciseSummaries;
+  final Map<String, List<({double weight, int reps})>>? loggedSetLists;
+  final bool isTrainerMode;
+  final int? targetMemberId;
+  final String? targetMemberName;
 
   const WorkoutCompletedScreen({
     super.key,
@@ -67,6 +91,13 @@ class WorkoutCompletedScreen extends StatefulWidget {
     this.durationMinutes,
     this.totalSets,
     this.totalReps,
+    this.formattedDuration,
+    this.totalVolumeKg,
+    this.loggedExerciseSummaries,
+    this.loggedSetLists,
+    this.isTrainerMode = false,
+    this.targetMemberId,
+    this.targetMemberName,
   });
 
   @override
@@ -74,7 +105,53 @@ class WorkoutCompletedScreen extends StatefulWidget {
 }
 
 class _WorkoutCompletedScreenState extends State<WorkoutCompletedScreen> {
-  bool _isSaving = false;
+  bool _recordedSessionStats = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.loggedExerciseSummaries != null &&
+        widget.loggedExerciseSummaries!.isNotEmpty) {
+      _recordLoggedSummaries();
+    }
+  }
+
+  Future<void> _recordLoggedSummaries() async {
+    if (_recordedSessionStats) return;
+    _recordedSessionStats = true;
+    final resolvedExercises = widget.exercises.isNotEmpty
+        ? widget.exercises
+        : WorkoutDummyData.chestWorkout;
+    for (final ex in resolvedExercises) {
+      final logged = widget.loggedExerciseSummaries?[ex.title];
+      final setPairs = widget.loggedSetLists?[ex.title] ?? const [];
+      if (logged != null && (logged.weight > 0 || logged.reps > 0)) {
+        await ProgressiveOverloadService.recordCompletedSession(
+          ex.title,
+          weight: logged.weight,
+          reps: logged.reps,
+          sets: logged.sets,
+          setLogs: setPairs,
+        );
+      } else {
+        final weightNum =
+            double.tryParse(ex.recommendedWeight.replaceAll(RegExp(r'[^0-9.]'), '')) ??
+                20.0;
+        final prog = ProgressiveOverloadService.getProgression(ex.title);
+        final reps = prog.currentReps > 0
+            ? prog.currentReps
+            : (RegExp(r'\d+').firstMatch(ex.reps) != null
+                ? int.parse(RegExp(r'\d+').firstMatch(ex.reps)!.group(0)!)
+                : 10);
+        final weight = prog.currentWeight > 0 ? prog.currentWeight : weightNum;
+        await ProgressiveOverloadService.recordCompletedSession(
+          ex.title,
+          weight: weight,
+          reps: reps,
+        );
+      }
+    }
+  }
 
   int _calculateExerciseSets(WorkoutExercise ex) {
     if (ex.sets.contains('/')) {
@@ -93,6 +170,27 @@ class _WorkoutCompletedScreenState extends State<WorkoutCompletedScreen> {
       total += _calculateExerciseSets(ex);
     }
     return total > 0 ? total : (exercises.length * 3);
+  }
+
+  Widget _savedMetric(String label, String value) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          value,
+          style: const TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.w700,
+            color: Color(0xFF0F172A),
+          ),
+        ),
+      ],
+    );
   }
 
   int _calculateTotalReps(List<WorkoutExercise> exercises) {
@@ -136,7 +234,13 @@ class _WorkoutCompletedScreenState extends State<WorkoutCompletedScreen> {
     bestProgression ??=
         ProgressiveOverloadService.getProgression(bestExercise.title);
 
-    final w = bestProgression.currentWeight;
+    final loggedBest = widget.loggedExerciseSummaries?[bestExercise.title];
+    final w = loggedBest != null && loggedBest.weight > 0
+        ? loggedBest.weight
+        : bestProgression.highestWeight;
+    final r = loggedBest != null && loggedBest.reps > 0
+        ? loggedBest.reps
+        : bestProgression.highestReps;
     final wStr = w % 1 == 0 ? w.toStringAsFixed(0) : w.toStringAsFixed(1);
     final delta = bestProgression.weightDelta;
 
@@ -147,14 +251,14 @@ class _WorkoutCompletedScreenState extends State<WorkoutCompletedScreen> {
         title: "New Personal Best 🚀",
         exerciseTitle: bestExercise.title,
         description:
-            "${bestExercise.title} · $wStr kg × ${bestProgression.currentReps} reps (+$deltaStr kg ↗)",
+            "${bestExercise.title} · $wStr kg × $r reps (+$deltaStr kg ↗)",
       );
     } else {
       return _PersonalBestInfo(
         title: "Peak Lift Logged 🎯",
         exerciseTitle: bestExercise.title,
         description:
-            "${bestExercise.title} · $wStr kg × ${bestProgression.currentReps} reps (Target Met)",
+            "${bestExercise.title} · $wStr kg × $r reps (Target Met)",
       );
     }
   }
@@ -178,6 +282,20 @@ class _WorkoutCompletedScreenState extends State<WorkoutCompletedScreen> {
     final resolvedDuration = widget.durationMinutes ??
         (resolvedExercises.length * 7);
 
+    final displayExercises = resolvedExercises.map((ex) {
+      final logged = widget.loggedExerciseSummaries?[ex.title];
+      if (logged == null) return ex;
+      final wStr = logged.weight % 1 == 0
+          ? logged.weight.toInt().toString()
+          : logged.weight.toStringAsFixed(1);
+      return ex.copyWith(
+        sets: 'Set 1/${logged.sets}',
+        reps: '${logged.reps} Reps',
+        recommendedWeight:
+            logged.weight > 0 ? '$wStr kg Recommended' : 'Bodyweight',
+      );
+    }).toList();
+
     final totalExercisesCount = resolvedExercises.length;
     final totalSetsCount =
         widget.totalSets ?? _calculateTotalSets(resolvedExercises);
@@ -186,11 +304,8 @@ class _WorkoutCompletedScreenState extends State<WorkoutCompletedScreen> {
     final prInfo = _resolvePersonalBest(resolvedExercises);
 
     return Scaffold(
-      body: Unit45LoadingOverlay(
-        isLoading: _isSaving,
-        message: 'SYNCHRONIZING WORKOUT & PROGRESSION',
-        child: Stack(
-          children: [
+      body: Stack(
+        children: [
             SafeArea(
             top: false,
             child: SingleChildScrollView(
@@ -263,6 +378,60 @@ class _WorkoutCompletedScreenState extends State<WorkoutCompletedScreen> {
                           ),
                         ),
                       ],
+                    ),
+                  ),
+
+                  // Unit 45 Workout Saved Summary Card (Duration · Volume · Sets)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.xl,
+                      AppSpacing.lg,
+                      AppSpacing.xl,
+                      0,
+                    ),
+                    child: Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(AppRadii.xl),
+                        border: Border.all(color: const Color(0xFFE2E8F0)),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFDCFCE7),
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: const Text(
+                              'Workout saved',
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: Color(0xFF15803D),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          Text(
+                            resolvedTitle,
+                            style: const TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.w700,
+                              fontFamily: 'ClashDisplay',
+                              color: Color(0xFF0F172A),
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          _savedMetric('Sets', '$totalSetsCount'),
+                        ],
+                      ),
                     ),
                   ),
                   Padding(
@@ -352,8 +521,25 @@ class _WorkoutCompletedScreenState extends State<WorkoutCompletedScreen> {
                                       color: AppColors.textMuted,
                                       strokeWidth: 1.5,
                                     ),
-                                    value: "$resolvedDuration",
-                                    unit: "min",
+                                    value: widget.formattedDuration ??
+                                        "$resolvedDuration",
+                                    unit: widget.formattedDuration != null
+                                        ? ""
+                                        : "min",
+                                  ),
+                                ),
+                                Expanded(
+                                  child: InbodyCard(
+                                    title: "Volume",
+                                    iconWidget: const HugeIcon(
+                                      icon: HugeIcons.strokeRoundedWeightScale,
+                                      size: 14,
+                                      color: AppColors.textMuted,
+                                      strokeWidth: 1.5,
+                                    ),
+                                    value:
+                                        "${(widget.totalVolumeKg ?? (totalSetsCount * totalRepsCount * 20)).round()}",
+                                    unit: "kg",
                                   ),
                                 ),
                               ],
@@ -375,8 +561,9 @@ class _WorkoutCompletedScreenState extends State<WorkoutCompletedScreen> {
                           ),
                         ),
                         WorkoutListSection(
-                          exercises: resolvedExercises,
+                          exercises: displayExercises,
                           title: "EXERCISES COMPLETED",
+                          preferExerciseTargets: true,
                         ),
                       ],
                     ),
@@ -393,97 +580,101 @@ class _WorkoutCompletedScreenState extends State<WorkoutCompletedScreen> {
             child: SafeArea(
               top: false,
               child: ProActionButton(
-                text: _isSaving ? 'Saving to Cloud...' : 'Log Progress',
+                text: widget.isTrainerMode
+                    ? 'Log for ${widget.targetMemberName ?? 'Client'}'
+                    : 'Log Progress',
                 padding: const EdgeInsets.symmetric(
                   horizontal: AppSpacing.xxl,
                   vertical: AppSpacing.lg,
                 ),
                 fontSize: 16,
                 radius: AppRadii.lg,
-                onTap: _isSaving
-                    ? () {}
-                    : () async {
-                        setState(() => _isSaving = true);
+                onTap: () async {
+                  final effectiveMemberId =
+                      widget.isTrainerMode && widget.targetMemberId != null
+                          ? widget.targetMemberId!
+                          : (CoachStudioService.resolveClientMember()?.id ?? 0);
+                  final isCurrentClient = !widget.isTrainerMode ||
+                      effectiveMemberId == 0 ||
+                      CoachStudioService.resolveClientMember()?.id ==
+                          effectiveMemberId;
 
-                        // Save exact workout log to local storage + Supabase cloud
-                        await WorkoutService.saveWorkoutLog(
-                          title: resolvedTitle,
-                          caloriesBurnt: resolvedCalories,
-                          durationMinutes: resolvedDuration,
-                          exercisesCompleted: totalExercisesCount,
-                          personalRecord: prInfo.description,
-                        );
+                  // Fire local + cloud persistence without blocking UI on a loading overlay
+                  if (isCurrentClient) {
+                    unawaited(WorkoutService.saveWorkoutLog(
+                      title: resolvedTitle,
+                      caloriesBurnt: resolvedCalories,
+                      durationMinutes: resolvedDuration,
+                      exercisesCompleted: totalExercisesCount,
+                      personalRecord: prInfo.description,
+                    ));
+                  }
 
-                        // Also notify and update Coach Studio so trainer sees workout logged & completed
-                        await CoachStudioService.completeWorkoutFromClient(
-                          memberId: CoachStudioService.resolveClientMember()?.id ?? 0,
-                          workoutTitle: resolvedTitle,
-                          calories: resolvedCalories,
-                          durationMinutes: resolvedDuration,
-                          exercisesCount: totalExercisesCount,
-                        );
+                  unawaited(CoachStudioService.completeWorkoutFromClient(
+                    memberId: effectiveMemberId,
+                    workoutTitle: resolvedTitle,
+                    calories: resolvedCalories,
+                    durationMinutes: resolvedDuration,
+                    exercisesCount: totalExercisesCount,
+                    loggedExerciseSummaries: widget.loggedExerciseSummaries,
+                    loggedSetLists: widget.loggedSetLists,
+                    loggedByCoachName: widget.isTrainerMode ? 'Coach' : null,
+                  ));
 
-                        // Export completed session to Google Fit & Health Connect
-                        await WearablesService.exportWorkoutToGoogleFit(
-                          title: resolvedTitle,
-                          calories: resolvedCalories,
-                          durationMinutes: resolvedDuration,
-                        );
+                  if (isCurrentClient) {
+                    unawaited(WearablesService.exportWorkoutToGoogleFit(
+                      title: resolvedTitle,
+                      calories: resolvedCalories,
+                      durationMinutes: resolvedDuration,
+                    ));
 
-                        // Record each completed exercise in ProgressiveOverloadService to build authentic baseline and progression
-                        for (final ex in resolvedExercises) {
-                          final weightNum = double.tryParse(ex.recommendedWeight.replaceAll(RegExp(r'[^0-9.]'), '')) ?? 20.0;
-                          final prog = ProgressiveOverloadService.getProgression(ex.title);
-                          final reps = prog.currentReps > 0
-                              ? prog.currentReps
-                              : (RegExp(r'\d+').firstMatch(ex.reps) != null
-                                  ? int.parse(RegExp(r'\d+').firstMatch(ex.reps)!.group(0)!)
-                                  : 10);
-                          final weight = prog.currentWeight > 0 ? prog.currentWeight : weightNum;
-                          await ProgressiveOverloadService.recordCompletedSession(
-                            ex.title,
-                            weight: weight,
-                            reps: reps,
-                          );
+                    unawaited(_recordLoggedSummaries());
+                  }
+
+                  final targetContext =
+                      AppRoutes.rootNavigatorKey.currentContext ?? context;
+
+                  // Register first workout milestone
+                  if (isCurrentClient) {
+                    AchievementNotificationService.notifyFirstWorkout(
+                      targetContext,
+                    );
+                  }
+
+                  final memberLabel = widget.targetMemberName ?? 'Client';
+                  await AchievementCelebrationModal.show(
+                    context: targetContext,
+                    title: "Workout Logged!",
+                    subtitle: widget.isTrainerMode
+                        ? "$resolvedTitle logged for $memberLabel · $totalSetsCount sets ($totalRepsCount reps) synced and marked completed."
+                        : "$resolvedTitle finished · $resolvedCalories kcal burned, $totalSetsCount sets ($totalRepsCount reps) saved to your timeline.",
+                    xpReward: 250,
+                    icon: Icons.fitness_center_rounded,
+                    accentColor: const Color(0xFF7C3AED),
+                    tag: "WORKOUT COMPLETED",
+                    buttonText: "Awesome!",
+                    onClose: () {
+                      if (targetContext.mounted) {
+                        if (widget.isTrainerMode) {
+                          targetContext.go(AppRoutes.coachStudio);
+                        } else {
+                          targetContext.go(AppRoutes.home, extra: 2);
                         }
-
-                        if (!mounted) return;
-                        setState(() => _isSaving = false);
-
-                        final targetContext =
-                            AppRoutes.rootNavigatorKey.currentContext ??
-                                context;
-
-                        // Register first workout milestone
-                        AchievementNotificationService.notifyFirstWorkout(
-                          targetContext,
-                        );
-
-                        await AchievementCelebrationModal.show(
-                          context: targetContext,
-                          title: "Workout Logged!",
-                          subtitle:
-                              "$resolvedTitle finished · $resolvedCalories kcal burned, $totalSetsCount sets ($totalRepsCount reps) saved to your timeline.",
-                          xpReward: 250,
-                          icon: Icons.fitness_center_rounded,
-                          accentColor: const Color(0xFF7C3AED),
-                          tag: "WORKOUT COMPLETED",
-                          buttonText: "Awesome!",
-                          onClose: () {
-                            if (targetContext.mounted) {
-                              targetContext.go(AppRoutes.home, extra: 2);
-                            }
-                          },
-                        );
-                        if (mounted) {
-                          context.go(AppRoutes.home, extra: 2);
-                        }
-                      },
+                      }
+                    },
+                  );
+                  if (mounted) {
+                    if (widget.isTrainerMode) {
+                      context.go(AppRoutes.coachStudio);
+                    } else {
+                      context.go(AppRoutes.home, extra: 2);
+                    }
+                  }
+                },
               ),
             ),
           ),
         ],
-      ),
       ),
     );
   }

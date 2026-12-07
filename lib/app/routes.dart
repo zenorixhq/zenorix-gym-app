@@ -2,7 +2,9 @@ import 'package:fitnessapp/features/admin/presentation/screens/admin_panel_scree
 import 'package:fitnessapp/features/admin/presentation/screens/admin_profile_screen.dart';
 import 'package:fitnessapp/features/admin/presentation/screens/admin_trainers_clients_screen.dart';
 import 'package:fitnessapp/features/auth/presentation/screens/login_screen.dart';
+import 'package:fitnessapp/features/auth/presentation/screens/member_onboarding_screen.dart';
 import 'package:fitnessapp/features/auth/presentation/screens/signup_screen.dart';
+import 'package:fitnessapp/features/auth/services/onboarding_service.dart';
 import 'package:fitnessapp/features/auth/services/auth_service.dart';
 import 'package:fitnessapp/features/badges/presentation/screens/badges_screen.dart';
 import 'package:fitnessapp/features/community/presentation/screens/community_screen.dart';
@@ -36,6 +38,7 @@ class AppRoutes {
   static const String splash = '/splash';
   static const String login = '/login';
   static const String signup = '/signup';
+  static const String onboarding = '/onboarding';
   static const String home = '/';
   static const String coachStudio = '/coach-studio';
   static const String adminPanel = '/admin-panel';
@@ -171,6 +174,10 @@ class AppRoutes {
         builder: (context, state) => const SignUpScreen(),
       ),
       _buildRoute(
+        path: onboarding,
+        builder: (context, state) => const MemberOnboardingScreen(),
+      ),
+      _buildRoute(
         path: '/',
         fadeOnly: true,
         redirect: (context, state) {
@@ -179,6 +186,10 @@ class AppRoutes {
           }
           if (AuthService.isAuthenticated && AuthService.isTrainer) {
             return AppRoutes.coachStudio;
+          }
+          if (!AuthService.isAuthenticated &&
+              !OnboardingService.profileNotifier.value.completed) {
+            return AppRoutes.onboarding;
           }
           return null;
         },
@@ -219,6 +230,16 @@ class AppRoutes {
           } else if (state.extra is List<WorkoutExercise>) {
             final exercises = state.extra as List<WorkoutExercise>;
             return WorkoutSessionScreen(exercises: exercises);
+          } else if (state.extra is Map<String, dynamic>) {
+            final map = state.extra as Map<String, dynamic>;
+            return WorkoutSessionScreen(
+              program: map['program'] as WorkoutProgram?,
+              exercises: map['exercises'] as List<WorkoutExercise>?,
+              workoutTitle: map['workoutTitle'] as String?,
+              isTrainerMode: map['isTrainerMode'] as bool? ?? false,
+              targetMemberId: map['targetMemberId'] as int?,
+              targetMemberName: map['targetMemberName'] as String?,
+            );
           }
           return const WorkoutSessionScreen();
         },
@@ -239,6 +260,13 @@ class AppRoutes {
               caloriesBurnt: args.caloriesBurnt,
               totalSets: args.totalSets,
               totalReps: args.totalReps,
+              formattedDuration: args.formattedDuration,
+              totalVolumeKg: args.totalVolumeKg,
+              loggedExerciseSummaries: args.loggedExerciseSummaries,
+              loggedSetLists: args.loggedSetLists,
+              isTrainerMode: args.isTrainerMode,
+              targetMemberId: args.targetMemberId,
+              targetMemberName: args.targetMemberName,
             );
           }
           if (state.extra is List<WorkoutExercise>) {

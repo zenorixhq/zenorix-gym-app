@@ -64,7 +64,7 @@ class AdminMemberRecord {
       plan: json['plan']?.toString() ?? 'Monthly',
       expiryDate: json['expiryDate']?.toString() ?? '30 Dec 2026',
       status: json['status']?.toString() ?? 'Active',
-      assignedTrainer: json['assignedTrainer']?.toString() ?? 'Georgia Miller',
+      assignedTrainer: json['assignedTrainer']?.toString() ?? '',
       phone: json['phone']?.toString() ?? '+91 98765 43210',
       gymBranch: json['gymBranch']?.toString() ?? 'Unit45 Fitness Academy',
       daysSinceLastVisit: (json['daysSinceLastVisit'] as num?)?.toInt() ?? 2,

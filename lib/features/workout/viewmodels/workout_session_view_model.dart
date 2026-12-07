@@ -7,6 +7,20 @@ import 'package:flutter/foundation.dart';
 
 enum WorkoutSessionCardType { start, ongoing, rest }
 
+class SessionSetLog {
+  double weight;
+  int reps;
+  bool done;
+  final String previous;
+
+  SessionSetLog({
+    required this.weight,
+    required this.reps,
+    this.done = false,
+    this.previous = '—',
+  });
+}
+
 class WorkoutSessionViewModel extends ChangeNotifier {
   // WORKOUT DATA
   final List<WorkoutExercise> exercises;
@@ -30,8 +44,8 @@ class WorkoutSessionViewModel extends ChangeNotifier {
     int? plannedDurationMinutes,
     this.extraSetsPerExercise = 0,
     this.onWorkoutCompleted,
-  })  : exercises = (initialExercises != null && initialExercises.isNotEmpty)
-            ? initialExercises
+  })  : exercises = initialExercises != null
+            ? List<WorkoutExercise>.from(initialExercises)
             : WorkoutDummyData.chestWorkout,
         workoutTitle = title ?? 'Chest Workout',
         plannedCalories = plannedCalories ??
@@ -41,6 +55,11 @@ class WorkoutSessionViewModel extends ChangeNotifier {
         startTime = DateTime.now() {
     ProgressiveOverloadService.progressionsNotifier
         .addListener(_onProgressionChanged);
+  }
+
+  void addExercise(WorkoutExercise exercise) {
+    exercises.add(exercise);
+    notifyListeners();
   }
 
   void _onProgressionChanged() {
@@ -67,14 +86,13 @@ class WorkoutSessionViewModel extends ChangeNotifier {
     return match != null ? int.parse(match.group(0)!) : 12;
   }
 
-  /// Total sets for a given exercise index including the configured +1 extra set and dynamic sets
+  /// Total sets for a given exercise index from the live session set logs
   int getExerciseTotalSets(int exerciseIndex) {
     if (exerciseIndex < 0 || exerciseIndex >= exercises.length) {
       return 3 + extraSetsPerExercise;
     }
-    final baseSets = parseExerciseSets(exercises[exerciseIndex]);
-    final extra = extraSetsPerExercise + (_dynamicExtraSets[exerciseIndex] ?? 0);
-    return baseSets + extra;
+    final logs = getSetLogsForExercise(exerciseIndex);
+    return logs.isNotEmpty ? logs.length : parseExerciseSets(exercises[exerciseIndex]);
   }
 
   /// Total number of sets configured for the current exercise
@@ -109,23 +127,26 @@ class WorkoutSessionViewModel extends ChangeNotifier {
     return (currentOverallSetNumber / total).clamp(0.0, 1.0);
   }
 
-  /// Total reps across all exercises and their sets, pulling exact reps from library / progression
+  /// Total reps across all exercises and their sets, reflecting live session logs
   int get totalWorkoutReps {
     int sum = 0;
     for (int i = 0; i < exercises.length; i++) {
-      final sets = getExerciseTotalSets(i);
-      final ex = exercises[i];
-      final prog = ProgressiveOverloadService.getProgression(ex.title);
-      final reps = prog.currentReps > 0
-          ? prog.currentReps
-          : parseExerciseReps(ex.reps);
-      sum += sets * reps;
+      final logs = getSetLogsForExercise(i);
+      for (final s in logs) {
+        sum += s.reps;
+      }
     }
     return sum;
   }
 
-  /// Exact target reps saved in library / progression for the current exercise
+  /// Exact target reps for the active set (reflecting Log mode edits & progression)
   int get currentExerciseTargetReps {
+    if (exercises.isEmpty) return 10;
+    final logs = getSetLogsForExercise(_currentExerciseIndex);
+    if (logs.isNotEmpty) {
+      final idx = _currentSetIndex.clamp(0, logs.length - 1);
+      return logs[idx].reps;
+    }
     final prog =
         ProgressiveOverloadService.getProgression(currentExercise.title);
     return prog.currentReps > 0
@@ -137,7 +158,7 @@ class WorkoutSessionViewModel extends ChangeNotifier {
   void addExtraSetToCurrentExercise() {
     _dynamicExtraSets[_currentExerciseIndex] =
         (_dynamicExtraSets[_currentExerciseIndex] ?? 0) + 1;
-    notifyListeners();
+    addSetToExercise(_currentExerciseIndex);
   }
 
   /// Formatted reps string reflecting the exact value from library (e.g. "15 Reps")
@@ -147,11 +168,54 @@ class WorkoutSessionViewModel extends ChangeNotifier {
   String get currentExerciseSetText =>
       'SET $currentSetNumber/$currentExerciseTotalSets';
 
-  /// Exact target weight saved in library / progression for the current exercise
+  /// Exact target weight for the active set (reflecting Log mode edits & defaults)
   double get currentExerciseTargetWeight {
+    if (exercises.isEmpty) return 0.0;
+    final logs = getSetLogsForExercise(_currentExerciseIndex);
+    if (logs.isNotEmpty) {
+      final idx = _currentSetIndex.clamp(0, logs.length - 1);
+      return logs[idx].weight;
+    }
     final prog =
         ProgressiveOverloadService.getProgression(currentExercise.title);
     return prog.currentWeight;
+  }
+
+  /// Adjusts the active set's weight in both Focus mode and Log mode
+  void adjustCurrentSetWeight(double deltaKg) {
+    if (exercises.isEmpty) return;
+    final logs = getSetLogsForExercise(_currentExerciseIndex);
+    if (logs.isEmpty) return;
+    final idx = _currentSetIndex.clamp(0, logs.length - 1);
+    logs[idx].weight = (logs[idx].weight + deltaKg).clamp(0.0, 300.0);
+    notifyListeners();
+  }
+
+  /// Moves Focus mode cursor to the first uncompleted set (so toggling from Log mode resumes where the user left off)
+  void syncFocusCursorToFirstIncomplete() {
+    if (exercises.isEmpty) return;
+    _timer?.cancel();
+    _exerciseElapsedSeconds = 0;
+    _restElapsedSeconds = 0;
+    _cardType = WorkoutSessionCardType.start;
+
+    for (int exIdx = 0; exIdx < exercises.length; exIdx++) {
+      final logs = getSetLogsForExercise(exIdx);
+      for (int setIdx = 0; setIdx < logs.length; setIdx++) {
+        if (!logs[setIdx].done) {
+          _currentExerciseIndex = exIdx;
+          _currentSetIndex = setIdx;
+          notifyListeners();
+          return;
+        }
+      }
+    }
+
+    // All sets completed: point to the final set
+    _currentExerciseIndex = exercises.length - 1;
+    final lastLogs = getSetLogsForExercise(_currentExerciseIndex);
+    _currentSetIndex = lastLogs.isNotEmpty ? lastLogs.length - 1 : 0;
+    notifyListeners();
   }
 
   /// Formatted recommended weight text
@@ -189,6 +253,10 @@ class WorkoutSessionViewModel extends ChangeNotifier {
   int get currentSetIndex => _currentSetIndex;
 
   WorkoutExercise get currentExercise => exercises[_currentExerciseIndex];
+
+  WorkoutExercise? get currentExerciseOrNull => exercises.isEmpty
+      ? null
+      : exercises[_currentExerciseIndex.clamp(0, exercises.length - 1)];
 
   int get totalExercises => exercises.length;
 
@@ -273,8 +341,17 @@ class WorkoutSessionViewModel extends ChangeNotifier {
     });
   }
 
+  void _markCurrentSetDone() {
+    if (exercises.isEmpty) return;
+    final logs = getSetLogsForExercise(_currentExerciseIndex);
+    if (_currentSetIndex >= 0 && _currentSetIndex < logs.length) {
+      logs[_currentSetIndex].done = true;
+    }
+  }
+
   void _finishRest() {
     _timer?.cancel();
+    _markCurrentSetDone();
 
     if (isLastSetOfWorkout) {
       _cardType = WorkoutSessionCardType.start;
@@ -312,8 +389,10 @@ class WorkoutSessionViewModel extends ChangeNotifier {
   // NEXT SET / EXERCISE
   bool goToNextSetOrExercise() {
     _timer?.cancel();
+    _markCurrentSetDone();
 
     if (isLastSetOfWorkout) {
+      notifyListeners();
       return false;
     }
 
@@ -369,8 +448,275 @@ class WorkoutSessionViewModel extends ChangeNotifier {
         '${remainingSeconds.toString().padLeft(2, '0')}';
   }
 
+  // ==================== UNIT 45 SET LOGGING & REST TIMER ====================
+
+  final Map<int, List<SessionSetLog>> _setLogs = {};
+  final Map<int, int> _exerciseRestSeconds = {};
+  final Map<int, String> _exerciseNotes = {};
+  Timer? _sessionClockTimer;
+  Timer? _restCountdownTimer;
+  int _sessionElapsedSeconds = 0;
+  int _restCountdownSeconds = 0;
+
+  int get sessionElapsedSeconds => _sessionElapsedSeconds;
+  String get formattedSessionDuration => formatTime(_sessionElapsedSeconds);
+  int get restCountdownSeconds => _restCountdownSeconds;
+  String get formattedRestCountdown => formatTime(_restCountdownSeconds);
+
+  void startSessionClock() {
+    _sessionClockTimer?.cancel();
+    _sessionClockTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+      _sessionElapsedSeconds++;
+      notifyListeners();
+    });
+  }
+
+  static double estimatedOneRepMax(double weight, int reps) {
+    if (weight <= 0) return 0;
+    if (reps <= 1) return weight;
+    return weight * (1.0 + reps / 30.0);
+  }
+
+  List<SessionSetLog> getSetLogsForExercise(int exerciseIdx) {
+    return _setLogs.putIfAbsent(exerciseIdx, () {
+      if (exerciseIdx < 0 || exerciseIdx >= exercises.length) return [];
+      final ex = exercises[exerciseIdx];
+      final prog = ProgressiveOverloadService.getProgression(ex.title);
+
+      // If the user has logged this exercise before, pre-fill exact sets, reps, and weights from their last workout
+      if (prog.history.isNotEmpty) {
+        final last = prog.history.last;
+        if (last.setLogs.isNotEmpty) {
+          return last.setLogs.map((s) {
+            final wStr = s.weight % 1 == 0
+                ? s.weight.toStringAsFixed(0)
+                : s.weight.toStringAsFixed(1);
+            return SessionSetLog(
+              weight: s.weight,
+              reps: s.reps,
+              previous: '$wStr × ${s.reps}',
+            );
+          }).toList();
+        }
+
+        final lastSets = (last.sets > 0 ? last.sets : prog.currentSets).clamp(1, 10);
+        final lastWeight = last.weight > 0 ? last.weight : prog.currentWeight;
+        final lastReps = last.reps > 0 ? last.reps : prog.currentReps;
+        final wStr = lastWeight % 1 == 0
+            ? lastWeight.toStringAsFixed(0)
+            : lastWeight.toStringAsFixed(1);
+        final prevStr = lastWeight > 0 ? '$wStr × $lastReps' : '—';
+        return List.generate(
+          lastSets,
+          (j) => SessionSetLog(
+            weight: lastWeight,
+            reps: lastReps,
+            previous: j == 0 ? prevStr : '—',
+          ),
+        );
+      }
+
+      final setCount = parseExerciseSets(ex);
+      final repCount = prog.currentReps > 0
+          ? prog.currentReps
+          : parseExerciseReps(ex.reps);
+      final weightVal = prog.currentWeight > 0
+          ? prog.currentWeight
+          : (double.tryParse(
+                RegExp(r'\d+(?:\.\d+)?')
+                        .firstMatch(ex.recommendedWeight)
+                        ?.group(0) ??
+                    '20',
+              ) ??
+              20.0);
+      return List.generate(
+        setCount.clamp(1, 10),
+        (_) => SessionSetLog(
+          weight: weightVal,
+          reps: repCount,
+          previous: '—',
+        ),
+      );
+    });
+  }
+
+  /// Returns exact per-set `(weight, reps)` pairs for [exerciseIdx] (preferring completed sets).
+  List<({double weight, int reps})> getCompletedSetPairs(int exerciseIdx) {
+    final logs = getSetLogsForExercise(exerciseIdx);
+    final doneLogs = logs.where((s) => s.done).toList();
+    final activeLogs = doneLogs.isNotEmpty ? doneLogs : logs;
+    return activeLogs.map((s) => (weight: s.weight, reps: s.reps)).toList();
+  }
+
+  /// Builds a title-keyed map of per-set `(weight, reps)` lists from the session cards.
+  Map<String, List<({double weight, int reps})>> buildLoggedSetLists() {
+    final result = <String, List<({double weight, int reps})>>{};
+    for (var i = 0; i < exercises.length; i++) {
+      result[exercises[i].title] = getCompletedSetPairs(i);
+    }
+    return result;
+  }
+
+  /// Summarizes the highest weight, highest reps, and completed sets count
+  /// logged on [WorkoutLogExerciseCard] for [exerciseIdx].
+  ({double weight, int reps, int sets}) getLoggedSummaryForExercise(
+    int exerciseIdx,
+  ) {
+    final logs = getSetLogsForExercise(exerciseIdx);
+    final doneLogs = logs.where((s) => s.done).toList();
+    final activeLogs = doneLogs.isNotEmpty ? doneLogs : logs;
+    if (activeLogs.isEmpty) {
+      return (weight: 0.0, reps: 10, sets: 3);
+    }
+    double maxWeight = 0.0;
+    int maxReps = 0;
+    for (final s in activeLogs) {
+      if (s.weight > maxWeight) maxWeight = s.weight;
+      if (s.reps > maxReps) maxReps = s.reps;
+    }
+    return (
+      weight: maxWeight,
+      reps: maxReps > 0 ? maxReps : 10,
+      sets: doneLogs.isNotEmpty ? doneLogs.length : activeLogs.length,
+    );
+  }
+
+  /// Builds a title-keyed map of peak logged weight/reps/sets from the session cards.
+  Map<String, ({double weight, int reps, int sets})>
+      buildLoggedExerciseSummaries() {
+    final result = <String, ({double weight, int reps, int sets})>{};
+    for (var i = 0; i < exercises.length; i++) {
+      result[exercises[i].title] = getLoggedSummaryForExercise(i);
+    }
+    return result;
+  }
+
+  int getExerciseRestSeconds(int exerciseIdx) {
+    if (_exerciseRestSeconds.containsKey(exerciseIdx)) {
+      return _exerciseRestSeconds[exerciseIdx]!;
+    }
+    if (exerciseIdx >= 0 && exerciseIdx < exercises.length) {
+      return exercises[exerciseIdx].restSeconds;
+    }
+    return 90;
+  }
+
+  void setExerciseRestSeconds(int exerciseIdx, int seconds) {
+    _exerciseRestSeconds[exerciseIdx] = seconds;
+    notifyListeners();
+  }
+
+  String getExerciseNote(int exerciseIdx) => _exerciseNotes[exerciseIdx] ?? '';
+
+  void setExerciseNote(int exerciseIdx, String note) {
+    _exerciseNotes[exerciseIdx] = note.trim();
+    notifyListeners();
+  }
+
+  int get completedSetsCount {
+    int count = 0;
+    for (var i = 0; i < exercises.length; i++) {
+      count += getSetLogsForExercise(i).where((s) => s.done).length;
+    }
+    return count;
+  }
+
+  int get totalCompletedReps {
+    int reps = 0;
+    for (var i = 0; i < exercises.length; i++) {
+      for (final s in getSetLogsForExercise(i)) {
+        if (s.done) reps += s.reps;
+      }
+    }
+    return reps;
+  }
+
+  double get totalVolumeKg {
+    double vol = 0;
+    for (var i = 0; i < exercises.length; i++) {
+      for (final s in getSetLogsForExercise(i)) {
+        if (s.done) vol += s.weight * s.reps;
+      }
+    }
+    return vol;
+  }
+
+  void toggleSetDone(int exerciseIdx, int setIdx) {
+    final logs = getSetLogsForExercise(exerciseIdx);
+    if (setIdx < 0 || setIdx >= logs.length) return;
+    logs[setIdx].done = !logs[setIdx].done;
+    if (logs[setIdx].done) {
+      final rest = getExerciseRestSeconds(exerciseIdx);
+      if (rest > 0) {
+        _startRestCountdown(rest);
+      }
+    }
+    notifyListeners();
+  }
+
+  void updateSetValues(
+    int exerciseIdx,
+    int setIdx, {
+    double? weight,
+    int? reps,
+  }) {
+    final logs = getSetLogsForExercise(exerciseIdx);
+    if (setIdx < 0 || setIdx >= logs.length) return;
+    if (weight != null) logs[setIdx].weight = weight;
+    if (reps != null) logs[setIdx].reps = reps;
+    notifyListeners();
+  }
+
+  void addSetToExercise(int exerciseIdx) {
+    final logs = getSetLogsForExercise(exerciseIdx);
+    final last = logs.isNotEmpty
+        ? logs.last
+        : SessionSetLog(weight: 20, reps: 10, previous: '20 × 10');
+    logs.add(SessionSetLog(
+      weight: last.weight,
+      reps: last.reps,
+      previous: last.previous,
+    ));
+    notifyListeners();
+  }
+
+  void removeSetFromExercise(int exerciseIdx, int setIdx) {
+    final logs = getSetLogsForExercise(exerciseIdx);
+    if (logs.length <= 1 || setIdx < 0 || setIdx >= logs.length) return;
+    logs.removeAt(setIdx);
+    notifyListeners();
+  }
+
+  void _startRestCountdown(int seconds) {
+    _restCountdownTimer?.cancel();
+    _restCountdownSeconds = seconds;
+    _restCountdownTimer = Timer.periodic(const Duration(seconds: 1), (t) {
+      if (_restCountdownSeconds <= 1) {
+        _restCountdownSeconds = 0;
+        t.cancel();
+      } else {
+        _restCountdownSeconds--;
+      }
+      notifyListeners();
+    });
+  }
+
+  void skipRestTimer() {
+    _restCountdownTimer?.cancel();
+    _restCountdownSeconds = 0;
+    notifyListeners();
+  }
+
+  void adjustRestTimer(int deltaSeconds) {
+    _restCountdownSeconds = (_restCountdownSeconds + deltaSeconds).clamp(0, 600);
+    if (_restCountdownSeconds == 0) _restCountdownTimer?.cancel();
+    notifyListeners();
+  }
+
   @override
   void dispose() {
+    _sessionClockTimer?.cancel();
+    _restCountdownTimer?.cancel();
     ProgressiveOverloadService.progressionsNotifier
         .removeListener(_onProgressionChanged);
     _timer?.cancel();

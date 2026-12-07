@@ -667,20 +667,28 @@ class _AdminMembersTabState extends State<AdminMembersTab> {
                     ),
                     child: DropdownButtonHideUnderline(
                       child: DropdownButton<String>(
-                        value: staffList.contains(member.assignedTrainer)
-                            ? member.assignedTrainer
-                            : null,
+                        value: member.assignedTrainer.isEmpty
+                            ? ''
+                            : (staffList.contains(member.assignedTrainer)
+                                ? member.assignedTrainer
+                                : null),
                         hint: Text(
                           'Select ${GymBranches.shortName(member.gymBranch)} trainer',
                           style: const TextStyle(fontSize: 13),
                         ),
                         isExpanded: true,
-                        items: staffList
-                            .map((t) => DropdownMenuItem(
-                                  value: t,
-                                  child: Text(t),
-                                ))
-                            .toList(),
+                        items: [
+                          const DropdownMenuItem(
+                            value: '',
+                            child: Text('Unassigned'),
+                          ),
+                          ...staffList.map(
+                            (t) => DropdownMenuItem(
+                              value: t,
+                              child: Text(t),
+                            ),
+                          ),
+                        ],
                         onChanged: (val) async {
                           if (val != null) {
                             await AdminService.assignMemberTrainer(

@@ -5,17 +5,27 @@ import 'package:fitnessapp/features/admin/models/admin_models.dart';
 import 'package:fitnessapp/features/community/services/community_service.dart';
 import 'package:fitnessapp/features/membership/services/membership_service.dart';
 import 'package:fitnessapp/features/profile/services/profile_image_service.dart';
+import 'package:fitnessapp/features/profile/services/user_profile_service.dart';
 import 'package:fitnessapp/features/trainer/data/gym_classes_data.dart';
 import 'package:fitnessapp/features/trainer/models/coach_studio_models.dart';
 import 'package:fitnessapp/features/trainer/services/coach_studio_service.dart';
 import 'package:fitnessapp/features/trainer/services/gym_classes_service.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// Central reactive state & operations service for the Unit 45 Admin / Owner Panel.
 /// Persists to SharedPreferences and broadcasts via GymSyncService.
 class AdminService {
   static const String _prefKey = 'u45_admin_panel_state_v1';
+
+  static SupabaseClient? get _client {
+    try {
+      return Supabase.instance.client;
+    } catch (_) {
+      return null;
+    }
+  }
 
   static const Map<String, int> planPrices = {
     'Monthly': 2500,
@@ -345,15 +355,17 @@ class AdminService {
     if (idx == -1) return;
 
     final member = list[idx];
-    // Enforce same-branch assignment when trainer exists in staff directory
-    final matchingTrainer = staffNotifier.value.where(
-      (s) => s.role == 'Trainer' && s.name == trainerName,
-    );
-    if (matchingTrainer.isNotEmpty) {
-      final trainerBranch = GymBranches.shortName(matchingTrainer.first.gymBranch);
-      final memberBranch = GymBranches.shortName(member.gymBranch);
-      if (trainerBranch != memberBranch) {
-        return;
+    if (trainerName.isNotEmpty) {
+      // Enforce same-branch assignment when trainer exists in staff directory
+      final matchingTrainer = staffNotifier.value.where(
+        (s) => s.role == 'Trainer' && s.name == trainerName,
+      );
+      if (matchingTrainer.isNotEmpty) {
+        final trainerBranch = GymBranches.shortName(matchingTrainer.first.gymBranch);
+        final memberBranch = GymBranches.shortName(member.gymBranch);
+        if (trainerBranch != memberBranch) {
+          return;
+        }
       }
     }
 
@@ -368,7 +380,204 @@ class AdminService {
     }).toList();
     staffNotifier.value = updatedStaff;
 
+    if (member.name.trim().toLowerCase() ==
+        UserProfileService.currentProfile.fullName.trim().toLowerCase()) {
+      CoachStudioService.assignedCoachNotifier.value = trainerName;
+    }
+
+    await _syncAssignmentToSupabase(member, trainerName);
     await _persist(reason: 'admin_trainer_assigned');
+  }
+
+  static final RegExp _uuidRegex = RegExp(
+    r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
+  );
+
+  static Future<void> _syncAssignmentToSupabase(
+    AdminMemberRecord member,
+    String trainerName,
+  ) async {
+    final client = _client;
+    if (client == null) return;
+    try {
+      final isUuid = _uuidRegex.hasMatch(member.id);
+      if (isUuid) {
+        await client
+            .from('coach_assignments')
+            .update({'active': false, 'updated_at': DateTime.now().toUtc().toIso8601String()})
+            .eq('member_id', member.id)
+            .eq('active', true);
+      } else {
+        await client
+            .from('coach_assignments')
+            .update({'active': false, 'updated_at': DateTime.now().toUtc().toIso8601String()})
+            .ilike('member_name', member.name.trim())
+            .eq('active', true);
+      }
+
+      if (trainerName.isNotEmpty) {
+        String? coachUuid;
+        final coachProfiles = await client
+            .from('profiles')
+            .select('id')
+            .eq('role', 'trainer')
+            .ilike('full_name', trainerName.trim())
+            .limit(1);
+        if (coachProfiles.isNotEmpty) {
+          coachUuid = coachProfiles.first['id']?.toString();
+        }
+
+        await client.from('coach_assignments').insert({
+          if (isUuid) 'member_id': member.id,
+          'coach_id': ?coachUuid,
+          'member_name': member.name,
+          'member_phone': member.phone,
+          'coach_name': trainerName,
+          'branch': GymBranches.shortName(member.gymBranch),
+          'active': true,
+          'updated_at': DateTime.now().toUtc().toIso8601String(),
+        });
+      }
+    } catch (e) {
+      debugPrint('AdminService._syncAssignmentToSupabase notice: $e');
+    }
+  }
+
+  /// Pre-assigns a coach by email/phone before the member logs in for the first time.
+  static Future<void> preAssignCoachByContact({
+    required String name,
+    String? email,
+    String? phone,
+    required String trainerName,
+    String branch = 'Vyttila',
+  }) async {
+    final cleanName = name.trim();
+    final cleanEmail = (email ?? '').trim().toLowerCase();
+    final cleanPhone = (phone ?? '').trim();
+
+    final list = List<AdminMemberRecord>.from(membersNotifier.value);
+    final idx = list.indexWhere(
+      (m) => m.name.trim().toLowerCase() == cleanName.toLowerCase(),
+    );
+    if (idx != -1) {
+      list[idx] = list[idx].copyWith(assignedTrainer: trainerName);
+    } else {
+      list.insert(
+        0,
+        AdminMemberRecord(
+          id: 'pre_${DateTime.now().millisecondsSinceEpoch}',
+          name: cleanName,
+          plan: 'Monthly',
+          expiryDate: '30 Dec 2026',
+          status: 'Active',
+          assignedTrainer: trainerName,
+          phone: cleanPhone,
+          gymBranch: GymBranches.normalize(branch),
+          daysSinceLastVisit: 0,
+          lastVisitDate: 'Pending signup',
+        ),
+      );
+    }
+    membersNotifier.value = list;
+
+    final client = _client;
+    if (client != null) {
+      try {
+        if (cleanEmail.isNotEmpty) {
+          await client
+              .from('coach_assignments')
+              .update({'active': false})
+              .ilike('member_email', cleanEmail)
+              .eq('active', true);
+        }
+        if (trainerName.isNotEmpty) {
+          String? coachUuid;
+          final coachProfiles = await client
+              .from('profiles')
+              .select('id')
+              .eq('role', 'trainer')
+              .ilike('full_name', trainerName.trim())
+              .limit(1);
+          if (coachProfiles.isNotEmpty) {
+            coachUuid = coachProfiles.first['id']?.toString();
+          }
+          await client.from('coach_assignments').insert({
+            'coach_id': ?coachUuid,
+            'member_name': cleanName,
+            'member_email': cleanEmail,
+            'member_phone': cleanPhone,
+            'coach_name': trainerName,
+            'branch': GymBranches.shortName(branch),
+            'active': true,
+          });
+        }
+      } catch (e) {
+        debugPrint('AdminService.preAssignCoachByContact notice: $e');
+      }
+    }
+
+    await _persist(reason: 'admin_pre_assign_coach');
+  }
+
+  /// Syncs registered members (100+) and active coach assignments from Supabase.
+  static Future<void> syncFromSupabase() async {
+    final client = _client;
+    if (client == null) return;
+    try {
+      final profileRows = await client
+          .from('profiles')
+          .select('*')
+          .eq('role', 'member')
+          .limit(1000);
+      final assignmentRows = await client
+          .from('coach_assignments')
+          .select('*')
+          .eq('active', true)
+          .limit(1000);
+
+      final coachByMemberId = <String, String>{};
+      final coachByName = <String, String>{};
+      for (final a in assignmentRows) {
+        final mId = a['member_id']?.toString() ?? '';
+        final mName = (a['member_name']?.toString() ?? '').trim().toLowerCase();
+        final cName = a['coach_name']?.toString() ?? '';
+        if (mId.isNotEmpty) coachByMemberId[mId] = cName;
+        if (mName.isNotEmpty) coachByName[mName] = cName;
+      }
+
+      final current = List<AdminMemberRecord>.from(membersNotifier.value);
+      for (final p in profileRows) {
+        final uid = p['id']?.toString() ?? '';
+        final name = (p['full_name']?.toString() ?? '').trim();
+        if (uid.isEmpty || name.isEmpty) continue;
+        final assigned = coachByMemberId[uid] ??
+            coachByName[name.toLowerCase()] ??
+            '';
+        final existingIdx = current.indexWhere(
+          (m) => m.id == uid || m.name.trim().toLowerCase() == name.toLowerCase(),
+        );
+        final record = AdminMemberRecord(
+          id: uid,
+          name: name,
+          plan: 'Monthly',
+          expiryDate: '30 Dec 2026',
+          status: 'Active',
+          assignedTrainer: assigned,
+          phone: p['phone']?.toString() ?? '',
+          gymBranch: GymBranches.normalize(p['gym_branch']?.toString() ?? 'Vyttila'),
+          daysSinceLastVisit: 0,
+          lastVisitDate: 'Active',
+        );
+        if (existingIdx != -1) {
+          current[existingIdx] = record;
+        } else {
+          current.insert(0, record);
+        }
+      }
+      membersNotifier.value = current;
+    } catch (e) {
+      debugPrint('AdminService.syncFromSupabase notice: $e');
+    }
   }
 
   static Future<void> addOrUpdateStaff(AdminStaffMember staff) async {

@@ -3,12 +3,14 @@ class ExerciseSessionRecord {
   final double weight; // in kg
   final int reps;
   final int sets;
+  final List<({double weight, int reps})> setLogs;
 
   const ExerciseSessionRecord({
     required this.date,
     required this.weight,
     required this.reps,
     this.sets = 3,
+    this.setLogs = const [],
   });
 
   /// Epley formula for Estimated 1 Rep Max
@@ -19,14 +21,27 @@ class ExerciseSessionRecord {
         'weight': weight,
         'reps': reps,
         'sets': sets,
+        if (setLogs.isNotEmpty)
+          'set_logs': setLogs
+              .map((s) => {'weight': s.weight, 'reps': s.reps})
+              .toList(),
       };
 
   factory ExerciseSessionRecord.fromJson(Map<String, dynamic> json) {
+    final rawSetLogs = json['set_logs'] as List? ?? const [];
+    final parsedSetLogs = rawSetLogs
+        .whereType<Map>()
+        .map((m) => (
+              weight: (m['weight'] as num?)?.toDouble() ?? 0.0,
+              reps: (m['reps'] as num?)?.toInt() ?? 10,
+            ))
+        .toList();
     return ExerciseSessionRecord(
       date: DateTime.tryParse(json['date']?.toString() ?? '') ?? DateTime.now(),
       weight: (json['weight'] as num?)?.toDouble() ?? 20.0,
       reps: (json['reps'] as num?)?.toInt() ?? 10,
       sets: (json['sets'] as num?)?.toInt() ?? 3,
+      setLogs: parsedSetLogs,
     );
   }
 }
@@ -49,6 +64,24 @@ class ExerciseProgression {
     this.currentSets = 3,
     required this.history,
   });
+
+  /// Highest weight (kg) ever logged across recorded sessions (falls back to currentWeight).
+  double get highestWeight {
+    double best = 0.0;
+    for (final r in history) {
+      if (r.weight > best) best = r.weight;
+    }
+    return best > 0 ? best : currentWeight;
+  }
+
+  /// Highest reps ever logged across recorded sessions (falls back to currentReps).
+  int get highestReps {
+    int best = 0;
+    for (final r in history) {
+      if (r.reps > best) best = r.reps;
+    }
+    return best > 0 ? best : currentReps;
+  }
 
   /// True only if this exercise has an established previous session (previousWeight > 0).
   /// For first-time clients / exercises, previousWeight is 0 and there is NO progressive overload yet.

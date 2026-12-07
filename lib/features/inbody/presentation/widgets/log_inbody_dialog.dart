@@ -1,9 +1,11 @@
 import 'package:fitnessapp/app/theme/app_colors.dart';
 import 'package:fitnessapp/app/theme/app_radii.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
+import 'package:fitnessapp/features/inbody/services/inbody_import_parser.dart';
 import 'package:fitnessapp/features/inbody/services/inbody_service.dart';
 import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
+import 'package:mobile_scanner/mobile_scanner.dart';
 
 class LogInbodyDialog extends StatefulWidget {
   const LogInbodyDialog({super.key});
@@ -31,6 +33,130 @@ class _LogInbodyDialogState extends State<LogInbodyDialog> {
   late final TextEditingController _skeletalMassController;
 
   bool _isLoading = false;
+  String _source = 'manual';
+  Map<String, dynamic> _extraMetrics = const {};
+
+  void _applyParsedScan(ParsedInbodyScan scan, {required String source}) {
+    setState(() {
+      _source = source;
+      _extraMetrics = scan.extraMetrics;
+      if (scan.weight != null) {
+        _weightController.text = scan.weight!.toStringAsFixed(1);
+      }
+      if (scan.bodyFatPercent != null) {
+        _bodyFatController.text = scan.bodyFatPercent!.toStringAsFixed(1);
+      }
+      if (scan.muscleMass != null) {
+        _muscleMassController.text = scan.muscleMass!.toStringAsFixed(1);
+      }
+      if (scan.waterContent != null) {
+        _waterContentController.text = scan.waterContent!.toStringAsFixed(1);
+      }
+      if (scan.skeletalMass != null) {
+        _skeletalMassController.text = scan.skeletalMass!.toStringAsFixed(1);
+      }
+    });
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('InBody metrics auto-filled! Review and tap Save.'),
+        backgroundColor: Color(0xFF10B981),
+      ),
+    );
+  }
+
+  Future<void> _scanInbodyQr() async {
+    final raw = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.black,
+      builder: (ctx) => SizedBox(
+        height: MediaQuery.of(ctx).size.height * 0.65,
+        child: Stack(
+          children: [
+            MobileScanner(
+              onDetect: (capture) {
+                final code = capture.barcodes.firstOrNull?.rawValue;
+                if (code != null && code.isNotEmpty) {
+                  Navigator.of(ctx).pop(code);
+                }
+              },
+            ),
+            Positioned(
+              top: 16,
+              right: 16,
+              child: IconButton(
+                onPressed: () => Navigator.of(ctx).pop(),
+                icon: const Icon(Icons.close, color: Colors.white),
+              ),
+            ),
+            const Positioned(
+              bottom: 24,
+              left: 24,
+              right: 24,
+              child: Text(
+                'Point camera at the QR code on your InBody result sheet',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: Colors.white, fontSize: 13),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (raw == null || !mounted) return;
+    final parsed = InbodyImportParser.parseQrOrText(raw);
+    if (parsed != null) {
+      _applyParsedScan(parsed, source: 'qr_scan');
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('QR scanned, but no InBody metrics were recognized.'),
+          backgroundColor: Colors.orange,
+        ),
+      );
+    }
+  }
+
+  Future<void> _pasteResultText() async {
+    final ctrl = TextEditingController();
+    final pasted = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Paste InBody Result Text'),
+        content: TextField(
+          controller: ctrl,
+          maxLines: 5,
+          decoration: const InputDecoration(
+            hintText: 'e.g. Weight 76.2 kg, PBF 19.4%, SMM 34.8 kg, TBW 42.1',
+            border: OutlineInputBorder(),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(ctrl.text),
+            child: const Text('Auto-Fill'),
+          ),
+        ],
+      ),
+    );
+    ctrl.dispose();
+    if (pasted == null || !mounted) return;
+    final parsed = InbodyImportParser.parseQrOrText(pasted);
+    if (parsed != null) {
+      _applyParsedScan(parsed, source: 'sheet_scan');
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Could not detect InBody metrics in the pasted text.'),
+          backgroundColor: Colors.orange,
+        ),
+      );
+    }
+  }
 
   @override
   void initState() {
@@ -71,6 +197,8 @@ class _LogInbodyDialogState extends State<LogInbodyDialog> {
         muscleMass: muscle,
         waterContent: water,
         skeletalMass: skeletal,
+        source: _source,
+        extraMetrics: _extraMetrics,
       );
 
       if (!mounted) return;
@@ -159,8 +287,38 @@ class _LogInbodyDialogState extends State<LogInbodyDialog> {
                   ],
                 ),
                 const Text(
-                  'Enter the latest metrics from your gym InBody machine scan.',
+                  'Scan your InBody result QR, paste sheet text, or enter metrics manually.',
                   style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                ),
+                const SizedBox(height: AppSpacing.md),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: _scanInbodyQr,
+                        icon: const Icon(Icons.qr_code_scanner_rounded, size: 16),
+                        label: const Text('Scan QR', style: TextStyle(fontSize: 12)),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: const Color(0xFF7C3AED),
+                          side: const BorderSide(color: Color(0xFFE9D5FF)),
+                          padding: const EdgeInsets.symmetric(vertical: 10),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: _pasteResultText,
+                        icon: const Icon(Icons.document_scanner_outlined, size: 16),
+                        label: const Text('Paste Sheet', style: TextStyle(fontSize: 12)),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: const Color(0xFF0284C7),
+                          side: const BorderSide(color: Color(0xFFBAE6FD)),
+                          padding: const EdgeInsets.symmetric(vertical: 10),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: AppSpacing.lg),
 

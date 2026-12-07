@@ -1,5 +1,6 @@
 import 'package:fitnessapp/app/routes.dart';
 import 'package:fitnessapp/app/theme/app_colors.dart';
+import 'package:fitnessapp/features/workout/presentation/widgets/create_routine_sheet.dart';
 import 'package:fitnessapp/app/theme/app_radii.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
 import 'package:fitnessapp/features/trainer/services/coach_studio_service.dart';
@@ -172,6 +173,72 @@ class _WorkoutLibraryScreenState extends State<WorkoutLibraryScreen>
               ),
             ),
             const SizedBox(height: AppSpacing.sm),
+
+            // Quick Start Empty Workout & Create Custom Routine
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.xl,
+                0,
+                AppSpacing.xl,
+                AppSpacing.sm,
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: ElevatedButton.icon(
+                      onPressed: () {
+                        context.push(
+                          AppRoutes.workoutSession,
+                          extra: {
+                            'workoutTitle': 'Quick Workout',
+                            'exercises': const <WorkoutExercise>[],
+                          },
+                        );
+                      },
+                      icon: const Icon(Icons.play_arrow_rounded, size: 17),
+                      label: const Text(
+                        'Start Empty',
+                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                      ),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.purpleBright,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 10),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: () async {
+                        final created = await CreateRoutineSheet.show(context);
+                        if (created != null && mounted) {
+                          setState(() {});
+                        }
+                      },
+                      icon: const Icon(Icons.add_rounded, size: 17),
+                      label: const Text(
+                        'Create Routine',
+                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                      ),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: Colors.white,
+                        side: BorderSide(
+                          color: Colors.white.withValues(alpha: 0.25),
+                        ),
+                        padding: const EdgeInsets.symmetric(vertical: 10),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
 
             // Category Filter Pills
             SizedBox(

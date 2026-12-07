@@ -295,6 +295,7 @@ class CoachMember {
   final int id;
   final String name;
   final String initials;
+  final String avatarUrl;
   final String goal;
   final bool isPTClient;
   final int assignedPlanIndex;
@@ -315,6 +316,7 @@ class CoachMember {
     required this.id,
     required this.name,
     required this.initials,
+    this.avatarUrl = '',
     required this.goal,
     this.isPTClient = true,
     this.assignedPlanIndex = 0,

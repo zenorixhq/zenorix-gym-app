@@ -8,6 +8,7 @@ import 'package:fitnessapp/features/membership/presentation/widgets/membership_c
 import 'package:fitnessapp/features/membership/services/membership_service.dart';
 import 'package:fitnessapp/features/trainer/models/booking_model.dart';
 import 'package:fitnessapp/features/trainer/services/booking_service.dart';
+import 'package:fitnessapp/features/trainer/services/coach_studio_service.dart';
 import 'package:fitnessapp/features/profile/presentation/widgets/connected_devices_modal.dart';
 import 'package:fitnessapp/features/profile/presentation/widgets/edit_profile_modal.dart';
 import 'package:fitnessapp/features/profile/presentation/widgets/invite_friend_modal.dart';
@@ -111,35 +112,43 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     subtitle: 'Name, phone, address & gym preferences',
                     onTap: () => EditProfileModal.show(context, isTrainer: false),
                   ),
-                  ValueListenableBuilder<List<BookingModel>>(
-                    valueListenable: BookingService.myBookingsNotifier,
-                    builder: (context, bookings, _) {
-                      final activeCount =
-                          BookingService.filterUpcoming(bookings).length;
-                      final profileName =
-                          UserProfileService.currentProfile.fullName.trim().toLowerCase();
-                      final matchingMembers = AdminService.membersNotifier.value.where(
-                        (m) => m.name.trim().toLowerCase() == profileName,
-                      );
-                      final assignedCoach = matchingMembers.isNotEmpty
-                          ? matchingMembers.first.assignedTrainer
-                          : null;
-                      final coachPrefix = (assignedCoach != null && assignedCoach.isNotEmpty)
-                          ? 'Coach: $assignedCoach • '
-                          : '';
-                      final subtitle = activeCount > 0
-                          ? '$coachPrefix$activeCount Active Booking${activeCount > 1 ? 's' : ''}'
-                          : '${coachPrefix}Book 1-on-1 PT or Gym Classes';
+                  ValueListenableBuilder<String>(
+                    valueListenable: CoachStudioService.assignedCoachNotifier,
+                    builder: (context, liveCoach, _) {
+                      return ValueListenableBuilder<List<BookingModel>>(
+                        valueListenable: BookingService.myBookingsNotifier,
+                        builder: (context, bookings, _) {
+                          final activeCount =
+                              BookingService.filterUpcoming(bookings).length;
+                          final profileName =
+                              UserProfileService.currentProfile.fullName.trim().toLowerCase();
+                          final matchingMembers = AdminService.membersNotifier.value.where(
+                            (m) => m.name.trim().toLowerCase() == profileName,
+                          );
+                          final adminCoach = matchingMembers.isNotEmpty
+                              ? matchingMembers.first.assignedTrainer.trim()
+                              : '';
+                          final assignedCoach = liveCoach.trim().isNotEmpty
+                              ? liveCoach.trim()
+                              : adminCoach;
+                          final coachPrefix = assignedCoach.isNotEmpty
+                              ? 'Coach: $assignedCoach • '
+                              : 'No coach assigned yet • ';
+                          final subtitle = activeCount > 0
+                              ? '$coachPrefix$activeCount Active Booking${activeCount > 1 ? 's' : ''}'
+                              : '${coachPrefix}Book 1-on-1 PT or Gym Classes';
 
-                      return ProfileMenuTile(
-                        imageUrl:
-                            'https://images.unsplash.com/photo-1594381898411-846e7d193883?auto=format&fit=crop&w=400&q=80',
-                        title: 'Trainers & Class Schedule',
-                        subtitle: subtitle,
-                        onTap: () => context.push(
-                          AppRoutes.trainerDetails,
-                          extra: activeCount > 0 ? 2 : 0,
-                        ),
+                          return ProfileMenuTile(
+                            imageUrl:
+                                'https://images.unsplash.com/photo-1594381898411-846e7d193883?auto=format&fit=crop&w=400&q=80',
+                            title: 'Trainers & Class Schedule',
+                            subtitle: subtitle,
+                            onTap: () => context.push(
+                              AppRoutes.trainerDetails,
+                              extra: activeCount > 0 ? 2 : 0,
+                            ),
+                          );
+                        },
                       );
                     },
                   ),

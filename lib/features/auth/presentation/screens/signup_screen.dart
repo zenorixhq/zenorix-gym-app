@@ -7,6 +7,8 @@ import 'package:fitnessapp/app/theme/app_typography.dart';
 import 'package:fitnessapp/core/constants/gym_branches.dart';
 import 'package:fitnessapp/features/admin/services/admin_service.dart';
 import 'package:fitnessapp/features/auth/services/auth_service.dart';
+import 'package:fitnessapp/features/auth/services/onboarding_service.dart';
+import 'package:fitnessapp/features/inbody/services/inbody_service.dart';
 import 'package:fitnessapp/features/profile/presentation/widgets/avatar_upload_modal.dart';
 import 'package:fitnessapp/features/profile/services/profile_image_service.dart';
 import 'package:fitnessapp/shared/widgets/action_success_toast.dart';
@@ -132,6 +134,13 @@ class _SignUpScreenState extends State<SignUpScreen> {
           await ProfileImageService.syncForCurrentUser(user: response.user);
         }
 
+        if (!isTrainer && _phoneController.text.trim().isNotEmpty) {
+          await InbodyService.claimOrPullForPhone(
+            _phoneController.text.trim(),
+            userId: response.user?.id,
+          );
+        }
+
         // Save KYC verification if enabled for member
         if (!isTrainer && _enableKyc && _idNumberController.text.trim().isNotEmpty) {
           await ProfileImageService.submitKycVerification(
@@ -157,6 +166,8 @@ class _SignUpScreenState extends State<SignUpScreen> {
         if (!mounted) return;
         if (isTrainer) {
           context.go(AppRoutes.coachStudio);
+        } else if (!OnboardingService.profileNotifier.value.completed) {
+          context.go(AppRoutes.onboarding);
         } else {
           context.go(AppRoutes.home);
         }

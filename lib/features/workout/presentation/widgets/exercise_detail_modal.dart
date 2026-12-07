@@ -87,9 +87,9 @@ class _ExerciseDetailModalState extends State<ExerciseDetailModal> {
       builder: (context, _, _) {
         // Resolve effective weight if custom coach plan or upcoming workouts has set an updated weight
         String effectiveWeight = widget.exercise.recommendedWeight;
-        final members = CoachStudioService.membersNotifier.value;
-        if (isCoachAssigned && members.isNotEmpty && members[0].customPlan != null) {
-          final customEx = members[0].customPlan!.exercises.firstWhere(
+        final activeClient = CoachStudioService.resolveClientMember();
+        if (isCoachAssigned && activeClient != null && activeClient.customPlan != null) {
+          final customEx = activeClient.customPlan!.exercises.firstWhere(
             (ce) =>
                 ce.name.toLowerCase().trim() == widget.exercise.title.toLowerCase().trim() ||
                 widget.exercise.title.toLowerCase().contains(ce.name.toLowerCase()) ||
@@ -101,8 +101,8 @@ class _ExerciseDetailModalState extends State<ExerciseDetailModal> {
                 ? customEx.weight.trim()
                 : '${customEx.weight.trim()} kg Recommended';
           }
-        } else if (isCoachAssigned && members.isNotEmpty && members[0].upcomingWorkouts.isNotEmpty) {
-          final upcomingMatch = members[0].upcomingWorkouts.firstWhere(
+        } else if (isCoachAssigned && activeClient != null && activeClient.upcomingWorkouts.isNotEmpty) {
+          final upcomingMatch = activeClient.upcomingWorkouts.firstWhere(
             (uw) =>
                 uw.name.toLowerCase().trim() == widget.exercise.title.toLowerCase().trim() ||
                 widget.exercise.title.toLowerCase().contains(uw.name.toLowerCase()),
@@ -129,17 +129,26 @@ class _ExerciseDetailModalState extends State<ExerciseDetailModal> {
           preferExisting: !isCoachAssigned,
         );
 
-        final hasUserOverride = !isCoachAssigned &&
-            ProgressiveOverloadService.hasCustomTarget(ex.title);
+        final hasLoggedSession = progression.history.isNotEmpty;
+        final hasUserOverride = hasLoggedSession ||
+            (!isCoachAssigned &&
+                ProgressiveOverloadService.hasCustomTarget(ex.title));
 
-        final double displayW = hasUserOverride && progression.currentWeight > 0
-            ? progression.currentWeight
-            : (defaultWeight > 0 ? defaultWeight : progression.currentWeight);
+        final peakWeight = hasLoggedSession
+            ? progression.highestWeight
+            : progression.currentWeight;
+        final peakReps = hasLoggedSession
+            ? progression.highestReps
+            : progression.currentReps;
+
+        final double displayW = hasUserOverride && peakWeight > 0
+            ? peakWeight
+            : (defaultWeight > 0 ? defaultWeight : peakWeight);
         final int displayS = hasUserOverride && progression.currentSets > 0
             ? progression.currentSets
             : defaultSets;
-        final int displayR = hasUserOverride && progression.currentReps > 0
-            ? progression.currentReps
+        final int displayR = hasUserOverride && peakReps > 0
+            ? peakReps
             : defaultReps;
 
         final displaySet = '1 of $displayS';
@@ -221,14 +230,12 @@ class _ExerciseDetailModalState extends State<ExerciseDetailModal> {
                   ),
                   const SizedBox(height: 12),
 
-                  // In Technique tab: Tab bar is anchored directly beneath subtitle
-                  if (_selectedTab == 1) ...[
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 20),
-                      child: _buildTabBar(),
-                    ),
-                    const SizedBox(height: 16),
-                  ],
+                  // Tab bar anchored at top of modal beneath subtitle
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    child: _buildTabBar(),
+                  ),
+                  const SizedBox(height: 16),
 
                   // Scrollable Tab View Content
                   Expanded(
@@ -249,9 +256,18 @@ class _ExerciseDetailModalState extends State<ExerciseDetailModal> {
                             displayS,
                             displayR,
                           ),
-                        ] else ...[
+                        ] else if (_selectedTab == 1) ...[
                           // =================== TECHNIQUE TAB ===================
                           _buildTechniqueContent(ex),
+                        ] else ...[
+                          // =================== PROGRESSIVE OVERLOAD TAB ===================
+                          ExerciseProgressionModal(
+                            exerciseTitle: ex.title,
+                            initialWeight: displayW,
+                            initialSets: displayS,
+                            initialReps: displayR,
+                            embedded: true,
+                          ),
                         ],
                         const SizedBox(height: 20),
                       ],
@@ -264,10 +280,7 @@ class _ExerciseDetailModalState extends State<ExerciseDetailModal> {
                       final now = DateTime.now();
                       final todayStr =
                           '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
-                      final currentMember = members.isNotEmpty
-                          ? members.firstWhere((m) => m.id == 0,
-                              orElse: () => members.first)
-                          : null;
+                      final currentMember = CoachStudioService.resolveClientMember();
                       final alreadyInPlanToday = _justAddedToPlan ||
                           (currentMember?.upcomingWorkouts.any((u) =>
                                   u.name.toLowerCase().trim() ==
@@ -699,100 +712,64 @@ class _ExerciseDetailModalState extends State<ExerciseDetailModal> {
       children: [
         Row(
           children: [
-            Expanded(
-              child: InkWell(
-                onTap: () => setState(() => _selectedTab = 0),
-                borderRadius: BorderRadius.circular(10),
-                child: Column(
-                  children: [
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.symmetric(vertical: 8),
-                      decoration: BoxDecoration(
-                        color: _selectedTab == 0
-                            ? const Color(0xFFF3E8FF)
-                            : Colors.transparent,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      alignment: Alignment.center,
-                      child: Text(
-                        'Overview',
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: _selectedTab == 0
-                              ? FontWeight.w700
-                              : FontWeight.w500,
-                          color: _selectedTab == 0
-                              ? const Color(0xFF7C3AED)
-                              : const Color(0xFF475569),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Container(
-                      height: 2.5,
-                      width: 80,
-                      decoration: BoxDecoration(
-                        color: _selectedTab == 0
-                            ? const Color(0xFF7C3AED)
-                            : Colors.transparent,
-                        borderRadius: BorderRadius.circular(2),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: InkWell(
-                onTap: () => setState(() => _selectedTab = 1),
-                borderRadius: BorderRadius.circular(10),
-                child: Column(
-                  children: [
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.symmetric(vertical: 8),
-                      decoration: BoxDecoration(
-                        color: _selectedTab == 1
-                            ? const Color(0xFFF3E8FF)
-                            : Colors.transparent,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      alignment: Alignment.center,
-                      child: Text(
-                        'Technique',
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: _selectedTab == 1
-                              ? FontWeight.w700
-                              : FontWeight.w500,
-                          color: _selectedTab == 1
-                              ? const Color(0xFF7C3AED)
-                              : const Color(0xFF475569),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Container(
-                      height: 2.5,
-                      width: 80,
-                      decoration: BoxDecoration(
-                        color: _selectedTab == 1
-                            ? const Color(0xFF7C3AED)
-                            : Colors.transparent,
-                        borderRadius: BorderRadius.circular(2),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
+            _buildTabItem(0, 'Overview'),
+            const SizedBox(width: 6),
+            _buildTabItem(1, 'Technique'),
+            const SizedBox(width: 6),
+            _buildTabItem(2, 'Overload'),
           ],
         ),
         const SizedBox(height: 4),
         const Divider(height: 1, color: Color(0xFFF1F5F9)),
       ],
+    );
+  }
+
+  Widget _buildTabItem(int index, String label) {
+    final isSelected = _selectedTab == index;
+    return Expanded(
+      child: InkWell(
+        onTap: () => setState(() => _selectedTab = index),
+        borderRadius: BorderRadius.circular(10),
+        child: Column(
+          children: [
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              decoration: BoxDecoration(
+                color: isSelected
+                    ? const Color(0xFFF3E8FF)
+                    : Colors.transparent,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              alignment: Alignment.center,
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                  color: isSelected
+                      ? const Color(0xFF7C3AED)
+                      : const Color(0xFF475569),
+                ),
+              ),
+            ),
+            const SizedBox(height: 4),
+            Container(
+              height: 2.5,
+              width: 64,
+              decoration: BoxDecoration(
+                color: isSelected
+                    ? const Color(0xFF7C3AED)
+                    : Colors.transparent,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -991,7 +968,7 @@ class _ExerciseDetailModalState extends State<ExerciseDetailModal> {
                     Row(
                       children: [
                         const Text(
-                          'Working weight',
+                          'Max weight lifted',
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w500,
@@ -1056,44 +1033,13 @@ class _ExerciseDetailModalState extends State<ExerciseDetailModal> {
                       ),
                     ],
                   ),
-                )
-              else
-                InkWell(
-                  onTap: () => ExerciseProgressionModal.show(
-                    context,
-                    ex.title,
-                    initialWeight: displayW,
-                    initialSets: displayS,
-                    initialReps: displayR,
-                  ),
-                  borderRadius: BorderRadius.circular(10),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: const Color(0xFFDDD6FE)),
-                    ),
-                    child: const Text(
-                      'Edit',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        color: Color(0xFF7C3AED),
-                      ),
-                    ),
-                  ),
                 ),
             ],
           ),
         ),
         const SizedBox(height: 18),
 
-        // 4. Tab Switcher (Overview / Technique)
-        _buildTabBar(),
-        const SizedBox(height: 16),
-
-        // 5. Target Muscles Section
+        // 4. Target Muscles Section
         const Text(
           'Target muscles',
           style: TextStyle(

@@ -475,7 +475,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                       GestureDetector(
                         onTap: () {
-                          context.push(AppRoutes.signup);
+                          context.push(AppRoutes.onboarding);
                         },
                         child: const Text(
                           'Sign Up',

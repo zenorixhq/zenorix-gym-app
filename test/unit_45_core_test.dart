@@ -1,10 +1,23 @@
+import 'package:fitnessapp/core/auth/user_scope.dart';
 import 'package:fitnessapp/core/constants/gym_branches.dart';
+import 'package:fitnessapp/features/workout/models/workout_exercise.dart';
+import 'package:fitnessapp/features/workout/presentation/screens/workout_details_screen.dart';
+import 'package:fitnessapp/features/workout/presentation/screens/workout_session_screen.dart';
+import 'package:fitnessapp/features/workout/presentation/widgets/workout_exercise_card.dart';
+import 'package:fitnessapp/features/workout/presentation/widgets/workout_log_exercise_card.dart';
+import 'package:fitnessapp/features/workout/services/custom_routine_service.dart';
+import 'package:fitnessapp/features/workout/viewmodels/workout_session_view_model.dart';
+import 'package:fitnessapp/features/workout/data/muscle_map_svg_paths.dart';
+import 'package:fitnessapp/features/workout/presentation/widgets/dynamic_muscle_diagram.dart';
+import 'package:fitnessapp/features/workout/services/training_frequency_service.dart';
 import 'package:fitnessapp/features/admin/models/admin_models.dart';
 import 'package:fitnessapp/features/admin/presentation/screens/admin_panel_screen.dart';
 import 'package:fitnessapp/features/admin/presentation/widgets/admin_home_tab.dart';
 import 'package:fitnessapp/features/admin/presentation/widgets/admin_manage_tab.dart';
 import 'package:fitnessapp/features/admin/services/admin_service.dart';
+import 'package:fitnessapp/features/auth/presentation/screens/member_onboarding_screen.dart';
 import 'package:fitnessapp/features/auth/services/auth_service.dart';
+import 'package:fitnessapp/features/auth/services/onboarding_service.dart';
 import 'package:fitnessapp/features/membership/services/membership_service.dart';
 import 'package:fitnessapp/features/membership/services/payment_service.dart';
 import 'package:fitnessapp/features/community/models/community_post_model.dart';
@@ -14,10 +27,12 @@ import 'package:fitnessapp/features/community/models/leaderboard_model.dart';
 import 'package:fitnessapp/features/community/services/community_service.dart';
 import 'package:fitnessapp/features/home/presentation/widgets/community_spotlight_card.dart';
 import 'package:fitnessapp/features/inbody/presentation/widgets/goal_physique_section.dart';
+import 'package:fitnessapp/features/inbody/services/inbody_import_parser.dart';
 import 'package:fitnessapp/features/inbody/services/inbody_service.dart';
 import 'package:fitnessapp/features/nutrition/models/food_model.dart';
 import 'package:fitnessapp/features/nutrition/models/meal_type.dart';
 import 'package:fitnessapp/features/nutrition/services/nutrition_service.dart';
+import 'package:fitnessapp/features/nutrition/services/open_food_facts_service.dart';
 import 'package:fitnessapp/features/profile/presentation/widgets/edit_profile_modal.dart';
 import 'package:fitnessapp/features/profile/services/profile_image_service.dart';
 import 'package:fitnessapp/features/profile/services/user_profile_service.dart';
@@ -1823,6 +1838,556 @@ void main() {
         isFalse,
       );
       expect(CoachStudioService.isMemberWorkoutCompletedToday(0), isTrue);
+    });
+  });
+
+  group('Unit 45 Anatomical Muscle Map & Targeting Logic', () {
+    test('SVG paths include all 18 anatomical muscle groups', () {
+      expect(MuscleMapSvgPaths.svgGroups.length, 18);
+      expect(MuscleMapSvgPaths.labels.length, 18);
+      for (final id in [
+        ...MuscleMapSvgPaths.frontIds,
+        ...MuscleMapSvgPaths.backIds,
+      ]) {
+        expect(MuscleMapSvgPaths.svgGroups.containsKey(id), isTrue);
+      }
+      final svg = MuscleMapSvgPaths.buildOverlaySvg({'chest': '#EF4444'});
+      expect(svg.contains('viewBox="0 0 936 855"'), isTrue);
+      expect(svg.contains('#EF4444'), isTrue);
+    });
+
+    test('Weekly mode colors muscles across 0/1/2/3+ workouts and respects includeSecondary', () {
+      final nowIso = DateTime.now().toIso8601String();
+      final logs = [
+        {'title': 'Chest & Shoulders Hypertrophy', 'created_at': nowIso},
+        {'title': 'Bench Press', 'created_at': nowIso},
+        {'title': 'Bench Press', 'created_at': nowIso},
+      ];
+
+      final reportWithSecondary = TrainingFrequencyService.generateReport(
+        logs,
+        mode: MuscleReportMode.weekly,
+        includeSecondary: true,
+      );
+
+      // Chest targeted in all 3 workouts -> tier 3 (#EF4444)
+      expect(reportWithSecondary.granularMuscles['chest']?.tier, 3);
+      expect(reportWithSecondary.granularMuscles['chest']?.hexColor, '#EF4444');
+      // Triceps hit as secondary in all 3 workouts -> tier 3 when includeSecondary=true
+      expect(reportWithSecondary.granularMuscles['triceps']?.tier, 3);
+      // Calves untargeted -> tier 0 (#D9D9DD)
+      expect(reportWithSecondary.granularMuscles['calves']?.tier, 0);
+      expect(reportWithSecondary.granularMuscles['calves']?.hexColor, '#D9D9DD');
+
+      final reportPrimaryOnly = TrainingFrequencyService.generateReport(
+        logs,
+        mode: MuscleReportMode.weekly,
+        includeSecondary: false,
+      );
+      expect(reportPrimaryOnly.granularMuscles['chest']?.tier, 3);
+      expect(reportPrimaryOnly.granularMuscles['triceps']?.tier, 0);
+    });
+
+    test('Single-workout mode assigns Untargeted/Light/Moderate/Intense tiers', () {
+      final nowIso = DateTime.now().toIso8601String();
+      final logs = [
+        {
+          'title': 'Push Day',
+          'exercises': ['Bench Press', 'Incline Dumbbell Press', 'Chest Fly'],
+          'created_at': nowIso,
+        },
+      ];
+
+      final report = TrainingFrequencyService.generateReport(
+        logs,
+        mode: MuscleReportMode.workout,
+        includeSecondary: true,
+      );
+
+      // Chest is primary in 3 exercises -> Intense (tier 3)
+      expect(report.granularMuscles['chest']?.statusText, 'Intense');
+      expect(report.granularMuscles['chest']?.hexColor, '#EF4444');
+      // Front delts is primary in 1 (Incline) -> Moderate (tier 2)
+      expect(report.granularMuscles['front-delts']?.statusText, 'Moderate');
+      expect(report.granularMuscles['front-delts']?.hexColor, '#FB923C');
+      // Triceps is secondary only -> Light (tier 1)
+      expect(report.granularMuscles['triceps']?.statusText, 'Light');
+      expect(report.granularMuscles['triceps']?.hexColor, '#FACC15');
+      // Hamstrings untargeted -> Untargeted (tier 0)
+      expect(report.granularMuscles['hamstrings']?.statusText, 'Untargeted');
+      expect(report.granularMuscles['hamstrings']?.hexColor, '#D9D9DD');
+    });
+
+    testWidgets('DynamicMuscleDiagram renders anatomical SVG overlay cleanly',
+        (tester) async {
+      final report = TrainingFrequencyService.generateReport([
+        {'title': 'Chest & Shoulders Hypertrophy', 'created_at': DateTime.now().toIso8601String()},
+      ]);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: DynamicMuscleDiagram(
+              muscleSplits: report.muscleSplits,
+              granularMuscles: report.granularMuscles,
+              height: 240,
+            ),
+          ),
+        ),
+      );
+
+      expect(find.byType(DynamicMuscleDiagram), findsOneWidget);
+      expect(find.byType(Image), findsOneWidget);
+    });
+  });
+
+  group('Unit 45 InBody Machine Integration (QR, Sheet Text, USB CSV)', () {
+    test('InbodyImportParser parses JSON QR, URL QR, and printed sheet text', () {
+      final jsonScan = InbodyImportParser.parseQrOrText(
+        '{"WT": 76.5, "PBF": 19.2, "SMM": 34.8, "TBW": 42.1, "VFL": 7}',
+      );
+      expect(jsonScan, isNotNull);
+      expect(jsonScan!.weight, 76.5);
+      expect(jsonScan.bodyFatPercent, 19.2);
+      expect(jsonScan.muscleMass, 34.8);
+      expect(jsonScan.waterContent, 42.1);
+      expect(jsonScan.extraMetrics['visceral_fat'], 7.0);
+
+      final textScan = InbodyImportParser.parseQrOrText(
+        'Weight: 80.0 kg\nBody Fat %: 21.5\nSMM: 35.1 kg\nTotal Body Water: 44.0',
+      );
+      expect(textScan, isNotNull);
+      expect(textScan!.weight, 80.0);
+      expect(textScan.bodyFatPercent, 21.5);
+      expect(textScan.muscleMass, 35.1);
+      expect(textScan.waterContent, 44.0);
+    });
+
+    test('InbodyService.importCsvForGym routes matched and unmatched scans', () async {
+      InbodyService.unmatchedScansNotifier.value = [];
+      final firstMember = CoachStudioService.membersNotifier.value.first;
+
+      final csv = [
+        'ID,Name,Weight,PBF,SMM,TBW',
+        '9990001111,${firstMember.name},75.4,18.5,35.2,43.0',
+        '8887776665,Walkin Guest,82.0,25.0,31.0,40.5',
+      ].join('\n');
+
+      final res = await InbodyService.importCsvForGym(csv);
+      expect(res.matched, 1);
+      expect(res.unmatched, 1);
+      expect(InbodyService.unmatchedScansNotifier.value.length, 1);
+
+      final scanId =
+          InbodyService.unmatchedScansNotifier.value.first['id'].toString();
+      final assigned = await InbodyService.assignUnmatchedScan(scanId, firstMember);
+      expect(assigned, isTrue);
+      expect(InbodyService.unmatchedScansNotifier.value, isEmpty);
+    });
+  });
+
+  group('Unit 45 Custom Routines & Empty Workout Session', () {
+    test('CustomRoutineService creates, favorites, and deletes routines', () async {
+      CustomRoutineService.customRoutinesNotifier.value = [];
+      CustomRoutineService.favoriteProgramIdsNotifier.value = {};
+
+      final ex = CustomRoutineService.allLibraryExercises.first;
+      final routine = await CustomRoutineService.createRoutine(
+        title: 'Push Day A',
+        exercises: [ex],
+      );
+
+      expect(CustomRoutineService.customRoutinesNotifier.value.length, 1);
+      expect(routine.title, 'Push Day A');
+
+      await CustomRoutineService.toggleFavorite(routine.id);
+      expect(CustomRoutineService.isFavorite(routine.id), isTrue);
+
+      await CustomRoutineService.deleteRoutine(routine.id);
+      expect(CustomRoutineService.customRoutinesNotifier.value, isEmpty);
+    });
+
+    test('WorkoutSessionViewModel supports empty quick-start and addExercise', () {
+      final vm = WorkoutSessionViewModel(
+        initialExercises: const <WorkoutExercise>[],
+        title: 'Quick Workout',
+      );
+      expect(vm.exercises, isEmpty);
+      expect(vm.workoutTitle, 'Quick Workout');
+
+      final ex = CustomRoutineService.allLibraryExercises.first;
+      vm.addExercise(ex);
+      expect(vm.exercises.length, 1);
+      vm.dispose();
+    });
+
+    test('WorkoutSessionViewModel tracks live volume, sets, rest timer, and e1RM', () {
+      final ex = CustomRoutineService.allLibraryExercises.first;
+      final vm = WorkoutSessionViewModel(
+        initialExercises: [ex],
+        title: 'Chest & Shoulders',
+      );
+      expect(vm.completedSetsCount, 0);
+      expect(vm.totalVolumeKg, 0);
+
+      vm.setExerciseRestSeconds(0, 90);
+      vm.toggleSetDone(0, 0);
+
+      expect(vm.completedSetsCount, 1);
+      expect(vm.totalVolumeKg, greaterThan(0));
+      expect(vm.restCountdownSeconds, 90);
+
+      vm.skipRestTimer();
+      expect(vm.restCountdownSeconds, 0);
+
+      expect(WorkoutSessionViewModel.estimatedOneRepMax(60, 10), closeTo(80.0, 0.1));
+      vm.dispose();
+    });
+
+    testWidgets('WorkoutSessionScreen renders Log View UI and switches to Focus Mode',
+        (tester) async {
+      final ex = CustomRoutineService.allLibraryExercises.first;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: WorkoutSessionScreen(
+            exercises: [ex],
+            workoutTitle: 'Chest & Shoulders',
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(find.text('Log workout'), findsOneWidget);
+      expect(find.text('Finish workout'), findsOneWidget);
+      expect(find.text('Duration'), findsOneWidget);
+      expect(find.text('Volume'), findsOneWidget);
+      expect(find.byType(WorkoutLogExerciseCard), findsOneWidget);
+      expect(find.text('+ Add set'), findsOneWidget);
+
+      // Switch to Focus mode
+      await tester.tap(find.text('Focus'));
+      await tester.pump();
+      expect(find.text('WORKOUT FLOW'), findsOneWidget);
+    });
+
+    test('WorkoutSessionViewModel calculates highest logged weight and reps across sets',
+        () {
+      final ex = CustomRoutineService.allLibraryExercises.first;
+      final vm = WorkoutSessionViewModel(
+        initialExercises: [ex],
+        title: 'Push',
+      );
+      vm.updateSetValues(0, 0, weight: 50, reps: 8);
+      vm.updateSetValues(0, 1, weight: 75, reps: 14);
+      vm.updateSetValues(0, 2, weight: 65, reps: 10);
+      vm.toggleSetDone(0, 0);
+      vm.toggleSetDone(0, 1);
+
+      final summaries = vm.buildLoggedExerciseSummaries();
+      final s = summaries[ex.title]!;
+      expect(s.weight, 75.0);
+      expect(s.reps, 14);
+      expect(s.sets, 2);
+      vm.dispose();
+    });
+
+    testWidgets(
+        'WorkoutExerciseCard reflects highest logged weight and reps and ExerciseDetailModal omits Edit',
+        (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      await ProgressiveOverloadService.clearAll();
+      await ProgressiveOverloadService.recordCompletedSession(
+        WorkoutLibraryService.romanianDeadlift.title,
+        weight: 95,
+        reps: 15,
+        sets: 4,
+      );
+      await ProgressiveOverloadService.recordCompletedSession(
+        WorkoutLibraryService.romanianDeadlift.title,
+        weight: 80,
+        reps: 10,
+        sets: 3,
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: WorkoutExerciseCard(
+              title: WorkoutLibraryService.romanianDeadlift.title,
+              image: WorkoutLibraryService.romanianDeadlift.image,
+              exercise: WorkoutLibraryService.romanianDeadlift,
+              isCoachAssigned: true,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Highest logged (95 kg, 15 reps) reflects even for coach-assigned upcoming card
+      expect(find.textContaining('95', findRichText: true), findsOneWidget);
+      expect(find.textContaining('15/', findRichText: true), findsOneWidget);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SizedBox(
+              height: 800,
+              child: ExerciseDetailModal(
+                exercise: WorkoutLibraryService.romanianDeadlift,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Edit'), findsNothing);
+      expect(find.text('Overload'), findsOneWidget);
+      await tester.ensureVisible(find.text('Overload'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Overload'));
+      await tester.pumpAndSettle();
+      expect(find.text('PROGRESSIVE OVERLOAD'), findsOneWidget);
+    });
+
+    testWidgets('WorkoutDetailsScreen matches reference workout overview UI',
+        (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: WorkoutDetailsScreen(
+            program: WorkoutLibraryService.defaultWorkout,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Workout flow'), findsOneWidget);
+      expect(find.text('Add to plans'), findsOneWidget);
+      expect(find.text('Start workout'), findsOneWidget);
+      expect(find.text('Edit sets'), findsNothing);
+    });
+
+    testWidgets(
+        'WorkoutSessionViewModel pre-fills last workout sets/reps/weights and keypad adjusts +/-2.5 and +/-1',
+        (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      await ProgressiveOverloadService.clearAll();
+      final ex = WorkoutLibraryService.benchPress;
+
+      // Record a 2-set custom session (different from default 3x10 @ 60kg)
+      await ProgressiveOverloadService.recordCompletedSession(
+        ex.title,
+        weight: 85,
+        reps: 8,
+        sets: 2,
+        setLogs: const [
+          (weight: 80, reps: 8),
+          (weight: 85, reps: 6),
+        ],
+      );
+
+      final vm = WorkoutSessionViewModel(
+        initialExercises: [ex],
+        title: 'Push',
+      );
+      final logs = vm.getSetLogsForExercise(0);
+      expect(logs.length, 2);
+      expect(logs[0].weight, 80.0);
+      expect(logs[0].reps, 8);
+      expect(logs[1].weight, 85.0);
+      expect(logs[1].reps, 6);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: WorkoutLogExerciseCard(
+                exerciseIndex: 0,
+                exercise: ex,
+                viewModel: vm,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Tap Set 1 weight (80) -> opens keypad with -2.5 / +2.5 / . / ⌫
+      await tester.tap(find.text('80'));
+      await tester.pumpAndSettle();
+      expect(find.text('+2.5'), findsOneWidget);
+      expect(find.text('-2.5'), findsOneWidget);
+      expect(find.text('.'), findsOneWidget);
+      expect(find.text('⌫'), findsOneWidget);
+
+      await tester.tap(find.text('+2.5'));
+      await tester.pump();
+      expect(vm.getSetLogsForExercise(0)[0].weight, 82.5);
+      await tester.tap(find.text('Done').last);
+      await tester.pumpAndSettle();
+
+      // Tap Set 1 reps (8) -> opens keypad with -1 / +1
+      await tester.tap(find.text('8'));
+      await tester.pumpAndSettle();
+      expect(find.text('+1'), findsOneWidget);
+      expect(find.text('-1'), findsOneWidget);
+      await tester.tap(find.text('+1'));
+      await tester.pump();
+      expect(vm.getSetLogsForExercise(0)[0].reps, 9);
+      vm.dispose();
+    });
+  });
+
+  group('Unit 45 Member Onboarding Flow', () {
+    test('OnboardingService saves and completes onboarding profile', () async {
+      const draft = OnboardingProfile(
+        goal: 'Build muscle',
+        level: 'Intermediate',
+        weekDays: ['Mon', 'Wed', 'Fri'],
+        trainingStyle: 'Self-directed',
+        branch: 'Vyttila',
+      );
+      await OnboardingService.completeOnboarding(draft);
+      expect(OnboardingService.profileNotifier.value.completed, isTrue);
+      expect(OnboardingService.profileNotifier.value.goal, 'Build muscle');
+      expect(OnboardingService.profileNotifier.value.branch, 'Vyttila');
+    });
+
+    testWidgets('MemberOnboardingScreen renders Unit45 header and steps',
+        (tester) async {
+      OnboardingService.profileNotifier.value = const OnboardingProfile();
+      await tester.pumpWidget(
+        const MaterialApp(home: MemberOnboardingScreen()),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Find your focus'), findsOneWidget);
+      expect(find.text('Member studio'), findsOneWidget);
+      expect(find.text('Log in'), findsOneWidget);
+      expect(find.text('Training experience'), findsNothing);
+
+      await tester.tap(find.text('Build muscle'));
+      await tester.pumpAndSettle();
+      expect(find.text('Training experience'), findsOneWidget);
+
+      await tester.tap(find.text('Intermediate'));
+      await tester.pump();
+
+      await tester.tap(find.text('Next'));
+      await tester.pumpAndSettle();
+      expect(find.text('Shape your week'), findsOneWidget);
+    });
+  });
+
+  group('Unit 45 Multi-User Cache Isolation', () {
+    test('UserScope isolates CustomRoutineService and OnboardingService per user',
+        () async {
+      UserScope.overrideUserIdForTest = 'user_a';
+      await CustomRoutineService.reloadForCurrentUser();
+      await OnboardingService.reloadForCurrentUser();
+
+      final ex = CustomRoutineService.allLibraryExercises.first;
+      await CustomRoutineService.createRoutine(
+        title: 'User A Push',
+        exercises: [ex],
+      );
+      await OnboardingService.completeOnboarding(
+        const OnboardingProfile(goal: 'Build muscle', branch: 'Vyttila'),
+      );
+
+      // Switch to User B on the same device
+      UserScope.overrideUserIdForTest = 'user_b';
+      await CustomRoutineService.reloadForCurrentUser();
+      await OnboardingService.reloadForCurrentUser();
+
+      expect(CustomRoutineService.customRoutinesNotifier.value, isEmpty);
+      expect(OnboardingService.profileNotifier.value.completed, isFalse);
+
+      // Switch back to User A -> data is preserved
+      UserScope.overrideUserIdForTest = 'user_a';
+      await CustomRoutineService.reloadForCurrentUser();
+      await OnboardingService.reloadForCurrentUser();
+
+      expect(CustomRoutineService.customRoutinesNotifier.value.length, 1);
+      expect(OnboardingService.profileNotifier.value.completed, isTrue);
+
+      UserScope.overrideUserIdForTest = null;
+    });
+  });
+
+  group('Unit 45 Barcode Cache & Custom Fallback', () {
+    test('OpenFoodFactsService caches custom barcode food for instant lookup',
+        () async {
+      SharedPreferences.setMockInitialValues({});
+      const barcode = '8901234567890';
+      const customBar = FoodModel(
+        id: barcode,
+        name: 'Unit 45 Protein Bar',
+        servingSize: 60,
+        servingUnit: 'g',
+        calories: 220,
+        carbs: 18,
+        protein: 20,
+        fat: 7,
+      );
+
+      await OpenFoodFactsService.saveCustomBarcodeFood(barcode, customBar);
+      final fetched = await OpenFoodFactsService.fetchProductByBarcode(barcode);
+      expect(fetched, isNotNull);
+      expect(fetched!.name, 'Unit 45 Protein Bar');
+      expect(fetched.calories, 220);
+      expect(fetched.protein, 20);
+    });
+  });
+
+  group('Unit 45 Pre-Signup InBody Auto-Fill', () {
+    test('InbodyService.claimOrPullForPhone loads trial sample for 9876543210', () async {
+      SharedPreferences.setMockInitialValues({});
+      final record = await InbodyService.claimOrPullForPhone('9876543210');
+      expect(record, isNotNull);
+      expect(record!.weight, closeTo(58.4, 0.01));
+      expect(record.bodyFatPercent, closeTo(22.8, 0.01));
+      expect(record.muscleMass, closeTo(25.2, 0.01));
+      expect(InbodyService.current.weight, closeTo(58.4, 0.01));
+    });
+  });
+
+  group('Unit 45 Multi-User Coach Assignment & Clean New User', () {
+    test('Unassigned new user Riya Thomas does not inherit default coach plans', () async {
+      await UserProfileService.updateProfile(fullName: 'Riya Thomas');
+      final resolved = CoachStudioService.resolveClientMember();
+      expect(resolved, isNull);
+    });
+
+    test('Admin can pre-assign and change coach for a member', () async {
+      SharedPreferences.setMockInitialValues({});
+      await AdminService.preAssignCoachByContact(
+        name: 'Riya Thomas',
+        email: 'riya.thomas@unit45.com',
+        phone: '9876500001',
+        trainerName: 'Georgia Miller',
+        branch: 'Vyttila',
+      );
+      var riya = AdminService.membersNotifier.value.firstWhere(
+        (m) => m.name == 'Riya Thomas',
+      );
+      expect(riya.assignedTrainer, 'Georgia Miller');
+
+      await AdminService.assignMemberTrainer(
+        memberId: riya.id,
+        trainerName: '',
+      );
+      riya = AdminService.membersNotifier.value.firstWhere(
+        (m) => m.name == 'Riya Thomas',
+      );
+      expect(riya.assignedTrainer, '');
+
+      await AdminService.assignMemberTrainer(
+        memberId: riya.id,
+        trainerName: 'Georgia Miller',
+      );
+      riya = AdminService.membersNotifier.value.firstWhere(
+        (m) => m.name == 'Riya Thomas',
+      );
+      expect(riya.assignedTrainer, 'Georgia Miller');
     });
   });
 }

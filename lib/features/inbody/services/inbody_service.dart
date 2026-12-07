@@ -1,8 +1,10 @@
 import 'dart:convert';
 import 'package:fitnessapp/core/sync/gym_sync_service.dart';
 import 'package:fitnessapp/features/inbody/models/inbody_record.dart';
+import 'package:fitnessapp/features/inbody/services/inbody_import_parser.dart';
 import 'package:fitnessapp/features/profile/services/user_profile_service.dart';
 import 'package:fitnessapp/features/trainer/models/coach_studio_models.dart';
+import 'package:fitnessapp/features/trainer/services/coach_studio_service.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -18,7 +20,17 @@ class InbodyService {
   static const String _storageKey = 'u45_latest_inbody_scan';
   static const String _historyKey = 'u45_inbody_history_scans';
   static const String _memberGoalsKey = 'u45_member_physique_goals_v1';
+  static const String _unmatchedKey = 'u45_inbody_unmatched_scans_v1';
   static bool _syncRegistered = false;
+  static RealtimeChannel? _realtimeChannel;
+
+  /// Reactive badge when a new scan arrives via machine sync / Realtime
+  static final ValueNotifier<bool> hasNewSyncedScanNotifier =
+      ValueNotifier<bool>(false);
+
+  /// Unmatched machine scans waiting for Admin/Trainer assignment
+  static final ValueNotifier<List<Map<String, dynamic>>> unmatchedScansNotifier =
+      ValueNotifier<List<Map<String, dynamic>>>([]);
 
   /// Reactive notifier holding the member's most recent InBody scan composition
   static final ValueNotifier<InBodyRecord> latestRecordNotifier =
@@ -226,6 +238,8 @@ class InbodyService {
     double? targetBodyFat,
     double? targetMuscle,
     int? targetWeeks,
+    String source = 'manual',
+    Map<String, dynamic> extraMetrics = const {},
   }) async {
     final cur = latestRecordNotifier.value;
     final newRecord = InBodyRecord(
@@ -239,6 +253,8 @@ class InbodyService {
       targetMuscle: targetMuscle ?? cur.targetMuscle,
       targetWeeks: targetWeeks ?? cur.targetWeeks,
       createdAt: DateTime.now(),
+      source: source,
+      extraMetrics: extraMetrics,
     );
 
     // 1. Update reactive state immediately for instant UI response
@@ -432,5 +448,325 @@ class InbodyService {
     } catch (e) {
       debugPrint('InbodyService._syncGoalsToSupabase notice: $e');
     }
+  }
+
+  static void clearNewScanBadge() {
+    hasNewSyncedScanNotifier.value = false;
+  }
+
+  /// Subscribes to Supabase Realtime `inbody_scans` for the current user.
+  static void startRealtimeSync() {
+    final client = _client;
+    final user = client?.auth.currentUser;
+    if (client == null || user == null || _realtimeChannel != null) return;
+
+    try {
+      _realtimeChannel = client
+          .channel('inbody_scans_${user.id}')
+          .onPostgresChanges(
+            event: PostgresChangeEvent.insert,
+            schema: 'public',
+            table: 'inbody_scans',
+            filter: PostgresChangeFilter(
+              type: PostgresChangeFilterType.eq,
+              column: 'user_id',
+              value: user.id,
+            ),
+            callback: (payload) async {
+              final row = payload.newRecord;
+              if (row.isEmpty) return;
+              final rec = InBodyRecord.fromJson(row);
+              latestRecordNotifier.value = rec;
+              final next = [rec, ...scanHistoryNotifier.value];
+              scanHistoryNotifier.value = next;
+              hasNewSyncedScanNotifier.value = true;
+              try {
+                final prefs = await SharedPreferences.getInstance();
+                await prefs.setString(_storageKey, jsonEncode(rec.toJson()));
+                await prefs.setStringList(
+                  _historyKey,
+                  next.map((r) => jsonEncode(r.toJson())).toList(),
+                );
+              } catch (_) {}
+            },
+          )
+          .subscribe();
+    } catch (e) {
+      debugPrint('InbodyService.startRealtimeSync notice: $e');
+    }
+  }
+
+  /// Imports USB CSV rows exported from a standalone InBody machine.
+  /// Matches rows against registered members; unmatched rows go to [unmatchedScansNotifier].
+  static Future<({int matched, int unmatched})> importCsvForGym(
+    String csvText,
+  ) async {
+    final rows = InbodyImportParser.parseCsvRows(csvText);
+    if (rows.isEmpty) return (matched: 0, unmatched: 0);
+
+    int matched = 0;
+    int unmatched = 0;
+    final nextUnmatched =
+        List<Map<String, dynamic>>.from(unmatchedScansNotifier.value);
+    final members = CoachStudioService.membersNotifier.value;
+    final profile = UserProfileService.currentProfile;
+    final primaryPhone = InbodyImportParser.normalizePhone(profile.phone);
+
+    for (var i = 0; i < rows.length; i++) {
+      final scan = rows[i];
+      final scanPhone = InbodyImportParser.normalizePhone(scan.machineMemberId);
+      final scanLower = scan.machineMemberId.trim().toLowerCase();
+      final nameLower = (scan.memberName ?? '').trim().toLowerCase();
+
+      CoachMember? matchedMember;
+      for (final m in members) {
+        final mName = m.name.trim().toLowerCase();
+        if ((nameLower.isNotEmpty && mName == nameLower) ||
+            (scanLower.isNotEmpty && mName == scanLower) ||
+            (m.id == 0 &&
+                scanPhone.isNotEmpty &&
+                primaryPhone.isNotEmpty &&
+                scanPhone == primaryPhone)) {
+          matchedMember = m;
+          break;
+        }
+      }
+
+      if (matchedMember != null) {
+        await _applyScanToMember(matchedMember, scan, source: 'usb_csv');
+        matched++;
+      } else {
+        nextUnmatched.insert(0, {
+          'id': 'unmatched_${DateTime.now().millisecondsSinceEpoch}_$i',
+          'machine_member_id': scan.machineMemberId,
+          'member_name': scan.memberName ?? 'Guest / Unknown',
+          'weight': scan.weight ?? 0.0,
+          'body_fat_percent': scan.bodyFatPercent ?? 0.0,
+          'muscle_mass': scan.muscleMass ?? 0.0,
+          'water_content': scan.waterContent ?? 58.0,
+          'skeletal_mass': scan.skeletalMass ?? (scan.muscleMass ?? 30.0),
+          'extra_metrics': scan.extraMetrics,
+          'scanned_at': scan.scannedAt.toUtc().toIso8601String(),
+          'source': 'usb_csv',
+          'status': 'unmatched',
+        });
+        unmatched++;
+      }
+    }
+
+    unmatchedScansNotifier.value = nextUnmatched;
+    await _saveUnmatchedToLocal(nextUnmatched);
+    return (matched: matched, unmatched: unmatched);
+  }
+
+  /// Assigns an unmatched machine scan to a specific member from Admin/Trainer UI.
+  static Future<bool> assignUnmatchedScan(
+    String scanId,
+    CoachMember member,
+  ) async {
+    final list = List<Map<String, dynamic>>.from(unmatchedScansNotifier.value);
+    final idx = list.indexWhere((s) => s['id']?.toString() == scanId);
+    if (idx == -1) return false;
+
+    final raw = list.removeAt(idx);
+    final scan = ParsedInbodyScan(
+      machineMemberId: raw['machine_member_id']?.toString() ?? '',
+      memberName: raw['member_name']?.toString(),
+      weight: (raw['weight'] as num?)?.toDouble(),
+      bodyFatPercent: (raw['body_fat_percent'] as num?)?.toDouble(),
+      muscleMass: (raw['muscle_mass'] as num?)?.toDouble(),
+      waterContent: (raw['water_content'] as num?)?.toDouble(),
+      skeletalMass: (raw['skeletal_mass'] as num?)?.toDouble(),
+      extraMetrics: raw['extra_metrics'] is Map
+          ? Map<String, dynamic>.from(raw['extra_metrics'] as Map)
+          : const {},
+      scannedAt: DateTime.tryParse(raw['scanned_at']?.toString() ?? '') ??
+          DateTime.now(),
+    );
+
+    await _applyScanToMember(
+      member,
+      scan,
+      source: raw['source']?.toString() ?? 'usb_csv',
+    );
+    unmatchedScansNotifier.value = list;
+    await _saveUnmatchedToLocal(list);
+    return true;
+  }
+
+  static Future<void> _applyScanToMember(
+    CoachMember member,
+    ParsedInbodyScan scan, {
+    required String source,
+  }) async {
+    final cur = getGoalRecordForMember(member);
+    final weight = scan.weight ?? cur.weight;
+    final bodyFat = scan.bodyFatPercent ?? cur.bodyFatPercent;
+    final muscle = scan.muscleMass ?? cur.muscleMass;
+    final water = scan.waterContent ?? cur.waterContent;
+    final skeletal = scan.skeletalMass ?? cur.skeletalMass;
+
+    if (_isPrimaryClient(member)) {
+      await logScan(
+        weight: weight,
+        bodyFatPercent: bodyFat,
+        muscleMass: muscle,
+        waterContent: water,
+        skeletalMass: skeletal,
+        source: source,
+        extraMetrics: scan.extraMetrics,
+      );
+      hasNewSyncedScanNotifier.value = true;
+    } else {
+      final nextMap = Map<int, InBodyRecord>.from(memberGoalsNotifier.value);
+      nextMap[member.id] = cur.copyWith(
+        weight: weight,
+        bodyFatPercent: bodyFat,
+        muscleMass: muscle,
+        waterContent: water,
+        skeletalMass: skeletal,
+        source: source,
+        extraMetrics: scan.extraMetrics,
+        createdAt: scan.scannedAt,
+      );
+      memberGoalsNotifier.value = nextMap;
+    }
+  }
+
+  static Future<void> _saveUnmatchedToLocal(
+    List<Map<String, dynamic>> list,
+  ) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_unmatchedKey, jsonEncode(list));
+    } catch (_) {}
+  }
+
+  /// Claims a pre-signup InBody scan by phone number (local unmatched queue -> Supabase inbody-claim -> demo sample fallback).
+  static Future<InBodyRecord?> claimOrPullForPhone(
+    String phone, {
+    String? userId,
+  }) async {
+    final digits = phone
+        .replaceAll(RegExp(r'\D'), '')
+        .replaceFirst(RegExp(r'^0+'), '');
+    if (digits.length < 6) return null;
+
+    // 1. Check local unmatched scans first
+    final unmatched = List<Map<String, dynamic>>.from(
+      unmatchedScansNotifier.value,
+    );
+    final matchIdx = unmatched.indexWhere((raw) {
+      final rawDigits = (raw['phone'] ?? raw['machine_member_id'] ?? '')
+          .toString()
+          .replaceAll(RegExp(r'\D'), '')
+          .replaceFirst(RegExp(r'^0+'), '');
+      return rawDigits.isNotEmpty &&
+          (rawDigits == digits ||
+              rawDigits.endsWith(digits) ||
+              digits.endsWith(rawDigits));
+    });
+
+    if (matchIdx != -1) {
+      final raw = unmatched.removeAt(matchIdx);
+      final cur = latestRecordNotifier.value;
+      await logScan(
+        weight: (raw['weight'] as num?)?.toDouble() ?? cur.weight,
+        bodyFatPercent:
+            (raw['body_fat_percent'] as num?)?.toDouble() ?? cur.bodyFatPercent,
+        muscleMass:
+            (raw['muscle_mass'] as num?)?.toDouble() ?? cur.muscleMass,
+        waterContent:
+            (raw['water_content'] as num?)?.toDouble() ?? cur.waterContent,
+        skeletalMass:
+            (raw['skeletal_mass'] as num?)?.toDouble() ?? cur.skeletalMass,
+        source: raw['source']?.toString() ?? 'inbody_claim',
+        extraMetrics: raw['extra_metrics'] is Map
+            ? Map<String, dynamic>.from(raw['extra_metrics'] as Map)
+            : const {},
+      );
+      unmatchedScansNotifier.value = unmatched;
+      await _saveUnmatchedToLocal(unmatched);
+      hasNewSyncedScanNotifier.value = true;
+      return latestRecordNotifier.value;
+    }
+
+    // 2. Call Supabase inbody-claim Edge Function
+    if (_client != null) {
+      try {
+        final res = await _client!.functions.invoke(
+          'inbody-claim',
+          body: {
+            'phone': digits,
+            if (userId != null && userId.isNotEmpty) 'userId': userId,
+          },
+        );
+        final data = res.data;
+        if (data is Map && data['scan'] is Map) {
+          final scan = Map<String, dynamic>.from(data['scan'] as Map);
+          final cur = latestRecordNotifier.value;
+          final rawExtra = scan['extra_metrics'] is Map
+              ? Map<String, dynamic>.from(scan['extra_metrics'] as Map)
+              : <String, dynamic>{};
+          await logScan(
+            weight: (scan['weight'] as num?)?.toDouble() ??
+                (scan['weight_kg'] as num?)?.toDouble() ??
+                cur.weight,
+            bodyFatPercent:
+                (scan['body_fat_percent'] as num?)?.toDouble() ??
+                    cur.bodyFatPercent,
+            muscleMass: (scan['muscle_mass'] as num?)?.toDouble() ??
+                (scan['muscle_mass_kg'] as num?)?.toDouble() ??
+                cur.muscleMass,
+            waterContent: (scan['water_content'] as num?)?.toDouble() ??
+                (scan['water_content_kg'] as num?)?.toDouble() ??
+                cur.waterContent,
+            skeletalMass: (scan['skeletal_mass'] as num?)?.toDouble() ??
+                (scan['skeletal_mass_kg'] as num?)?.toDouble() ??
+                cur.skeletalMass,
+            source: data['source']?.toString() ?? 'inbody_claim',
+            extraMetrics: {
+              ...rawExtra,
+              if (scan['height_cm'] != null) 'height_cm': scan['height_cm'],
+              if (scan['bmi'] != null) 'bmi': scan['bmi'],
+              if (scan['bmr_kcal'] != null) 'bmr_kcal': scan['bmr_kcal'],
+              if (scan['visceral_fat_level'] != null)
+                'visceral_fat_level': scan['visceral_fat_level'],
+              if (scan['inbody_score'] != null)
+                'inbody_score': scan['inbody_score'],
+            },
+          );
+          hasNewSyncedScanNotifier.value = true;
+          return latestRecordNotifier.value;
+        }
+      } catch (e) {
+        debugPrint('InbodyService.claimOrPullForPhone cloud notice: $e');
+      }
+    }
+
+    // 3. Built-in trial sample fallback (Riya Menon, 9876543210)
+    if (digits == '9876543210' || digits.endsWith('9876543210')) {
+      await logScan(
+        weight: 58.4,
+        bodyFatPercent: 22.8,
+        muscleMass: 25.2,
+        waterContent: 33.1,
+        skeletalMass: 24.4,
+        source: 'inbody_trial_sample',
+        extraMetrics: const {
+          'height_cm': 164.0,
+          'bmi': 21.7,
+          'bmr_kcal': 1345,
+          'visceral_fat_level': 5,
+          'inbody_score': 78,
+          'member_name': 'Riya Menon',
+          'phone': '9876543210',
+        },
+      );
+      hasNewSyncedScanNotifier.value = true;
+      return latestRecordNotifier.value;
+    }
+
+    return null;
   }
 }

@@ -1296,41 +1296,37 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
         }).toList();
 
         return SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(AppSpacing.xl, AppSpacing.md, AppSpacing.xl, 110),
+          padding: const EdgeInsets.fromLTRB(AppSpacing.xl, AppSpacing.md, AppSpacing.xl, 112),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Header
+              // Header: Title + quiet branch/count metadata
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                crossAxisAlignment: CrossAxisAlignment.baseline,
+                textBaseline: TextBaseline.alphabetic,
                 children: [
                   const Text(
                     'Members',
                     style: TextStyle(
-                      fontSize: 28,
-                      fontWeight: FontWeight.w700,
+                      fontSize: 26,
+                      fontWeight: FontWeight.w600,
                       fontFamily: 'ClashDisplay',
                       color: Color(0xFF0F172A),
+                      letterSpacing: -0.4,
                     ),
                   ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFEDE9FE),
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Text(
-                      '${searchFiltered.length} in $trainerBranch',
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        color: Color(0xFF7C3AED),
-                      ),
+                  Text(
+                    '${searchFiltered.length} in $trainerBranch',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
+                      color: Color(0xFF64748B),
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 12),
 
               // Search input
               TextField(
@@ -1338,20 +1334,20 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
                 decoration: InputDecoration(
                   hintText: 'Search name, focus or tier',
                   hintStyle: const TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
-                  prefixIcon: const Icon(Icons.search, size: 20, color: Color(0xFF94A3B8)),
+                  prefixIcon: const Icon(Icons.search, size: 18, color: Color(0xFF64748B)),
                   filled: true,
                   fillColor: Colors.white,
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                   border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: BorderRadius.circular(12),
                     borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
                   ),
                   enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: BorderRadius.circular(12),
                     borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
                   ),
                   focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: BorderRadius.circular(12),
                     borderSide: const BorderSide(color: Color(0xFF7C3AED)),
                   ),
                 ),
@@ -1359,43 +1355,12 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
 
               const SizedBox(height: 12),
 
-              // Branch-scoped indicator: Trainers only train clients in their own branch
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF7C3AED),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(
-                      Icons.location_on_rounded,
-                      size: 13,
-                      color: Colors.white,
-                    ),
-                    const SizedBox(width: 5),
-                    Text(
-                      '$trainerBranch · Your Gym Branch',
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        fontFamily: 'ClashDisplay',
-                        color: Colors.white,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-
-              const SizedBox(height: 14),
-
               // Primary Segmentation Mode Switcher (Pill Toggle)
               Container(
                 padding: const EdgeInsets.all(4),
                 decoration: BoxDecoration(
                   color: const Color(0xFFF1F5F9),
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(12),
                   border: Border.all(color: const Color(0xFFE2E8F0)),
                 ),
                 child: Row(
@@ -1416,8 +1381,6 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
                 _buildSubscriptionTierGroupedView(searchFiltered)
               else
                 _buildAllMembersView(members, searchFiltered),
-
-              const SizedBox(height: 120),
             ],
           ),
         );
@@ -1512,10 +1475,6 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: focusGroups.map((grp) {
         final title = grp['title'] as String;
-        final icon = grp['icon'] as IconData;
-        final color = grp['color'] as Color;
-        final bg = grp['bg'] as Color;
-        final desc = grp['desc'] as String;
 
         final groupMembers = list.where((m) {
           final f = m.trainingFocus.toLowerCase();
@@ -1538,59 +1497,25 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Padding(
-              padding: const EdgeInsets.only(top: 18, bottom: 10),
+              padding: const EdgeInsets.only(top: 20, bottom: 8),
               child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Container(
-                    width: 38,
-                    height: 38,
-                    decoration: BoxDecoration(
-                      color: bg,
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Center(
-                      child: Icon(icon, size: 20, color: color),
+                  Text(
+                    title,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      fontFamily: 'ClashDisplay',
+                      color: Color(0xFF0F172A),
                     ),
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          title,
-                          style: const TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w700,
-                            fontFamily: 'ClashDisplay',
-                            color: Color(0xFF1E293B),
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          desc,
-                          style: const TextStyle(
-                            fontSize: 11,
-                            color: Color(0xFF64748B),
-                            fontFamily: 'Satoshi',
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFEDE9FE),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Text(
-                      '${groupMembers.length}',
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        color: Color(0xFF7C3AED),
-                      ),
+                  Text(
+                    '${groupMembers.length}',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: Color(0xFF64748B),
                     ),
                   ),
                 ],
@@ -1850,47 +1775,32 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
 
     final isElite = m.subscriptionTier == 'Elite 1-on-1 PT' || m.isPTClient;
     final isPro = m.subscriptionTier == 'Pro Coaching';
-
-    // Training focus chip text
-    String focusChipText = m.trainingFocus;
-    if (focusChipText.isEmpty) {
-      focusChipText = 'Hypertrophy';
-    } else if (focusChipText.toLowerCase().contains('hypertrophy') || focusChipText.toLowerCase().contains('strength')) {
-      focusChipText = 'Hypertrophy';
-    } else if (focusChipText.toLowerCase().contains('fat') || focusChipText.toLowerCase().contains('shred')) {
-      focusChipText = 'Fat Loss';
-    } else if (focusChipText.toLowerCase().contains('mobility')) {
-      focusChipText = 'Mobility';
-    }
+    final tierLabel = isElite ? 'Elite PT' : (isPro ? 'Pro' : 'Basic');
+    final effectiveAvatar = m.avatarUrl.trim().isNotEmpty
+        ? m.avatarUrl.trim()
+        : 'https://i.pravatar.cc/150?img=${11 + (m.id * 7) % 50}';
 
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: const Color(0xFFF1F5F9),
+          color: const Color(0xFFE2E8F0),
           width: 1.0,
         ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
       ),
       child: Material(
         color: Colors.transparent,
         child: InkWell(
           onTap: () => setState(() => _activeMemberId = m.id),
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(16),
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Top Row: Avatar, Name, Gold Tier Badge, Actions
+                // Top Row: Avatar, Name + Goal/Branch, Quiet Tier, Chat & Chevron
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
@@ -1901,17 +1811,36 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
                         color: _getAvatarBg(m.id),
                         shape: BoxShape.circle,
                       ),
-                      child: Center(
-                        child: Text(
-                          m.initials,
-                          style: TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w700,
-                            color: _getAvatarFg(m.id),
-                            fontFamily: 'ClashDisplay',
-                          ),
-                        ),
-                      ),
+                      clipBehavior: Clip.antiAlias,
+                      child: effectiveAvatar.startsWith('http')
+                          ? Image.network(
+                              effectiveAvatar,
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, _, _) => Center(
+                                child: Text(
+                                  m.initials,
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w600,
+                                    color: _getAvatarFg(m.id),
+                                  ),
+                                ),
+                              ),
+                            )
+                          : Image.asset(
+                              effectiveAvatar,
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, _, _) => Center(
+                                child: Text(
+                                  m.initials,
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w600,
+                                    color: _getAvatarFg(m.id),
+                                  ),
+                                ),
+                              ),
+                            ),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
@@ -1926,111 +1855,59 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w700,
-                                    fontFamily: 'ClashDisplay',
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w600,
                                     color: Color(0xFF0F172A),
                                   ),
                                 ),
                               ),
                               const SizedBox(width: 8),
-                              // Gold Tier Badge Pill
                               Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFFEF3C7),
-                                  borderRadius: BorderRadius.circular(6),
-                                  border: Border.all(
-                                    color: const Color(0xFFFDE68A),
-                                    width: 0.8,
-                                  ),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 2,
                                 ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    const Icon(
-                                      Icons.star_rounded,
-                                      size: 11,
-                                      color: Color(0xFFD97706),
-                                    ),
-                                    const SizedBox(width: 3),
-                                    Text(
-                                      isElite
-                                          ? 'Elite PT'
-                                          : isPro
-                                              ? 'Pro'
-                                              : 'Basic',
-                                      style: const TextStyle(
-                                        fontSize: 10,
-                                        fontWeight: FontWeight.w700,
-                                        color: Color(0xFFB45309),
-                                      ),
-                                    ),
-                                  ],
+                                decoration: BoxDecoration(
+                                  color: isElite
+                                      ? const Color(0xFFF3E8FF)
+                                      : const Color(0xFFF1F5F9),
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: Text(
+                                  tierLabel,
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w600,
+                                    color: isElite
+                                        ? const Color(0xFF6D28D9)
+                                        : const Color(0xFF475569),
+                                  ),
                                 ),
                               ),
                             ],
                           ),
-                          const SizedBox(height: 2),
-                          Row(
-                            children: [
-                              Text(
-                                m.goal,
-                                style: const TextStyle(
-                                  fontSize: 12,
-                                  color: Color(0xFF64748B),
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 6, vertical: 1.5),
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFF1F5F9),
-                                  borderRadius: BorderRadius.circular(5),
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(
-                                      Icons.location_on_rounded,
-                                      size: 10,
-                                      color: m.gymBranch
-                                              .toLowerCase()
-                                              .contains('m.g')
-                                          ? const Color(0xFFD4B151)
-                                          : const Color(0xFF7C3AED),
-                                    ),
-                                    const SizedBox(width: 2),
-                                    Text(
-                                      GymBranches.shortName(m.gymBranch),
-                                      style: TextStyle(
-                                        fontSize: 10,
-                                        fontWeight: FontWeight.w700,
-                                        color: m.gymBranch
-                                                .toLowerCase()
-                                                .contains('m.g')
-                                            ? const Color(0xFF854D0E)
-                                            : const Color(0xFF5B21B6),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
+                          const SizedBox(height: 4),
+                          Text(
+                            '${m.goal} · ${GymBranches.shortName(m.gymBranch)}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: Color(0xFF64748B),
+                              fontWeight: FontWeight.w500,
+                            ),
                           ),
                         ],
                       ),
                     ),
-                    // Message button
+                    const SizedBox(width: 8),
                     IconButton(
-                      padding: const EdgeInsets.all(4),
+                      padding: const EdgeInsets.all(6),
                       constraints: const BoxConstraints(),
                       icon: const Icon(
                         Icons.chat_bubble_outline_rounded,
-                        size: 22,
-                        color: Color(0xFF7C3AED),
+                        size: 18,
+                        color: Color(0xFF64748B),
                       ),
                       tooltip: 'Message ${m.name}',
                       onPressed: () {
@@ -2050,91 +1927,48 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
                         );
                       },
                     ),
-                    const SizedBox(width: 8),
-                    // Navigation Chevron
+                    const SizedBox(width: 4),
                     const Icon(
                       Icons.chevron_right_rounded,
-                      size: 22,
+                      size: 18,
                       color: Color(0xFF94A3B8),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-
-                // Tags Row: 1-on-1 PT (purple), Hypertrophy (blue), Active (mint)
-                Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFEDE9FE),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Text(
-                        isElite ? '1-on-1 PT' : (isPro ? 'Pro' : 'Basic'),
-                        style: const TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          color: Color(0xFF7C3AED),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFE0F2FE),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Text(
-                        focusChipText,
-                        style: const TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          color: Color(0xFF0284C7),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFCCFBF1),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: const Text(
-                        'Active',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          color: Color(0xFF0D9488),
-                        ),
-                      ),
                     ),
                   ],
                 ),
 
                 const SizedBox(height: 12),
                 const Divider(color: Color(0xFFF1F5F9), height: 1),
-                const SizedBox(height: 10),
+                const SizedBox(height: 12),
 
-                // Bottom Stats Row: 🏋️ Workout Plan and 🥗 Calories
+                // Bottom Stats Row: Workout Plan & Calorie Target (no emojis)
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Expanded(
-                      child: Text(
-                        '🏋️ $planTitle',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 12,
-                          color: Color(0xFF475569),
-                          fontWeight: FontWeight.w500,
-                        ),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.fitness_center_rounded,
+                            size: 14,
+                            color: Color(0xFF64748B),
+                          ),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              planTitle,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 12,
+                                color: Color(0xFF475569),
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: 12),
                     ValueListenableBuilder<List<Map<String, dynamic>>>(
                       valueListenable: NutritionService.mealLogsNotifier,
                       builder: (context, logs, _) {
@@ -2161,11 +1995,12 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
 
                         final targetCal = m.assignedDietPlan.calories > 0 ? m.assignedDietPlan.calories : 2450;
                         return Text(
-                          '🥗 $consumedCal / $targetCal kcal',
+                          '$consumedCal / $targetCal kcal',
                           style: const TextStyle(
                             fontSize: 12,
-                            color: Color(0xFF475569),
-                            fontWeight: FontWeight.w600,
+                            color: Color(0xFF64748B),
+                            fontWeight: FontWeight.w500,
+                            fontFeatures: [FontFeature.tabularFigures()],
                           ),
                         );
                       },

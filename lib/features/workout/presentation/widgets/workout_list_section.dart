@@ -11,6 +11,7 @@ class WorkoutListSection extends StatelessWidget {
   final List<WorkoutExercise> exercises;
   final String title;
   final bool isCoachAssigned;
+  final bool preferExerciseTargets;
   final ValueChanged<int>? onDelete;
   final VoidCallback? onStart;
   final VoidCallback? onLogProgress;
@@ -22,6 +23,7 @@ class WorkoutListSection extends StatelessWidget {
     required this.exercises,
     this.title = "WORKOUT FLOW",
     this.isCoachAssigned = false,
+    this.preferExerciseTargets = false,
     this.onDelete,
     this.onStart,
     this.onLogProgress,
@@ -163,6 +165,7 @@ class WorkoutListSection extends StatelessWidget {
           )
         else
           ListView.separated(
+            padding: EdgeInsets.zero,
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
             itemCount: exercises.length,
@@ -175,6 +178,7 @@ class WorkoutListSection extends StatelessWidget {
                 image: ex.image,
                 exercise: ex,
                 isCoachAssigned: effectiveCoach,
+                preferExerciseTargets: preferExerciseTargets,
                 onDelete: onDelete != null ? () => onDelete!(index) : null,
               );
             },

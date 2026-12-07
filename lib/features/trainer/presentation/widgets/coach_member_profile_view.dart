@@ -483,6 +483,37 @@ class _CoachMemberProfileViewState extends State<CoachMemberProfileView> {
                           ),
                         ],
                       ),
+                      const SizedBox(height: 8),
+                      SizedBox(
+                        width: double.infinity,
+                        child: ElevatedButton.icon(
+                          onPressed: () {
+                            final prog = (member.assignedProgramId != null && member.assignedProgramId!.isNotEmpty)
+                                ? WorkoutLibraryService.getProgramById(member.assignedProgramId!)
+                                : WorkoutLibraryService.programFromCoachPlan(plan);
+                            context.push(
+                              AppRoutes.workoutSession,
+                              extra: {
+                                'program': prog,
+                                'isTrainerMode': true,
+                                'targetMemberId': member.id,
+                                'targetMemberName': member.name,
+                              },
+                            );
+                          },
+                          icon: const Icon(Icons.fitness_center_rounded, size: 16),
+                          label: Text(
+                            'Log Workout for ${member.name}',
+                            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, fontFamily: 'ClashDisplay'),
+                          ),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFF0F172A),
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(vertical: 11),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                          ),
+                        ),
+                      ),
                       if (member.customPlan != null || (member.assignedProgramId != null && member.assignedProgramId!.isNotEmpty)) ...[
                         const SizedBox(height: 8),
                         SizedBox(

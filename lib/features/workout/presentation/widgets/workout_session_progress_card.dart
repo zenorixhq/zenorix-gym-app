@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 class WorkoutSessionProgressCard extends StatelessWidget {
   final int total;
   final int current;
+  final int? completedSets;
   final int? currentExercise;
   final int? totalExercises;
   final int? currentSet;
@@ -15,6 +16,7 @@ class WorkoutSessionProgressCard extends StatelessWidget {
     super.key,
     required this.total,
     required this.current,
+    this.completedSets,
     this.currentExercise,
     this.totalExercises,
     this.currentSet,
@@ -23,8 +25,9 @@ class WorkoutSessionProgressCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final int progressNumerator = completedSets ?? current;
     final double progress =
-        total > 0 ? (current / total).clamp(0.0, 1.0) : 0.0;
+        total > 0 ? (progressNumerator / total).clamp(0.0, 1.0) : 0.0;
     final double percentage = progress * 100;
 
     final String titleText = (currentExercise != null &&
@@ -36,7 +39,9 @@ class WorkoutSessionProgressCard extends StatelessWidget {
 
     final String statusText =
         (currentExercise != null && totalExercises != null)
-            ? "Set $current of $total (${percentage.toStringAsFixed(0)}%)"
+            ? (completedSets != null
+                ? "$completedSets/$total done (${percentage.toStringAsFixed(0)}%)"
+                : "Set $current of $total (${percentage.toStringAsFixed(0)}%)")
             : "${percentage.toStringAsFixed(0)}%";
 
     return Container(

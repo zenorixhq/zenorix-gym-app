@@ -13,7 +13,6 @@ import 'package:fitnessapp/features/nutrition/presentation/widgets/scanner_overl
 import 'package:fitnessapp/features/nutrition/presentation/widgets/scanner_source_selector.dart';
 import 'package:fitnessapp/features/nutrition/presentation/widgets/food_result_bottom_sheet.dart';
 import 'package:fitnessapp/features/nutrition/services/open_food_facts_service.dart';
-import 'package:fitnessapp/shared/widgets/unit45_loading_screen.dart';
 import 'package:go_router/go_router.dart';
 
 class FoodScannerScreen extends ConsumerStatefulWidget {
@@ -26,6 +25,7 @@ class FoodScannerScreen extends ConsumerStatefulWidget {
 class _FoodScannerScreenState extends ConsumerState<FoodScannerScreen>
     with WidgetsBindingObserver {
   bool _isShowingBarcodeResult = false;
+  bool _isLookingUpBarcode = false;
 
   @override
   void initState() {
@@ -62,19 +62,19 @@ class _FoodScannerScreenState extends ConsumerState<FoodScannerScreen>
       return;
     }
 
-    _isShowingBarcodeResult = true;
+    setState(() {
+      _isShowingBarcodeResult = true;
+      _isLookingUpBarcode = true;
+    });
 
     try {
       debugPrint('Barcode detected: $barcode');
-
-      // Show Unit 45 loading dialog
-      Unit45LoadingDialog.show(context, message: 'QUERYING OPEN FOOD FACTS');
 
       final FoodModel? food =
           await OpenFoodFactsService.fetchProductByBarcode(barcode);
 
       if (!mounted) return;
-      Unit45LoadingDialog.hide(context); // dismiss loading dialog
+      setState(() => _isLookingUpBarcode = false);
 
       if (food != null) {
         await showModalBottomSheet(
@@ -88,18 +88,149 @@ class _FoodScannerScreenState extends ConsumerState<FoodScannerScreen>
           },
         );
       } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              'No product found for barcode "$barcode" in Open Food Facts.',
-            ),
-            backgroundColor: Colors.orangeAccent.shade700,
-          ),
-        );
+        await _showCustomBarcodeFoodDialog(barcode);
       }
     } finally {
-      _isShowingBarcodeResult = false;
+      if (mounted) {
+        setState(() {
+          _isLookingUpBarcode = false;
+          _isShowingBarcodeResult = false;
+        });
+      }
     }
+  }
+
+  Future<void> _showCustomBarcodeFoodDialog(String barcode) async {
+    final nameCtrl = TextEditingController();
+    final calCtrl = TextEditingController();
+    final protCtrl = TextEditingController(text: '0');
+    final carbCtrl = TextEditingController(text: '0');
+    final fatCtrl = TextEditingController(text: '0');
+
+    final created = await showDialog<FoodModel>(
+      context: context,
+      builder: (dialogCtx) => AlertDialog(
+        backgroundColor: const Color(0xFF1E293B),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadii.xl),
+        ),
+        title: const Text(
+          'Product Not Found — Add Custom',
+          style: TextStyle(
+            color: Colors.white,
+            fontSize: 17,
+            fontFamily: 'ClashDisplay',
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Barcode $barcode wasn\'t in Open Food Facts. Save it once for instant future scans:',
+                style: const TextStyle(color: Colors.white70, fontSize: 12),
+              ),
+              const SizedBox(height: 12),
+              _darkField(nameCtrl, 'Food name (e.g. Protein Bar)'),
+              const SizedBox(height: 8),
+              _darkField(calCtrl, 'Calories (kcal)', numeric: true),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Expanded(
+                    child: _darkField(protCtrl, 'Protein (g)', numeric: true),
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: _darkField(carbCtrl, 'Carbs (g)', numeric: true),
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: _darkField(fatCtrl, 'Fat (g)', numeric: true),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogCtx),
+            child: const Text('Cancel', style: TextStyle(color: Colors.white54)),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFF9132DB),
+            ),
+            onPressed: () {
+              final name = nameCtrl.text.trim();
+              final cal = double.tryParse(calCtrl.text.trim()) ?? 0;
+              if (name.isEmpty) return;
+              Navigator.pop(
+                dialogCtx,
+                FoodModel(
+                  id: barcode,
+                  name: name,
+                  servingSize: 100,
+                  servingUnit: 'g',
+                  calories: cal,
+                  protein: double.tryParse(protCtrl.text.trim()) ?? 0,
+                  carbs: double.tryParse(carbCtrl.text.trim()) ?? 0,
+                  fat: double.tryParse(fatCtrl.text.trim()) ?? 0,
+                ),
+              );
+            },
+            child: const Text('Save & Log', style: TextStyle(color: Colors.white)),
+          ),
+        ],
+      ),
+    );
+
+    nameCtrl.dispose();
+    calCtrl.dispose();
+    protCtrl.dispose();
+    carbCtrl.dispose();
+    fatCtrl.dispose();
+
+    if (created != null && mounted) {
+      await OpenFoodFactsService.saveCustomBarcodeFood(barcode, created);
+      if (!mounted) return;
+      await showModalBottomSheet(
+        context: context,
+        isScrollControlled: true,
+        backgroundColor: Colors.transparent,
+        barrierColor: Colors.black.withValues(alpha: 0.45),
+        enableDrag: true,
+        builder: (_) => FoodResultBottomSheet(food: created),
+      );
+    }
+  }
+
+  Widget _darkField(
+    TextEditingController ctrl,
+    String hint, {
+    bool numeric = false,
+  }) {
+    return TextField(
+      controller: ctrl,
+      keyboardType: numeric
+          ? const TextInputType.numberWithOptions(decimal: true)
+          : TextInputType.text,
+      style: const TextStyle(color: Colors.white, fontSize: 13),
+      decoration: InputDecoration(
+        hintText: hint,
+        hintStyle: const TextStyle(color: Colors.white38, fontSize: 12),
+        isDense: true,
+        filled: true,
+        fillColor: Colors.black26,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppRadii.md),
+          borderSide: const BorderSide(color: Colors.white24),
+        ),
+      ),
+    );
   }
 
   Future<void> _showManualBarcodeDialog() async {
@@ -262,6 +393,7 @@ class _FoodScannerScreenState extends ConsumerState<FoodScannerScreen>
       case ScannerSource.barcode:
         return BarcodeScannerView(
           service: ref.read(barcodeServiceProvider),
+          isPaused: _isShowingBarcodeResult,
           onBarcodeDetected: _onBarcodeDetected,
         );
 
@@ -338,6 +470,34 @@ class _FoodScannerScreenState extends ConsumerState<FoodScannerScreen>
                   const _ScannerDimOverlay(),
 
                   const Center(child: ScannerOverlay()),
+
+                  if (_isLookingUpBarcode)
+                    Positioned(
+                      bottom: 24,
+                      left: 0,
+                      right: 0,
+                      child: Center(
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 8,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.black87,
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(color: const Color(0xFFC084FC)),
+                          ),
+                          child: const Text(
+                            'Looking up barcode...',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
                 ],
               ),
             ),

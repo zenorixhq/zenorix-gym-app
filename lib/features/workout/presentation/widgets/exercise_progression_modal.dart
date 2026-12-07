@@ -1,11 +1,9 @@
 import 'package:fitnessapp/app/theme/app_colors.dart';
 import 'package:fitnessapp/app/theme/app_radii.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
-import 'package:fitnessapp/features/trainer/services/coach_studio_service.dart';
 import 'package:fitnessapp/features/workout/models/exercise_progression.dart';
 import 'package:fitnessapp/features/workout/presentation/widgets/progressive_overload_badge.dart';
 import 'package:fitnessapp/features/workout/services/progressive_overload_service.dart';
-import 'package:fitnessapp/shared/widgets/pro_action_button.dart';
 import 'package:flutter/material.dart';
 
 class ExerciseProgressionModal extends StatefulWidget {
@@ -13,6 +11,7 @@ class ExerciseProgressionModal extends StatefulWidget {
   final double? initialWeight;
   final int? initialSets;
   final int? initialReps;
+  final bool embedded;
 
   const ExerciseProgressionModal({
     super.key,
@@ -20,6 +19,7 @@ class ExerciseProgressionModal extends StatefulWidget {
     this.initialWeight,
     this.initialSets,
     this.initialReps,
+    this.embedded = false,
   });
 
   static Future<void> show(
@@ -49,28 +49,14 @@ class ExerciseProgressionModal extends StatefulWidget {
 
 class _ExerciseProgressionModalState extends State<ExerciseProgressionModal> {
   late ExerciseProgression _progression;
-  late TextEditingController _weightCtrl;
-  late TextEditingController _setsCtrl;
-  late TextEditingController _repsCtrl;
 
   @override
   void initState() {
     super.initState();
-    _weightCtrl = TextEditingController();
-    _setsCtrl = TextEditingController();
-    _repsCtrl = TextEditingController();
-    _loadProgression(syncControllers: true);
+    _loadProgression();
   }
 
-  @override
-  void dispose() {
-    _weightCtrl.dispose();
-    _setsCtrl.dispose();
-    _repsCtrl.dispose();
-    super.dispose();
-  }
-
-  void _loadProgression({bool syncControllers = false}) {
+  void _loadProgression() {
     _progression = ProgressiveOverloadService.getProgression(
       widget.exerciseTitle,
       targetWeight: widget.initialWeight,
@@ -78,74 +64,6 @@ class _ExerciseProgressionModalState extends State<ExerciseProgressionModal> {
       targetReps: widget.initialReps,
       preferExisting: true,
     );
-    if (syncControllers) {
-      final w = _progression.currentWeight;
-      _weightCtrl.text = w % 1 == 0 ? w.toStringAsFixed(0) : w.toStringAsFixed(1);
-      _setsCtrl.text = '${_progression.currentSets > 0 ? _progression.currentSets : 3}';
-      _repsCtrl.text = '${_progression.currentReps > 0 ? _progression.currentReps : 10}';
-    }
-  }
-
-  Future<void> _persistChanges({
-    required double weight,
-    required int sets,
-    required int reps,
-  }) async {
-    await ProgressiveOverloadService.updateWeight(
-      widget.exerciseTitle,
-      weight,
-      newSets: sets,
-      newReps: reps,
-    );
-    await CoachStudioService.syncClientUpcomingWorkoutTargets(
-      exerciseName: widget.exerciseTitle,
-      sets: '$sets',
-      reps: '$reps',
-      weight: weight % 1 == 0 ? '${weight.toInt()}' : weight.toStringAsFixed(1),
-    );
-    if (mounted) {
-      setState(() {
-        _loadProgression(syncControllers: true);
-      });
-    }
-  }
-
-  void _adjustWeight(double delta) {
-    final baseW = double.tryParse(_weightCtrl.text.trim()) ?? _progression.currentWeight;
-    final newWeight = (baseW + delta).clamp(1.0, 400.0);
-    final sets = int.tryParse(_setsCtrl.text.trim()) ?? _progression.currentSets;
-    final reps = int.tryParse(_repsCtrl.text.trim()) ?? _progression.currentReps;
-    _persistChanges(weight: newWeight, sets: sets.clamp(1, 20), reps: reps.clamp(1, 100));
-  }
-
-  void _adjustSets(int delta) {
-    final baseS = int.tryParse(_setsCtrl.text.trim()) ?? _progression.currentSets;
-    final newSets = (baseS + delta).clamp(1, 20);
-    final weight = double.tryParse(_weightCtrl.text.trim()) ?? _progression.currentWeight;
-    final reps = int.tryParse(_repsCtrl.text.trim()) ?? _progression.currentReps;
-    _persistChanges(weight: weight.clamp(1.0, 400.0), sets: newSets, reps: reps.clamp(1, 100));
-  }
-
-  void _adjustReps(int delta) {
-    final baseR = int.tryParse(_repsCtrl.text.trim()) ?? _progression.currentReps;
-    final newReps = (baseR + delta).clamp(1, 100);
-    final weight = double.tryParse(_weightCtrl.text.trim()) ?? _progression.currentWeight;
-    final sets = int.tryParse(_setsCtrl.text.trim()) ?? _progression.currentSets;
-    _persistChanges(weight: weight.clamp(1.0, 400.0), sets: sets.clamp(1, 20), reps: newReps);
-  }
-
-  Future<void> _applyAndClose() async {
-    final w = double.tryParse(_weightCtrl.text.trim()) ?? _progression.currentWeight;
-    final s = int.tryParse(_setsCtrl.text.trim()) ?? _progression.currentSets;
-    final r = int.tryParse(_repsCtrl.text.trim()) ?? _progression.currentReps;
-    await _persistChanges(
-      weight: w.clamp(1.0, 400.0),
-      sets: s.clamp(1, 20),
-      reps: r.clamp(1, 100),
-    );
-    if (mounted) {
-      Navigator.of(context).pop();
-    }
   }
 
   @override
@@ -155,109 +73,102 @@ class _ExerciseProgressionModalState extends State<ExerciseProgressionModal> {
     final isRegression = p.isRegression;
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
 
-    return Container(
-      decoration: const BoxDecoration(
-        color: AppColors.white,
-        borderRadius: BorderRadius.only(
-          topLeft: Radius.circular(AppRadii.xxl),
-          topRight: Radius.circular(AppRadii.xxl),
-        ),
-      ),
-      padding: EdgeInsets.fromLTRB(AppSpacing.xl, AppSpacing.lg, AppSpacing.xl, AppSpacing.lg + bottomInset),
-      child: SafeArea(
-        top: false,
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Top drag bar
-              Center(
-                child: Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: Colors.grey.shade300,
-                    borderRadius: BorderRadius.circular(AppRadii.full),
-                  ),
-                ),
+    final content = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (!widget.embedded) ...[
+          // Top drag bar
+          Center(
+            child: Container(
+              width: 40,
+              height: 4,
+              decoration: BoxDecoration(
+                color: Colors.grey.shade300,
+                borderRadius: BorderRadius.circular(AppRadii.full),
               ),
-              const SizedBox(height: AppSpacing.lg),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.lg),
+        ],
 
-              // Title and close
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
+        // Title and close
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            const Text(
-                              'PROGRESSIVE OVERLOAD',
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w700,
-                                letterSpacing: 0.8,
-                                color: Color(0xFF7C3AED),
-                              ),
-                            ),
-                            const SizedBox(width: 6),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 6, vertical: 2),
-                              decoration: BoxDecoration(
-                                color: !p.hasProgression
-                                    ? const Color(0xFFF1F5F9)
-                                    : (isOverload
-                                        ? const Color(0xFFECFDF5)
-                                        : isRegression
-                                            ? const Color(0xFFFEF2F2)
-                                            : const Color(0xFFF1F5F9)),
-                                borderRadius:
-                                    BorderRadius.circular(AppRadii.full),
-                              ),
-                              child: Text(
-                                !p.hasProgression
-                                    ? 'BASELINE 🎯'
-                                    : (isOverload
-                                        ? 'ACTIVE ↗'
-                                        : isRegression
-                                            ? 'DELOAD ↘'
-                                            : 'MAINTAINED ='),
-                                style: TextStyle(
-                                  fontSize: 9,
-                                  fontWeight: FontWeight.w700,
-                                  color: !p.hasProgression
-                                      ? const Color(0xFF64748B)
-                                      : (isOverload
-                                          ? const Color(0xFF059669)
-                                          : isRegression
-                                              ? const Color(0xFFDC2626)
-                                              : const Color(0xFF64748B)),
-                                ),
-                              ),
-                            ),
-                          ],
+                  Row(
+                    children: [
+                      const Text(
+                        'PROGRESSIVE OVERLOAD',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.8,
+                          color: Color(0xFF7C3AED),
                         ),
-                        const SizedBox(height: 4),
-                        Text(
-                          widget.exerciseTitle,
-                          style: const TextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.w600,
-                            fontFamily: 'ClashDisplay',
-                            color: AppColors.textPrimary,
+                      ),
+                      const SizedBox(width: 6),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 6, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: !p.hasProgression
+                              ? const Color(0xFFF1F5F9)
+                              : (isOverload
+                                  ? const Color(0xFFECFDF5)
+                                  : isRegression
+                                      ? const Color(0xFFFEF2F2)
+                                      : const Color(0xFFF1F5F9)),
+                          borderRadius:
+                              BorderRadius.circular(AppRadii.full),
+                        ),
+                        child: Text(
+                          !p.hasProgression
+                              ? 'BASELINE 🎯'
+                              : (isOverload
+                                  ? 'ACTIVE ↗'
+                                  : isRegression
+                                      ? 'DELOAD ↘'
+                                      : 'MAINTAINED ='),
+                          style: TextStyle(
+                            fontSize: 9,
+                            fontWeight: FontWeight.w700,
+                            color: !p.hasProgression
+                                ? const Color(0xFF64748B)
+                                : (isOverload
+                                    ? const Color(0xFF059669)
+                                    : isRegression
+                                        ? const Color(0xFFDC2626)
+                                        : const Color(0xFF64748B)),
                           ),
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
-                  IconButton(
-                    onPressed: () => Navigator.of(context).pop(),
-                    icon: const Icon(Icons.close, color: AppColors.textMuted),
-                    padding: EdgeInsets.zero,
+                  if (!widget.embedded) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      widget.exerciseTitle,
+                      style: const TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w600,
+                        fontFamily: 'ClashDisplay',
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            if (!widget.embedded)
+              IconButton(
+                onPressed: () => Navigator.of(context).pop(),
+                icon: const Icon(Icons.close, color: AppColors.textMuted),
+                padding: EdgeInsets.zero,
                     constraints: const BoxConstraints(),
                   ),
                 ],
@@ -354,179 +265,6 @@ class _ExerciseProgressionModalState extends State<ExerciseProgressionModal> {
                           reps: p.currentReps,
                           estimated1RM: p.current1RM,
                           isTarget: true,
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-
-              const SizedBox(height: AppSpacing.lg),
-
-              // Interactive Micro-Loading Adjuster
-              Container(
-                padding: const EdgeInsets.all(AppSpacing.md),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF8FAFC),
-                  borderRadius: BorderRadius.circular(AppRadii.lg),
-                  border: Border.all(color: const Color(0xFFE2E8F0)),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        const Text(
-                          'EDIT WEIGHT, SETS & REPS',
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 0.5,
-                            color: Color(0xFF64748B),
-                          ),
-                        ),
-                        Text(
-                          '${p.currentWeight % 1 == 0 ? p.currentWeight.toStringAsFixed(0) : p.currentWeight.toStringAsFixed(1)} kg · ${p.currentSets}×${p.currentReps}',
-                          style: const TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                            fontFamily: 'ClashDisplay',
-                            color: Color(0xFF7C3AED),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 10),
-                    // Direct Input Fields Row for exact Weight / Sets / Reps
-                    Row(
-                      children: [
-                        Expanded(
-                          flex: 4,
-                          child: TextField(
-                            controller: _weightCtrl,
-                            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
-                            decoration: InputDecoration(
-                              labelText: 'Weight (kg)',
-                              isDense: true,
-                              filled: true,
-                              fillColor: Colors.white,
-                              contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(10),
-                                borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
-                              ),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          flex: 3,
-                          child: TextField(
-                            controller: _setsCtrl,
-                            keyboardType: TextInputType.number,
-                            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
-                            decoration: InputDecoration(
-                              labelText: 'Sets',
-                              isDense: true,
-                              filled: true,
-                              fillColor: Colors.white,
-                              contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(10),
-                                borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
-                              ),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          flex: 3,
-                          child: TextField(
-                            controller: _repsCtrl,
-                            keyboardType: TextInputType.number,
-                            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
-                            decoration: InputDecoration(
-                              labelText: 'Reps',
-                              isDense: true,
-                              filled: true,
-                              fillColor: Colors.white,
-                              contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(10),
-                                borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 10),
-                    Row(
-                      children: [
-                        _MicroAdjustButton(
-                          label: '-5 kg',
-                          onTap: () => _adjustWeight(-5.0),
-                        ),
-                        const SizedBox(width: 8),
-                        _MicroAdjustButton(
-                          label: '-2.5 kg',
-                          onTap: () => _adjustWeight(-2.5),
-                        ),
-                        const SizedBox(width: 8),
-                        _MicroAdjustButton(
-                          label: '+2.5 kg',
-                          isPositive: true,
-                          onTap: () => _adjustWeight(2.5),
-                        ),
-                        const SizedBox(width: 8),
-                        _MicroAdjustButton(
-                          label: '+5 kg',
-                          isPositive: true,
-                          onTap: () => _adjustWeight(5.0),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    Row(
-                      children: [
-                        const Text(
-                          'Sets:',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: Color(0xFF64748B),
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        _RepButton(
-                          label: '-1',
-                          onTap: () => _adjustSets(-1),
-                        ),
-                        const SizedBox(width: 6),
-                        _RepButton(
-                          label: '+1',
-                          onTap: () => _adjustSets(1),
-                        ),
-                        const SizedBox(width: 14),
-                        const Text(
-                          'Reps:',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: Color(0xFF64748B),
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        _RepButton(
-                          label: '-1',
-                          onTap: () => _adjustReps(-1),
-                        ),
-                        const SizedBox(width: 6),
-                        _RepButton(
-                          label: '+1',
-                          onTap: () => _adjustReps(1),
                         ),
                       ],
                     ),
@@ -701,20 +439,28 @@ class _ExerciseProgressionModalState extends State<ExerciseProgressionModal> {
                   ),
                 );
               }),
-
-              const SizedBox(height: AppSpacing.xl),
-
-              // Done button
-              ProActionButton(
-                text: 'Apply & Save',
-                onTap: _applyAndClose,
-                fontSize: 15,
-                radius: AppRadii.lg,
-                padding: const EdgeInsets.symmetric(vertical: 14),
-              ),
             ],
-          ),
+          );
+
+    if (widget.embedded) return content;
+
+    return Container(
+      decoration: const BoxDecoration(
+        color: AppColors.white,
+        borderRadius: BorderRadius.only(
+          topLeft: Radius.circular(AppRadii.xxl),
+          topRight: Radius.circular(AppRadii.xxl),
         ),
+      ),
+      padding: EdgeInsets.fromLTRB(
+        AppSpacing.xl,
+        AppSpacing.lg,
+        AppSpacing.xl,
+        AppSpacing.lg + bottomInset,
+      ),
+      child: SafeArea(
+        top: false,
+        child: SingleChildScrollView(child: content),
       ),
     );
   }
@@ -817,88 +563,6 @@ class _SessionLiftColumn extends StatelessWidget {
           ),
         ],
       ],
-    );
-  }
-}
-
-class _MicroAdjustButton extends StatelessWidget {
-  final String label;
-  final bool isPositive;
-  final VoidCallback onTap;
-
-  const _MicroAdjustButton({
-    required this.label,
-    this.isPositive = false,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Expanded(
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(AppRadii.sm),
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: isPositive
-                ? const Color(0xFFECFDF5)
-                : const Color(0xFFF1F5F9),
-            borderRadius: BorderRadius.circular(AppRadii.sm),
-            border: Border.all(
-              color: isPositive
-                  ? const Color(0xFFA7F3D0)
-                  : const Color(0xFFCBD5E1),
-            ),
-          ),
-          child: Text(
-            label,
-            style: TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w700,
-              fontFamily: 'ClashDisplay',
-              color: isPositive
-                  ? const Color(0xFF059669)
-                  : const Color(0xFF475569),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _RepButton extends StatelessWidget {
-  final String label;
-  final VoidCallback onTap;
-
-  const _RepButton({
-    required this.label,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(AppRadii.sm),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-        decoration: BoxDecoration(
-          color: const Color(0xFFEDE9FE),
-          borderRadius: BorderRadius.circular(AppRadii.sm),
-          border: Border.all(color: const Color(0xFFDDD6FE)),
-        ),
-        child: Text(
-          label,
-          style: const TextStyle(
-            fontSize: 11,
-            fontWeight: FontWeight.w700,
-            color: Color(0xFF6D28D9),
-          ),
-        ),
-      ),
     );
   }
 }

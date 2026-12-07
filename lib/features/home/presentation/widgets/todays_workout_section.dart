@@ -22,10 +22,7 @@ class TodaysWorkoutSection extends StatelessWidget {
         WorkoutService.isTodayWorkoutCompletedNotifier,
       ]),
       builder: (context, _) {
-        final members = CoachStudioService.membersNotifier.value;
-        final client = members.isNotEmpty
-            ? members.firstWhere((m) => m.id == 0, orElse: () => members.first)
-            : null;
+        final client = CoachStudioService.resolveClientMember();
         final customPlan = client?.customPlan;
         final assignedProgId = client?.assignedProgramId;
         final hasAssignedProg = assignedProgId != null && assignedProgId.isNotEmpty;
@@ -34,11 +31,13 @@ class TodaysWorkoutSection extends StatelessWidget {
             ? WorkoutLibraryService.programFromCoachPlan(customPlan)
             : (hasAssignedProg
                 ? WorkoutLibraryService.getProgramById(assignedProgId)
-                : WorkoutLibraryService.defaultWorkout));
+                : null));
 
-        final planTitle = assignedProgram.title;
-        final isCompleted = WorkoutService.isTodayWorkoutCompleted ||
-            CoachStudioService.isMemberWorkoutCompletedToday(client?.id ?? 0);
+        final hasPlan = assignedProgram != null;
+        final planTitle = assignedProgram?.title ?? 'Your Training';
+        final isCompleted = client != null &&
+            (WorkoutService.isTodayWorkoutCompleted ||
+                CoachStudioService.isMemberWorkoutCompletedToday(client.id));
 
         return ClipRRect(
           borderRadius: BorderRadius.circular(AppRadii.xl),
@@ -108,9 +107,11 @@ class TodaysWorkoutSection extends StatelessWidget {
                             ),
                             const SizedBox(height: AppSpacing.smd),
                             Text(
-                              isCompleted
-                                  ? '$planTitle Completed!'
-                                  : 'Start your $planTitle',
+                              !hasPlan
+                                  ? 'No coach plan assigned yet'
+                                  : (isCompleted
+                                      ? '$planTitle Completed!'
+                                      : 'Start your $planTitle'),
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               style: AppTypography.titleSmall.copyWith(
@@ -120,7 +121,16 @@ class TodaysWorkoutSection extends StatelessWidget {
                                 fontWeight: FontWeight.bold,
                               ),
                             ),
-                            if (isCompleted) ...[
+                            if (!hasPlan) ...[
+                              const SizedBox(height: 3),
+                              Text(
+                                'Pick a workout from the library or start a quick session.',
+                                style: AppTypography.bodySmall.copyWith(
+                                  color: Colors.black54,
+                                  fontSize: 11,
+                                ),
+                              ),
+                            ] else if (isCompleted) ...[
                               const SizedBox(height: 3),
                               Text(
                                 'Great job! Progress logged & synced with Coach.',
@@ -136,21 +146,29 @@ class TodaysWorkoutSection extends StatelessWidget {
                               children: [
                                 ElevatedButton.icon(
                                   onPressed: () {
-                                    context.push(
-                                      AppRoutes.workoutDetails,
-                                      extra: assignedProgram,
-                                    );
+                                    if (!hasPlan) {
+                                      context.push(AppRoutes.workoutLibrary);
+                                    } else {
+                                      context.push(
+                                        AppRoutes.workoutDetails,
+                                        extra: assignedProgram,
+                                      );
+                                    }
                                   },
                                   icon: Icon(
-                                    isCompleted
-                                        ? Icons.check_rounded
-                                        : Icons.play_circle_fill_outlined,
+                                    !hasPlan
+                                        ? Icons.explore_rounded
+                                        : (isCompleted
+                                            ? Icons.check_rounded
+                                            : Icons.play_circle_fill_outlined),
                                     size: 18,
                                   ),
                                   label: Text(
-                                    isCompleted
-                                        ? 'View Logged Workout'
-                                        : 'Begin Workout',
+                                    !hasPlan
+                                        ? 'Browse Workouts'
+                                        : (isCompleted
+                                            ? 'View Logged Workout'
+                                            : 'Begin Workout'),
                                     style: const TextStyle(
                                       fontSize: 12,
                                       fontWeight: FontWeight.w600,
@@ -176,7 +194,7 @@ class TodaysWorkoutSection extends StatelessWidget {
                                   const SizedBox(width: 8),
                                   OutlinedButton.icon(
                                     onPressed: () {
-                                      CoachStudioService.clearMemberWorkoutCompletedToday(client?.id ?? 0);
+                                      CoachStudioService.clearMemberWorkoutCompletedToday(client.id);
                                     },
                                     icon: const Icon(
                                       Icons.refresh_rounded,

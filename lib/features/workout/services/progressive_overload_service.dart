@@ -9,9 +9,19 @@ class ProgressiveOverloadService {
   static final ValueNotifier<Map<String, ExerciseProgression>> progressionsNotifier =
       ValueNotifier<Map<String, ExerciseProgression>>({});
 
+  static ExerciseProgression? _findExisting(String title) {
+    final direct = progressionsNotifier.value[title];
+    if (direct != null) return direct;
+    final clean = title.trim().toLowerCase();
+    for (final entry in progressionsNotifier.value.entries) {
+      if (entry.key.trim().toLowerCase() == clean) return entry.value;
+    }
+    return null;
+  }
+
   /// Returns true if the user or coach has saved an explicit target or log for [title]
   static bool hasCustomTarget(String title) {
-    return progressionsNotifier.value.containsKey(title);
+    return _findExisting(title) != null;
   }
 
   /// Initialize and load cached progressions from SharedPreferences
@@ -59,7 +69,7 @@ class ProgressiveOverloadService {
     int? targetSets,
     bool preferExisting = false,
   }) {
-    final existing = progressionsNotifier.value[title];
+    final existing = _findExisting(title);
     if (existing != null) {
       if (!preferExisting &&
           targetWeight != null &&
@@ -171,6 +181,7 @@ class ProgressiveOverloadService {
     required double weight,
     required int reps,
     int sets = 3,
+    List<({double weight, int reps})> setLogs = const [],
   }) async {
     final current = getProgression(exerciseTitle);
     final history = List<ExerciseSessionRecord>.from(current.history);
@@ -189,6 +200,7 @@ class ProgressiveOverloadService {
       weight: weight,
       reps: reps,
       sets: sets,
+      setLogs: setLogs,
     ));
 
     final updated = ExerciseProgression(

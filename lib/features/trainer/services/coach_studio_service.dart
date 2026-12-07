@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:fitnessapp/core/sync/gym_sync_service.dart';
+import 'package:fitnessapp/features/auth/services/auth_service.dart';
 import 'package:fitnessapp/features/nutrition/services/water_service.dart';
 import 'package:fitnessapp/features/profile/services/user_profile_service.dart';
 import 'package:fitnessapp/features/trainer/models/coach_studio_models.dart';
@@ -11,6 +12,7 @@ import 'package:fitnessapp/features/workout/services/workout_library_service.dar
 import 'package:fitnessapp/features/workout/services/workout_service.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 class CoachStudioService {
   static const String _prefKey = 'unit45_coach_studio_v2';
@@ -83,8 +85,22 @@ class CoachStudioService {
   static final ValueNotifier<Set<int>> completedMembersTodayNotifier =
       ValueNotifier<Set<int>>({});
 
-  /// Resolves the CoachMember record for the currently logged-in client
-  /// (matches by full name if available, falling back to id == 0).
+  /// Live assigned coach name for the currently logged-in client (empty = unassigned).
+  static final ValueNotifier<String> assignedCoachNotifier =
+      ValueNotifier<String>('');
+
+  static RealtimeChannel? _assignmentChannel;
+
+  static SupabaseClient? get _client {
+    try {
+      return Supabase.instance.client;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Resolves the CoachMember record for the currently logged-in client.
+  /// Never falls back to demo member id == 0 for real/named users with no assigned plan.
   static CoachMember? resolveClientMember() {
     final members = membersNotifier.value;
     if (members.isEmpty) return null;
@@ -96,9 +112,182 @@ class CoachStudioService {
           (m) => m.name.trim().toLowerCase() == targetName,
         );
         if (byName.isNotEmpty) return byName.first;
+        // Real authenticated user or named non-demo user must NOT inherit Anagh Sanil's default plan
+        if (AuthService.isAuthenticated || targetName != 'anagh sanil') {
+          return null;
+        }
+      } else if (AuthService.isAuthenticated) {
+        return null;
       }
     }
     return members.firstWhere((m) => m.id == 0, orElse: () => members.first);
+  }
+
+  /// Syncs the logged-in member's assigned coach and workout plan from Supabase.
+  static Future<void> syncForCurrentUser({User? user}) async {
+    final client = _client;
+    final currentUser = user ?? client?.auth.currentUser;
+    if (client == null || currentUser == null) {
+      assignedCoachNotifier.value = '';
+      return;
+    }
+
+    try {
+      final email = (currentUser.email ?? '').trim().toLowerCase();
+      final byId = await client
+          .from('coach_assignments')
+          .select('*')
+          .eq('member_id', currentUser.id)
+          .eq('active', true)
+          .order('updated_at', ascending: false)
+          .limit(1);
+
+      Map<String, dynamic>? assignmentRow =
+          byId.isNotEmpty ? Map<String, dynamic>.from(byId.first) : null;
+
+      if (assignmentRow == null && email.isNotEmpty) {
+        final byEmail = await client
+            .from('coach_assignments')
+            .select('*')
+            .ilike('member_email', email)
+            .eq('active', true)
+            .order('updated_at', ascending: false)
+            .limit(1);
+        if (byEmail.isNotEmpty) {
+          assignmentRow = Map<String, dynamic>.from(byEmail.first);
+          // Link pre-login assignment to this user's auth UUID
+          if (assignmentRow['member_id'] == null) {
+            await client
+                .from('coach_assignments')
+                .update({'member_id': currentUser.id})
+                .eq('id', assignmentRow['id']);
+          }
+        }
+      }
+
+      assignedCoachNotifier.value =
+          assignmentRow?['coach_name']?.toString().trim() ?? '';
+
+      // Sync member's coach-assigned workout plan from Supabase
+      final planRows = await client
+          .from('member_workout_plans')
+          .select('*')
+          .eq('member_id', currentUser.id)
+          .limit(1);
+
+      final fullName = (currentUser.userMetadata?['full_name']?.toString() ??
+              UserProfileService.currentProfile.fullName)
+          .trim();
+      final list = List<CoachMember>.from(membersNotifier.value);
+      final existingIdx = fullName.isNotEmpty
+          ? list.indexWhere(
+              (m) => m.name.trim().toLowerCase() == fullName.toLowerCase(),
+            )
+          : -1;
+
+      if (planRows.isNotEmpty) {
+        final row = Map<String, dynamic>.from(planRows.first);
+        final customPlan = row['custom_plan'] is Map
+            ? CoachWorkoutPlan.fromJson(
+                Map<String, dynamic>.from(row['custom_plan'] as Map),
+              )
+            : null;
+        final upcoming = (row['upcoming_workouts'] as List? ?? [])
+            .map(
+              (u) => CoachUpcomingWorkout.fromJson(
+                Map<String, dynamic>.from(u as Map),
+              ),
+            )
+            .toList();
+        final assignedProgId = row['assigned_program_id']?.toString();
+        final logged = (row['logged_workouts'] as List? ?? [])
+            .map((l) => Map<String, dynamic>.from(l as Map))
+            .toList();
+
+        if (existingIdx != -1) {
+          list[existingIdx] = list[existingIdx].copyWith(
+            customPlan: customPlan,
+            clearCustomPlan: customPlan == null,
+            upcomingWorkouts: upcoming,
+            assignedProgramId: assignedProgId,
+            clearAssignedProgramId:
+                assignedProgId == null || assignedProgId.isEmpty,
+            loggedWorkouts: logged,
+          );
+          membersNotifier.value = list;
+        } else if (fullName.isNotEmpty) {
+          final nextId = list.isEmpty
+              ? 100
+              : list.map((m) => m.id).reduce((a, b) => a > b ? a : b) + 1;
+          final parts = fullName.split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
+          final initials = parts.length >= 2
+              ? '${parts.first[0]}${parts.last[0]}'.toUpperCase()
+              : (parts.isNotEmpty ? parts.first[0].toUpperCase() : 'U');
+          list.add(CoachMember(
+            id: nextId,
+            name: fullName,
+            initials: initials,
+            goal: 'Strength & Fitness',
+            bodyFat: 0,
+            muscleMass: 0,
+            customPlan: customPlan,
+            upcomingWorkouts: upcoming,
+            assignedProgramId: assignedProgId,
+            loggedWorkouts: logged,
+          ));
+          membersNotifier.value = list;
+        }
+      } else if (existingIdx != -1) {
+        // Ensure no stale default plan leaks when member has no row in member_workout_plans
+        list[existingIdx] = list[existingIdx].copyWith(
+          clearCustomPlan: true,
+          upcomingWorkouts: const [],
+          clearAssignedProgramId: true,
+        );
+        membersNotifier.value = list;
+      }
+
+      _subscribeToAssignmentChanges(currentUser.id);
+    } catch (e) {
+      debugPrint('CoachStudioService.syncForCurrentUser notice: $e');
+    }
+  }
+
+  static void _subscribeToAssignmentChanges(String userId) {
+    final client = _client;
+    if (client == null) return;
+    _assignmentChannel?.unsubscribe();
+    _assignmentChannel = client
+        .channel('member_coach_sync_$userId')
+        .onPostgresChanges(
+          event: PostgresChangeEvent.all,
+          schema: 'public',
+          table: 'coach_assignments',
+          filter: PostgresChangeFilter(
+            type: PostgresChangeFilterType.eq,
+            column: 'member_id',
+            value: userId,
+          ),
+          callback: (_) => syncForCurrentUser(),
+        )
+        .onPostgresChanges(
+          event: PostgresChangeEvent.all,
+          schema: 'public',
+          table: 'member_workout_plans',
+          filter: PostgresChangeFilter(
+            type: PostgresChangeFilterType.eq,
+            column: 'member_id',
+            value: userId,
+          ),
+          callback: (_) => syncForCurrentUser(),
+        )
+        .subscribe();
+  }
+
+  static Future<void> clearForSignOut() async {
+    assignedCoachNotifier.value = '';
+    await _assignmentChannel?.unsubscribe();
+    _assignmentChannel = null;
   }
 
   static bool isMemberWorkoutCompletedToday(int memberId) {
@@ -380,6 +569,31 @@ class CoachStudioService {
           bodyFat: 23,
           muscleMass: 26,
           note: 'Has missed last 2 sessions. Check in via chat.',
+          upcomingWorkouts: [],
+        ),
+        CoachMember(
+          id: 5,
+          name: 'Anagh Sanil',
+          initials: 'AS',
+          goal: 'Lean muscle gain',
+          isPTClient: true,
+          gymBranch: 'Unit 45 • MG Road, Kochi',
+          subscriptionTier: 'Pro Coaching',
+          trainingFocus: 'Hypertrophy & Strength',
+          tags: const ['Pro Coaching', 'InBody380'],
+          assignedPlanIndex: 0,
+          customPlan: templatePlans[0],
+          assignedDietPlan: const CoachDietPlan(
+            calories: 2450,
+            protein: 165,
+            carbs: 265,
+            fat: 72,
+            waterLiters: 3.5,
+            notes: 'InBody380 baseline: 72.4 kg · 33.2 kg SMM · 18.5% PBF · Score 79.',
+          ),
+          bodyFat: 19,
+          muscleMass: 33,
+          note: 'Phone: 6238920442 · Email: anaghsanil248@gmail.com',
           upcomingWorkouts: [],
         ),
       ];
@@ -762,19 +976,30 @@ class CoachStudioService {
     await _persist();
   }
 
-  /// Called when the client logs progress on their device to sync coach status
+  /// Called when the client or coach logs a workout to sync client & coach status
   static Future<void> completeWorkoutFromClient({
     required int memberId,
     required String workoutTitle,
     int calories = 320,
     int durationMinutes = 45,
     int exercisesCount = 4,
+    Map<String, ({double weight, int reps, int sets})>? loggedExerciseSummaries,
+    Map<String, List<({double weight, int reps})>>? loggedSetLists,
+    String? loggedByCoachName,
   }) async {
     // 1. Mark scheduled session for this client as Completed
     final sList = List<CoachSession>.from(sessionsNotifier.value);
     for (int i = 0; i < sList.length; i++) {
       if (sList[i].memberIndex == memberId && sList[i].type == '1-on-1 PT') {
         sList[i] = sList[i].copyWith(status: 'Completed');
+        if (memberId == 0 || resolveClientMember()?.id == memberId) {
+          await BookingService.markBookingCompleted(
+            sessionId: sList[i].id,
+            title: sList[i].title,
+            date: sList[i].date,
+            timeSlot: sList[i].time,
+          );
+        }
       }
     }
     sessionsNotifier.value = sList;
@@ -787,7 +1012,7 @@ class CoachStudioService {
       WorkoutService.isTodayWorkoutCompletedNotifier.value = true;
     }
 
-    // 3. Add to member's loggedWorkouts and pop completed workout(s) from upcomingWorkouts FIFO queue
+    // 3. Add to member's loggedWorkouts, update customPlan targets/weights, and pop completed workout(s) from upcomingWorkouts FIFO queue
     final mList = List<CoachMember>.from(membersNotifier.value);
     final mIdx = mList.indexWhere((m) => m.id == memberId);
     if (mIdx != -1) {
@@ -810,12 +1035,55 @@ class CoachStudioService {
         }
       }
 
+      // Sync recorded sets, reps, and weights into the member's customPlan if present
+      var updatedCustomPlan = mList[mIdx].customPlan;
+      if (updatedCustomPlan != null &&
+          loggedExerciseSummaries != null &&
+          loggedExerciseSummaries.isNotEmpty) {
+        final updatedPlanExercises = updatedCustomPlan.exercises.map((ex) {
+          final summary = loggedExerciseSummaries[ex.name];
+          if (summary == null) return ex;
+          final wStr = summary.weight % 1 == 0
+              ? '${summary.weight.toInt()} kg'
+              : '${summary.weight.toStringAsFixed(1)} kg';
+          return ex.copyWith(
+            target: '${summary.sets}x${summary.reps}',
+            weight: summary.weight > 0 ? wStr : ex.weight,
+          );
+        }).toList();
+        updatedCustomPlan = CoachWorkoutPlan(
+          title: updatedCustomPlan.title,
+          category: updatedCustomPlan.category,
+          duration: updatedCustomPlan.duration,
+          exercises: updatedPlanExercises,
+        );
+      }
+
+      final exerciseLogs = <Map<String, dynamic>>[];
+      if (loggedExerciseSummaries != null) {
+        loggedExerciseSummaries.forEach((name, summary) {
+          final setPairs = loggedSetLists?[name] ?? const [];
+          exerciseLogs.add({
+            'name': name,
+            'sets': summary.sets,
+            'reps': summary.reps,
+            'weight': summary.weight,
+            'set_logs': setPairs
+                .map((s) => {'weight': s.weight, 'reps': s.reps})
+                .toList(),
+          });
+        });
+      }
+
       final newLog = <String, dynamic>{
         'id': 'log_${DateTime.now().millisecondsSinceEpoch}',
         'title': workoutTitle,
         'calories_burnt': calories,
         'duration_minutes': durationMinutes,
         'exercises_completed': exercisesCount,
+        if (loggedByCoachName != null && loggedByCoachName.isNotEmpty)
+          'logged_by': loggedByCoachName,
+        if (exerciseLogs.isNotEmpty) 'exercise_logs': exerciseLogs,
         'created_at': DateTime.now().toUtc().toIso8601String(),
       };
       final existingLogs = List<Map<String, dynamic>>.from(mList[mIdx].loggedWorkouts);
@@ -824,6 +1092,7 @@ class CoachStudioService {
       mList[mIdx] = mList[mIdx].copyWith(
         upcomingWorkouts: upcoming,
         loggedWorkouts: existingLogs,
+        customPlan: updatedCustomPlan,
         clearCustomPlan: upcoming.isEmpty,
         clearAssignedProgramId: upcoming.isEmpty,
         assignedPlanIndex: upcoming.isEmpty ? -1 : mList[mIdx].assignedPlanIndex,

@@ -18,6 +18,7 @@ class WorkoutExerciseCard extends StatelessWidget {
   final String image;
   final WorkoutExercise? exercise;
   final bool isCoachAssigned;
+  final bool preferExerciseTargets;
   final VoidCallback? onDelete;
 
   const WorkoutExerciseCard({
@@ -26,6 +27,7 @@ class WorkoutExerciseCard extends StatelessWidget {
     required this.image,
     this.exercise,
     this.isCoachAssigned = false,
+    this.preferExerciseTargets = false,
     this.onDelete,
   });
 
@@ -186,8 +188,12 @@ class WorkoutExerciseCard extends StatelessWidget {
                           const SizedBox(height: AppSpacing.md),
                           Builder(
                             builder: (context) {
-                              final hasUserOverride = !effectiveCoachAssigned &&
-                                  ProgressiveOverloadService.hasCustomTarget(title);
+                              final hasLoggedSession = !preferExerciseTargets &&
+                                  progression.history.isNotEmpty;
+                              final hasUserOverride = !preferExerciseTargets &&
+                                  (hasLoggedSession ||
+                                      (!effectiveCoachAssigned &&
+                                          ProgressiveOverloadService.hasCustomTarget(title)));
 
                               final rawSets = resolvedExercise.sets
                                   .replaceAll(RegExp(r'[^0-9/]'), '')
@@ -201,8 +207,11 @@ class WorkoutExerciseCard extends StatelessWidget {
                               final rawReps = resolvedExercise.reps
                                   .replaceAll(RegExp(r'[^0-9]'), '')
                                   .trim();
-                              final repsValue = hasUserOverride && progression.currentReps > 0
-                                  ? '${progression.currentReps}'
+                              final peakReps = hasLoggedSession
+                                  ? progression.highestReps
+                                  : progression.currentReps;
+                              final repsValue = hasUserOverride && peakReps > 0
+                                  ? '$peakReps'
                                   : (rawReps.isNotEmpty
                                       ? rawReps
                                       : '${progression.currentReps}');
@@ -212,12 +221,15 @@ class WorkoutExerciseCard extends StatelessWidget {
                                   .contains('bodyweight');
                               final weightNum = double.tryParse(resolvedExercise.recommendedWeight
                                   .replaceAll(RegExp(r'[^0-9.]'), ''));
+                              final peakWeight = hasLoggedSession
+                                  ? progression.highestWeight
+                                  : progression.currentWeight;
                               final String targetValue;
                               final String? targetSuffix;
-                              if (hasUserOverride && progression.currentWeight > 0) {
-                                targetValue = progression.currentWeight % 1 == 0
-                                    ? progression.currentWeight.toInt().toString()
-                                    : progression.currentWeight.toStringAsFixed(1);
+                              if (hasUserOverride && peakWeight > 0) {
+                                targetValue = peakWeight % 1 == 0
+                                    ? peakWeight.toInt().toString()
+                                    : peakWeight.toStringAsFixed(1);
                                 targetSuffix = 'kg';
                               } else if (isBodyweight) {
                                 targetValue = 'Bodyweight';

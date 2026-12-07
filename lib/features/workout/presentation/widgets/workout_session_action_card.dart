@@ -32,6 +32,8 @@ class WorkoutSessionActionCard extends StatelessWidget {
   final VoidCallback? onAddTime;
   final VoidCallback? onSkip;
   final VoidCallback? onAddSet;
+  final double? targetWeightKg;
+  final ValueChanged<double>? onAdjustWeight;
 
   const WorkoutSessionActionCard({
     super.key,
@@ -50,6 +52,8 @@ class WorkoutSessionActionCard extends StatelessWidget {
     this.onAddTime,
     this.onSkip,
     this.onAddSet,
+    this.targetWeightKg,
+    this.onAdjustWeight,
   });
 
   @override
@@ -131,9 +135,10 @@ class WorkoutSessionActionCard extends StatelessWidget {
       builder: (context, _, _) {
         final progression =
             ProgressiveOverloadService.getProgression(exerciseTitle!);
-        final weightStr = progression.currentWeight % 1 == 0
-            ? progression.currentWeight.toStringAsFixed(0)
-            : progression.currentWeight.toStringAsFixed(1);
+        final activeWeight = targetWeightKg ?? progression.currentWeight;
+        final weightStr = activeWeight % 1 == 0
+            ? activeWeight.toStringAsFixed(0)
+            : activeWeight.toStringAsFixed(1);
 
         return InkWell(
           onTap: () => ExerciseProgressionModal.show(context, exerciseTitle!),
@@ -206,9 +211,10 @@ class WorkoutSessionActionCard extends StatelessWidget {
       builder: (context, _, _) {
         final progression =
             ProgressiveOverloadService.getProgression(exerciseTitle!);
-        final weightStr = progression.currentWeight % 1 == 0
-            ? progression.currentWeight.toStringAsFixed(0)
-            : progression.currentWeight.toStringAsFixed(1);
+        final activeWeight = targetWeightKg ?? progression.currentWeight;
+        final weightStr = activeWeight % 1 == 0
+            ? activeWeight.toStringAsFixed(0)
+            : activeWeight.toStringAsFixed(1);
 
         return Column(
           children: [
@@ -275,19 +281,31 @@ class WorkoutSessionActionCard extends StatelessWidget {
               children: [
                 _MicroPlateChip(
                   label: '-2.5 kg',
-                  onTap: () => ProgressiveOverloadService.updateWeight(
-                    exerciseTitle!,
-                    (progression.currentWeight - 2.5).clamp(2.5, 300.0),
-                  ),
+                  onTap: () {
+                    if (onAdjustWeight != null) {
+                      onAdjustWeight!(-2.5);
+                    } else {
+                      ProgressiveOverloadService.updateWeight(
+                        exerciseTitle!,
+                        (activeWeight - 2.5).clamp(2.5, 300.0),
+                      );
+                    }
+                  },
                 ),
                 const SizedBox(width: 8),
                 _MicroPlateChip(
                   label: '+2.5 kg',
                   isPositive: true,
-                  onTap: () => ProgressiveOverloadService.updateWeight(
-                    exerciseTitle!,
-                    (progression.currentWeight + 2.5).clamp(2.5, 300.0),
-                  ),
+                  onTap: () {
+                    if (onAdjustWeight != null) {
+                      onAdjustWeight!(2.5);
+                    } else {
+                      ProgressiveOverloadService.updateWeight(
+                        exerciseTitle!,
+                        (activeWeight + 2.5).clamp(2.5, 300.0),
+                      );
+                    }
+                  },
                 ),
               ],
             ),

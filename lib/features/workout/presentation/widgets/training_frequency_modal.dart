@@ -171,6 +171,7 @@ class _TrainingFrequencyModalState extends State<TrainingFrequencyModal> {
                         ),
                         child: DynamicMuscleDiagram(
                           muscleSplits: report.muscleSplits,
+                          granularMuscles: report.granularMuscles,
                           height: 210,
                         ),
                       ),

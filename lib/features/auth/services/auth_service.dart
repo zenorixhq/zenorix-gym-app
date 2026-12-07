@@ -1,15 +1,45 @@
 import 'package:fitnessapp/features/admin/services/admin_service.dart';
 import 'package:fitnessapp/features/profile/services/profile_image_service.dart';
 import 'package:fitnessapp/features/profile/services/user_profile_service.dart';
+import 'package:fitnessapp/features/trainer/services/coach_studio_service.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class AuthService {
-  static final SupabaseClient _client = Supabase.instance.client;
+  static SupabaseClient get _client => Supabase.instance.client;
   static bool _localAdminAuthenticated = false;
 
-  static User? get currentUser => _client.auth.currentUser;
-  static Session? get currentSession => _client.auth.currentSession;
+  static User? get currentUser {
+    try {
+      return _client.auth.currentUser;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static Session? get currentSession {
+    try {
+      return _client.auth.currentSession;
+    } catch (_) {
+      return null;
+    }
+  }
+
   static bool get isAuthenticated => currentSession != null || _localAdminAuthenticated;
+
+  static Future<void> _upsertProfileRow(User user) async {
+    try {
+      final meta = user.userMetadata ?? {};
+      await _client.from('profiles').upsert({
+        'id': user.id,
+        'full_name': meta['full_name']?.toString() ?? UserProfileService.currentProfile.fullName,
+        'email': user.email ?? '',
+        'phone': user.phone ?? meta['phone']?.toString() ?? UserProfileService.currentProfile.phone,
+        'role': meta['role']?.toString() ?? UserProfileService.currentProfile.role,
+        'gym_branch': meta['gym_branch']?.toString() ?? UserProfileService.currentProfile.gymBranch,
+        'avatar_url': meta['avatar_url']?.toString() ?? '',
+      });
+    } catch (_) {}
+  }
 
   static Stream<AuthState> get authStateChanges => _client.auth.onAuthStateChange;
 
@@ -124,6 +154,11 @@ class AuthService {
 
     if (response.user != null) {
       await UserProfileService.syncForUser(response.user!);
+      await _upsertProfileRow(response.user!);
+      await CoachStudioService.syncForCurrentUser(user: response.user);
+      if (isAdmin) {
+        await AdminService.syncFromSupabase();
+      }
     } else {
       // Local immediate update for offline / simulated mode
       await UserProfileService.updateProfile(
@@ -160,6 +195,7 @@ class AuthService {
             .timeout(const Duration(seconds: 4));
         _localAdminAuthenticated = true;
         await UserProfileService.resetToAdmin();
+        await AdminService.syncFromSupabase();
         return response;
       } catch (_) {
         // Fallback to local owner/admin session if admin demo user isn't seeded in Supabase cloud
@@ -177,6 +213,11 @@ class AuthService {
 
     if (response.user != null) {
       await UserProfileService.syncForUser(response.user!);
+      await _upsertProfileRow(response.user!);
+      await CoachStudioService.syncForCurrentUser(user: response.user);
+      if (isAdmin) {
+        await AdminService.syncFromSupabase();
+      }
     } else {
       final isTrainerEmail = AdminService.isInvitedTrainerEmail(lowerEmail) ||
           lowerEmail.contains('coach') ||
@@ -190,6 +231,7 @@ class AuthService {
   /// Sign Out
   static Future<void> signOut() async {
     _localAdminAuthenticated = false;
+    await CoachStudioService.clearForSignOut();
     try {
       await _client.auth.signOut().timeout(const Duration(seconds: 2));
     } catch (_) {}

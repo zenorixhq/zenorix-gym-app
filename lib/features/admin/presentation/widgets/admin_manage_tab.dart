@@ -9,6 +9,7 @@ import 'package:fitnessapp/features/auth/services/auth_service.dart';
 import 'package:fitnessapp/features/community/models/community_post_model.dart';
 import 'package:fitnessapp/features/community/presentation/widgets/community_post_card.dart';
 import 'package:fitnessapp/features/community/services/community_service.dart';
+import 'package:fitnessapp/features/inbody/services/inbody_service.dart';
 import 'package:fitnessapp/features/trainer/data/gym_classes_data.dart';
 import 'package:fitnessapp/features/trainer/models/coach_studio_models.dart';
 import 'package:fitnessapp/features/trainer/presentation/widgets/coach_post_session_dialog.dart';
@@ -105,6 +106,9 @@ class _AdminManageTabState extends State<AdminManageTab> {
       case 'attendance':
         page = _buildAttendanceSubPage();
         break;
+      case 'inbody':
+        page = _buildInbodySyncSubPage();
+        break;
       default:
         page = _buildManageHub();
     }
@@ -198,6 +202,11 @@ class _AdminManageTabState extends State<AdminManageTab> {
                               '$openWork open equipment & facility items',
                               () =>
                                   setState(() => _activeSection = 'operations'),
+                            ),
+                            _menuRow(
+                              'InBody machine sync',
+                              'USB CSV import · Unmatched scans · Webhook',
+                              () => setState(() => _activeSection = 'inbody'),
                             ),
                             _menuRow(
                               'Inventory & store',
@@ -2957,5 +2966,256 @@ class _AdminManageTabState extends State<AdminManageTab> {
         ),
       ),
     );
+  }
+
+  Widget _buildInbodySyncSubPage() {
+    return ValueListenableBuilder<List<Map<String, dynamic>>>(
+      valueListenable: InbodyService.unmatchedScansNotifier,
+      builder: (context, unmatched, _) {
+        return SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(
+            parent: BouncingScrollPhysics(),
+          ),
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 110),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  IconButton(
+                    onPressed: () => setState(() => _activeSection = null),
+                    icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 18),
+                  ),
+                  const Text(
+                    'InBody Machine Sync',
+                    style: TextStyle(
+                      fontSize: 21,
+                      fontWeight: FontWeight.w700,
+                      fontFamily: 'ClashDisplay',
+                      color: AdminTheme.textPrimary,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+
+              // 1. USB CSV Bulk Import
+              AdminCard(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'STANDALONE MACHINE (USB CSV IMPORT)',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color: AdminTheme.textMuted,
+                        letterSpacing: 0.7,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    const Text(
+                      'Export CSV from the InBody machine onto a USB drive, then paste the CSV rows below to match members by phone/name.',
+                      style: TextStyle(fontSize: 12, color: AdminTheme.textMuted),
+                    ),
+                    const SizedBox(height: 12),
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton.icon(
+                        onPressed: _showCsvImportDialog,
+                        icon: const Icon(Icons.upload_file_rounded, size: 18),
+                        label: const Text('Import InBody CSV'),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AdminTheme.primaryPurple,
+                          foregroundColor: Colors.white,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 14),
+
+              // 2. Lookin'Body Web Webhook
+              AdminCard(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      "LOOKIN'BODY WEB WEBHOOK (OPTIONAL)",
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color: AdminTheme.textMuted,
+                        letterSpacing: 0.7,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    const Text(
+                      'When Lookin\'Body Web is enabled, point its webhook to your Supabase Edge Function:',
+                      style: TextStyle(fontSize: 12, color: AdminTheme.textMuted),
+                    ),
+                    const SizedBox(height: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 8,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF8FAFC),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: const Color(0xFFE2E8F0)),
+                      ),
+                      child: Row(
+                        children: [
+                          const Expanded(
+                            child: Text(
+                              '/functions/v1/inbody-ingest',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                fontFamily: 'monospace',
+                              ),
+                            ),
+                          ),
+                          IconButton(
+                            onPressed: () {
+                              Clipboard.setData(
+                                const ClipboardData(
+                                  text: '/functions/v1/inbody-ingest',
+                                ),
+                              );
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text('Endpoint path copied'),
+                                ),
+                              );
+                            },
+                            icon: const Icon(Icons.copy_rounded, size: 16),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 14),
+
+              // 3. Unmatched Scans Inbox
+              AdminCard(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'UNMATCHED SCANS (${unmatched.length})',
+                      style: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color: AdminTheme.textMuted,
+                        letterSpacing: 0.7,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    if (unmatched.isEmpty)
+                      const Text(
+                        'All imported machine scans are matched to members.',
+                        style: TextStyle(fontSize: 12, color: AdminTheme.textMuted),
+                      )
+                    else
+                      ...unmatched.map((scan) {
+                        final scanId = scan['id']?.toString() ?? '';
+                        final mId = scan['machine_member_id']?.toString() ?? '';
+                        final wt = scan['weight'] ?? 0;
+                        final bf = scan['body_fat_percent'] ?? 0;
+                        final smm = scan['muscle_mass'] ?? 0;
+                        return ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          title: Text(
+                            '${scan['member_name'] ?? 'Guest'} (${mId.isEmpty ? 'No ID' : mId})',
+                            style: const TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          subtitle: Text(
+                            '$wt kg · $bf% BF · $smm kg SMM',
+                            style: const TextStyle(fontSize: 11),
+                          ),
+                          trailing: TextButton(
+                            onPressed: () => _showAssignScanDialog(scanId),
+                            child: const Text('Assign'),
+                          ),
+                        );
+                      }),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Future<void> _showCsvImportDialog() async {
+    final ctrl = TextEditingController();
+    final csv = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Paste InBody USB CSV'),
+        content: TextField(
+          controller: ctrl,
+          maxLines: 6,
+          decoration: const InputDecoration(
+            hintText: 'ID,Name,Weight,PBF,SMM,TBW\n9876543210,Anagh Sanil,76.2,19.4,34.8,42.1',
+            border: OutlineInputBorder(),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, ctrl.text),
+            child: const Text('Import'),
+          ),
+        ],
+      ),
+    );
+    ctrl.dispose();
+    if (csv == null || csv.trim().isEmpty || !mounted) return;
+    final res = await InbodyService.importCsvForGym(csv);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          'Imported: ${res.matched} matched, ${res.unmatched} unmatched',
+        ),
+      ),
+    );
+  }
+
+  Future<void> _showAssignScanDialog(String scanId) async {
+    final members = CoachStudioService.membersNotifier.value;
+    final picked = await showDialog<CoachMember>(
+      context: context,
+      builder: (ctx) => SimpleDialog(
+        title: const Text('Assign Scan to Member'),
+        children: members
+            .map(
+              (m) => SimpleDialogOption(
+                onPressed: () => Navigator.pop(ctx, m),
+                child: Text(m.name),
+              ),
+            )
+            .toList(),
+      ),
+    );
+    if (picked == null) return;
+    await InbodyService.assignUnmatchedScan(scanId, picked);
   }
 }

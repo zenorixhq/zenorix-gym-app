@@ -1,12 +1,16 @@
 import 'dart:convert';
+import 'package:fitnessapp/core/auth/user_scope.dart';
 import 'package:fitnessapp/features/nutrition/data/fitness_food_database.dart';
 import 'package:fitnessapp/features/nutrition/models/food_model.dart';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
 
 class OpenFoodFactsService {
   static const String _userAgent =
       'Unit45GymApp - Flutter - Version 1.0 (contact@zenorix.com)';
+  static const String _barcodeCacheKey = 'u45_barcode_cache_v1';
+  static final Map<String, FoodModel> _memoryCache = {};
 
   /// Searches both the curated fitness database and Open Food Facts with strict relevance filtering
   static Future<List<FoodModel>> searchFood(String query, {int pageSize = 15}) async {
@@ -79,10 +83,82 @@ class OpenFoodFactsService {
     return merged.values.toList();
   }
 
-  /// Fetches a specific product by barcode from Open Food Facts
+  /// Returns a locally cached (or custom-saved) product for [barcode], if present.
+  static Future<FoodModel?> getCachedBarcodeFood(String barcode) async {
+    final cleanBarcode = barcode.trim();
+    if (cleanBarcode.isEmpty) return null;
+    if (_memoryCache.containsKey(cleanBarcode)) {
+      return _memoryCache[cleanBarcode];
+    }
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(UserScope.scopedKey(_barcodeCacheKey));
+      if (raw == null || raw.isEmpty) return null;
+      final Map<String, dynamic> map = jsonDecode(raw);
+      final item = map[cleanBarcode];
+      if (item is Map<String, dynamic>) {
+        final food = _foodFromCacheJson(item);
+        _memoryCache[cleanBarcode] = food;
+        return food;
+      }
+    } catch (e) {
+      debugPrint('OpenFoodFacts cache read error: $e');
+    }
+    return null;
+  }
+
+  /// Saves a fetched or user-created [food] under [barcode] for instant future scans.
+  static Future<void> saveCustomBarcodeFood(
+    String barcode,
+    FoodModel food,
+  ) async {
+    final cleanBarcode = barcode.trim();
+    if (cleanBarcode.isEmpty) return;
+    _memoryCache[cleanBarcode] = food;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final key = UserScope.scopedKey(_barcodeCacheKey);
+      final raw = prefs.getString(key);
+      final Map<String, dynamic> map =
+          (raw != null && raw.isNotEmpty) ? jsonDecode(raw) : {};
+      map[cleanBarcode] = _foodToCacheJson(food);
+      await prefs.setString(key, jsonEncode(map));
+    } catch (e) {
+      debugPrint('OpenFoodFacts cache write error: $e');
+    }
+  }
+
+  static Map<String, dynamic> _foodToCacheJson(FoodModel f) => {
+        'id': f.id,
+        'name': f.name,
+        'image': f.image,
+        'servingSize': f.servingSize,
+        'servingUnit': f.servingUnit,
+        'calories': f.calories,
+        'carbs': f.carbs,
+        'protein': f.protein,
+        'fat': f.fat,
+      };
+
+  static FoodModel _foodFromCacheJson(Map<String, dynamic> json) => FoodModel(
+        id: json['id']?.toString() ?? '',
+        name: json['name']?.toString() ?? 'Food',
+        image: json['image']?.toString(),
+        servingSize: (json['servingSize'] as num?)?.toDouble() ?? 100.0,
+        servingUnit: json['servingUnit']?.toString() ?? 'g',
+        calories: (json['calories'] as num?)?.toDouble() ?? 0.0,
+        carbs: (json['carbs'] as num?)?.toDouble() ?? 0.0,
+        protein: (json['protein'] as num?)?.toDouble() ?? 0.0,
+        fat: (json['fat'] as num?)?.toDouble() ?? 0.0,
+      );
+
+  /// Fetches a specific product by barcode from local cache or Open Food Facts
   static Future<FoodModel?> fetchProductByBarcode(String barcode) async {
     final cleanBarcode = barcode.trim();
     if (cleanBarcode.isEmpty) return null;
+
+    final cached = await getCachedBarcodeFood(cleanBarcode);
+    if (cached != null) return cached;
 
     try {
       final uri = Uri.parse(
@@ -107,7 +183,11 @@ class OpenFoodFactsService {
       }
 
       final product = data['product'] as Map<String, dynamic>;
-      return _parseProduct(product, fallbackId: cleanBarcode);
+      final parsed = _parseProduct(product, fallbackId: cleanBarcode);
+      if (parsed != null) {
+        await saveCustomBarcodeFood(cleanBarcode, parsed);
+      }
+      return parsed;
     } catch (e) {
       debugPrint('OpenFoodFacts barcode exception: $e');
       return null;

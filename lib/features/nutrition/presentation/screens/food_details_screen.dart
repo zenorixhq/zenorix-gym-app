@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:fitnessapp/app/routes.dart';
 import 'package:fitnessapp/app/theme/app_colors.dart';
 import 'package:fitnessapp/app/theme/app_radii.dart';
@@ -38,8 +40,6 @@ class FoodDetailsScreen extends StatefulWidget {
 }
 
 class _FoodDetailsScreenState extends State<FoodDetailsScreen> {
-  bool _isLogging = false;
-
   void _checkAndCelebrateCalorieGoal(BuildContext context) {
     final totalCals =
         (NutritionService.todayTotalsNotifier.value['calories'] ?? 0).round();
@@ -188,81 +188,69 @@ class _FoodDetailsScreenState extends State<FoodDetailsScreen> {
               SizedBox(
                 width: double.infinity,
                 child: ProActionButton(
-                  text: _isLogging
-                      ? 'Saving to Cloud...'
-                      : (widget.mealType != null
-                          ? "Add ${mealTypeConfigs[widget.mealType]!.title}"
-                          : 'Log'),
+                  text: widget.mealType != null
+                      ? "Add ${mealTypeConfigs[widget.mealType]!.title}"
+                      : 'Log',
                   padding: const EdgeInsets.symmetric(
                     horizontal: AppSpacing.xxl,
                     vertical: AppSpacing.lg,
                   ),
                   fontSize: 16,
                   radius: AppRadii.lg,
-                  onTap: _isLogging
-                      ? () {}
-                      : () async {
-                          if (widget.mealType != null) {
-                            setState(() => _isLogging = true);
-                            await NutritionService.logMeal(
-                              mealType: widget.mealType!,
-                              food: widget.food,
-                            );
+                  onTap: () async {
+                    if (widget.mealType != null) {
+                      unawaited(NutritionService.logMeal(
+                        mealType: widget.mealType!,
+                        food: widget.food,
+                      ));
 
-                            if (!mounted) return;
-                            setState(() => _isLogging = false);
-
-                            await ActionSuccessToast.show(
-                              context: context,
-                              imageAsset:
-                                  'assets/images/toast/success_food_image.png',
-                              title: "Food Logged",
-                              message: "Saved to your daily nutrition log!",
-                              badgeText:
-                                  "${widget.food.name} • ${widget.food.servingSize}${widget.food.servingUnit}",
-                              onClose: () {
-                                if (context.mounted) {
-                                  context.go(AppRoutes.home, extra: 3);
-                                }
-                              },
-                            );
-                            if (!mounted) return;
+                      await ActionSuccessToast.show(
+                        context: context,
+                        imageAsset:
+                            'assets/images/toast/success_food_image.png',
+                        title: "Food Logged",
+                        message: "Saved to your daily nutrition log!",
+                        badgeText:
+                            "${widget.food.name} • ${widget.food.servingSize}${widget.food.servingUnit}",
+                        onClose: () {
+                          if (context.mounted) {
                             context.go(AppRoutes.home, extra: 3);
-                            _checkAndCelebrateCalorieGoal(context);
-                          } else {
-                            await MealSelectionDialog.show(
-                              context: context,
-                              onLog: (selectedMeal) async {
-                                setState(() => _isLogging = true);
-                                await NutritionService.logMeal(
-                                  mealType: selectedMeal,
-                                  food: widget.food,
-                                );
-
-                                if (!mounted) return;
-                                setState(() => _isLogging = false);
-
-                                await ActionSuccessToast.show(
-                                  context: context,
-                                  imageAsset:
-                                      'assets/images/toast/success_food_image.png',
-                                  title: "Food Logged",
-                                  message: "Saved to your daily nutrition log!",
-                                  badgeText:
-                                      "${widget.food.name} • ${widget.food.servingSize}${widget.food.servingUnit}",
-                                  onClose: () {
-                                    if (context.mounted) {
-                                      context.go(AppRoutes.home, extra: 3);
-                                    }
-                                  },
-                                );
-                                if (!mounted) return;
-                                context.go(AppRoutes.home, extra: 3);
-                                _checkAndCelebrateCalorieGoal(context);
-                              },
-                            );
                           }
                         },
+                      );
+                      if (!mounted) return;
+                      context.go(AppRoutes.home, extra: 3);
+                      _checkAndCelebrateCalorieGoal(context);
+                    } else {
+                      await MealSelectionDialog.show(
+                        context: context,
+                        onLog: (selectedMeal) async {
+                          unawaited(NutritionService.logMeal(
+                            mealType: selectedMeal,
+                            food: widget.food,
+                          ));
+
+                          await ActionSuccessToast.show(
+                            context: context,
+                            imageAsset:
+                                'assets/images/toast/success_food_image.png',
+                            title: "Food Logged",
+                            message: "Saved to your daily nutrition log!",
+                            badgeText:
+                                "${widget.food.name} • ${widget.food.servingSize}${widget.food.servingUnit}",
+                            onClose: () {
+                              if (context.mounted) {
+                                context.go(AppRoutes.home, extra: 3);
+                              }
+                            },
+                          );
+                          if (!mounted) return;
+                          context.go(AppRoutes.home, extra: 3);
+                          _checkAndCelebrateCalorieGoal(context);
+                        },
+                      );
+                    }
+                  },
                 ),
               ),
             ],

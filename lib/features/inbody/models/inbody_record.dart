@@ -9,6 +9,8 @@ class InBodyRecord {
   final double targetMuscle;
   final int targetWeeks;
   final DateTime createdAt;
+  final String source;
+  final Map<String, dynamic> extraMetrics;
 
   const InBodyRecord({
     required this.weight,
@@ -21,6 +23,8 @@ class InBodyRecord {
     this.targetMuscle = 38.5,
     this.targetWeeks = 12,
     required this.createdAt,
+    this.source = 'manual',
+    this.extraMetrics = const {},
   });
 
   InBodyRecord copyWith({
@@ -34,6 +38,8 @@ class InBodyRecord {
     double? targetMuscle,
     int? targetWeeks,
     DateTime? createdAt,
+    String? source,
+    Map<String, dynamic>? extraMetrics,
   }) {
     return InBodyRecord(
       weight: weight ?? this.weight,
@@ -46,6 +52,8 @@ class InBodyRecord {
       targetMuscle: targetMuscle ?? this.targetMuscle,
       targetWeeks: targetWeeks ?? this.targetWeeks,
       createdAt: createdAt ?? this.createdAt,
+      source: source ?? this.source,
+      extraMetrics: extraMetrics ?? this.extraMetrics,
     );
   }
 
@@ -60,6 +68,8 @@ class InBodyRecord {
     'target_muscle': targetMuscle,
     'target_weeks': targetWeeks,
     'created_at': createdAt.toUtc().toIso8601String(),
+    'source': source,
+    if (extraMetrics.isNotEmpty) 'extra_metrics': extraMetrics,
   };
 
   factory InBodyRecord.fromJson(Map<String, dynamic> map) {
@@ -76,6 +86,10 @@ class InBodyRecord {
       createdAt: map['created_at'] != null
           ? DateTime.tryParse(map['created_at'].toString()) ?? DateTime.now()
           : DateTime.now(),
+      source: map['source']?.toString() ?? 'manual',
+      extraMetrics: map['extra_metrics'] is Map
+          ? Map<String, dynamic>.from(map['extra_metrics'] as Map)
+          : const {},
     );
   }
 

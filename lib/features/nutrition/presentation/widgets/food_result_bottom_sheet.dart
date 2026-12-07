@@ -31,7 +31,6 @@ class FoodResultBottomSheet extends StatefulWidget {
 class _FoodResultBottomSheetState extends State<FoodResultBottomSheet> {
   int _servings = 1;
   late MealType _selectedMeal;
-  bool _isSaving = false;
 
   @override
   void initState() {
@@ -253,28 +252,23 @@ class _FoodResultBottomSheetState extends State<FoodResultBottomSheet> {
                 SizedBox(
                   width: double.infinity,
                   child: ProActionButton(
-                    text: _isSaving
-                        ? 'Saving to Cloud...'
-                        : "Add to ${mealTypeConfigs[_selectedMeal]!.title}",
+                    text: "Add to ${mealTypeConfigs[_selectedMeal]!.title}",
                     fontSize: 16,
                     padding: const EdgeInsets.symmetric(
                       horizontal: AppSpacing.xxl,
                       vertical: AppSpacing.xl,
                     ),
-                    onTap: _isSaving
-                        ? () {}
-                        : () async {
-                            setState(() => _isSaving = true);
-                            await NutritionService.logMeal(
-                              mealType: _selectedMeal,
-                              food: food,
-                              servings: _servings,
-                            );
+                    onTap: () async {
+                      NutritionService.logMeal(
+                        mealType: _selectedMeal,
+                        food: food,
+                        servings: _servings,
+                      );
 
-                            if (!mounted) return;
+                      if (!mounted) return;
 
-                            Navigator.pop(context);
-                            await ActionSuccessToast.show(
+                      Navigator.pop(context);
+                      await ActionSuccessToast.show(
                               context: context,
                               imageAsset:
                                   'assets/images/toast/success_food_image.png',
