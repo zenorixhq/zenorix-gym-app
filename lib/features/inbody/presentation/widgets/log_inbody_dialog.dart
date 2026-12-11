@@ -3,9 +3,11 @@ import 'package:fitnessapp/app/theme/app_radii.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
 import 'package:fitnessapp/features/inbody/services/inbody_import_parser.dart';
 import 'package:fitnessapp/features/inbody/services/inbody_service.dart';
+import 'package:fitnessapp/features/profile/services/user_profile_service.dart';
 import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 class LogInbodyDialog extends StatefulWidget {
   const LogInbodyDialog({super.key});
@@ -179,6 +181,133 @@ class _LogInbodyDialogState extends State<LogInbodyDialog> {
     super.dispose();
   }
 
+  Future<void> _syncFromMachine() async {
+    final profile = UserProfileService.currentProfile;
+    final phoneCtrl = TextEditingController(text: profile.phone);
+    final machineIdCtrl = TextEditingController();
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Sync from InBody Machine'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Enter your phone number or the User ID entered on the InBody machine:',
+              style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: phoneCtrl,
+              keyboardType: TextInputType.phone,
+              decoration: const InputDecoration(
+                labelText: 'Phone Number',
+                hintText: 'e.g. 9876543210',
+                border: OutlineInputBorder(),
+                isDense: true,
+              ),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: machineIdCtrl,
+              decoration: const InputDecoration(
+                labelText: 'Machine User ID (optional)',
+                hintText: 'e.g. Jane Doe or Member Code',
+                border: OutlineInputBorder(),
+                isDense: true,
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFF7C3AED),
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Fetch Scan'),
+          ),
+        ],
+      ),
+    );
+
+    final phone = phoneCtrl.text.trim();
+    final machineId = machineIdCtrl.text.trim();
+    phoneCtrl.dispose();
+    machineIdCtrl.dispose();
+
+    if (confirmed != true || !mounted) return;
+    if (phone.isEmpty && machineId.isEmpty) return;
+
+    setState(() => _isLoading = true);
+    try {
+      String? chosenDatetime;
+      if (machineId.isNotEmpty) {
+        final datetimes = await InbodyService.fetchMachineDatetimes(
+          phone: phone,
+          machineUserId: machineId,
+        );
+        if (datetimes.length > 1 && mounted) {
+          chosenDatetime = await showDialog<String>(
+            context: context,
+            builder: (ctx) => SimpleDialog(
+              title: const Text('Select Your Scan Timestamp'),
+              children: datetimes.reversed.take(10).map((dt) {
+                return SimpleDialogOption(
+                  onPressed: () => Navigator.of(ctx).pop(dt),
+                  child: Text(dt),
+                );
+              }).toList(),
+            ),
+          );
+          if (chosenDatetime == null) {
+            if (mounted) setState(() => _isLoading = false);
+            return;
+          }
+        }
+      }
+
+      String? authUserId;
+      try {
+        authUserId = Supabase.instance.client.auth.currentUser?.id;
+      } catch (_) {}
+
+      final record = await InbodyService.claimOrPullForPhone(
+        phone,
+        userId: authUserId,
+        machineUserId: machineId.isNotEmpty ? machineId : null,
+        datetimes: chosenDatetime,
+      );
+
+      if (!mounted) return;
+      if (record != null) {
+        Navigator.of(context).pop(true);
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Synced latest InBody scan from machine!'),
+            backgroundColor: Color(0xFF10B981),
+          ),
+        );
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('No matching machine scan found for that ID/phone.'),
+            backgroundColor: Colors.orange,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
   Future<void> _submitScan() async {
     if (!_formKey.currentState!.validate()) return;
 
@@ -319,6 +448,23 @@ class _LogInbodyDialogState extends State<LogInbodyDialog> {
                       ),
                     ),
                   ],
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    onPressed: _isLoading ? null : _syncFromMachine,
+                    icon: const Icon(Icons.cloud_download_outlined, size: 16),
+                    label: const Text(
+                      'Sync from InBody Machine',
+                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: const Color(0xFF059669),
+                      side: const BorderSide(color: Color(0xFFA7F3D0)),
+                      padding: const EdgeInsets.symmetric(vertical: 10),
+                    ),
+                  ),
                 ),
                 const SizedBox(height: AppSpacing.lg),
 

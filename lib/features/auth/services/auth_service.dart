@@ -2,6 +2,7 @@ import 'package:fitnessapp/features/admin/services/admin_service.dart';
 import 'package:fitnessapp/features/profile/services/profile_image_service.dart';
 import 'package:fitnessapp/features/profile/services/user_profile_service.dart';
 import 'package:fitnessapp/features/trainer/services/coach_studio_service.dart';
+import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class AuthService {
@@ -226,6 +227,44 @@ class AuthService {
     }
 
     return response;
+  }
+
+  /// Send password reset email
+  static Future<void> resetPassword(String email) async {
+    await _client.auth.resetPasswordForEmail(email.trim());
+  }
+
+  /// Sign in with Google OAuth
+  static Future<bool> signInWithGoogle() async {
+    return _client.auth.signInWithOAuth(
+      OAuthProvider.google,
+      redirectTo: kIsWeb ? null : 'io.supabase.unit45://login-callback',
+    );
+  }
+
+  /// Sign in with Apple OAuth (iOS)
+  static Future<bool> signInWithApple() async {
+    return _client.auth.signInWithOAuth(
+      OAuthProvider.apple,
+      redirectTo: kIsWeb ? null : 'io.supabase.unit45://login-callback',
+    );
+  }
+
+  /// Send SMS OTP for phone sign-in
+  static Future<void> sendPhoneOtp(String phone) async {
+    await _client.auth.signInWithOtp(phone: phone.trim());
+  }
+
+  /// Verify SMS OTP for phone sign-in
+  static Future<AuthResponse> verifyPhoneOtp({
+    required String phone,
+    required String token,
+  }) async {
+    return _client.auth.verifyOTP(
+      phone: phone.trim(),
+      token: token.trim(),
+      type: OtpType.sms,
+    );
   }
 
   /// Sign Out

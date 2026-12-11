@@ -57,6 +57,7 @@ import 'package:fitnessapp/shared/layout/main_screen.dart';
 import 'package:fitnessapp/shared/widgets/app_bottom_navbar.dart';
 import 'package:fitnessapp/shared/widgets/unit45_loading_screen.dart';
 import 'package:flutter/material.dart';
+import 'package:fitnessapp/features/super_admin/services/super_admin_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -2388,6 +2389,35 @@ void main() {
         (m) => m.name == 'Riya Thomas',
       );
       expect(riya.assignedTrainer, 'Georgia Miller');
+    });
+  });
+
+  group('Unit 45 Super Admin Portal', () {
+    test('SuperAdminService manages maintenance mode, banners, promos, and tickets', () async {
+      await SuperAdminService.setMaintenanceMode(enabled: true);
+      expect(SuperAdminService.maintenanceModeNotifier.value, isTrue);
+
+      await SuperAdminService.createBanner(
+        title: 'Summer Shred 20% Off',
+        subtitle: 'Limited time PT offer',
+        targetBranch: 'Vyttila',
+      );
+      expect(
+        SuperAdminService.activeBannersForBranch('Vyttila').any((b) => b.title == 'Summer Shred 20% Off'),
+        isTrue,
+      );
+
+      await SuperAdminService.submitSupportTicket(
+        subject: 'InBody Sync',
+        message: 'Scan not showing',
+        userEmail: 'riya@unit45.com',
+      );
+      expect(SuperAdminService.ticketsNotifier.value.first.status, 'open');
+      await SuperAdminService.resolveTicket(
+        SuperAdminService.ticketsNotifier.value.first.id,
+        'Synced!',
+      );
+      expect(SuperAdminService.ticketsNotifier.value.first.status, 'resolved');
     });
   });
 }

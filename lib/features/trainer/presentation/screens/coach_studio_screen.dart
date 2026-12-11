@@ -5,6 +5,7 @@ import 'package:fitnessapp/core/constants/gym_branches.dart';
 import 'package:fitnessapp/features/community/services/community_service.dart';
 import 'package:fitnessapp/features/home/presentation/widgets/community_spotlight_card.dart';
 import 'package:fitnessapp/features/nutrition/services/nutrition_service.dart';
+import 'package:fitnessapp/features/profile/services/profile_image_service.dart';
 import 'package:fitnessapp/features/profile/services/user_profile_service.dart';
 import 'package:fitnessapp/features/trainer/data/gym_classes_data.dart';
 import 'package:fitnessapp/features/trainer/models/coach_studio_models.dart';
@@ -1776,9 +1777,15 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
     final isElite = m.subscriptionTier == 'Elite 1-on-1 PT' || m.isPTClient;
     final isPro = m.subscriptionTier == 'Pro Coaching';
     final tierLabel = isElite ? 'Elite PT' : (isPro ? 'Pro' : 'Basic');
-    final effectiveAvatar = m.avatarUrl.trim().isNotEmpty
-        ? m.avatarUrl.trim()
-        : 'https://i.pravatar.cc/150?img=${11 + (m.id * 7) % 50}';
+    final isCurrentClient = m.name.trim().toLowerCase() ==
+        UserProfileService.currentProfile.fullName.trim().toLowerCase();
+    final liveClientAvatar =
+        isCurrentClient ? ProfileImageService.avatarNotifier.value.trim() : '';
+    final effectiveAvatar = liveClientAvatar.isNotEmpty
+        ? liveClientAvatar
+        : (m.avatarUrl.trim().isNotEmpty
+            ? m.avatarUrl.trim()
+            : 'https://i.pravatar.cc/150?img=${11 + (m.id * 7) % 50}');
 
     return Container(
       margin: const EdgeInsets.only(bottom: 12),

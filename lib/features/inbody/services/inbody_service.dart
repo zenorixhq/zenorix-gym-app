@@ -642,15 +642,48 @@ class InbodyService {
     } catch (_) {}
   }
 
-  /// Claims a pre-signup InBody scan by phone number (local unmatched queue -> Supabase inbody-claim -> demo sample fallback).
+  /// Fetches available scan timestamps from LookinBody for a machine UserID or phone.
+  static Future<List<String>> fetchMachineDatetimes({
+    String? phone,
+    String? machineUserId,
+  }) async {
+    if (_client == null) return const [];
+    final digits = (phone ?? '')
+        .replaceAll(RegExp(r'\D'), '')
+        .replaceFirst(RegExp(r'^0+'), '');
+    final mid = (machineUserId ?? '').trim();
+    if (digits.isEmpty && mid.isEmpty) return const [];
+    try {
+      final res = await _client!.functions.invoke(
+        'inbody-claim',
+        body: {
+          if (digits.isNotEmpty) 'phone': digits,
+          if (mid.isNotEmpty) 'machineUserId': mid,
+          'listOnly': true,
+        },
+      );
+      final data = res.data;
+      if (data is Map && data['datetimes'] is List) {
+        return (data['datetimes'] as List).map((e) => e.toString()).toList();
+      }
+    } catch (e) {
+      debugPrint('InbodyService.fetchMachineDatetimes notice: $e');
+    }
+    return const [];
+  }
+
+  /// Claims a pre-signup InBody scan by phone number or machineUserId (local unmatched queue -> Supabase inbody-claim -> demo sample fallback).
   static Future<InBodyRecord?> claimOrPullForPhone(
     String phone, {
     String? userId,
+    String? machineUserId,
+    String? datetimes,
   }) async {
     final digits = phone
         .replaceAll(RegExp(r'\D'), '')
         .replaceFirst(RegExp(r'^0+'), '');
-    if (digits.length < 6) return null;
+    final mid = (machineUserId ?? '').trim();
+    if (digits.length < 6 && mid.isEmpty) return null;
 
     // 1. Check local unmatched scans first
     final unmatched = List<Map<String, dynamic>>.from(
@@ -697,7 +730,9 @@ class InbodyService {
         final res = await _client!.functions.invoke(
           'inbody-claim',
           body: {
-            'phone': digits,
+            if (digits.isNotEmpty) 'phone': digits,
+            if (mid.isNotEmpty) 'machineUserId': mid,
+            if (datetimes != null && datetimes.isNotEmpty) 'datetimes': datetimes,
             if (userId != null && userId.isNotEmpty) 'userId': userId,
           },
         );

@@ -28,10 +28,10 @@ class _WeeklyCalendarState extends State<WeeklyCalendar> {
   void initState() {
     super.initState();
     final now = DateTime.now();
-    // Week starting Monday to Sunday
-    final monday = now.subtract(Duration(days: now.weekday - 1));
-    weekDates = List.generate(7, (i) => monday.add(Duration(days: i)));
-    selectedIndex = (now.weekday - 1).clamp(0, 6);
+    final today = DateTime(now.year, now.month, now.day);
+    // Centered around today: past 3 days, today in middle (index 3), future 3 days
+    weekDates = List.generate(7, (i) => today.add(Duration(days: i - 3)));
+    selectedIndex = 3;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       RecoveryScheduleService.selectedDateNotifier.value = now;
@@ -80,7 +80,7 @@ class _WeeklyCalendarState extends State<WeeklyCalendar> {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: List.generate(7, (index) {
             final dayDate = weekDates[index];
-            final dayName = _dayNames[index];
+            final dayName = _dayNames[dayDate.weekday - 1];
             final isRestDay = RecoveryScheduleService.isRestDay(dayDate);
             final progress = isRestDay ? 0.0 : _calculateProgress(dayDate);
 

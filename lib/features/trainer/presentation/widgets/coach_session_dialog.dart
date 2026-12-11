@@ -85,10 +85,11 @@ class CoachSessionDialog extends StatelessWidget {
               return sameTitle && sameDate;
             }).length;
 
+            final attendees = GymClassesService.attendeesForClass(title);
             final int maxCap = isPt ? 1 : (matched?.maxCapacity ?? 15);
             final int bookedCount = isPt
                 ? max(1, liveBookings)
-                : max(matched?.bookedCount ?? 0, liveBookings);
+                : max(matched?.bookedCount ?? 0, max(liveBookings, attendees.length));
 
             final workoutType = matched != null
                 ? '${matched.categoryTag} · ${matched.intensity}'
@@ -130,6 +131,20 @@ class CoachSessionDialog extends StatelessWidget {
                   value: '$bookedCount / $maxCap members booked',
                   color: const Color(0xFF7C3AED),
                 ),
+                if (attendees.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: attendees
+                        .map((name) => Chip(
+                              label: Text(name, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
+                              backgroundColor: const Color(0xFFEDE9FE),
+                              visualDensity: VisualDensity.compact,
+                            ))
+                        .toList(),
+                  ),
+                ],
                 const SizedBox(height: 10),
                 _infoTile(
                   icon: Icons.fitness_center_rounded,

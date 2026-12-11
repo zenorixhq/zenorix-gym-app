@@ -3,6 +3,8 @@ import 'package:fitnessapp/core/constants/gym_branches.dart';
 import 'package:fitnessapp/features/admin/models/admin_models.dart';
 import 'package:fitnessapp/features/admin/presentation/widgets/admin_ui_components.dart';
 import 'package:fitnessapp/features/admin/services/admin_service.dart';
+import 'package:fitnessapp/features/profile/services/profile_image_service.dart';
+import 'package:fitnessapp/features/profile/services/user_profile_service.dart';
 import 'package:fitnessapp/shared/widgets/native_tab_transition.dart';
 import 'package:flutter/material.dart';
 
@@ -484,22 +486,39 @@ class _AdminMembersTabState extends State<AdminMembersTab> {
             padding: const EdgeInsets.symmetric(vertical: 22, horizontal: 18),
             child: Column(
               children: [
-                Container(
-                  width: 68,
-                  height: 68,
-                  decoration: const BoxDecoration(
-                    color: AdminTheme.lavenderBg,
-                    shape: BoxShape.circle,
-                  ),
-                  alignment: Alignment.center,
-                  child: Text(
-                    member.initials,
-                    style: const TextStyle(
-                      fontSize: 22,
-                      fontWeight: FontWeight.w700,
-                      fontFamily: 'ClashDisplay',
-                      color: AdminTheme.lavenderInk,
-                    ),
+                ClipOval(
+                  child: Builder(
+                    builder: (context) {
+                      final isCurrent = member.name.trim().toLowerCase() ==
+                          UserProfileService.currentProfile.fullName
+                              .trim()
+                              .toLowerCase();
+                      final avatar = isCurrent
+                          ? ProfileImageService.avatarNotifier.value
+                          : '';
+                      return ProfileImageService.buildAvatarWidget(
+                        avatar,
+                        size: 68,
+                        fallback: Container(
+                          width: 68,
+                          height: 68,
+                          decoration: const BoxDecoration(
+                            color: AdminTheme.lavenderBg,
+                            shape: BoxShape.circle,
+                          ),
+                          alignment: Alignment.center,
+                          child: Text(
+                            member.initials,
+                            style: const TextStyle(
+                              fontSize: 22,
+                              fontWeight: FontWeight.w700,
+                              fontFamily: 'ClashDisplay',
+                              color: AdminTheme.lavenderInk,
+                            ),
+                          ),
+                        ),
+                      );
+                    },
                   ),
                 ),
                 const SizedBox(height: 12),

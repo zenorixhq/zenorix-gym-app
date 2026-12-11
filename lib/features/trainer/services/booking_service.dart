@@ -1,8 +1,10 @@
 import 'dart:convert';
 import 'package:fitnessapp/core/sync/gym_sync_service.dart';
+import 'package:fitnessapp/features/profile/services/user_profile_service.dart';
 import 'package:fitnessapp/features/trainer/models/booking_model.dart';
 import 'package:fitnessapp/features/trainer/models/coach_studio_models.dart';
 import 'package:fitnessapp/features/trainer/services/coach_studio_service.dart';
+import 'package:fitnessapp/features/trainer/services/gym_classes_service.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -276,22 +278,32 @@ class BookingService {
     myBookingsNotifier.value = List.from(_localBookingsCache);
 
     // Synchronize to Trainer / Coach Studio sessions in real-time ONLY if booking is for Coach Georgia
+    final attendeeName = UserProfileService.currentProfile.fullName.trim().isNotEmpty
+        ? UserProfileService.currentProfile.fullName.trim()
+        : 'Member';
+    final isClass = bookingWithId.bookingType.toLowerCase().contains('class');
+    if (isClass) {
+      await GymClassesService.recordClassBooking(
+        classTitle: bookingWithId.title,
+        memberName: attendeeName,
+      );
+    }
+
     final instructorLower = bookingWithId.instructor.toLowerCase();
     final isForCoachGeorgia = instructorLower.contains('georgia') || instructorLower.contains('miller');
     if (isForCoachGeorgia) {
-      final isClass = bookingWithId.bookingType.toLowerCase().contains('class');
       final sessionType = isClass ? 'Group class' : '1-on-1 PT';
       final dateStr = formatDate(bookingWithId.bookingDate);
       await CoachStudioService.addOrUpdateSession(
         CoachSession(
           id: bookingWithId.id ?? 'sess_${DateTime.now().millisecondsSinceEpoch}',
           time: bookingWithId.timeSlot,
-          memberIndex: 0, // Anagh Sanil
+          memberIndex: 0,
           type: sessionType,
           duration: '${bookingWithId.durationMinutes} min',
           status: 'Scheduled',
           date: dateStr,
-          clientName: 'Anagh Sanil',
+          clientName: attendeeName,
           title: bookingWithId.title,
           instructor: bookingWithId.instructor,
         ),

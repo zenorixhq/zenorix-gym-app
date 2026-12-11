@@ -61,8 +61,10 @@ serve(async (req) => {
   try {
     const body = await req.json().catch(() => ({}));
     const rawPhone = String(body?.phone ?? "").trim();
+    const machineUserId = String(body?.machineUserId ?? body?.userID ?? "").trim();
     const userId = body?.userId ? String(body.userId) : null;
     const digits = normalizeDigits(rawPhone);
+    const lookupId = machineUserId || digits;
 
     if (digits.length < 6) {
       return new Response(
@@ -126,12 +128,41 @@ serve(async (req) => {
         lbHeaders["Authorization"] = `JWTBearer ${jwt}`;
       }
 
-      const lbRes = await fetch(`${baseUrl}/InBody/GetInBodyData`, {
+      let targetDatetime = body?.datetimes ? String(body.datetimes).trim() : "";
+
+      const useById = Boolean(machineUserId);
+      const dtEndpoint = useById ? "GetDatetimesByID" : "GetDatetimes";
+      const dataEndpoint = useById ? "GetInBodyDataByID" : "GetInBodyData";
+      const idPayload = useById ? { userID: lookupId } : { UserToken: digits };
+
+      if (!targetDatetime && lookupId) {
+        const dtRes = await fetch(`${baseUrl}/InBody/${dtEndpoint}`, {
+          method: "POST",
+          headers: lbHeaders,
+          body: JSON.stringify(idPayload),
+        });
+
+        if (dtRes.ok) {
+          const dtList = await dtRes.json().catch(() => []);
+          if (Array.isArray(dtList) && dtList.length > 0) {
+            if (body?.listOnly === true) {
+              return new Response(
+                JSON.stringify({ datetimes: dtList }),
+                { headers: { ...corsHeaders, "Content-Type": "application/json" } },
+              );
+            }
+            const sorted = dtList.map((d) => String(d)).sort();
+            targetDatetime = sorted[sorted.length - 1];
+          }
+        }
+      }
+
+      const lbRes = await fetch(`${baseUrl}/InBody/${dataEndpoint}`, {
         method: "POST",
         headers: lbHeaders,
         body: JSON.stringify({
-          UserToken: digits,
-          ...(body?.datetimes ? { Datetimes: String(body.datetimes) } : {}),
+          ...idPayload,
+          ...(targetDatetime ? { Datetimes: targetDatetime } : {}),
         }),
       });
 
@@ -139,24 +170,43 @@ serve(async (req) => {
         const lbJson = await lbRes.json().catch(() => null);
         const item = Array.isArray(lbJson) ? lbJson[0] : lbJson;
         if (item && (item.Weight || item.WT || item.PBF || item.SMM)) {
+          const weightVal = toNum(item.Weight ?? item.WT, 0);
           const muscleMass = toNum(item.SMM ?? item.SkeletalMuscleMass, 0);
+          const tbwLiters = toNum(item.TBW ?? item.TotalBodyWater, 0);
+          const waterPct =
+            weightVal > 0 && tbwLiters > 0 && tbwLiters < weightVal
+              ? Number(((tbwLiters / weightVal) * 100).toFixed(1))
+              : toNum(item.TBW ?? item.TotalBodyWater, 58.0);
           const scanRow = {
             user_id: userId,
-            machine_member_id: digits,
-            member_name: item.Name ?? item.UserName ?? null,
+            machine_member_id: digits || lookupId,
+            member_name: item.NAME ?? item.Name ?? item.UserName ?? null,
             source: "lookinbody_api",
             status: userId ? "matched" : "unmatched",
-            weight: toNum(item.Weight ?? item.WT, 0),
+            weight: weightVal,
             body_fat_percent: toNum(item.PBF ?? item.PercentBodyFat, 0),
             muscle_mass: muscleMass,
-            water_content: toNum(item.TBW ?? item.TotalBodyWater, 58.0),
+            water_content: waterPct,
             skeletal_mass: toNum(item.SLM ?? item.SoftLeanMass, muscleMass > 0 ? muscleMass : 30.0),
             extra_metrics: {
               height_cm: toNum(item.Height ?? item.HT, 0),
               bmi: toNum(item.BMI, 0),
-              bmr: Math.round(toNum(item.BMR, 0)),
-              visceral_fat: Math.round(toNum(item.VFA_Level ?? item.VFL, 0)),
-              inbody_score: Math.round(toNum(item.InBodyScore ?? item.Score, 0)),
+              bmr_kcal: Math.round(toNum(item.BMR, 0)),
+              visceral_fat_level: Math.round(toNum(item.VFALevel ?? item.VFA_Level ?? item.VFL, 0)),
+              inbody_score: Math.round(toNum(item.TOT_SCORE ?? item.InBodyScore ?? item.Score, 0)),
+              total_body_water_kg: tbwLiters,
+              protein_kg: toNum(item.PROTEIN, 0),
+              mineral_kg: toNum(item.MINERAL, 0),
+              body_fat_mass_kg: toNum(item.BFM, 0),
+              lean_body_mass_kg: toNum(item.FFM, 0),
+              waist_hip_ratio: toNum(item.WHR, 0),
+              segmental_lean: {
+                "Right Arm": toNum(item.LRA, 0),
+                "Left Arm": toNum(item.LLA, 0),
+                "Trunk": toNum(item.LT, 0),
+                "Right Leg": toNum(item.LRL, 0),
+                "Left Leg": toNum(item.LLL, 0),
+              },
             },
             scanned_at: new Date().toISOString(),
             raw_payload: item,

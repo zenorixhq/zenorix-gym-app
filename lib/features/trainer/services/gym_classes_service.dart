@@ -286,4 +286,57 @@ class GymClassesService {
       debugPrint('GymClassesService.postClass error: $e');
     }
   }
+
+  static final ValueNotifier<Map<String, List<String>>> classAttendeesNotifier =
+      ValueNotifier<Map<String, List<String>>>({});
+
+  static List<String> attendeesForClass(String classTitle) {
+    final key = classTitle.trim().toLowerCase();
+    return List<String>.from(classAttendeesNotifier.value[key] ?? const []);
+  }
+
+  static Future<void> recordClassBooking({
+    required String classTitle,
+    required String memberName,
+  }) async {
+    final key = classTitle.trim().toLowerCase();
+    final cleanMember = memberName.trim();
+    if (key.isEmpty || cleanMember.isEmpty) return;
+
+    final map = Map<String, List<String>>.from(classAttendeesNotifier.value);
+    final list = List<String>.from(map[key] ?? const []);
+    final alreadyBooked =
+        list.any((n) => n.trim().toLowerCase() == cleanMember.toLowerCase());
+    if (!alreadyBooked) {
+      list.add(cleanMember);
+      map[key] = list;
+      classAttendeesNotifier.value = map;
+
+      final classes = List<GymClassItem>.from(classesNotifier.value);
+      for (int i = 0; i < classes.length; i++) {
+        if (classes[i].title.trim().toLowerCase() == key) {
+          final c = classes[i];
+          classes[i] = GymClassItem(
+            id: c.id,
+            title: c.title,
+            instructor: c.instructor,
+            category: c.category,
+            categoryTag: c.categoryTag,
+            time: c.time,
+            durationMinutes: c.durationMinutes,
+            intensity: c.intensity,
+            caloriesBurn: c.caloriesBurn,
+            description: c.description,
+            availableSlots: c.availableSlots,
+            imageTag: c.imageTag,
+            maxCapacity: c.maxCapacity,
+            bookedCount: c.bookedCount + 1,
+            scheduledDate: c.scheduledDate,
+          );
+        }
+      }
+      classesNotifier.value = classes;
+    }
+    await GymSyncService.broadcast('gym_class_booked');
+  }
 }

@@ -174,9 +174,19 @@ class _SignUpScreenState extends State<SignUpScreen> {
       }
     } on AuthException catch (e) {
       if (!mounted) return;
+      final code = e.code?.toLowerCase() ?? '';
+      final rawMsg = e.message.toLowerCase();
+      String friendlyMsg = e.message;
+      if (code == 'user_already_exists' || rawMsg.contains('already registered')) {
+        friendlyMsg = 'An account with this email already exists. Please sign in instead.';
+      } else if (code == 'weak_password' || rawMsg.contains('password')) {
+        friendlyMsg = 'Password is too weak. Use at least 6 characters.';
+      } else if (code == 'invalid_credentials' || rawMsg.contains('invalid email')) {
+        friendlyMsg = 'Please enter a valid email address.';
+      }
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(e.message),
+          content: Text(friendlyMsg),
           backgroundColor: Colors.redAccent,
           behavior: SnackBarBehavior.floating,
         ),
@@ -255,28 +265,19 @@ class _SignUpScreenState extends State<SignUpScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Official UNIT 45 Logo Header
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 10,
-                    ),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF0F172A),
-                      borderRadius: BorderRadius.circular(12),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.15),
-                          blurRadius: 10,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
-                    ),
-                    child: Image.asset(
-                      'assets/images/unit45_logo_transparent_white.png',
-                      height: 24,
-                      fit: BoxFit.contain,
-                    ),
+                  // Official UNIT 45 Emblem (dark in light mode, white in dark mode)
+                  Builder(
+                    builder: (context) {
+                      final isDark =
+                          Theme.of(context).brightness == Brightness.dark;
+                      return Image.asset(
+                        isDark
+                            ? 'assets/images/unit45_logo_transparent_white.png'
+                            : 'assets/images/unit45_logo_transparent_dark.png',
+                        height: 44,
+                        fit: BoxFit.contain,
+                      );
+                    },
                   ),
                   const SizedBox(height: 24),
 
@@ -1003,7 +1004,76 @@ class _SignUpScreenState extends State<SignUpScreen> {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 16),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      TextButton(
+                        onPressed: _isLoading
+                            ? null
+                            : () async {
+                                setState(() => _isLoading = true);
+                                try {
+                                  await AuthService.signIn(
+                                    email: 'coach@unit45.com',
+                                    password: 'Password123',
+                                  );
+                                  if (mounted) context.go(AppRoutes.coachStudio);
+                                } catch (e) {
+                                  if (mounted) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(content: Text('Coach login failed: $e')),
+                                    );
+                                  }
+                                } finally {
+                                  if (mounted) setState(() => _isLoading = false);
+                                }
+                              },
+                        style: TextButton.styleFrom(
+                          minimumSize: const Size(0, 30),
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        ),
+                        child: const Text(
+                          'Coach Login',
+                          style: TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                        ),
+                      ),
+                      const Text('·', style: TextStyle(fontSize: 11, color: Color(0xFF94A3B8))),
+                      TextButton(
+                        onPressed: _isLoading
+                            ? null
+                            : () async {
+                                setState(() => _isLoading = true);
+                                try {
+                                  await AuthService.signIn(
+                                    email: 'admin@unit45.com',
+                                    password: 'Password123',
+                                  );
+                                  if (mounted) context.go(AppRoutes.adminPanel);
+                                } catch (e) {
+                                  if (mounted) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(content: Text('Admin login failed: $e')),
+                                    );
+                                  }
+                                } finally {
+                                  if (mounted) setState(() => _isLoading = false);
+                                }
+                              },
+                        style: TextButton.styleFrom(
+                          minimumSize: const Size(0, 30),
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        ),
+                        child: const Text(
+                          'Admin Login',
+                          style: TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
                 ],
               ),
             ),

@@ -41,15 +41,11 @@ class _TrainerDetailsScreenState extends State<TrainerDetailsScreen> {
     BookingService.fetchMyBookings();
   }
 
-  // Week Monday through Sunday for the currently selected date (static Mon-Sun strip)
-  DateTime get _currentMonday {
-    final d = DateTime(_selectedDate.year, _selectedDate.month, _selectedDate.day);
-    return d.subtract(Duration(days: d.weekday - 1));
-  }
-
+  // Centered 7-day strip: past 3 days, today in middle, future 3 days
   List<DateTime> get _weekDays {
-    final monday = _currentMonday;
-    return List.generate(7, (i) => monday.add(Duration(days: i)));
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    return List.generate(7, (i) => today.add(Duration(days: i - 3)));
   }
 
   Future<void> _pickScheduleDate() async {

@@ -5,7 +5,9 @@ import 'package:fitnessapp/app/theme/app_spacing.dart';
 import 'package:fitnessapp/features/badges/services/achievement_notification_service.dart';
 import 'package:go_router/go_router.dart';
 import 'package:fitnessapp/features/inbody/presentation/widgets/goal_physique_section.dart';
+import 'package:fitnessapp/features/inbody/presentation/widgets/inbody_ai_summary_card.dart';
 import 'package:fitnessapp/features/inbody/presentation/widgets/inbody_analysis_section.dart';
+import 'package:fitnessapp/features/inbody/presentation/widgets/inbody_complete_report_section.dart';
 import 'package:fitnessapp/features/inbody/presentation/widgets/log_inbody_dialog.dart';
 import 'package:fitnessapp/features/inbody/services/inbody_service.dart';
 import 'package:fitnessapp/shared/widgets/pro_action_button.dart';
@@ -125,6 +127,10 @@ class _InbodyScreenState extends State<InbodyScreen> {
               ),
               const SizedBox(height: AppSpacing.xl),
               const InbodyAnalysisSection(),
+              const SizedBox(height: AppSpacing.xl),
+              const InBodyAiSummaryCard(),
+              const SizedBox(height: AppSpacing.xl),
+              const InBodyCompleteReportSection(),
               const SizedBox(height: AppSpacing.xl),
               const GoalPhysiqueSection(),
               const SizedBox(height: AppSpacing.xl),

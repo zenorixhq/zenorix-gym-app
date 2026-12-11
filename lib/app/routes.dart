@@ -3,11 +3,13 @@ import 'package:fitnessapp/features/admin/presentation/screens/admin_profile_scr
 import 'package:fitnessapp/features/admin/presentation/screens/admin_trainers_clients_screen.dart';
 import 'package:fitnessapp/features/auth/presentation/screens/login_screen.dart';
 import 'package:fitnessapp/features/auth/presentation/screens/member_onboarding_screen.dart';
+import 'package:fitnessapp/features/super_admin/presentation/screens/super_admin_screen.dart';
 import 'package:fitnessapp/features/auth/presentation/screens/signup_screen.dart';
 import 'package:fitnessapp/features/auth/services/onboarding_service.dart';
 import 'package:fitnessapp/features/auth/services/auth_service.dart';
 import 'package:fitnessapp/features/badges/presentation/screens/badges_screen.dart';
 import 'package:fitnessapp/features/community/presentation/screens/community_screen.dart';
+import 'package:fitnessapp/features/inbody/presentation/screens/inbody_full_report_screen.dart';
 import 'package:fitnessapp/features/inbody/presentation/screens/progress_photos_screen.dart';
 import 'package:fitnessapp/features/membership/presentation/screens/membership_screen.dart';
 import 'package:fitnessapp/features/nutrition/models/food_details_args.dart';
@@ -42,6 +44,7 @@ class AppRoutes {
   static const String home = '/';
   static const String coachStudio = '/coach-studio';
   static const String adminPanel = '/admin-panel';
+  static const String superAdmin = '/super-admin';
   static const String adminProfile = '/admin-profile';
   static const String adminTrainersClients = '/admin-trainers-clients';
   static const String workoutDetails = '/workout-details';
@@ -59,6 +62,7 @@ class AppRoutes {
   static const membership = '/membership';
   static const String badges = '/badges';
   static const String progressPhotos = '/progress-photos';
+  static const String inbodyReport = '/inbody-report';
 
   static final GlobalKey<NavigatorState> rootNavigatorKey =
       GlobalKey<NavigatorState>(debugLabel: 'rootNavigator');
@@ -176,6 +180,10 @@ class AppRoutes {
       _buildRoute(
         path: onboarding,
         builder: (context, state) => const MemberOnboardingScreen(),
+      ),
+      _buildRoute(
+        path: superAdmin,
+        builder: (context, state) => const SuperAdminScreen(),
       ),
       _buildRoute(
         path: '/',
@@ -341,6 +349,10 @@ class AppRoutes {
       _buildRoute(
         path: AppRoutes.progressPhotos,
         builder: (context, state) => const ProgressPhotosScreen(),
+      ),
+      _buildRoute(
+        path: AppRoutes.inbodyReport,
+        builder: (context, state) => const InBodyFullReportScreen(),
       ),
     ],
   );

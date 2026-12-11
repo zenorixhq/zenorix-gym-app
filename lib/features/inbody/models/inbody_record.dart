@@ -57,6 +57,77 @@ class InBodyRecord {
     );
   }
 
+  double? _extraDouble(List<String> keys) {
+    for (final k in keys) {
+      final v = extraMetrics[k];
+      if (v is num) return v.toDouble();
+      if (v != null) {
+        final parsed = double.tryParse(v.toString());
+        if (parsed != null) return parsed;
+      }
+    }
+    return null;
+  }
+
+  int? _extraInt(List<String> keys) => _extraDouble(keys)?.round();
+
+  double get bodyFatMassKg =>
+      _extraDouble(['body_fat_mass_kg', 'BFM']) ??
+      (weight * (bodyFatPercent / 100.0));
+
+  double get leanBodyMassKg =>
+      _extraDouble(['lean_body_mass_kg', 'FFM', 'SLM']) ??
+      (weight - bodyFatMassKg).clamp(0.0, weight);
+
+  double get totalBodyWaterKg =>
+      _extraDouble(['total_body_water_kg', 'TBW']) ??
+      (weight * (waterContent / 100.0));
+
+  double? get heightCm => _extraDouble(['height_cm', 'HT']);
+
+  double? get bmi {
+    final direct = _extraDouble(['bmi', 'BMI']);
+    if (direct != null) return direct;
+    final h = heightCm;
+    if (h != null && h > 50) {
+      final hm = h / 100.0;
+      return weight / (hm * hm);
+    }
+    return null;
+  }
+
+  int? get bmrKcal =>
+      _extraInt(['bmr_kcal', 'BMR']) ??
+      (370 + (21.6 * leanBodyMassKg)).round();
+
+  int? get visceralFatLevel => _extraInt(['visceral_fat_level', 'VFL']);
+
+  int? get inbodyScore => _extraInt(['inbody_score', 'InBodyScore']);
+
+  double? get proteinKg =>
+      _extraDouble(['protein_kg', 'Protein']) ?? (leanBodyMassKg * 0.195);
+
+  double? get mineralKg =>
+      _extraDouble(['mineral_kg', 'Mineral']) ?? (leanBodyMassKg * 0.068);
+
+  double? get waistHipRatio => _extraDouble(['waist_hip_ratio', 'WHR']);
+
+  Map<String, double> get segmentalLean {
+    final raw = extraMetrics['segmental_lean'];
+    if (raw is Map) {
+      return raw.map((k, v) => MapEntry(k.toString(), (v as num?)?.toDouble() ?? 0.0));
+    }
+    return const {};
+  }
+
+  Map<String, double> get segmentalFat {
+    final raw = extraMetrics['segmental_fat'];
+    if (raw is Map) {
+      return raw.map((k, v) => MapEntry(k.toString(), (v as num?)?.toDouble() ?? 0.0));
+    }
+    return const {};
+  }
+
   Map<String, dynamic> toJson() => {
     'weight': weight,
     'body_fat_percent': bodyFatPercent,
