@@ -91,15 +91,31 @@ class WorkoutService {
     );
   }
 
-  /// Fast-load cached workouts from local SharedPreferences
+  /// Clears all cached workout state on sign-out so the next user never sees another user's logs.
+  static Future<void> clearForSignOut() async {
+    recentWorkoutsNotifier.value = [];
+    totalWorkoutsCountNotifier.value = 0;
+    todayCaloriesBurnedNotifier.value = 0;
+    isTodayWorkoutCompletedNotifier.value = false;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(_storageKey);
+    } catch (_) {}
+  }
+
+  /// Fast-load cached workouts from local SharedPreferences (scoped to current user)
   static Future<void> _loadFromLocal() async {
     try {
+      final currentUid = _client.auth.currentUser?.id;
       final prefs = await SharedPreferences.getInstance();
       final cachedList = prefs.getStringList(_storageKey);
       if (cachedList != null && cachedList.isNotEmpty) {
-        final list = cachedList
+        final rawList = cachedList
             .map((item) => jsonDecode(item) as Map<String, dynamic>)
             .toList();
+        final list = currentUid == null
+            ? rawList
+            : rawList.where((w) => w['user_id']?.toString() == currentUid).toList();
         recentWorkoutsNotifier.value = list;
         totalWorkoutsCountNotifier.value = list.length;
         _recomputeBurned(list);
@@ -295,6 +311,17 @@ class WorkoutService {
     try {
       final user = _client.auth.currentUser;
       if (user != null) {
+        // Drop any stale in-memory logs belonging to a different user
+        final ownLocal = recentWorkoutsNotifier.value
+            .where((w) => w['user_id']?.toString() == user.id)
+            .toList();
+        if (ownLocal.length != recentWorkoutsNotifier.value.length) {
+          recentWorkoutsNotifier.value = ownLocal;
+          totalWorkoutsCountNotifier.value = ownLocal.length;
+          _recomputeBurned(ownLocal);
+          _saveToLocal(ownLocal);
+        }
+
         // 1. Check Auth user metadata cache
         final metaWorkouts = (user.userMetadata?['recent_workouts'] as List?)
             ?.map((e) => Map<String, dynamic>.from(e as Map))
