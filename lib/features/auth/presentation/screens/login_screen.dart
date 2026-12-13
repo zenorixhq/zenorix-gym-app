@@ -77,7 +77,8 @@ class _LoginScreenState extends State<LoginScreen> {
 
       if (response.user != null || AuthService.isAuthenticated) {
         if (response.user != null) {
-          await ProfileImageService.syncForCurrentUser(user: response.user);
+          ProfileImageService.syncForCurrentUser(user: response.user)
+              .catchError((_) {});
         }
         if (!mounted) return;
         if (AuthService.isAdmin) {
@@ -191,139 +192,6 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
-  void _showForgotPasswordSheet() {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final ctrl = TextEditingController(text: _emailController.text.trim());
-    bool sending = false;
-    String? statusMsg;
-    bool isErr = false;
-
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: isDark ? const Color(0xFF1C1C1E) : Colors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setSheetState) => Padding(
-          padding: EdgeInsets.fromLTRB(
-            20,
-            24,
-            20,
-            MediaQuery.of(ctx).viewInsets.bottom + 24,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Reset password',
-                style: TextStyle(
-                  fontFamily: 'ClashDisplay',
-                  fontSize: 20,
-                  fontWeight: FontWeight.w700,
-                  color: isDark ? Colors.white : Colors.black,
-                ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                'Enter your account email and we will send a reset link.',
-                style: TextStyle(
-                  fontFamily: 'Satoshi',
-                  fontSize: 14,
-                  color: isDark
-                      ? const Color(0xFF98989F)
-                      : const Color(0xFF6C6C70),
-                ),
-              ),
-              const SizedBox(height: 16),
-              TextField(
-                controller: ctrl,
-                keyboardType: TextInputType.emailAddress,
-                decoration: InputDecoration(
-                  hintText: 'Email',
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-              ),
-              if (statusMsg != null) ...[
-                const SizedBox(height: 8),
-                Text(
-                  statusMsg!,
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: isErr
-                        ? const Color(0xFFD70015)
-                        : const Color(0xFF1F8A4C),
-                  ),
-                ),
-              ],
-              const SizedBox(height: 16),
-              SizedBox(
-                width: double.infinity,
-                height: 50,
-                child: ElevatedButton(
-                  onPressed: sending
-                      ? null
-                      : () async {
-                          final email = ctrl.text.trim();
-                          if (email.isEmpty || !email.contains('@')) {
-                            setSheetState(() {
-                              statusMsg = 'Enter a valid email address.';
-                              isErr = true;
-                            });
-                            return;
-                          }
-                          setSheetState(() {
-                            sending = true;
-                            statusMsg = null;
-                          });
-                          try {
-                            await AuthService.resetPassword(email);
-                            setSheetState(() {
-                              sending = false;
-                              statusMsg = 'Reset link sent to $email.';
-                              isErr = false;
-                            });
-                          } catch (e) {
-                            setSheetState(() {
-                              sending = false;
-                              statusMsg = e.toString();
-                              isErr = true;
-                            });
-                          }
-                        },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: isDark ? Colors.white : Colors.black,
-                    foregroundColor: isDark ? Colors.black : Colors.white,
-                    elevation: 0,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                  ),
-                  child: sending
-                      ? const SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Text(
-                          'Send reset link',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    ).whenComplete(ctrl.dispose);
-  }
 
   void _showPhoneOtpSheet() {
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -692,7 +560,8 @@ class _LoginScreenState extends State<LoginScreen> {
                       child: SizedBox(
                         height: 44,
                         child: TextButton(
-                          onPressed: _showForgotPasswordSheet,
+                          onPressed: () =>
+                              context.push(AppRoutes.resetPassword),
                           style: TextButton.styleFrom(
                             foregroundColor: accent,
                             padding: const EdgeInsets.symmetric(horizontal: 4),

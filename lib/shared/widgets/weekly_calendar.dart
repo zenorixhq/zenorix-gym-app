@@ -29,8 +29,14 @@ class _WeeklyCalendarState extends State<WeeklyCalendar> {
     super.initState();
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
-    // Centered around today: past 3 days, today in middle (index 3), future 3 days
-    weekDates = List.generate(7, (i) => today.add(Duration(days: i - 3)));
+    final start = today.subtract(const Duration(days: 3));
+    // End on the 2nd Sunday (or next Sunday if today is Sunday)
+    final daysToFirstSunday = (7 - today.weekday) % 7;
+    final daysToTargetSunday =
+        today.weekday == DateTime.sunday ? 7 : daysToFirstSunday + 7;
+    final end = today.add(Duration(days: daysToTargetSunday));
+    final totalDays = end.difference(start).inDays + 1;
+    weekDates = List.generate(totalDays, (i) => start.add(Duration(days: i)));
     selectedIndex = 3;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -76,31 +82,40 @@ class _WeeklyCalendarState extends State<WeeklyCalendar> {
         NutritionService.mealLogsNotifier,
       ]),
       builder: (context, _) {
-        return Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: List.generate(7, (index) {
-            final dayDate = weekDates[index];
-            final dayName = _dayNames[dayDate.weekday - 1];
-            final isRestDay = RecoveryScheduleService.isRestDay(dayDate);
-            final progress = isRestDay ? 0.0 : _calculateProgress(dayDate);
+        return LayoutBuilder(
+          builder: (context, constraints) {
+            final itemWidth = constraints.maxWidth / 7;
+            return SizedBox(
+              height: 68,
+              child: ListView.builder(
+                scrollDirection: Axis.horizontal,
+                itemCount: weekDates.length,
+                itemExtent: itemWidth,
+                itemBuilder: (context, index) {
+                  final dayDate = weekDates[index];
+                  final dayName = _dayNames[dayDate.weekday - 1];
+                  final isRestDay = RecoveryScheduleService.isRestDay(dayDate);
+                  final progress = isRestDay ? 0.0 : _calculateProgress(dayDate);
 
-            return Expanded(
-              child: WeeklyDayItem(
-                dayName: dayName,
-                date: dayDate.day,
-                progress: progress,
-                isRestDay: isRestDay,
-                isSelected: selectedIndex == index,
-                onTap: () {
-                  setState(() {
-                    selectedIndex = index;
-                  });
-                  RecoveryScheduleService.selectedDateNotifier.value = dayDate;
-                  NutritionService.setSelectedDate(dayDate);
+                  return WeeklyDayItem(
+                    dayName: dayName,
+                    date: dayDate.day,
+                    progress: progress,
+                    isRestDay: isRestDay,
+                    isSelected: selectedIndex == index,
+                    onTap: () {
+                      setState(() {
+                        selectedIndex = index;
+                      });
+                      RecoveryScheduleService.selectedDateNotifier.value =
+                          dayDate;
+                      NutritionService.setSelectedDate(dayDate);
+                    },
+                  );
                 },
               ),
             );
-          }),
+          },
         );
       },
     );

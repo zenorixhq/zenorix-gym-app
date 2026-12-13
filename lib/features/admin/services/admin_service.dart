@@ -527,7 +527,7 @@ class AdminService {
       final profileRows = await client
           .from('profiles')
           .select('*')
-          .eq('role', 'member')
+          .inFilter('role', ['member', 'client'])
           .limit(1000);
       final assignmentRows = await client
           .from('coach_assignments')

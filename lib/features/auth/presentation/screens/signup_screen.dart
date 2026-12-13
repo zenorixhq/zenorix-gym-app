@@ -112,6 +112,37 @@ class _SignUpScreenState extends State<SignUpScreen> {
       // AuthService.signUp auto-detects trainer role from invited emails
       final isTrainer = _selectedRole == 'trainer' ||
           AdminService.isInvitedTrainerEmail(_emailController.text);
+      if (!isTrainer && _phoneController.text.trim().isNotEmpty) {
+        final existingHint = await AuthService.findExistingAccountByPhone(
+          _phoneController.text.trim(),
+        );
+        if (existingHint != null && mounted) {
+          setState(() => _isLoading = false);
+          await showDialog<void>(
+            context: context,
+            builder: (ctx) => AlertDialog(
+              title: const Text('Account Already Exists'),
+              content: Text(
+                'An account ($existingHint) is already registered with this phone number. Please sign in instead.',
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(ctx).pop(),
+                  child: const Text('Cancel'),
+                ),
+                ElevatedButton(
+                  onPressed: () {
+                    Navigator.of(ctx).pop();
+                    context.go(AppRoutes.login);
+                  },
+                  child: const Text('Sign in instead'),
+                ),
+              ],
+            ),
+          );
+          return;
+        }
+      }
       final response = await AuthService.signUp(
         email: _emailController.text,
         password: _passwordController.text,
@@ -189,6 +220,14 @@ class _SignUpScreenState extends State<SignUpScreen> {
           content: Text(friendlyMsg),
           backgroundColor: Colors.redAccent,
           behavior: SnackBarBehavior.floating,
+          action: (code == 'user_already_exists' ||
+                  rawMsg.contains('already registered'))
+              ? SnackBarAction(
+                  label: 'Sign in',
+                  textColor: Colors.white,
+                  onPressed: () => context.go(AppRoutes.login),
+                )
+              : null,
         ),
       );
     } catch (e) {

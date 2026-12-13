@@ -12,7 +12,6 @@ import 'package:fitnessapp/features/trainer/services/coach_studio_service.dart';
 import 'package:fitnessapp/features/profile/presentation/widgets/connected_devices_modal.dart';
 import 'package:fitnessapp/features/profile/presentation/widgets/edit_profile_modal.dart';
 import 'package:fitnessapp/features/profile/presentation/widgets/invite_friend_modal.dart';
-import 'package:fitnessapp/features/profile/presentation/widgets/kyc_verification_modal.dart';
 import 'package:fitnessapp/features/profile/presentation/widgets/membership_card.dart';
 import 'package:fitnessapp/features/profile/presentation/widgets/profile_header.dart';
 import 'package:fitnessapp/features/profile/presentation/widgets/profile_menu_tile.dart';
@@ -212,29 +211,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     title: 'Progress Photos Vault',
                     subtitle: 'Private Before & After comparison slider',
                     onTap: () => context.push(AppRoutes.progressPhotos),
-                  ),
-                  ValueListenableBuilder<bool>(
-                    valueListenable: ProfileImageService.kycVerifiedNotifier,
-                    builder: (context, isKycVerified, _) {
-                      return ProfileMenuTile(
-                        icon: isKycVerified
-                            ? Icons.verified_user_rounded
-                            : Icons.shield_outlined,
-                        iconColor: isKycVerified
-                            ? const Color(0xFF059669)
-                            : const Color(0xFFD97706),
-                        iconBg: isKycVerified
-                            ? const Color(0xFFECFDF5)
-                            : const Color(0xFFFEF3C7),
-                        title: isKycVerified
-                            ? 'ID Verified (KYC)'
-                            : 'Verify Identity (KYC)',
-                        subtitle: isKycVerified
-                            ? 'Passport / ID Verified • Gate pass approved'
-                            : 'Upload ID document & photo for turnstile access',
-                        onTap: () => KycVerificationModal.show(context),
-                      );
-                    },
                   ),
                   ValueListenableBuilder<bool>(
                     valueListenable: MembershipService.isFrozenNotifier,

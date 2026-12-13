@@ -3,6 +3,7 @@ import 'package:fitnessapp/features/admin/presentation/screens/admin_profile_scr
 import 'package:fitnessapp/features/admin/presentation/screens/admin_trainers_clients_screen.dart';
 import 'package:fitnessapp/features/auth/presentation/screens/login_screen.dart';
 import 'package:fitnessapp/features/auth/presentation/screens/member_onboarding_screen.dart';
+import 'package:fitnessapp/features/auth/presentation/screens/reset_password_screen.dart';
 import 'package:fitnessapp/features/super_admin/presentation/screens/super_admin_screen.dart';
 import 'package:fitnessapp/features/auth/presentation/screens/signup_screen.dart';
 import 'package:fitnessapp/features/auth/services/onboarding_service.dart';
@@ -63,6 +64,7 @@ class AppRoutes {
   static const String badges = '/badges';
   static const String progressPhotos = '/progress-photos';
   static const String inbodyReport = '/inbody-report';
+  static const String resetPassword = '/reset-password';
 
   static final GlobalKey<NavigatorState> rootNavigatorKey =
       GlobalKey<NavigatorState>(debugLabel: 'rootNavigator');
@@ -353,6 +355,10 @@ class AppRoutes {
       _buildRoute(
         path: AppRoutes.inbodyReport,
         builder: (context, state) => const InBodyFullReportScreen(),
+      ),
+      _buildRoute(
+        path: AppRoutes.resetPassword,
+        builder: (context, state) => const ResetPasswordScreen(),
       ),
     ],
   );

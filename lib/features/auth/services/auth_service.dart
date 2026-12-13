@@ -229,9 +229,53 @@ class AuthService {
     return response;
   }
 
-  /// Send password reset email
+  /// Checks if a member profile already exists for the given phone number.
+  /// Returns a masked email hint if found, or null if no conflict exists.
+  static Future<String?> findExistingAccountByPhone(String phone) async {
+    final digits = phone.replaceAll(RegExp(r'\D'), '');
+    if (digits.length < 7) return null;
+    final tail = digits.length > 10
+        ? digits.substring(digits.length - 10)
+        : digits;
+    try {
+      final rows = await _client
+          .from('profiles')
+          .select('email')
+          .ilike('phone', '%$tail')
+          .limit(1);
+      if (rows.isEmpty) return null;
+      final email = rows.first['email']?.toString() ?? '';
+      if (email.contains('@')) {
+        final parts = email.split('@');
+        final local = parts.first;
+        final masked = local.length <= 2
+            ? '${local[0]}***'
+            : '${local.substring(0, 2)}***';
+        return '$masked@${parts.last}';
+      }
+      return 'your existing account';
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Send password reset email / 6-digit recovery code
   static Future<void> resetPassword(String email) async {
     await _client.auth.resetPasswordForEmail(email.trim());
+  }
+
+  /// Verify 6-digit recovery OTP and update password in-app
+  static Future<void> verifyRecoveryOtpAndSetPassword({
+    required String email,
+    required String token,
+    required String newPassword,
+  }) async {
+    await _client.auth.verifyOTP(
+      email: email.trim(),
+      token: token.trim(),
+      type: OtpType.recovery,
+    );
+    await _client.auth.updateUser(UserAttributes(password: newPassword));
   }
 
   /// Sign in with Google OAuth
