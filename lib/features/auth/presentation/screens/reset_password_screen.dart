@@ -41,7 +41,13 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
     try {
       await AuthService.resetPassword(email);
       if (!mounted) return;
-      setState(() => _codeSent = true);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Reset link sent to $email. Check your inbox.'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      context.pop();
     } on AuthException catch (e) {
       if (mounted) setState(() => _errorText = e.message);
     } catch (_) {

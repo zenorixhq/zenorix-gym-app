@@ -77,27 +77,40 @@ serve(async (req) => {
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
     const supabase = createClient(supabaseUrl, serviceKey);
 
-    // Step A: Claim existing unmatched pre-signup scan matching phone digits
-    const { data: unmatchedRows, error: queryErr } = await supabase
+    // Step A: Find existing scan matching phone digits (preferring unmatched, falling back to latest matched)
+    const { data: candidateRows, error: queryErr } = await supabase
       .from("inbody_scans")
       .select("*")
-      .eq("status", "unmatched")
       .order("scanned_at", { ascending: false })
-      .limit(50);
+      .limit(100);
 
-    if (!queryErr && Array.isArray(unmatchedRows)) {
-      const matchedRow = unmatchedRows.find((r) => {
+    if (!queryErr && Array.isArray(candidateRows)) {
+      const matchingRows = candidateRows.filter((r) => {
         const mDigits = normalizeDigits(String(r.machine_member_id ?? ""));
         return mDigits.length > 0 && (mDigits === digits || mDigits.endsWith(digits) || digits.endsWith(mDigits));
       });
+      const matchedRow =
+        matchingRows.find((r) => r.status === "unmatched") ?? matchingRows[0];
 
       if (matchedRow) {
-        const updatePayload: Record<string, unknown> = { status: "matched" };
-        if (userId) updatePayload.user_id = userId;
-
-        const { data: updated } = await supabase
-          .from("inbody_scans")
-          .update(updatePayload)
+        if (userId) {
+          const { data: updated } = await supabase
+            .from("inbody_scans")
+            .update({ status: "matched", user_id: userId })
+            .eq("id", matchedRow.id)
+            .select()
+            .single();
+          return new Response(
+            JSON.stringify({ ok: true, source: "db_claim", scan: updated ?? matchedRow }),
+            { headers: { ...corsHeaders, "Content-Type": "application/json" } },
+          );
+        }
+        return new Response(
+          JSON.stringify({ ok: true, source: "db_lookup", scan: matchedRow }),
+          { headers: { ...corsHeaders, "Content-Type": "application/json" } },
+        );
+      }
+    }
           .eq("id", matchedRow.id)
           .select("*")
           .maybeSingle();
