@@ -37,9 +37,9 @@ export function HeroCarousel({ slides, settings }: HeroCarouselProps) {
 
   return (
     <section className="relative overflow-hidden bg-[#141210] text-white">
-      <div className="mx-auto grid max-w-7xl grid-cols-1 lg:grid-cols-12">
+      <div className="grid w-full grid-cols-1 lg:grid-cols-2">
         {/* Left column */}
-        <div className="flex flex-col justify-center px-6 py-16 sm:px-10 lg:col-span-6 lg:py-28 lg:pl-8 lg:pr-12">
+        <div className="flex flex-col justify-center px-6 py-16 sm:px-10 lg:py-28 lg:pl-[max(2rem,calc((100vw-80rem)/2+2rem))] lg:pr-14">
           <p className="mb-5 text-[11px] font-semibold uppercase tracking-[0.22em] text-[#8b7355]">
             {settings.heroOverline}
           </p>
@@ -70,7 +70,7 @@ export function HeroCarousel({ slides, settings }: HeroCarouselProps) {
         </div>
 
         {/* Right column carousel */}
-        <div className="relative min-h-[360px] sm:min-h-[440px] lg:col-span-6 lg:min-h-[600px]">
+        <div className="relative min-h-[360px] sm:min-h-[440px] lg:min-h-[620px]">
           {activeSlides.map((slide, idx) => (
             <div
               key={slide.id}

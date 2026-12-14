@@ -1,0 +1,60 @@
+{
+  "products": [
+    {
+      "id": "cmv6ktpxa0000l406cxfjxarf",
+      "modelName": "IPHONE 15 PRO",
+      "category": "iphone",
+      "condition": "used",
+      "description": "IPHONE 15 PRO 256 GB 100 BH UNUSED CONDITION 1 MONTH CHECKING WARRANTY 2 YEAR SERVICE WARRANTY",
+      "specsLine": "256 GB · BLACK TITANIUM · 100 BH",
+      "storage": "256 GB",
+      "color": "BLACK TITANIUM",
+      "batteryHealth": "100 BH",
+      "warrantyMonths": 24,
+      "price": 71999,
+      "branch": "Kochi",
+      "images": [
+        "/images/iphone-15-pro.jpg"
+      ],
+      "active": true,
+      "createdAt": "2026-01-15T10:00:00.000Z",
+      "updatedAt": "2026-01-15T10:00:00.000Z"
+    }
+  ],
+  "heroSlides": [
+    {
+      "id": "slide-1",
+      "order": 0,
+      "title": "Hello Store Kochi Flagship",
+      "subtitle": "Minimalist Apple Showroom",
+      "imageUrl": "/images/hero-1.jpg",
+      "active": true
+    },
+    {
+      "id": "slide-2",
+      "order": 1,
+      "title": "Certified Apple Devices",
+      "subtitle": "Inspected & Warranted",
+      "imageUrl": "/images/hero-2.jpg",
+      "active": true
+    }
+  ],
+  "reviews": [],
+  "statistics": [],
+  "siteSettings": {
+    "siteName": "HELLO STORE.IN",
+    "siteTagline": "Premium Apple Devices Across Kerala",
+    "whatsappNumber": "8089 833 933",
+    "defaultWhatsappMessage": "Hi, I'm interested in this product.",
+    "heroOverline": "APPLE RESELLER · KERALA",
+    "heroTitle": "Apple Devices",
+    "heroTitleMuted": "Kerala.",
+    "heroSubtitle": "iPhones, MacBooks and iPads. New and pre-owned. Every device comes with warranty. Five stores across Kerala.",
+    "productsOverline": "FEATURED",
+    "productsTitle": "Our Collection",
+    "reviewsOverline": "CUSTOMER REVIEWS",
+    "reviewsTitle": "What Our Customers Say",
+    "statsOverline": "TRUSTED ACROSS KERALA",
+    "statsTitle": "By The Numbers"
+  }
+}

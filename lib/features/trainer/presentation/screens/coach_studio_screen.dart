@@ -294,8 +294,7 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
               if (s.instructor != null && s.instructor!.isNotEmpty) {
                 final instLower = s.instructor!.toLowerCase();
                 final coachLower = activeTrainerName.toLowerCase();
-                if (!instLower.contains('georgia') &&
-                    (coachLower.isEmpty || !instLower.contains(coachLower))) {
+                if (coachLower.isEmpty || !instLower.contains(coachLower)) {
                   return false;
                 }
               }
@@ -450,7 +449,10 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
                     if (s.status == 'Cancelled') return false;
                     if (s.instructor != null &&
                         s.instructor!.isNotEmpty &&
-                        !s.instructor!.toLowerCase().contains('georgia')) {
+                        (activeTrainerName.isEmpty ||
+                            !s.instructor!
+                                .toLowerCase()
+                                .contains(activeTrainerName.toLowerCase()))) {
                       return false;
                     }
                     return s.date.isEmpty || s.date == todayStr;
@@ -857,7 +859,7 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
           if (s.instructor != null && s.instructor!.isNotEmpty) {
             final instLower = s.instructor!.toLowerCase();
             final coachLower = activeTrainerName.toLowerCase();
-            if (!instLower.contains('georgia') && (coachLower.isEmpty || !instLower.contains(coachLower))) {
+            if (coachLower.isEmpty || !instLower.contains(coachLower)) {
               return false;
             }
           }
