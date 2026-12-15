@@ -1,6 +1,7 @@
 import 'package:fitnessapp/features/admin/services/admin_service.dart';
 import 'package:fitnessapp/features/profile/services/profile_image_service.dart';
 import 'package:fitnessapp/features/profile/services/user_profile_service.dart';
+import 'package:fitnessapp/core/services/push_notification_service.dart';
 import 'package:fitnessapp/features/trainer/services/coach_studio_service.dart';
 import 'package:fitnessapp/features/workout/services/workout_service.dart';
 import 'package:flutter/foundation.dart';
@@ -158,6 +159,7 @@ class AuthService {
       await UserProfileService.syncForUser(response.user!);
       await _upsertProfileRow(response.user!);
       await CoachStudioService.syncForCurrentUser(user: response.user);
+      PushNotificationService.syncTokenForCurrentUser().catchError((_) {});
       if (isAdmin) {
         await AdminService.syncFromSupabase();
       }
@@ -217,6 +219,7 @@ class AuthService {
       await UserProfileService.syncForUser(response.user!);
       await _upsertProfileRow(response.user!);
       await CoachStudioService.syncForCurrentUser(user: response.user);
+      PushNotificationService.syncTokenForCurrentUser().catchError((_) {});
       if (isAdmin) {
         await AdminService.syncFromSupabase();
       }

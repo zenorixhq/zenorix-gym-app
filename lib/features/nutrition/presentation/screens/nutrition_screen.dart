@@ -185,16 +185,13 @@ class _NutritionScreenState extends State<NutritionScreen> {
               WaterIntakeCard(),
               const SizedBox(height: AppSpacing.xxl),
               SuggestedFoodSection(),
-              const SizedBox(height: AppSpacing.xxl),
-              MealSection(),
-              const SizedBox(height: AppSpacing.xxl),
+              const SizedBox(height: AppSpacing.lg),
               Row(
                 children: [
                   const Spacer(),
-
                   ProActionButton(
                     icon: HugeIcons.strokeRoundedCameraAi,
-                    text: "Snap",
+                    text: "Scan Food",
                     padding: const EdgeInsets.symmetric(
                       horizontal: AppSpacing.lg,
                       vertical: 10,
@@ -205,6 +202,8 @@ class _NutritionScreenState extends State<NutritionScreen> {
                   ),
                 ],
               ),
+              const SizedBox(height: AppSpacing.xxl),
+              MealSection(),
               const SizedBox(height: 140),
             ],
           ),
