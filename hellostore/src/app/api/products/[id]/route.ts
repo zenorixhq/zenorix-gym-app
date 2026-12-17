@@ -7,7 +7,7 @@ export async function GET(
   context: { params: Promise<{ id: string }> }
 ) {
   const { id } = await context.params;
-  const product = getProductById(id);
+  const product = await getProductById(id);
   if (!product) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
@@ -24,7 +24,7 @@ export async function PATCH(
   const { id } = await context.params;
   try {
     const body = await req.json();
-    const updated = updateProduct(id, body);
+    const updated = await updateProduct(id, body);
     if (!updated) {
       return NextResponse.json({ error: "Not found" }, { status: 404 });
     }
@@ -42,7 +42,7 @@ export async function DELETE(
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   const { id } = await context.params;
-  const ok = deleteProduct(id);
+  const ok = await deleteProduct(id);
   if (!ok) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }

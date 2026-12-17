@@ -9,6 +9,8 @@ import 'package:fitnessapp/features/trainer/services/gym_classes_service.dart';
 import 'package:fitnessapp/features/workout/presentation/screens/workout_screen.dart';
 import 'package:fitnessapp/features/workout/services/workout_service.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
+import 'package:fitnessapp/features/ai_coach/presentation/widgets/ai_coach_sheet.dart';
+import 'package:fitnessapp/features/ai_coach/presentation/widgets/mascot_stage.dart';
 import 'package:fitnessapp/shared/widgets/community_floating_button.dart';
 import 'package:fitnessapp/shared/widgets/native_tab_transition.dart';
 import 'package:fitnessapp/shared/widgets/unit45_loading_screen.dart';
@@ -130,6 +132,19 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
                           const WorkoutScreen(),
                           NutritionScreen(key: ValueKey('nutrition-$currentIndex')),
                         ],
+                      ),
+                    ),
+
+                    // FLOATING LIVING ORB MASCOT TRIGGER
+                    Positioned(
+                      left: AppSpacing.xl,
+                      bottom: 94,
+                      child: SafeArea(
+                        minimum: const EdgeInsets.only(bottom: 6),
+                        child: MascotOrbButton(
+                          size: 52,
+                          onTap: () => AiCoachSheet.show(context),
+                        ),
                       ),
                     ),
 

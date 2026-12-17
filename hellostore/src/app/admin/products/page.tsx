@@ -11,7 +11,7 @@ export default async function AdminProductsPage() {
   if (!(await isAdminAuthenticated())) {
     redirect("/admin/login");
   }
-  const products = getProducts(false);
+  const products = await getProducts(false);
 
   return (
     <AdminShell>

@@ -2,13 +2,19 @@ import { NextRequest, NextResponse } from "next/server";
 import { isAdminAuthenticated } from "@/lib/auth";
 import { createProduct, getProducts } from "@/lib/db";
 
+const CDN_CACHE_HEADERS = {
+  "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300",
+};
+
 export async function GET(req: NextRequest) {
   const onlyActive = req.nextUrl.searchParams.get("all") !== "1";
   if (!onlyActive) {
     const authed = await isAdminAuthenticated();
-    return NextResponse.json(getProducts(!authed));
+    return NextResponse.json(await getProducts(!authed));
   }
-  return NextResponse.json(getProducts(true));
+  return NextResponse.json(await getProducts(true), {
+    headers: CDN_CACHE_HEADERS,
+  });
 }
 
 export async function POST(req: NextRequest) {
@@ -23,7 +29,7 @@ export async function POST(req: NextRequest) {
         { status: 400 }
       );
     }
-    const product = createProduct({
+    const product = await createProduct({
       modelName: String(body.modelName).trim(),
       category: body.category || "iphone",
       condition: body.condition || "used",

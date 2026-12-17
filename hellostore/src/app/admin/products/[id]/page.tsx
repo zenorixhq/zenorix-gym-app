@@ -14,7 +14,7 @@ export default async function EditProductPage(props: {
     redirect("/admin/login");
   }
   const { id } = await props.params;
-  const product = getProductById(id);
+  const product = await getProductById(id);
   if (!product) {
     notFound();
   }

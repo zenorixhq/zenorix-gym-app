@@ -7,8 +7,8 @@ import { getSiteSettings } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 
-export default function StoresPage() {
-  const settings = getSiteSettings();
+export default async function StoresPage() {
+  const settings = await getSiteSettings();
 
   return (
     <div className="flex min-h-screen flex-col bg-[#f7f5f1]">

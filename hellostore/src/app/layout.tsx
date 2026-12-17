@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { DM_Sans, Inter } from "next/font/google";
+import MascotAssistant from "@/components/MascotAssistant";
 import "./globals.css";
 
 const dmSans = DM_Sans({
@@ -32,6 +33,9 @@ export default function RootLayout({
     >
       <body className="min-h-full flex flex-col bg-[#f7f5f1] text-[#1a1a1a]">
         {children}
+        {process.env.NEXT_PUBLIC_ENABLE_MASCOT !== "false" && (
+          <MascotAssistant />
+        )}
       </body>
     </html>
   );

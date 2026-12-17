@@ -7,9 +7,11 @@ import { getProducts, getSiteSettings } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 
-export default function ProductsPage() {
-  const products = getProducts(true);
-  const settings = getSiteSettings();
+export default async function ProductsPage() {
+  const [products, settings] = await Promise.all([
+    getProducts(true),
+    getSiteSettings(),
+  ]);
 
   return (
     <div className="flex min-h-screen flex-col bg-[#f7f5f1]">

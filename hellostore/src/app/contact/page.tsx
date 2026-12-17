@@ -8,8 +8,8 @@ import { getSiteSettings } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 
-export default function ContactPage() {
-  const settings = getSiteSettings();
+export default async function ContactPage() {
+  const settings = await getSiteSettings();
 
   return (
     <div className="flex min-h-screen flex-col bg-[#f7f5f1]">

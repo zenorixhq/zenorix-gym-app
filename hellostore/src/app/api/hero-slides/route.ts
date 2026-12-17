@@ -6,9 +6,11 @@ export async function GET(req: NextRequest) {
   const onlyActive = req.nextUrl.searchParams.get("all") !== "1";
   if (!onlyActive) {
     const authed = await isAdminAuthenticated();
-    return NextResponse.json(getHeroSlides(!authed));
+    return NextResponse.json(await getHeroSlides(!authed));
   }
-  return NextResponse.json(getHeroSlides(true));
+  return NextResponse.json(await getHeroSlides(true), {
+    headers: { "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300" },
+  });
 }
 
 export async function POST(req: NextRequest) {
@@ -17,7 +19,7 @@ export async function POST(req: NextRequest) {
   }
   try {
     const body = await req.json();
-    const slide = createHeroSlide({
+    const slide = await createHeroSlide({
       order: Number(body.order ?? 0),
       title: String(body.title || ""),
       subtitle: String(body.subtitle || ""),

@@ -18,12 +18,14 @@ import {
 
 export const dynamic = "force-dynamic";
 
-export default function HomePage() {
-  const settings = getSiteSettings();
-  const slides = getHeroSlides(true);
-  const products = getProducts(true);
-  const reviews = getReviews(true);
-  const statistics = getStatistics();
+export default async function HomePage() {
+  const [settings, slides, products, reviews, statistics] = await Promise.all([
+    getSiteSettings(),
+    getHeroSlides(true),
+    getProducts(true),
+    getReviews(true),
+    getStatistics(),
+  ]);
 
   return (
     <div className="flex min-h-screen flex-col bg-[#f7f5f1]">

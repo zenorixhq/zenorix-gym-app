@@ -11,7 +11,7 @@ export default async function AdminHeroSlidesPage() {
   if (!(await isAdminAuthenticated())) {
     redirect("/admin/login");
   }
-  const slides = getHeroSlides(false);
+  const slides = await getHeroSlides(false);
 
   return (
     <AdminShell>

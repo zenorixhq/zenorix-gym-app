@@ -12,7 +12,7 @@ export async function PATCH(
   const { id } = await context.params;
   try {
     const body = await req.json();
-    const updated = updateReview(id, body);
+    const updated = await updateReview(id, body);
     if (!updated) {
       return NextResponse.json({ error: "Not found" }, { status: 404 });
     }
@@ -30,7 +30,7 @@ export async function DELETE(
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   const { id } = await context.params;
-  const ok = deleteReview(id);
+  const ok = await deleteReview(id);
   if (!ok) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }

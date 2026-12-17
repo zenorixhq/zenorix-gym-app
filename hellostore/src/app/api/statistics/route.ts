@@ -3,7 +3,9 @@ import { isAdminAuthenticated } from "@/lib/auth";
 import { createStatistic, getStatistics } from "@/lib/db";
 
 export async function GET() {
-  return NextResponse.json(getStatistics());
+  return NextResponse.json(await getStatistics(), {
+    headers: { "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300" },
+  });
 }
 
 export async function POST(req: NextRequest) {
@@ -18,7 +20,7 @@ export async function POST(req: NextRequest) {
         { status: 400 }
       );
     }
-    const stat = createStatistic({
+    const stat = await createStatistic({
       label: String(body.label).trim(),
       value: String(body.value).trim(),
       order: Number(body.order ?? 0),

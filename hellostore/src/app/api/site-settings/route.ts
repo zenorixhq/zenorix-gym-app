@@ -3,7 +3,9 @@ import { isAdminAuthenticated } from "@/lib/auth";
 import { getSiteSettings, updateSiteSettings } from "@/lib/db";
 
 export async function GET() {
-  return NextResponse.json(getSiteSettings());
+  return NextResponse.json(await getSiteSettings(), {
+    headers: { "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300" },
+  });
 }
 
 export async function PATCH(req: NextRequest) {
@@ -12,7 +14,7 @@ export async function PATCH(req: NextRequest) {
   }
   try {
     const body = await req.json();
-    const updated = updateSiteSettings(body);
+    const updated = await updateSiteSettings(body);
     return NextResponse.json(updated);
   } catch {
     return NextResponse.json({ error: "Invalid request" }, { status: 400 });

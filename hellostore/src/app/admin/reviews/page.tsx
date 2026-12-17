@@ -11,7 +11,7 @@ export default async function AdminReviewsPage() {
   if (!(await isAdminAuthenticated())) {
     redirect("/admin/login");
   }
-  const reviews = getReviews(false);
+  const reviews = await getReviews(false);
 
   return (
     <AdminShell>

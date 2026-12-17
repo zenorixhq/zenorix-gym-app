@@ -11,7 +11,7 @@ export default async function AdminStatisticsPage() {
   if (!(await isAdminAuthenticated())) {
     redirect("/admin/login");
   }
-  const stats = getStatistics();
+  const stats = await getStatistics();
 
   return (
     <AdminShell>

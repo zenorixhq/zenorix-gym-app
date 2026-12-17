@@ -18,12 +18,12 @@ export default async function ProductDetailPage(props: {
   params: Promise<{ id: string }>;
 }) {
   const { id } = await props.params;
-  const product = getProductById(id);
+  const product = await getProductById(id);
   if (!product) {
     notFound();
   }
 
-  const settings = getSiteSettings();
+  const settings = await getSiteSettings();
   const mainImage = product.images[0] || "/images/iphone-15-pro.jpg";
   const isUsed = product.condition === "used";
   const specs = [product.storage, product.color, product.batteryHealth]

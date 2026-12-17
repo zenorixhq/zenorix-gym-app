@@ -11,7 +11,7 @@ export default async function AdminSettingsPage() {
   if (!(await isAdminAuthenticated())) {
     redirect("/admin/login");
   }
-  const settings = getSiteSettings();
+  const settings = await getSiteSettings();
 
   return (
     <AdminShell>

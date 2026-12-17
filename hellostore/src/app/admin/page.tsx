@@ -19,12 +19,14 @@ export default async function AdminDashboardPage() {
     redirect("/admin/login");
   }
 
-  const products = getProducts(false);
+  const [products, reviews, activeSlides, statistics] = await Promise.all([
+    getProducts(false),
+    getReviews(false),
+    getHeroSlides(true),
+    getStatistics(),
+  ]);
   const activeProducts = products.filter((p) => p.active);
-  const reviews = getReviews(false);
   const pendingReviews = reviews.filter((r) => !r.approved);
-  const activeSlides = getHeroSlides(true);
-  const statistics = getStatistics();
 
   return (
     <AdminShell>
