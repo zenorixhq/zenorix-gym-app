@@ -1,5 +1,7 @@
 import 'dart:convert';
 import 'package:fitnessapp/app/routes.dart';
+import 'package:fitnessapp/core/services/push_notification_service.dart';
+import 'package:fitnessapp/features/super_admin/services/super_admin_service.dart';
 import 'package:fitnessapp/app/theme/app_colors.dart';
 import 'package:fitnessapp/app/theme/app_radii.dart';
 import 'package:fitnessapp/app/theme/app_typography.dart';
@@ -63,6 +65,107 @@ class AdminHomeTab extends StatelessWidget {
         fit: BoxFit.contain,
       ),
     );
+  }
+
+  void _showSendPushDialog(BuildContext context) {
+    final titleCtrl = TextEditingController(text: 'Unit 45 Fitness');
+    final bodyCtrl = TextEditingController();
+    String target = 'all';
+    bool sending = false;
+
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDlg) => AlertDialog(
+          title: const Text('Send Push Notification'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: titleCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'Title',
+                  border: OutlineInputBorder(),
+                  isDense: true,
+                ),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: bodyCtrl,
+                maxLines: 3,
+                decoration: const InputDecoration(
+                  labelText: 'Message',
+                  hintText: 'e.g. Weekend HIIT class slots are open!',
+                  border: OutlineInputBorder(),
+                  isDense: true,
+                ),
+              ),
+              const SizedBox(height: 10),
+              DropdownButtonFormField<String>(
+                initialValue: target,
+                decoration: const InputDecoration(
+                  labelText: 'Audience',
+                  border: OutlineInputBorder(),
+                  isDense: true,
+                ),
+                items: const [
+                  DropdownMenuItem(value: 'all', child: Text('All Users')),
+                  DropdownMenuItem(value: 'member', child: Text('Clients Only')),
+                  DropdownMenuItem(value: 'trainer', child: Text('Coaches Only')),
+                ],
+                onChanged: (v) {
+                  if (v != null) setDlg(() => target = v);
+                },
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton(
+              onPressed: sending
+                  ? null
+                  : () async {
+                      final msg = bodyCtrl.text.trim();
+                      if (msg.isEmpty) return;
+                      setDlg(() => sending = true);
+                      final title = titleCtrl.text.trim().isEmpty
+                          ? 'Unit 45 Fitness'
+                          : titleCtrl.text.trim();
+                      await SuperAdminService.sendPromoNotification(
+                        title: title,
+                        body: msg,
+                        targetBranch: target == 'all' ? 'All' : target,
+                      );
+                      final ok = await PushNotificationService.sendPush(
+                        title: title,
+                        body: msg,
+                        target: target == 'all' ? 'all' : 'role',
+                        targetValue: target == 'all' ? null : target,
+                      );
+                      if (!ctx.mounted) return;
+                      Navigator.of(ctx).pop();
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            ok
+                                ? 'Push notification sent!'
+                                : 'Saved in-app notification (no push tokens registered yet).',
+                          ),
+                        ),
+                      );
+                    },
+              child: Text(sending ? 'Sending...' : 'Send'),
+            ),
+          ],
+        ),
+      ),
+    ).whenComplete(() {
+      titleCtrl.dispose();
+      bodyCtrl.dispose();
+    });
   }
 
   void _showAdminAlerts(BuildContext context) {
@@ -242,6 +345,23 @@ class AdminHomeTab extends StatelessWidget {
                                       size: 20,
                                       color: Color(0xFF7C3AED),
                                     ),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              GestureDetector(
+                                onTap: () => _showSendPushDialog(context),
+                                child: Container(
+                                  width: 40,
+                                  height: 40,
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFF3E8FF),
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: const Icon(
+                                    Icons.campaign_outlined,
+                                    size: 20,
+                                    color: Color(0xFF7C3AED),
                                   ),
                                 ),
                               ),

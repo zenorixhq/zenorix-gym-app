@@ -9,6 +9,7 @@ import 'package:fitnessapp/features/home/presentation/widgets/notification_icon.
 import 'package:fitnessapp/features/profile/presentation/widgets/member_qr_pass_modal.dart';
 import 'package:fitnessapp/features/profile/services/profile_image_service.dart';
 import 'package:fitnessapp/shared/widgets/app_network_image.dart';
+import 'package:fitnessapp/shared/widgets/notifications_inbox_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hugeicons/hugeicons.dart';
@@ -128,7 +129,7 @@ class HomeHeader extends StatelessWidget {
             ),
             const SizedBox(width: AppSpacing.sm),
             GestureDetector(
-              onTap: () {},
+              onTap: () => NotificationsInboxSheet.show(context),
               child: NotificationIcon(hasNotification: hasNotification),
             ),
           ],

@@ -47,6 +47,7 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
     try {
       await Future.wait([
         AdminService.initialize(),
+        AdminService.syncFromSupabase(),
         CommunityService.initialize(),
         GymClassesService.initialize(),
       ]).timeout(const Duration(seconds: 3));

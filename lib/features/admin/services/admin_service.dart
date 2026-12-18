@@ -548,8 +548,15 @@ class AdminService {
       final current = List<AdminMemberRecord>.from(membersNotifier.value);
       for (final p in profileRows) {
         final uid = p['id']?.toString() ?? '';
-        final name = (p['full_name']?.toString() ?? '').trim();
-        if (uid.isEmpty || name.isEmpty) continue;
+        if (uid.isEmpty) continue;
+        final rawName = (p['full_name']?.toString() ?? '').trim();
+        final emailPrefix = (p['email']?.toString() ?? '').split('@').first.trim();
+        final phoneStr = (p['phone']?.toString() ?? '').trim();
+        final name = rawName.isNotEmpty
+            ? rawName
+            : (emailPrefix.isNotEmpty
+                ? emailPrefix
+                : (phoneStr.isNotEmpty ? phoneStr : 'Member'));
         final assigned = coachByMemberId[uid] ??
             coachByName[name.toLowerCase()] ??
             '';
