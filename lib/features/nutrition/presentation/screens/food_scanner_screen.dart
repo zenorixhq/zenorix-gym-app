@@ -1,5 +1,9 @@
+import 'dart:typed_data';
+
+import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:fitnessapp/app/routes.dart';
 import 'package:fitnessapp/app/theme/app_radii.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
 import 'package:fitnessapp/features/nutrition/models/food_model.dart';
@@ -12,6 +16,7 @@ import 'package:fitnessapp/features/nutrition/presentation/widgets/scanner_captu
 import 'package:fitnessapp/features/nutrition/presentation/widgets/scanner_overlay.dart';
 import 'package:fitnessapp/features/nutrition/presentation/widgets/scanner_source_selector.dart';
 import 'package:fitnessapp/features/nutrition/presentation/widgets/food_result_bottom_sheet.dart';
+import 'package:fitnessapp/features/nutrition/services/food_recognition_service.dart';
 import 'package:fitnessapp/features/nutrition/services/open_food_facts_service.dart';
 import 'package:go_router/go_router.dart';
 
@@ -26,6 +31,8 @@ class _FoodScannerScreenState extends ConsumerState<FoodScannerScreen>
     with WidgetsBindingObserver {
   bool _isShowingBarcodeResult = false;
   bool _isLookingUpBarcode = false;
+  bool _isAnalyzingPhoto = false;
+  Uint8List? _capturedPreviewBytes;
 
   @override
   void initState() {
@@ -44,6 +51,8 @@ class _FoodScannerScreenState extends ConsumerState<FoodScannerScreen>
   }
 
   Future<void> _takePicture() async {
+    if (_isAnalyzingPhoto) return;
+
     final image = await ref
         .read(foodScannerViewModelProvider.notifier)
         .takePicture();
@@ -52,9 +61,7 @@ class _FoodScannerScreenState extends ConsumerState<FoodScannerScreen>
       return;
     }
 
-    debugPrint('Captured image: ${image.path}');
-
-    await _showFoodResultSheet();
+    await _analyzeFoodImage(image);
   }
 
   Future<void> _onBarcodeDetected(String barcode) async {
@@ -337,6 +344,8 @@ class _FoodScannerScreenState extends ConsumerState<FoodScannerScreen>
   }
 
   Future<void> _openGallery() async {
+    if (_isAnalyzingPhoto) return;
+
     final image = await ref
         .read(foodScannerViewModelProvider.notifier)
         .pickGalleryImage();
@@ -345,9 +354,7 @@ class _FoodScannerScreenState extends ConsumerState<FoodScannerScreen>
       return;
     }
 
-    debugPrint('Gallery image: ${image.path}');
-
-    await _showFoodResultSheet();
+    await _analyzeFoodImage(image);
 
     if (!mounted) {
       return;
@@ -356,6 +363,117 @@ class _FoodScannerScreenState extends ConsumerState<FoodScannerScreen>
     await ref
         .read(foodScannerViewModelProvider.notifier)
         .selectSource(ScannerSource.camera);
+  }
+
+  Future<void> _analyzeFoodImage(XFile image) async {
+    Uint8List? bytes;
+    try {
+      bytes = await image.readAsBytes();
+    } catch (_) {
+      if (!mounted) return;
+      await _showRecognitionErrorDialog('Could not read the selected photo.');
+      return;
+    }
+
+    if (!mounted) return;
+    setState(() {
+      _isAnalyzingPhoto = true;
+      _capturedPreviewBytes = bytes;
+    });
+
+    try {
+      final result = await FoodRecognitionService.recognizeBytes(
+        bytes,
+        mimeType: FoodRecognitionService.inferMimeType(image),
+      );
+
+      if (!mounted) return;
+      setState(() {
+        _isAnalyzingPhoto = false;
+        _capturedPreviewBytes = null;
+      });
+
+      if (!result.isFood) {
+        await _showRecognitionErrorDialog(
+          "Couldn't clearly identify food in this photo. Try a closer, well-lit shot or enter the meal manually.",
+          title: 'No Food Detected',
+        );
+        return;
+      }
+
+      await _showFoodResultSheet(
+        food: result.toCombinedFoodModel(),
+        previewBytes: bytes,
+        confidence: result.confidence,
+        aiNotes: result.notes,
+        recognizedItems: result.toFoodModels(),
+      );
+    } on FoodRecognitionException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _isAnalyzingPhoto = false;
+        _capturedPreviewBytes = null;
+      });
+      await _showRecognitionErrorDialog(e.message);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _isAnalyzingPhoto = false;
+        _capturedPreviewBytes = null;
+      });
+      await _showRecognitionErrorDialog(
+        'Something went wrong while analyzing your photo. Please try again.',
+      );
+    }
+  }
+
+  Future<void> _showRecognitionErrorDialog(
+    String message, {
+    String title = 'Could Not Analyze Photo',
+  }) async {
+    await showDialog(
+      context: context,
+      builder: (dialogCtx) => AlertDialog(
+        backgroundColor: const Color(0xFF1E293B),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadii.xl),
+        ),
+        title: Text(
+          title,
+          style: const TextStyle(
+            color: Colors.white,
+            fontSize: 18,
+            fontFamily: 'ClashDisplay',
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        content: Text(
+          message,
+          style: const TextStyle(color: Colors.white70, fontSize: 13),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () {
+              Navigator.pop(dialogCtx);
+              if (mounted) {
+                context.push(AppRoutes.addFood);
+              }
+            },
+            child: const Text(
+              'Enter Manually',
+              style: TextStyle(color: Color(0xFFC084FC)),
+            ),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFF9132DB),
+            ),
+            onPressed: () => Navigator.pop(dialogCtx),
+            child: const Text('Retake', style: TextStyle(color: Colors.white)),
+          ),
+        ],
+      ),
+    );
   }
 
   Future<void> _onSourceChanged(ScannerSource source) async {
@@ -367,7 +485,13 @@ class _FoodScannerScreenState extends ConsumerState<FoodScannerScreen>
     await ref.read(foodScannerViewModelProvider.notifier).selectSource(source);
   }
 
-  Future<void> _showFoodResultSheet() async {
+  Future<void> _showFoodResultSheet({
+    required FoodModel food,
+    Uint8List? previewBytes,
+    String? confidence,
+    String? aiNotes,
+    List<FoodModel>? recognizedItems,
+  }) async {
     await showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -375,7 +499,13 @@ class _FoodScannerScreenState extends ConsumerState<FoodScannerScreen>
       barrierColor: Colors.black.withValues(alpha: 0.45),
       enableDrag: true,
       builder: (context) {
-        return const FoodResultBottomSheet();
+        return FoodResultBottomSheet(
+          food: food,
+          previewBytes: previewBytes,
+          confidence: confidence,
+          aiNotes: aiNotes,
+          recognizedItems: recognizedItems,
+        );
       },
     );
   }
@@ -498,6 +628,53 @@ class _FoodScannerScreenState extends ConsumerState<FoodScannerScreen>
                         ),
                       ),
                     ),
+
+                  if (_isAnalyzingPhoto)
+                    Container(
+                      color: Colors.black.withValues(alpha: 0.78),
+                      child: Center(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (_capturedPreviewBytes != null) ...[
+                              ClipRRect(
+                                borderRadius:
+                                    BorderRadius.circular(AppRadii.xl),
+                                child: Image.memory(
+                                  _capturedPreviewBytes!,
+                                  width: 180,
+                                  height: 180,
+                                  fit: BoxFit.cover,
+                                ),
+                              ),
+                              const SizedBox(height: 20),
+                            ],
+                            const CircularProgressIndicator(
+                              color: Color(0xFFC084FC),
+                              strokeWidth: 3,
+                            ),
+                            const SizedBox(height: 14),
+                            const Text(
+                              'Analyzing meal...',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 16,
+                                fontFamily: 'ClashDisplay',
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            const Text(
+                              'Estimating portions & macros with AI',
+                              style: TextStyle(
+                                color: Colors.white70,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
                 ],
               ),
             ),
@@ -526,7 +703,7 @@ class _FoodScannerScreenState extends ConsumerState<FoodScannerScreen>
 
                   if (viewModel.selectedSource == ScannerSource.camera)
                     ScannerCaptureButton(
-                      onPressed: viewModel.isTakingPicture
+                      onPressed: (viewModel.isTakingPicture || _isAnalyzingPhoto)
                           ? () {}
                           : _takePicture,
                     ),

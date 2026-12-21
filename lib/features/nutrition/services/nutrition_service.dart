@@ -336,6 +336,17 @@ class NutritionService {
       final client = _client;
       final user = client?.auth.currentUser;
       if (user != null && client != null) {
+        // Drop any stale in-memory logs belonging to a different authenticated user
+        final ownLocal = mealLogsNotifier.value.where((m) {
+          final uid = m['user_id']?.toString();
+          return uid == null || uid.isEmpty || uid == 'guest_user' || uid == user.id;
+        }).toList();
+        if (ownLocal.length != mealLogsNotifier.value.length) {
+          mealLogsNotifier.value = ownLocal;
+          _recomputeTotals(ownLocal);
+          _saveToLocal(ownLocal);
+        }
+
         // 1. Check Auth user metadata cache
         final metaMeals = (user.userMetadata?['recent_meals'] as List?)
             ?.map((e) => Map<String, dynamic>.from(e as Map))

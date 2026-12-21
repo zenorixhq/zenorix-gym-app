@@ -29,6 +29,7 @@ class MainScreen extends StatefulWidget {
 
 class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
   late int currentIndex;
+  final List<int> _tabHistory = [];
   bool _isLoading = true;
 
   @override
@@ -88,9 +89,27 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
     }
   }
 
+  void _switchTab(int index) {
+    if (index == currentIndex) return;
+    setState(() {
+      _tabHistory.add(currentIndex);
+      currentIndex = index;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
-    return AnimatedSwitcher(
+    return PopScope(
+      canPop: _tabHistory.isEmpty && currentIndex == 0,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        if (_tabHistory.isNotEmpty) {
+          setState(() => currentIndex = _tabHistory.removeLast());
+        } else if (currentIndex != 0) {
+          setState(() => currentIndex = 0);
+        }
+      },
+      child: AnimatedSwitcher(
       duration: const Duration(milliseconds: 450),
       switchInCurve: Curves.easeOut,
       switchOutCurve: Curves.easeOut,
@@ -119,12 +138,12 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
                           HomeScreen(
                             onNavigateToInbody: () {
                               setState(() {
-                                currentIndex = 1;
+                                _switchTab(1);
                               });
                             },
                             onNavigateToNutrition: () {
                               setState(() {
-                                currentIndex = 3;
+                                _switchTab(3);
                               });
                             },
                           ),
@@ -168,7 +187,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
                         currentIndex: currentIndex,
                         onTap: (index) {
                           setState(() {
-                            currentIndex = index;
+                            _switchTab(index);
                           });
                         },
                       ),
@@ -177,6 +196,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
                 ),
               ),
             ),
+      ),
     );
   }
 }

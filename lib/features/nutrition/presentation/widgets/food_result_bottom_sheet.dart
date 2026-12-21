@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:fitnessapp/app/routes.dart';
 import 'package:fitnessapp/app/theme/app_colors.dart';
 import 'package:fitnessapp/app/theme/app_radii.dart';
@@ -17,11 +19,19 @@ import 'package:hugeicons/hugeicons.dart';
 class FoodResultBottomSheet extends StatefulWidget {
   final FoodModel? food;
   final MealType defaultMealType;
+  final Uint8List? previewBytes;
+  final String? confidence;
+  final String? aiNotes;
+  final List<FoodModel>? recognizedItems;
 
   const FoodResultBottomSheet({
     super.key,
     this.food,
     this.defaultMealType = MealType.snacks,
+    this.previewBytes,
+    this.confidence,
+    this.aiNotes,
+    this.recognizedItems,
   });
 
   @override
@@ -31,14 +41,41 @@ class FoodResultBottomSheet extends StatefulWidget {
 class _FoodResultBottomSheetState extends State<FoodResultBottomSheet> {
   int _servings = 1;
   late MealType _selectedMeal;
+  late Set<int> _selectedItemIndices;
 
   @override
   void initState() {
     super.initState();
     _selectedMeal = widget.defaultMealType;
+    final items = widget.recognizedItems;
+    _selectedItemIndices = items != null
+        ? Set<int>.from(List.generate(items.length, (i) => i))
+        : <int>{};
   }
 
   FoodModel get _food {
+    final items = widget.recognizedItems;
+    if (items != null && items.length > 1) {
+      final active = [
+        for (int i = 0; i < items.length; i++)
+          if (_selectedItemIndices.contains(i)) items[i],
+      ];
+      if (active.isNotEmpty) {
+        return FoodModel(
+          id: widget.food?.id ?? 'ai_plate',
+          name: active.length == items.length
+              ? (widget.food?.name ?? active.first.name)
+              : active.map((e) => e.name).join(' + '),
+          servingSize: 1,
+          servingUnit: 'plate',
+          calories: active.fold(0.0, (s, e) => s + e.calories),
+          protein: active.fold(0.0, (s, e) => s + e.protein),
+          carbs: active.fold(0.0, (s, e) => s + e.carbs),
+          fat: active.fold(0.0, (s, e) => s + e.fat),
+        );
+      }
+    }
+
     return widget.food ??
         const FoodModel(
           id: 'sample-lays',
@@ -51,6 +88,36 @@ class _FoodResultBottomSheetState extends State<FoodResultBottomSheet> {
           protein: 7,
           fat: 35,
         );
+  }
+
+  bool get _hasActiveSelection {
+    final items = widget.recognizedItems;
+    if (items != null && items.length > 1) {
+      return _selectedItemIndices.isNotEmpty;
+    }
+    return true;
+  }
+
+  Color _confidenceColor(String confidence) {
+    switch (confidence.toLowerCase()) {
+      case 'high':
+        return const Color(0xFF22C55E);
+      case 'low':
+        return const Color(0xFFF59E0B);
+      default:
+        return const Color(0xFFC084FC);
+    }
+  }
+
+  String _confidenceLabel(String confidence) {
+    switch (confidence.toLowerCase()) {
+      case 'high':
+        return 'AI • High confidence';
+      case 'low':
+        return 'AI • Estimated';
+      default:
+        return 'AI • Medium confidence';
+    }
   }
 
   @override
@@ -97,22 +164,29 @@ class _FoodResultBottomSheetState extends State<FoodResultBottomSheet> {
                   children: [
                     ClipRRect(
                       borderRadius: BorderRadius.circular(AppRadii.md),
-                      child: food.image != null && food.image!.isNotEmpty
-                          ? AppNetworkImage(
-                              imageUrl: food.image,
+                      child: widget.previewBytes != null
+                          ? Image.memory(
+                              widget.previewBytes!,
                               width: 64,
                               height: 64,
                               fit: BoxFit.cover,
                             )
-                          : Container(
-                              width: 64,
-                              height: 64,
-                              color: Colors.grey.shade800,
-                              child: const Icon(
-                                Icons.fastfood,
-                                color: Colors.white54,
-                              ),
-                            ),
+                          : (food.image != null && food.image!.isNotEmpty
+                              ? AppNetworkImage(
+                                  imageUrl: food.image,
+                                  width: 64,
+                                  height: 64,
+                                  fit: BoxFit.cover,
+                                )
+                              : Container(
+                                  width: 64,
+                                  height: 64,
+                                  color: Colors.grey.shade800,
+                                  child: const Icon(
+                                    Icons.fastfood,
+                                    color: Colors.white54,
+                                  ),
+                                )),
                     ),
                     const SizedBox(width: AppSpacing.lg),
                     Expanded(
@@ -139,11 +213,129 @@ class _FoodResultBottomSheetState extends State<FoodResultBottomSheet> {
                               fontWeight: FontWeight.w500,
                             ),
                           ),
+                          if (widget.confidence != null &&
+                              widget.confidence!.isNotEmpty) ...[
+                            const SizedBox(height: 6),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 3,
+                              ),
+                              decoration: BoxDecoration(
+                                color: _confidenceColor(widget.confidence!)
+                                    .withValues(alpha: 0.16),
+                                borderRadius: BorderRadius.circular(20),
+                                border: Border.all(
+                                  color: _confidenceColor(widget.confidence!)
+                                      .withValues(alpha: 0.45),
+                                ),
+                              ),
+                              child: Text(
+                                _confidenceLabel(widget.confidence!),
+                                style: TextStyle(
+                                  color: _confidenceColor(widget.confidence!),
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ],
+                          if (widget.aiNotes != null &&
+                              widget.aiNotes!.isNotEmpty) ...[
+                            const SizedBox(height: 6),
+                            Text(
+                              widget.aiNotes!,
+                              style: TextStyle(
+                                color: Colors.white.withValues(alpha: 0.6),
+                                fontSize: 12,
+                              ),
+                            ),
+                          ],
                         ],
                       ),
                     ),
                   ],
                 ),
+                if (widget.recognizedItems != null &&
+                    widget.recognizedItems!.length > 1) ...[
+                  const SizedBox(height: AppSpacing.lg),
+                  Text(
+                    "DETECTED ITEMS (${_selectedItemIndices.length}/${widget.recognizedItems!.length})",
+                    style: TextStyle(
+                      color: Colors.white.withValues(alpha: 0.6),
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: 1.0,
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  Column(
+                    children: [
+                      for (int i = 0; i < widget.recognizedItems!.length; i++)
+                        Builder(
+                          builder: (context) {
+                            final item = widget.recognizedItems![i];
+                            final selected = _selectedItemIndices.contains(i);
+                            return InkWell(
+                              onTap: () {
+                                setState(() {
+                                  if (selected) {
+                                    _selectedItemIndices.remove(i);
+                                  } else {
+                                    _selectedItemIndices.add(i);
+                                  }
+                                });
+                              },
+                              borderRadius:
+                                  BorderRadius.circular(AppRadii.md),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 6,
+                                  horizontal: 4,
+                                ),
+                                child: Row(
+                                  children: [
+                                    Icon(
+                                      selected
+                                          ? Icons.check_circle
+                                          : Icons.radio_button_unchecked,
+                                      size: 20,
+                                      color: selected
+                                          ? const Color(0xFF9132DB)
+                                          : Colors.white38,
+                                    ),
+                                    const SizedBox(width: 10),
+                                    Expanded(
+                                      child: Text(
+                                        '${item.name} (${item.servingSize}${item.servingUnit})',
+                                        style: TextStyle(
+                                          color: selected
+                                              ? Colors.white
+                                              : Colors.white54,
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w500,
+                                        ),
+                                      ),
+                                    ),
+                                    Text(
+                                      '${item.calories.round()} kcal',
+                                      style: TextStyle(
+                                        color: selected
+                                            ? Colors.white70
+                                            : Colors.white38,
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                    ],
+                  ),
+                ],
                 const SizedBox(height: AppSpacing.xl),
 
                 // Meal Destination Selector
@@ -259,6 +451,7 @@ class _FoodResultBottomSheetState extends State<FoodResultBottomSheet> {
                       vertical: AppSpacing.xl,
                     ),
                     onTap: () async {
+                      if (!_hasActiveSelection) return;
                       NutritionService.logMeal(
                         mealType: _selectedMeal,
                         food: food,

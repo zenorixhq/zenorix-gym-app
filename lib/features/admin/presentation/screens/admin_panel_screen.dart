@@ -27,7 +27,8 @@ class AdminPanelScreen extends StatefulWidget {
 }
 
 class _AdminPanelScreenState extends State<AdminPanelScreen> {
-  late int _currentTab;
+  int _currentTab = 0;
+  final List<int> _tabHistory = [];
   String _memberFilter = 'All';
   String? _manageSection;
   bool _isInSubPage = false;
@@ -66,6 +67,9 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
     String? memberFilter,
     String? manageSection,
   }) {
+    if (tabIndex != _currentTab) {
+      _tabHistory.add(_currentTab);
+    }
     setState(() {
       _currentTab = tabIndex;
       if (memberFilter != null) _memberFilter = memberFilter;
@@ -76,7 +80,30 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedSwitcher(
+    return PopScope(
+      canPop: !_isInSubPage && _tabHistory.isEmpty && _currentTab == 0,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        if (_isInSubPage || _manageSection != null) {
+          setState(() {
+            _manageSection = null;
+            _isInSubPage = false;
+          });
+        } else if (_tabHistory.isNotEmpty) {
+          setState(() {
+            _currentTab = _tabHistory.removeLast();
+            _manageSection = null;
+            _isInSubPage = false;
+          });
+        } else if (_currentTab != 0) {
+          setState(() {
+            _currentTab = 0;
+            _manageSection = null;
+            _isInSubPage = false;
+          });
+        }
+      },
+      child: AnimatedSwitcher(
       duration: const Duration(milliseconds: 450),
       switchInCurve: Curves.easeOut,
       switchOutCurve: Curves.easeOut,
@@ -138,6 +165,7 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
                 ),
               ),
             ),
+      ),
     );
   }
 

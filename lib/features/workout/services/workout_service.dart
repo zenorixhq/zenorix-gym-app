@@ -311,10 +311,11 @@ class WorkoutService {
     try {
       final user = _client.auth.currentUser;
       if (user != null) {
-        // Drop any stale in-memory logs belonging to a different user
-        final ownLocal = recentWorkoutsNotifier.value
-            .where((w) => w['user_id']?.toString() == user.id)
-            .toList();
+        // Drop any stale in-memory logs belonging to a different authenticated user
+        final ownLocal = recentWorkoutsNotifier.value.where((w) {
+          final uid = w['user_id']?.toString();
+          return uid == null || uid.isEmpty || uid == 'guest_user' || uid == user.id;
+        }).toList();
         if (ownLocal.length != recentWorkoutsNotifier.value.length) {
           recentWorkoutsNotifier.value = ownLocal;
           totalWorkoutsCountNotifier.value = ownLocal.length;
