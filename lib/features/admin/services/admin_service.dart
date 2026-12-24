@@ -525,16 +525,27 @@ class AdminService {
     final client = _client;
     if (client == null) return;
     try {
-      final profileRows = await client
-          .from('profiles')
-          .select('*')
-          .inFilter('role', ['member', 'client'])
-          .limit(1000);
-      final assignmentRows = await client
-          .from('coach_assignments')
-          .select('*')
-          .eq('active', true)
-          .limit(1000);
+      List<dynamic> profileRows = const [];
+      try {
+        profileRows = await client
+            .from('profiles')
+            .select('*')
+            .inFilter('role', ['member', 'client'])
+            .limit(1000);
+      } catch (e) {
+        debugPrint('AdminService profiles sync notice: $e');
+      }
+
+      List<dynamic> assignmentRows = const [];
+      try {
+        assignmentRows = await client
+            .from('coach_assignments')
+            .select('*')
+            .eq('active', true)
+            .limit(1000);
+      } catch (e) {
+        debugPrint('AdminService coach_assignments sync notice: $e');
+      }
 
       List<dynamic> enrollmentRows = const [];
       try {
