@@ -193,20 +193,13 @@ class AuthService {
     final lowerEmail = cleanEmail.toLowerCase();
 
     if (lowerEmail.startsWith('admin@')) {
-      try {
-        final response = await _client.auth
-            .signInWithPassword(email: cleanEmail, password: password)
-            .timeout(const Duration(seconds: 4));
-        _localAdminAuthenticated = true;
-        await UserProfileService.resetToAdmin();
-        await AdminService.syncFromSupabase();
-        return response;
-      } catch (_) {
-        // Fallback to local owner/admin session if admin demo user isn't seeded in Supabase cloud
-        _localAdminAuthenticated = true;
-        await UserProfileService.resetToAdmin();
-        return AuthResponse();
-      }
+      final response = await _client.auth
+          .signInWithPassword(email: cleanEmail, password: password)
+          .timeout(const Duration(seconds: 8));
+      _localAdminAuthenticated = true;
+      await UserProfileService.resetToAdmin();
+      await AdminService.syncFromSupabase();
+      return response;
     }
 
     _localAdminAuthenticated = false;
