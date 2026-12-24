@@ -46,12 +46,12 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
   Future<void> _initializeAdminData() async {
     final sw = Stopwatch()..start();
     try {
+      await AdminService.initialize();
       await Future.wait([
-        AdminService.initialize(),
         AdminService.syncFromSupabase(),
         CommunityService.initialize(),
         GymClassesService.initialize(),
-      ]).timeout(const Duration(seconds: 3));
+      ]).timeout(const Duration(seconds: 6));
     } catch (_) {}
     final elapsed = sw.elapsedMilliseconds;
     if (elapsed < 1000) {

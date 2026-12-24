@@ -689,6 +689,7 @@ class AdminService {
         }
       }
       membersNotifier.value = current;
+      await _persist(broadcast: false);
     } catch (e) {
       debugPrint('AdminService.syncFromSupabase notice: $e');
     }
