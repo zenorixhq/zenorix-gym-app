@@ -20,11 +20,11 @@ MRGHA,9846175920,3 MONTH GYM,21-12-2026,21-12-2026,20-03-2027,FREELANCE,THOUFEEK
       expect(rows[0].warnings, hasLength(2));
       expect(rows[0].warnings.first, contains('truncated'));
 
-      // Row 2: Joint membership + Pending start (DOJ blank)
+      // Row 2: Joint membership stays Active when a real package is present
       expect(rows[1].record.name, 'DR ROCKY & AISHWARYA');
       expect(rows[1].record.isJoint, isTrue);
-      expect(rows[1].record.isPendingStart, isTrue);
-      expect(rows[1].record.computedStatus, 'Pending start');
+      expect(rows[1].record.isPendingStart, isFalse);
+      expect(rows[1].record.computedStatus, 'Active');
       expect(rows[1].record.email, 'rockyomdr@gmail.com');
 
       // Row 3: KRIPASH — 19 DAYS freeze parsed

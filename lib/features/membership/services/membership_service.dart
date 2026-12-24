@@ -2,6 +2,50 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+class MemberEnrollmentSnapshot {
+  final String id;
+  final String packageType;
+  final DateTime? admissionDate;
+  final DateTime? joiningDate;
+  final DateTime? expiryDate;
+  final String trainerName;
+  final int freezeDays;
+  final String gymBranch;
+
+  const MemberEnrollmentSnapshot({
+    required this.id,
+    required this.packageType,
+    this.admissionDate,
+    this.joiningDate,
+    this.expiryDate,
+    this.trainerName = '',
+    this.freezeDays = 0,
+    this.gymBranch = 'Vyttila',
+  });
+
+  bool get isPending => packageType.trim().toLowerCase().contains('pending');
+
+  factory MemberEnrollmentSnapshot.fromMap(Map<String, dynamic> map) {
+    DateTime? parseDt(dynamic raw) {
+      if (raw == null) return null;
+      final str = raw.toString().trim();
+      if (str.isEmpty) return null;
+      return DateTime.tryParse(str);
+    }
+
+    return MemberEnrollmentSnapshot(
+      id: map['id']?.toString() ?? '',
+      packageType: (map['package_type']?.toString() ?? 'Monthly').trim(),
+      admissionDate: parseDt(map['admission_date']),
+      joiningDate: parseDt(map['joining_date']),
+      expiryDate: parseDt(map['expiry_date']),
+      trainerName: (map['trainer_name']?.toString() ?? '').trim(),
+      freezeDays: (map['freeze_days'] as num?)?.toInt() ?? 0,
+      gymBranch: (map['gym_branch']?.toString() ?? 'Vyttila').trim(),
+    );
+  }
+}
+
 class MembershipService {
   static SupabaseClient? get _client {
     try {
@@ -10,6 +54,44 @@ class MembershipService {
       return null;
     }
   }
+
+  /// Infers membership tier ('basic', 'pro', 'elite') from a Unit 45 package string.
+  static String inferTierFromPackage(String packageType) {
+    final lower = packageType.toLowerCase();
+    if (lower.contains('elite')) return 'elite';
+    if (lower.contains('pro') ||
+        lower.contains('pt') ||
+        lower.contains('12 m') ||
+        lower.contains('12m') ||
+        lower.contains('13 m') ||
+        lower.contains('annual') ||
+        lower.contains('6 m')) {
+      return 'pro';
+    }
+    return 'basic';
+  }
+
+  /// Infers billing period ('monthly', 'quarterly', 'yearly') from a Unit 45 package string.
+  static String inferBillingPeriodFromPackage(String packageType) {
+    final lower = packageType.toLowerCase();
+    if (lower.contains('12') ||
+        lower.contains('13') ||
+        lower.contains('annual') ||
+        lower.contains('year')) {
+      return 'yearly';
+    }
+    if (lower.contains('3 m') ||
+        lower.contains('3m') ||
+        lower.contains('5 m') ||
+        lower.contains('6 m') ||
+        lower.contains('quarter')) {
+      return 'quarterly';
+    }
+    return 'monthly';
+  }
+
+  static final ValueNotifier<MemberEnrollmentSnapshot?>
+      activeEnrollmentNotifier = ValueNotifier<MemberEnrollmentSnapshot?>(null);
 
   /// Calculate renewal date based on billing period
   static DateTime calculateRenewalDate(String billingPeriod, [DateTime? fromDate]) {
@@ -253,6 +335,7 @@ class MembershipService {
         isFrozenNotifier.value = false;
         frozenUntilNotifier.value = null;
         freezeReasonNotifier.value = null;
+        activeEnrollmentNotifier.value = null;
       }
     });
 
@@ -386,6 +469,61 @@ class MembershipService {
     if (user == null || _client == null) return;
 
     final List<_MembershipCandidate> candidates = [];
+
+    // 0. Claim & fetch structured enrollment from `member_enrollments`
+    try {
+      Map<String, dynamic>? enrollmentRow;
+      try {
+        final claimed = await _client!.rpc('claim_my_enrollment');
+        if (claimed is List && claimed.isNotEmpty) {
+          enrollmentRow = Map<String, dynamic>.from(claimed.first as Map);
+        }
+      } catch (_) {}
+
+      enrollmentRow ??= await _client!
+          .from('member_enrollments')
+          .select()
+          .eq('user_id', user.id)
+          .order('created_at', ascending: false)
+          .limit(1)
+          .maybeSingle();
+
+      if (enrollmentRow != null) {
+        final snap = MemberEnrollmentSnapshot.fromMap(enrollmentRow);
+        activeEnrollmentNotifier.value = snap;
+
+        if (!snap.isPending) {
+          final period = inferBillingPeriodFromPackage(snap.packageType);
+          final tier = inferTierFromPackage(snap.packageType);
+          final renewal = snap.expiryDate ??
+              calculateRenewalDate(period, snap.joiningDate ?? snap.admissionDate);
+          final updatedAt = DateTime.tryParse(
+                (enrollmentRow['updated_at'] ?? enrollmentRow['created_at'])
+                        ?.toString() ??
+                    '',
+              ) ??
+              DateTime.now();
+
+          candidates.add(
+            _MembershipCandidate(
+              source: 'member_enrollments',
+              tier: tier,
+              billingPeriod: period,
+              renewalDate: renewal,
+              updatedAt: updatedAt,
+              isFrozen: snap.freezeDays > 0,
+              freezeReason: snap.freezeDays > 0
+                  ? '${snap.freezeDays} days freeze on plan'
+                  : null,
+            ),
+          );
+        }
+      } else {
+        activeEnrollmentNotifier.value = null;
+      }
+    } catch (e) {
+      debugPrint('Notice: member_enrollments check in fetchRemoteMembership: $e');
+    }
 
     // 1. Candidate from `payments` table
     try {
@@ -536,6 +674,7 @@ class MembershipService {
       final diff = b.updatedAt.difference(a.updatedAt).inSeconds;
       if (diff.abs() <= 2) {
         final priority = {
+          'member_enrollments': 5,
           'user_metadata': 4,
           'user_memberships': 3,
           'payments': 2,

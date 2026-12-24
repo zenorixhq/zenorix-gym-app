@@ -52,7 +52,7 @@ class AdminMemberRecord {
 
   bool get isElitePt => plan.toLowerCase().contains('elite');
 
-  bool get isPendingStart => admissionDate != null && joiningDate == null;
+  bool get isPendingStart => plan.trim().toLowerCase().contains('pending');
 
   bool get isLinkedToAccount =>
       linkedUserId != null && linkedUserId!.trim().isNotEmpty;

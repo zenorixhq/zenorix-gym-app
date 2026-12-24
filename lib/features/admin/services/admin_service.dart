@@ -37,6 +37,12 @@ class AdminService {
   static final ValueNotifier<List<AdminMemberRecord>> membersNotifier =
       ValueNotifier<List<AdminMemberRecord>>(_seedMembers);
 
+  static final ValueNotifier<String?> lastSyncStatusNotifier =
+      ValueNotifier<String?>(null);
+
+  static final ValueNotifier<bool> isSyncingNotifier =
+      ValueNotifier<bool>(false);
+
   static final ValueNotifier<List<AdminStaffMember>> staffNotifier =
       ValueNotifier<List<AdminStaffMember>>(_seedStaff);
 
@@ -523,8 +529,14 @@ class AdminService {
   /// Syncs registered members (100+), sheet enrollments, and active coach assignments from Supabase.
   static Future<void> syncFromSupabase() async {
     final client = _client;
-    if (client == null) return;
+    if (client == null) {
+      lastSyncStatusNotifier.value = 'Offline (Supabase client unavailable)';
+      return;
+    }
+    isSyncingNotifier.value = true;
     try {
+      final errors = <String>[];
+
       List<dynamic> profileRows = const [];
       try {
         profileRows = await client
@@ -533,6 +545,7 @@ class AdminService {
             .inFilter('role', ['member', 'client'])
             .limit(1000);
       } catch (e) {
+        errors.add('profiles: $e');
         debugPrint('AdminService profiles sync notice: $e');
       }
 
@@ -549,12 +562,21 @@ class AdminService {
 
       List<dynamic> enrollmentRows = const [];
       try {
-        enrollmentRows = await client
-            .from('member_enrollments')
-            .select('*')
-            .order('created_at', ascending: false)
-            .limit(2000);
+        try {
+          enrollmentRows = await client
+              .from('member_enrollments')
+              .select('*, profiles:user_id(id, full_name, email, phone, gym_branch)')
+              .order('created_at', ascending: false)
+              .limit(2000);
+        } catch (_) {
+          enrollmentRows = await client
+              .from('member_enrollments')
+              .select('*')
+              .order('created_at', ascending: false)
+              .limit(2000);
+        }
       } catch (e) {
+        errors.add('member_enrollments: $e');
         debugPrint('AdminService member_enrollments sync notice: $e');
       }
 
@@ -568,42 +590,66 @@ class AdminService {
         if (mName.isNotEmpty) coachByName[mName] = cName;
       }
 
-      final current = List<AdminMemberRecord>.from(membersNotifier.value);
+      final hasCloudData = enrollmentRows.isNotEmpty || profileRows.isNotEmpty;
+      final seedIds = _seedMembers.map((m) => m.id).toSet();
+      final current = hasCloudData
+          ? membersNotifier.value
+              .where((m) => m.id.startsWith('enroll_') && !seedIds.contains(m.id))
+              .toList()
+          : List<AdminMemberRecord>.from(membersNotifier.value);
 
       // 1. Merge structured front-desk enrollments from member_enrollments
       for (final row in enrollmentRows) {
         final e = Map<String, dynamic>.from(row as Map);
+        final joinedProfile = e['profiles'] is Map
+            ? Map<String, dynamic>.from(e['profiles'] as Map)
+            : null;
         final eid = e['id']?.toString() ?? '';
-        final mName = (e['member_name']?.toString() ?? '').trim();
+        final mName = (e['member_name']?.toString() ??
+                joinedProfile?['full_name']?.toString() ??
+                '')
+            .trim();
         if (eid.isEmpty || mName.isEmpty) continue;
-        final phone = (e['phone']?.toString() ?? '').trim();
-        final email = MemberSheetCsvService.normalizeEmail(e['email']?.toString());
+        final rawPhone = (e['phone']?.toString() ?? '').trim();
+        final phone = rawPhone.isNotEmpty
+            ? rawPhone
+            : (joinedProfile?['phone']?.toString() ?? '').trim();
+        final email = MemberSheetCsvService.normalizeEmail(
+          (e['email']?.toString() ?? '').isNotEmpty
+              ? e['email']?.toString()
+              : joinedProfile?['email']?.toString(),
+        );
         final doa = MemberSheetCsvService.parseSheetDate(e['admission_date']?.toString());
         final doj = MemberSheetCsvService.parseSheetDate(e['joining_date']?.toString());
         final doe = MemberSheetCsvService.parseSheetDate(e['expiry_date']?.toString());
         final freezeDays = (e['freeze_days'] as num?)?.toInt() ?? 0;
         final freezeStart =
             MemberSheetCsvService.parseSheetDate(e['freeze_start_date']?.toString());
-        final linkedUid = e['user_id']?.toString();
+        final linkedUid = e['user_id']?.toString() ?? joinedProfile?['id']?.toString();
         final trainer = (e['trainer_name']?.toString() ?? '').trim();
         final fallbackTrainer = coachByMemberId[linkedUid ?? ''] ??
             coachByName[mName.toLowerCase()] ??
             '';
+        final rawPkg = (e['package_type']?.toString() ?? 'Monthly').trim();
         final provisional = AdminMemberRecord(
           id: eid,
           name: mName,
-          plan: (e['package_type']?.toString() ?? 'Monthly').trim(),
+          plan: rawPkg,
           expiryDate: doe != null
               ? MemberSheetCsvService.formatDisplayDate(doe)
-              : (doj == null ? 'Pending start' : '—'),
+              : (rawPkg.toLowerCase().contains('pending') ? 'Pending start' : 'Active'),
           status: 'Active',
           assignedTrainer: trainer.isNotEmpty ? trainer : fallbackTrainer,
           phone: phone,
-          gymBranch: GymBranches.normalize(e['gym_branch']?.toString() ?? 'Vyttila'),
+          gymBranch: GymBranches.normalize(
+            (e['gym_branch']?.toString() ?? '').isNotEmpty
+                ? e['gym_branch']!.toString()
+                : (joinedProfile?['gym_branch']?.toString() ?? 'Vyttila'),
+          ),
           daysSinceLastVisit: 0,
           lastVisitDate: doj != null
               ? MemberSheetCsvService.formatDisplayDate(doj)
-              : 'Not started',
+              : 'Active',
           email: email,
           executiveName: (e['executive_name']?.toString() ?? '').trim(),
           admissionDate: doa,
@@ -628,11 +674,11 @@ class AdminService {
         if (idx != -1) {
           current[idx] = rec;
         } else {
-          current.insert(0, rec);
+          current.add(rec);
         }
       }
 
-      // 2. Merge auth profiles without overwriting richer enrollment fields
+      // 2. Merge auth profiles so unlinked app users also show as Active members
       for (final p in profileRows) {
         final uid = p['id']?.toString() ?? '';
         if (uid.isEmpty) continue;
@@ -669,13 +715,12 @@ class AdminService {
                 : assigned,
           );
         } else {
-          current.insert(
-            0,
+          current.add(
             AdminMemberRecord(
               id: uid,
               name: name,
-              plan: 'Monthly',
-              expiryDate: '30 Dec 2026',
+              plan: 'App Signup · Active',
+              expiryDate: 'Active',
               status: 'Active',
               assignedTrainer: assigned,
               phone: phoneStr,
@@ -688,10 +733,20 @@ class AdminService {
           );
         }
       }
+
       membersNotifier.value = current;
       await _persist(broadcast: false);
+      if (errors.isNotEmpty && !hasCloudData) {
+        lastSyncStatusNotifier.value = 'Sync blocked: ${errors.join(' | ')}';
+      } else {
+        lastSyncStatusNotifier.value =
+            'Synced ${enrollmentRows.length} enrollments • ${profileRows.length} profiles';
+      }
     } catch (e) {
+      lastSyncStatusNotifier.value = 'Sync error: $e';
       debugPrint('AdminService.syncFromSupabase notice: $e');
+    } finally {
+      isSyncingNotifier.value = false;
     }
   }
 

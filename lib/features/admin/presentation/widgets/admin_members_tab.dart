@@ -68,6 +68,9 @@ class _AdminMembersTabState extends State<AdminMembersTab> {
   void initState() {
     super.initState();
     _statusFilter = widget.initialFilter;
+    if (AdminService.lastSyncStatusNotifier.value == null) {
+      AdminService.syncFromSupabase();
+    }
   }
 
   @override
@@ -296,6 +299,23 @@ class _AdminMembersTabState extends State<AdminMembersTab> {
                         letterSpacing: -0.7,
                       ),
                     ),
+                  ),
+                  ValueListenableBuilder<bool>(
+                    valueListenable: AdminService.isSyncingNotifier,
+                    builder: (context, syncing, _) {
+                      return IconButton(
+                        tooltip: 'Sync from Cloud',
+                        onPressed: syncing ? null : AdminService.syncFromSupabase,
+                        icon: syncing
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(strokeWidth: 2),
+                              )
+                            : const Icon(Icons.sync_rounded, size: 21),
+                        color: AdminTheme.textPrimary,
+                      );
+                    },
                   ),
                   IconButton(
                     tooltip: 'Import CSV Sheet',
@@ -565,7 +585,48 @@ class _AdminMembersTabState extends State<AdminMembersTab> {
                 ),
               ),
 
-              const SizedBox(height: 16),
+              const SizedBox(height: 12),
+
+              ValueListenableBuilder<String?>(
+                valueListenable: AdminService.lastSyncStatusNotifier,
+                builder: (context, syncMsg, _) {
+                  final isError = syncMsg != null &&
+                      (syncMsg.contains('blocked') || syncMsg.contains('error'));
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            syncMsg != null
+                                ? 'Showing ${filtered.length} of ${members.length} • $syncMsg'
+                                : 'Showing ${filtered.length} of ${members.length} members',
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w600,
+                              color: isError
+                                  ? const Color(0xFFDC2626)
+                                  : AdminTheme.textSecondary,
+                            ),
+                          ),
+                        ),
+                        if (isError)
+                          TextButton(
+                            onPressed: AdminService.syncFromSupabase,
+                            style: TextButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(horizontal: 8),
+                              minimumSize: const Size(0, 24),
+                            ),
+                            child: const Text(
+                              'Retry',
+                              style: TextStyle(fontSize: 11.5),
+                            ),
+                          ),
+                      ],
+                    ),
+                  );
+                },
+              ),
 
               AdminCard(
                 padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 6),

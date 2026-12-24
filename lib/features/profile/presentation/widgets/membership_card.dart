@@ -26,6 +26,7 @@ class MembershipCard extends StatelessWidget {
         MembershipService.isFrozenNotifier,
         MembershipService.renewalDateNotifier,
         MembershipService.frozenUntilNotifier,
+        MembershipService.activeEnrollmentNotifier,
       ]),
       builder: (context, _) {
         final activeTier = MembershipService.currentTier.isNotEmpty
@@ -34,16 +35,29 @@ class MembershipCard extends StatelessWidget {
         final cleanTier = activeTier.toLowerCase();
         final isPro = cleanTier == 'pro';
         final isElite = cleanTier == 'elite';
+        final enrollment = MembershipService.activeEnrollmentNotifier.value;
 
-        final String title = isElite
-            ? 'Elite VIP Membership'
-            : (isPro ? 'Pro Membership' : 'Basic Membership');
+        final String title = enrollment != null &&
+                !enrollment.isPending &&
+                enrollment.packageType.isNotEmpty
+            ? enrollment.packageType
+            : (isElite
+                ? 'Elite VIP Membership'
+                : (isPro ? 'Pro Membership' : 'Basic Membership'));
 
-        final String subtitle = isElite
-            ? '#U45-98241 • VIP Gym & Spa • 1-on-1 Coaching Active'
-            : (isPro
-                ? '#U45-98241 • Pro Features Unlocked • AI Guidance Active'
-                : '#U45-98241 • Standard Gym Access • Renews Monthly');
+        final String subtitle = enrollment != null
+            ? [
+                enrollment.gymBranch,
+                if (enrollment.trainerName.isNotEmpty)
+                  'Trainer: ${enrollment.trainerName}',
+                if (enrollment.freezeDays > 0)
+                  'Freeze: ${enrollment.freezeDays}d',
+              ].join(' • ')
+            : (isElite
+                ? '#U45-98241 • VIP Gym & Spa • 1-on-1 Coaching Active'
+                : (isPro
+                    ? '#U45-98241 • Pro Features Unlocked • AI Guidance Active'
+                    : '#U45-98241 • Standard Gym Access • Renews Monthly'));
 
         final String perks = isElite
             ? 'VIP All-Access Pass • Personal Trainer & Nutritionist'

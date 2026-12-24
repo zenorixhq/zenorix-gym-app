@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:fitnessapp/core/constants/gym_branches.dart';
 import 'package:fitnessapp/features/admin/services/admin_service.dart';
+import 'package:fitnessapp/features/membership/services/membership_service.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -252,6 +253,14 @@ class UserProfileService {
             },
           ),
         );
+        try {
+          await client.from('profiles').update({
+            'full_name': profile.fullName,
+            'phone': profile.phone,
+            'gym_branch': profile.gymBranch,
+          }).eq('id', user.id);
+        } catch (_) {}
+        await MembershipService.fetchRemoteMembership();
       } catch (_) {}
     }
   }
