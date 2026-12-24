@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:fitnessapp/core/constants/gym_branches.dart';
 import 'package:fitnessapp/core/sync/gym_sync_service.dart';
 import 'package:fitnessapp/features/admin/models/admin_models.dart';
+import 'package:fitnessapp/features/admin/services/member_sheet_csv_service.dart';
 import 'package:fitnessapp/features/community/services/community_service.dart';
 import 'package:fitnessapp/features/membership/services/membership_service.dart';
 import 'package:fitnessapp/features/profile/services/profile_image_service.dart';
@@ -519,7 +520,7 @@ class AdminService {
     await _persist(reason: 'admin_pre_assign_coach');
   }
 
-  /// Syncs registered members (100+) and active coach assignments from Supabase.
+  /// Syncs registered members (100+), sheet enrollments, and active coach assignments from Supabase.
   static Future<void> syncFromSupabase() async {
     final client = _client;
     if (client == null) return;
@@ -535,6 +536,17 @@ class AdminService {
           .eq('active', true)
           .limit(1000);
 
+      List<dynamic> enrollmentRows = const [];
+      try {
+        enrollmentRows = await client
+            .from('member_enrollments')
+            .select('*')
+            .order('created_at', ascending: false)
+            .limit(2000);
+      } catch (e) {
+        debugPrint('AdminService member_enrollments sync notice: $e');
+      }
+
       final coachByMemberId = <String, String>{};
       final coachByName = <String, String>{};
       for (final a in assignmentRows) {
@@ -546,12 +558,78 @@ class AdminService {
       }
 
       final current = List<AdminMemberRecord>.from(membersNotifier.value);
+
+      // 1. Merge structured front-desk enrollments from member_enrollments
+      for (final row in enrollmentRows) {
+        final e = Map<String, dynamic>.from(row as Map);
+        final eid = e['id']?.toString() ?? '';
+        final mName = (e['member_name']?.toString() ?? '').trim();
+        if (eid.isEmpty || mName.isEmpty) continue;
+        final phone = (e['phone']?.toString() ?? '').trim();
+        final email = MemberSheetCsvService.normalizeEmail(e['email']?.toString());
+        final doa = MemberSheetCsvService.parseSheetDate(e['admission_date']?.toString());
+        final doj = MemberSheetCsvService.parseSheetDate(e['joining_date']?.toString());
+        final doe = MemberSheetCsvService.parseSheetDate(e['expiry_date']?.toString());
+        final freezeDays = (e['freeze_days'] as num?)?.toInt() ?? 0;
+        final freezeStart =
+            MemberSheetCsvService.parseSheetDate(e['freeze_start_date']?.toString());
+        final linkedUid = e['user_id']?.toString();
+        final trainer = (e['trainer_name']?.toString() ?? '').trim();
+        final fallbackTrainer = coachByMemberId[linkedUid ?? ''] ??
+            coachByName[mName.toLowerCase()] ??
+            '';
+        final provisional = AdminMemberRecord(
+          id: eid,
+          name: mName,
+          plan: (e['package_type']?.toString() ?? 'Monthly').trim(),
+          expiryDate: doe != null
+              ? MemberSheetCsvService.formatDisplayDate(doe)
+              : (doj == null ? 'Pending start' : '—'),
+          status: 'Active',
+          assignedTrainer: trainer.isNotEmpty ? trainer : fallbackTrainer,
+          phone: phone,
+          gymBranch: GymBranches.normalize(e['gym_branch']?.toString() ?? 'Vyttila'),
+          daysSinceLastVisit: 0,
+          lastVisitDate: doj != null
+              ? MemberSheetCsvService.formatDisplayDate(doj)
+              : 'Not started',
+          email: email,
+          executiveName: (e['executive_name']?.toString() ?? '').trim(),
+          admissionDate: doa,
+          joiningDate: doj,
+          expiryDateValue: doe,
+          freezeDays: freezeDays,
+          freezeStartDate: freezeStart,
+          isJoint: e['is_joint'] == true || mName.contains('&'),
+          linkedUserId: linkedUid,
+          notes: (e['notes']?.toString() ?? '').trim(),
+        );
+        final rec = provisional.copyWith(status: provisional.computedStatus);
+        final phoneKey = MemberSheetCsvService.normalizePhoneKey(phone);
+        final idx = current.indexWhere(
+          (m) =>
+              m.id == eid ||
+              (linkedUid != null && linkedUid.isNotEmpty && m.linkedUserId == linkedUid) ||
+              (email.isNotEmpty && m.email.toLowerCase() == email) ||
+              (phoneKey.length == 10 &&
+                  MemberSheetCsvService.normalizePhoneKey(m.phone) == phoneKey),
+        );
+        if (idx != -1) {
+          current[idx] = rec;
+        } else {
+          current.insert(0, rec);
+        }
+      }
+
+      // 2. Merge auth profiles without overwriting richer enrollment fields
       for (final p in profileRows) {
         final uid = p['id']?.toString() ?? '';
         if (uid.isEmpty) continue;
         final rawName = (p['full_name']?.toString() ?? '').trim();
+        final pEmail = MemberSheetCsvService.normalizeEmail(p['email']?.toString());
         final emailPrefix = (p['email']?.toString() ?? '').split('@').first.trim();
         final phoneStr = (p['phone']?.toString() ?? '').trim();
+        final phoneKey = MemberSheetCsvService.normalizePhoneKey(phoneStr);
         final name = rawName.isNotEmpty
             ? rawName
             : (emailPrefix.isNotEmpty
@@ -561,30 +639,172 @@ class AdminService {
             coachByName[name.toLowerCase()] ??
             '';
         final existingIdx = current.indexWhere(
-          (m) => m.id == uid || m.name.trim().toLowerCase() == name.toLowerCase(),
-        );
-        final record = AdminMemberRecord(
-          id: uid,
-          name: name,
-          plan: 'Monthly',
-          expiryDate: '30 Dec 2026',
-          status: 'Active',
-          assignedTrainer: assigned,
-          phone: p['phone']?.toString() ?? '',
-          gymBranch: GymBranches.normalize(p['gym_branch']?.toString() ?? 'Vyttila'),
-          daysSinceLastVisit: 0,
-          lastVisitDate: 'Active',
+          (m) =>
+              m.id == uid ||
+              m.linkedUserId == uid ||
+              (pEmail.isNotEmpty && m.email.toLowerCase() == pEmail) ||
+              (phoneKey.length == 10 &&
+                  MemberSheetCsvService.normalizePhoneKey(m.phone) == phoneKey) ||
+              m.name.trim().toLowerCase() == name.toLowerCase(),
         );
         if (existingIdx != -1) {
-          current[existingIdx] = record;
+          final existing = current[existingIdx];
+          current[existingIdx] = existing.copyWith(
+            linkedUserId: uid,
+            email: existing.email.isNotEmpty ? existing.email : pEmail,
+            phone: existing.phone.isNotEmpty ? existing.phone : phoneStr,
+            assignedTrainer: existing.assignedTrainer.isNotEmpty
+                ? existing.assignedTrainer
+                : assigned,
+          );
         } else {
-          current.insert(0, record);
+          current.insert(
+            0,
+            AdminMemberRecord(
+              id: uid,
+              name: name,
+              plan: 'Monthly',
+              expiryDate: '30 Dec 2026',
+              status: 'Active',
+              assignedTrainer: assigned,
+              phone: phoneStr,
+              gymBranch: GymBranches.normalize(p['gym_branch']?.toString() ?? 'Vyttila'),
+              daysSinceLastVisit: 0,
+              lastVisitDate: 'Active',
+              email: pEmail,
+              linkedUserId: uid,
+            ),
+          );
         }
       }
       membersNotifier.value = current;
     } catch (e) {
       debugPrint('AdminService.syncFromSupabase notice: $e');
     }
+  }
+
+  static Map<String, dynamic> _toEnrollmentPayload(AdminMemberRecord r) {
+    String? isoDate(DateTime? d) => d == null
+        ? null
+        : '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+    return {
+      'member_name': r.name.trim(),
+      'phone': r.phone.trim(),
+      'email': r.email.trim().toLowerCase(),
+      'package_type': r.plan.trim(),
+      'admission_date': isoDate(r.admissionDate),
+      'joining_date': isoDate(r.joiningDate),
+      'expiry_date': isoDate(r.expiryDateValue),
+      'trainer_name': r.assignedTrainer.trim(),
+      'executive_name': r.executiveName.trim(),
+      'freeze_days': r.freezeDays,
+      'freeze_start_date': isoDate(r.freezeStartDate),
+      'gym_branch': GymBranches.normalize(r.gymBranch),
+      'is_joint': r.isJoint || r.name.contains('&'),
+      'notes': r.notes.trim(),
+      if (r.linkedUserId != null && r.linkedUserId!.isNotEmpty)
+        'user_id': r.linkedUserId,
+    };
+  }
+
+  /// Creates or updates a member enrollment locally and in Supabase `member_enrollments`.
+  static Future<void> upsertMemberEnrollment(AdminMemberRecord record) async {
+    final normalized = record.copyWith(
+      status: record.computedStatus,
+      expiryDate: record.expiryDateValue != null
+          ? MemberSheetCsvService.formatDisplayDate(record.expiryDateValue)
+          : (record.isPendingStart ? 'Pending start' : record.expiryDate),
+    );
+    final list = List<AdminMemberRecord>.from(membersNotifier.value);
+    final idx = list.indexWhere((m) => m.id == normalized.id);
+    if (idx != -1) {
+      list[idx] = normalized;
+    } else {
+      list.insert(0, normalized);
+    }
+    membersNotifier.value = list;
+    await _persist(reason: 'admin_upsert_enrollment');
+
+    final client = _client;
+    if (client == null) return;
+    try {
+      final payload = _toEnrollmentPayload(normalized);
+      final isUuid = RegExp(
+        r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
+      ).hasMatch(normalized.id);
+      if (isUuid && idx != -1) {
+        await client.from('member_enrollments').update(payload).eq('id', normalized.id);
+      } else {
+        await client.from('member_enrollments').insert(payload);
+      }
+    } catch (e) {
+      debugPrint('AdminService.upsertMemberEnrollment notice: $e');
+    }
+  }
+
+  /// Bulk imports rows parsed from Unit 45's CSV sheet, deduplicating by phone or email.
+  static Future<int> bulkImportEnrollments(List<AdminMemberRecord> records) async {
+    if (records.isEmpty) return 0;
+    final list = List<AdminMemberRecord>.from(membersNotifier.value);
+    int imported = 0;
+
+    for (final raw in records) {
+      final r = raw.copyWith(status: raw.computedStatus);
+      final phoneKey = MemberSheetCsvService.normalizePhoneKey(r.phone);
+      final emailKey = r.email.trim().toLowerCase();
+      final idx = list.indexWhere(
+        (m) =>
+            m.id == r.id ||
+            (emailKey.isNotEmpty && m.email.toLowerCase() == emailKey) ||
+            (phoneKey.length == 10 &&
+                MemberSheetCsvService.normalizePhoneKey(m.phone) == phoneKey),
+      );
+      if (idx != -1) {
+        list[idx] = r.copyWith(linkedUserId: list[idx].linkedUserId ?? r.linkedUserId);
+      } else {
+        list.insert(0, r);
+      }
+      imported++;
+    }
+
+    membersNotifier.value = list;
+    await _persist(reason: 'admin_bulk_import_enrollments');
+
+    final client = _client;
+    if (client != null) {
+      try {
+        final payloads = records.map(_toEnrollmentPayload).toList();
+        await client.from('member_enrollments').insert(payloads);
+      } catch (e) {
+        debugPrint('AdminService.bulkImportEnrollments notice: $e');
+      }
+    }
+    return imported;
+  }
+
+  /// Freezes a membership for [days], automatically extending DOE if set.
+  static Future<void> freezeMembership(
+    String memberId,
+    int days, {
+    DateTime? startDate,
+  }) async {
+    if (days <= 0) return;
+    final list = List<AdminMemberRecord>.from(membersNotifier.value);
+    final idx = list.indexWhere((m) => m.id == memberId);
+    if (idx == -1) return;
+    final existing = list[idx];
+    final newFreezeDays = existing.freezeDays + days;
+    final newDoe = existing.expiryDateValue?.add(Duration(days: days));
+    final updated = existing.copyWith(
+      freezeDays: newFreezeDays,
+      freezeStartDate: startDate ?? DateTime.now(),
+      expiryDateValue: newDoe,
+      expiryDate: newDoe != null
+          ? MemberSheetCsvService.formatDisplayDate(newDoe)
+          : existing.expiryDate,
+    );
+    await upsertMemberEnrollment(updated.copyWith(status: updated.computedStatus));
   }
 
   static Future<void> addOrUpdateStaff(AdminStaffMember staff) async {

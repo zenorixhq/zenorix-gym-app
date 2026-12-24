@@ -1,15 +1,27 @@
 class AdminMemberRecord {
   final String id;
   final String name;
-  final String plan; // 'Monthly', 'Quarterly', 'Annual'
-  final String expiryDate; // e.g. '30 Nov 2026' or ISO/readable
-  final String status; // 'Active', 'Expiring soon', 'Expired'
+  final String plan; // e.g. 'Monthly', '12 M GYM + 3M ELITE PT'
+  final String expiryDate; // e.g. '30 Nov 2026' or 'Pending start'
+  final String status; // 'Active', 'Expiring soon', 'Expired', 'Pending start', 'Frozen'
   final String assignedTrainer;
   final String phone;
   final String gymBranch;
   final int daysSinceLastVisit;
   final String lastVisitDate;
   final bool churnReviewed;
+
+  // Unit 45 member management sheet fields
+  final String email;
+  final String executiveName;
+  final DateTime? admissionDate; // DOA
+  final DateTime? joiningDate; // DOJ
+  final DateTime? expiryDateValue; // DOE (structured)
+  final int freezeDays;
+  final DateTime? freezeStartDate;
+  final bool isJoint;
+  final String? linkedUserId;
+  final String notes;
 
   const AdminMemberRecord({
     required this.id,
@@ -23,7 +35,59 @@ class AdminMemberRecord {
     this.daysSinceLastVisit = 2,
     this.lastVisitDate = '26 Nov 2026',
     this.churnReviewed = false,
+    this.email = '',
+    this.executiveName = '',
+    this.admissionDate,
+    this.joiningDate,
+    this.expiryDateValue,
+    this.freezeDays = 0,
+    this.freezeStartDate,
+    this.isJoint = false,
+    this.linkedUserId,
+    this.notes = '',
   });
+
+  bool get hasPt =>
+      plan.toLowerCase().contains('pt') || assignedTrainer.trim().isNotEmpty;
+
+  bool get isElitePt => plan.toLowerCase().contains('elite');
+
+  bool get isPendingStart => admissionDate != null && joiningDate == null;
+
+  bool get isLinkedToAccount =>
+      linkedUserId != null && linkedUserId!.trim().isNotEmpty;
+
+  bool get isCurrentlyFrozen {
+    if (freezeDays <= 0 || freezeStartDate == null) return false;
+    final today = DateTime.now();
+    final start = DateTime(
+      freezeStartDate!.year,
+      freezeStartDate!.month,
+      freezeStartDate!.day,
+    );
+    final end = start.add(Duration(days: freezeDays));
+    final now = DateTime(today.year, today.month, today.day);
+    return !now.isBefore(start) && now.isBefore(end);
+  }
+
+  String get computedStatus {
+    if (isPendingStart) return 'Pending start';
+    if (isCurrentlyFrozen) return 'Frozen';
+    if (expiryDateValue != null) {
+      final now = DateTime.now();
+      final today = DateTime(now.year, now.month, now.day);
+      final doe = DateTime(
+        expiryDateValue!.year,
+        expiryDateValue!.month,
+        expiryDateValue!.day,
+      );
+      final diff = doe.difference(today).inDays;
+      if (diff < 0) return 'Expired';
+      if (diff <= 7) return 'Expiring soon';
+      return 'Active';
+    }
+    return status;
+  }
 
   String get initials {
     final parts = name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
@@ -33,31 +97,60 @@ class AdminMemberRecord {
   }
 
   AdminMemberRecord copyWith({
+    String? name,
     String? plan,
     String? expiryDate,
     String? status,
     String? assignedTrainer,
+    String? phone,
     String? gymBranch,
     int? daysSinceLastVisit,
     String? lastVisitDate,
     bool? churnReviewed,
+    String? email,
+    String? executiveName,
+    DateTime? admissionDate,
+    DateTime? joiningDate,
+    DateTime? expiryDateValue,
+    int? freezeDays,
+    DateTime? freezeStartDate,
+    bool? isJoint,
+    String? linkedUserId,
+    String? notes,
   }) {
     return AdminMemberRecord(
       id: id,
-      name: name,
+      name: name ?? this.name,
       plan: plan ?? this.plan,
       expiryDate: expiryDate ?? this.expiryDate,
       status: status ?? this.status,
       assignedTrainer: assignedTrainer ?? this.assignedTrainer,
-      phone: phone,
+      phone: phone ?? this.phone,
       gymBranch: gymBranch ?? this.gymBranch,
       daysSinceLastVisit: daysSinceLastVisit ?? this.daysSinceLastVisit,
       lastVisitDate: lastVisitDate ?? this.lastVisitDate,
       churnReviewed: churnReviewed ?? this.churnReviewed,
+      email: email ?? this.email,
+      executiveName: executiveName ?? this.executiveName,
+      admissionDate: admissionDate ?? this.admissionDate,
+      joiningDate: joiningDate ?? this.joiningDate,
+      expiryDateValue: expiryDateValue ?? this.expiryDateValue,
+      freezeDays: freezeDays ?? this.freezeDays,
+      freezeStartDate: freezeStartDate ?? this.freezeStartDate,
+      isJoint: isJoint ?? this.isJoint,
+      linkedUserId: linkedUserId ?? this.linkedUserId,
+      notes: notes ?? this.notes,
     );
   }
 
   factory AdminMemberRecord.fromJson(Map<String, dynamic> json) {
+    DateTime? parseDt(dynamic raw) {
+      if (raw == null) return null;
+      final str = raw.toString().trim();
+      if (str.isEmpty) return null;
+      return DateTime.tryParse(str);
+    }
+
     return AdminMemberRecord(
       id: json['id']?.toString() ?? '',
       name: json['name']?.toString() ?? '',
@@ -70,6 +163,16 @@ class AdminMemberRecord {
       daysSinceLastVisit: (json['daysSinceLastVisit'] as num?)?.toInt() ?? 2,
       lastVisitDate: json['lastVisitDate']?.toString() ?? '26 Nov 2026',
       churnReviewed: json['churnReviewed'] == true,
+      email: json['email']?.toString() ?? '',
+      executiveName: json['executiveName']?.toString() ?? '',
+      admissionDate: parseDt(json['admissionDate']),
+      joiningDate: parseDt(json['joiningDate']),
+      expiryDateValue: parseDt(json['expiryDateValue']),
+      freezeDays: (json['freezeDays'] as num?)?.toInt() ?? 0,
+      freezeStartDate: parseDt(json['freezeStartDate']),
+      isJoint: json['isJoint'] == true,
+      linkedUserId: json['linkedUserId']?.toString(),
+      notes: json['notes']?.toString() ?? '',
     );
   }
 
@@ -85,6 +188,16 @@ class AdminMemberRecord {
         'daysSinceLastVisit': daysSinceLastVisit,
         'lastVisitDate': lastVisitDate,
         'churnReviewed': churnReviewed,
+        'email': email,
+        'executiveName': executiveName,
+        'admissionDate': admissionDate?.toIso8601String(),
+        'joiningDate': joiningDate?.toIso8601String(),
+        'expiryDateValue': expiryDateValue?.toIso8601String(),
+        'freezeDays': freezeDays,
+        'freezeStartDate': freezeStartDate?.toIso8601String(),
+        'isJoint': isJoint,
+        'linkedUserId': linkedUserId,
+        'notes': notes,
       };
 }
 

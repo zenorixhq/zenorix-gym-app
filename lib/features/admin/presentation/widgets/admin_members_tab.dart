@@ -1,12 +1,16 @@
 import 'package:fitnessapp/app/theme/app_radii.dart';
 import 'package:fitnessapp/core/constants/gym_branches.dart';
 import 'package:fitnessapp/features/admin/models/admin_models.dart';
+import 'package:fitnessapp/features/admin/presentation/widgets/add_edit_member_sheet.dart';
 import 'package:fitnessapp/features/admin/presentation/widgets/admin_ui_components.dart';
+import 'package:fitnessapp/features/admin/presentation/widgets/member_csv_import_dialog.dart';
 import 'package:fitnessapp/features/admin/services/admin_service.dart';
+import 'package:fitnessapp/features/admin/services/member_sheet_csv_service.dart';
 import 'package:fitnessapp/features/profile/services/profile_image_service.dart';
 import 'package:fitnessapp/features/profile/services/user_profile_service.dart';
 import 'package:fitnessapp/shared/widgets/native_tab_transition.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 class AdminMembersTab extends StatefulWidget {
   final String initialFilter;
@@ -26,6 +30,8 @@ class _AdminMembersTabState extends State<AdminMembersTab> {
   final TextEditingController _searchCtrl = TextEditingController();
   late String _statusFilter;
   String _branchFilter = 'All Branches';
+  String _trainerFilter = 'All Trainers';
+  String _executiveFilter = 'All Execs';
   String? _selectedMemberId;
   bool _lastReportedSubPage = false;
   bool _isRenewing = false;
@@ -84,13 +90,76 @@ class _AdminMembersTabState extends State<AdminMembersTab> {
 
   String _shortStatusLabel(String status) {
     if (status == 'Expiring soon') return 'Due soon';
+    if (status == 'Pending start') return 'Pending';
     return status;
   }
 
   Color _statusTextColor(String status) {
     if (status == 'Expired') return const Color(0xFFDC2626);
     if (status == 'Expiring soon') return const Color(0xFFB45309);
+    if (status == 'Pending start') return const Color(0xFF4F46E5);
+    if (status == 'Frozen') return const Color(0xFF0284C7);
     return const Color(0xFF15803D);
+  }
+
+  Future<void> _exportCsv(List<AdminMemberRecord> members) async {
+    final csv = MemberSheetCsvService.generateCsv(members);
+    await Clipboard.setData(ClipboardData(text: csv));
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          'Copied ${members.length} members as 10-column CSV to clipboard.',
+        ),
+      ),
+    );
+  }
+
+  Future<void> _showFreezeDialog(AdminMemberRecord member) async {
+    final daysCtrl = TextEditingController(text: '14');
+    final days = await showDialog<int>(
+      context: context,
+      builder: (dlgCtx) => AlertDialog(
+        title: Text('Freeze ${member.name}'),
+        content: TextField(
+          controller: daysCtrl,
+          keyboardType: TextInputType.number,
+          decoration: const InputDecoration(
+            labelText: 'Days to freeze',
+            hintText: 'e.g. 19',
+            border: OutlineInputBorder(),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dlgCtx).pop(),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AdminTheme.primaryPurple,
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () {
+              final d = int.tryParse(daysCtrl.text.trim()) ?? 0;
+              if (d <= 0) return;
+              Navigator.of(dlgCtx).pop(d);
+            },
+            child: const Text('Freeze & Extend DOE'),
+          ),
+        ],
+      ),
+    );
+    daysCtrl.dispose();
+    if (days != null && days > 0) {
+      await AdminService.freezeMembership(member.id, days);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Frozen for $days days (DOE extended).'),
+        ),
+      );
+    }
   }
 
   @override
@@ -149,17 +218,57 @@ class _AdminMembersTabState extends State<AdminMembersTab> {
   }
 
   Widget _buildDirectoryView(List<AdminMemberRecord> members) {
+        final trainers = <String>{
+          'All Trainers',
+          ...members
+              .map((m) => m.assignedTrainer.trim())
+              .where((t) => t.isNotEmpty),
+        }.toList()
+          ..sort((a, b) => a == 'All Trainers'
+              ? -1
+              : (b == 'All Trainers' ? 1 : a.compareTo(b)));
+        final executives = <String>{
+          'All Execs',
+          ...members
+              .map((m) => m.executiveName.trim())
+              .where((e) => e.isNotEmpty),
+        }.toList()
+          ..sort((a, b) => a == 'All Execs'
+              ? -1
+              : (b == 'All Execs' ? 1 : a.compareTo(b)));
+
+        final effectiveTrainerFilter =
+            trainers.contains(_trainerFilter) ? _trainerFilter : 'All Trainers';
+        final effectiveExecFilter =
+            executives.contains(_executiveFilter) ? _executiveFilter : 'All Execs';
 
         final query = _searchCtrl.text.trim().toLowerCase();
         final filtered = members.where((m) {
-          if (_statusFilter != 'All' && m.status != _statusFilter) return false;
+          final status = m.computedStatus;
+          if (_statusFilter == 'PT Only') {
+            if (!m.hasPt) return false;
+          } else if (_statusFilter != 'All' && status != _statusFilter) {
+            return false;
+          }
           if (_branchFilter != 'All Branches') {
             final short = GymBranches.shortName(m.gymBranch);
             if (short != _branchFilter) return false;
           }
+          if (effectiveTrainerFilter != 'All Trainers' &&
+              m.assignedTrainer.trim() != effectiveTrainerFilter) {
+            return false;
+          }
+          if (effectiveExecFilter != 'All Execs' &&
+              m.executiveName.trim() != effectiveExecFilter) {
+            return false;
+          }
           if (query.isNotEmpty &&
               !m.name.toLowerCase().contains(query) &&
               !m.plan.toLowerCase().contains(query) &&
+              !m.phone.toLowerCase().contains(query) &&
+              !m.email.toLowerCase().contains(query) &&
+              !m.assignedTrainer.toLowerCase().contains(query) &&
+              !m.executiveName.toLowerCase().contains(query) &&
               !m.gymBranch.toLowerCase().contains(query)) {
             return false;
           }
@@ -174,17 +283,63 @@ class _AdminMembersTabState extends State<AdminMembersTab> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                'Members',
-                style: TextStyle(
-                  fontSize: 27,
-                  fontWeight: FontWeight.w600,
-                  fontFamily: 'ClashDisplay',
-                  color: AdminTheme.textPrimary,
-                  letterSpacing: -0.7,
-                ),
+              Row(
+                children: [
+                  const Expanded(
+                    child: Text(
+                      'Members',
+                      style: TextStyle(
+                        fontSize: 27,
+                        fontWeight: FontWeight.w600,
+                        fontFamily: 'ClashDisplay',
+                        color: AdminTheme.textPrimary,
+                        letterSpacing: -0.7,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Import CSV Sheet',
+                    onPressed: () async {
+                      final count = await MemberCsvImportDialog.show(context);
+                      if (count != null && count > 0 && mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text('Imported $count members.')),
+                        );
+                      }
+                    },
+                    icon: const Icon(Icons.upload_file_rounded, size: 21),
+                    color: AdminTheme.textPrimary,
+                  ),
+                  IconButton(
+                    tooltip: 'Export CSV Backup',
+                    onPressed: () => _exportCsv(filtered),
+                    icon: const Icon(Icons.download_rounded, size: 21),
+                    color: AdminTheme.textPrimary,
+                  ),
+                  ElevatedButton.icon(
+                    onPressed: () => AddEditMemberSheet.show(context),
+                    icon: const Icon(Icons.add_rounded, size: 16),
+                    label: const Text('Add'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AdminTheme.primaryPurple,
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 8,
+                      ),
+                      textStyle: const TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 12),
 
               // Search & Filter
               Row(
@@ -203,7 +358,7 @@ class _AdminMembersTabState extends State<AdminMembersTab> {
                         onChanged: (_) => setState(() {}),
                         style: const TextStyle(fontSize: 14),
                         decoration: const InputDecoration(
-                          hintText: 'Search members',
+                          hintText: 'Search name, phone, package, trainer...',
                           hintStyle: TextStyle(color: Color(0xFF94A3B8)),
                           prefixIcon: Icon(Icons.search_rounded, size: 18),
                           border: InputBorder.none,
@@ -225,7 +380,17 @@ class _AdminMembersTabState extends State<AdminMembersTab> {
                       ),
                       child: DropdownButtonHideUnderline(
                         child: DropdownButton<String>(
-                          value: _statusFilter,
+                          value: const {
+                            'All',
+                            'Active',
+                            'Pending start',
+                            'Expiring soon',
+                            'Expired',
+                            'Frozen',
+                            'PT Only',
+                          }.contains(_statusFilter)
+                              ? _statusFilter
+                              : 'All',
                           isExpanded: true,
                           style: const TextStyle(
                             fontSize: 13,
@@ -237,10 +402,16 @@ class _AdminMembersTabState extends State<AdminMembersTab> {
                             DropdownMenuItem(value: 'All', child: Text('All')),
                             DropdownMenuItem(value: 'Active', child: Text('Active')),
                             DropdownMenuItem(
+                              value: 'Pending start',
+                              child: Text('Pending start'),
+                            ),
+                            DropdownMenuItem(
                               value: 'Expiring soon',
                               child: Text('Expiring soon'),
                             ),
                             DropdownMenuItem(value: 'Expired', child: Text('Expired')),
+                            DropdownMenuItem(value: 'Frozen', child: Text('Frozen')),
+                            DropdownMenuItem(value: 'PT Only', child: Text('PT Only')),
                           ],
                           onChanged: (v) {
                             if (v != null) setState(() => _statusFilter = v);
@@ -251,6 +422,80 @@ class _AdminMembersTabState extends State<AdminMembersTab> {
                   ),
                 ],
               ),
+
+              if (trainers.length > 1 || executives.length > 1) ...[
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    if (trainers.length > 1)
+                      Expanded(
+                        child: Container(
+                          height: 38,
+                          padding: const EdgeInsets.symmetric(horizontal: 10),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(color: const Color(0xFFE2E8F0)),
+                          ),
+                          child: DropdownButtonHideUnderline(
+                            child: DropdownButton<String>(
+                              value: effectiveTrainerFilter,
+                              isExpanded: true,
+                              style: const TextStyle(
+                                fontSize: 12,
+                                color: AdminTheme.textPrimary,
+                                fontWeight: FontWeight.w600,
+                              ),
+                              items: trainers
+                                  .map((t) => DropdownMenuItem(
+                                        value: t,
+                                        child: Text(t, overflow: TextOverflow.ellipsis),
+                                      ))
+                                  .toList(),
+                              onChanged: (v) {
+                                if (v != null) setState(() => _trainerFilter = v);
+                              },
+                            ),
+                          ),
+                        ),
+                      ),
+                    if (trainers.length > 1 && executives.length > 1)
+                      const SizedBox(width: 8),
+                    if (executives.length > 1)
+                      Expanded(
+                        child: Container(
+                          height: 38,
+                          padding: const EdgeInsets.symmetric(horizontal: 10),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(color: const Color(0xFFE2E8F0)),
+                          ),
+                          child: DropdownButtonHideUnderline(
+                            child: DropdownButton<String>(
+                              value: effectiveExecFilter,
+                              isExpanded: true,
+                              style: const TextStyle(
+                                fontSize: 12,
+                                color: AdminTheme.textPrimary,
+                                fontWeight: FontWeight.w600,
+                              ),
+                              items: executives
+                                  .map((e) => DropdownMenuItem(
+                                        value: e,
+                                        child: Text(e, overflow: TextOverflow.ellipsis),
+                                      ))
+                                  .toList(),
+                              onChanged: (v) {
+                                if (v != null) setState(() => _executiveFilter = v);
+                              },
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ],
 
               const SizedBox(height: 10),
 
@@ -434,15 +679,15 @@ class _AdminMembersTabState extends State<AdminMembersTab> {
                                           ],
                                         ),
                                       ),
-                                      Text(
-                                        _shortStatusLabel(m.status),
-                                        style: TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.w600,
-                                          fontFamily: 'ClashDisplay',
-                                          color: _statusTextColor(m.status),
+                                        Text(
+                                          _shortStatusLabel(m.computedStatus),
+                                          style: TextStyle(
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.w600,
+                                            fontFamily: 'ClashDisplay',
+                                            color: _statusTextColor(m.computedStatus),
+                                          ),
                                         ),
-                                      ),
                                     ],
                                   ),
                                 ),
@@ -539,6 +784,86 @@ class _AdminMembersTabState extends State<AdminMembersTab> {
                     color: AdminTheme.textSecondary,
                   ),
                 ),
+              ],
+            ),
+          ),
+
+          const SizedBox(height: 14),
+
+          // Unit 45 Sheet Enrollment Actions & Metadata
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: () =>
+                      AddEditMemberSheet.show(context, existing: member),
+                  icon: const Icon(Icons.edit_outlined, size: 16),
+                  label: const Text('Edit Enrollment'),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: () => _showFreezeDialog(member),
+                  icon: const Icon(Icons.ac_unit_rounded, size: 16),
+                  label: Text(
+                    member.freezeDays > 0
+                        ? 'Freeze (${member.freezeDays}d)'
+                        : 'Freeze Days',
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: AdminTheme.border),
+            ),
+            child: Wrap(
+              spacing: 14,
+              runSpacing: 8,
+              children: [
+                _metaChip(
+                  'DOA',
+                  member.admissionDate != null
+                      ? MemberSheetCsvService.formatSheetDate(member.admissionDate)
+                      : '—',
+                ),
+                _metaChip(
+                  'DOJ',
+                  member.joiningDate != null
+                      ? MemberSheetCsvService.formatSheetDate(member.joiningDate)
+                      : 'Pending start',
+                ),
+                _metaChip(
+                  'DOE',
+                  member.expiryDateValue != null
+                      ? MemberSheetCsvService.formatSheetDate(member.expiryDateValue)
+                      : member.expiryDate,
+                ),
+                _metaChip(
+                  'Trainer (PT)',
+                  member.assignedTrainer.isEmpty ? 'None' : member.assignedTrainer,
+                ),
+                _metaChip(
+                  'Executive',
+                  member.executiveName.isEmpty ? '—' : member.executiveName,
+                ),
+                _metaChip(
+                  'Email',
+                  member.email.isEmpty ? '—' : member.email,
+                ),
+                _metaChip(
+                  'App Account',
+                  member.isLinkedToAccount ? 'Linked' : 'Not signed up',
+                ),
+                if (member.freezeDays > 0)
+                  _metaChip('Freezing', '${member.freezeDays} DAYS'),
               ],
             ),
           ),
@@ -885,6 +1210,36 @@ class _AdminMembersTabState extends State<AdminMembersTab> {
           ),
         ),
       ],
+    );
+  }
+
+  Widget _metaChip(String label, String value) {
+    return SizedBox(
+      width: 140,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: const TextStyle(
+              fontSize: 10.5,
+              fontWeight: FontWeight.w600,
+              color: AdminTheme.textSecondary,
+            ),
+          ),
+          const SizedBox(height: 1),
+          Text(
+            value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w700,
+              color: AdminTheme.textPrimary,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
