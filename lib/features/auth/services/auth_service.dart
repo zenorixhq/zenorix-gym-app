@@ -258,7 +258,12 @@ class AuthService {
 
   /// Send password reset email / 6-digit recovery code
   static Future<void> resetPassword(String email) async {
-    await _client.auth.resetPasswordForEmail(email.trim());
+    await _client.auth.resetPasswordForEmail(
+      email.trim(),
+      redirectTo: kIsWeb
+          ? 'https://zenorixhq.github.io/zenorix-gym-app/'
+          : 'io.supabase.unit45://login-callback',
+    );
   }
 
   /// Verify 6-digit recovery OTP and update password in-app
