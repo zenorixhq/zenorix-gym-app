@@ -20,6 +20,14 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
   bool _obscurePassword = true;
   String? _errorText;
 
+  bool get _hasRecoverySession {
+    try {
+      return Supabase.instance.client.auth.currentUser != null;
+    } catch (_) {
+      return false;
+    }
+  }
+
   @override
   void dispose() {
     _emailController.dispose();
@@ -61,8 +69,9 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
     final email = _emailController.text.trim();
     final code = _codeController.text.trim();
     final newPass = _passwordController.text;
+    final hasSession = _hasRecoverySession;
 
-    if (code.length < 6) {
+    if (!hasSession && code.length < 6) {
       setState(() => _errorText = 'Enter the 6-digit code from your email.');
       return;
     }
@@ -76,19 +85,29 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
       _isLoading = true;
     });
     try {
-      await AuthService.verifyRecoveryOtpAndSetPassword(
-        email: email,
-        token: code,
-        newPassword: newPass,
-      );
+      if (hasSession) {
+        await Supabase.instance.client.auth.updateUser(
+          UserAttributes(password: newPass),
+        );
+      } else {
+        await AuthService.verifyRecoveryOtpAndSetPassword(
+          email: email,
+          token: code,
+          newPassword: newPass,
+        );
+      }
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Password updated. Please sign in.'),
+          content: Text('Password updated!'),
           behavior: SnackBarBehavior.floating,
         ),
       );
-      context.pop();
+      if (hasSession) {
+        context.go('/');
+      } else {
+        context.pop();
+      }
     } on AuthException catch (e) {
       if (mounted) setState(() => _errorText = e.message);
     } catch (_) {
