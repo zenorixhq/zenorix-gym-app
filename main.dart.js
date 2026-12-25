@@ -14075,7 +14075,7 @@ var $async$azg=A.q(function(b,c){if(b===1)return A.m(c,r)
 for(;;)switch(s){case 0:q=$.du().b
 q===$&&A.b()
 s=2
-return A.c(q.gby().Gd(B.e.D(a)),$async$azg)
+return A.c(q.gby().Gd(B.e.D(a),"https://zenorixhq.github.io/zenorix-gym-app/"),$async$azg)
 case 2:return A.n(null,r)}})
 return A.o($async$azg,r)},
 azi(){var s=0,r=A.p(t.y),q,p
@@ -155111,7 +155111,9 @@ if(o!=null)k.p(0,"Authorization","Bearer "+A.j(o))
 o=A.E(l,l)
 n=d.f
 if(n!=null)o.q(0,n)
-m=A.dM(b,0,null)
+n=d.d
+if(n!=null){n.toString
+o.p(0,"redirect_to",n)}m=A.dM(b,0,null)
 l=A.ds(m.ghb(),l,t.z)
 l.q(0,o)
 s=3
@@ -155479,15 +155481,15 @@ break
 case 10:case 6:return A.n(null,r)
 case 1:return A.m(p.at(-1),r)}})
 return A.o($async$rW,r)},
-Gd(a){return this.b9m(a)},
-b9m(a){var s=0,r=A.p(t.H),q=this,p,o,n,m
-var $async$Gd=A.q(function(b,c){if(b===1)return A.m(c,r)
+Gd(a,b){return this.b9m(a,b)},
+b9m(a,b){var s=0,r=A.p(t.H),q=this,p,o,n,m
+var $async$Gd=A.q(function(c,d){if(c===1)return A.m(d,r)
 for(;;)switch(s){case 0:s=2
 return A.c(q.C9("passwordRecovery"),$async$Gd)
-case 2:p=c
+case 2:p=d
 o=t.N
 n=A.S(["captcha_token",null],o,t.T)
-m=A.uI(A.S(["email",a,"gotrue_meta_security",n,"code_challenge",p,"code_challenge_method",p!=null?"s256":null],o,t.X),q.r,null,null,null,null)
+m=A.uI(A.S(["email",a,"gotrue_meta_security",n,"code_challenge",p,"code_challenge_method",p!=null?"s256":null],o,t.X),q.r,null,null,null,b)
 s=3
 return A.c(q.go_().lw(0,q.f+"/recover",B.jh,m),$async$Gd)
 case 3:return A.n(null,r)}})
