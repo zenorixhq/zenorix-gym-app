@@ -34,6 +34,23 @@ class _MyAppState extends State<MyApp> {
       _authSub = Supabase.instance.client.auth.onAuthStateChange.listen((data) {
         if (data.event == AuthChangeEvent.passwordRecovery) {
           AppRoutes.router.go(AppRoutes.resetPassword);
+        } else if (data.event == AuthChangeEvent.signedIn) {
+          final user = data.session?.user;
+          if (user != null) {
+            final email = (user.email ?? '').toLowerCase();
+            final role = (user.userMetadata?['role']?.toString() ?? '').toLowerCase();
+            final isStaff = role == 'admin' ||
+                role == 'trainer' ||
+                email.startsWith('admin@') ||
+                email.endsWith('@unit45gym.com');
+            final phone = (user.phone ??
+                    user.userMetadata?['phone']?.toString() ??
+                    '')
+                .trim();
+            if (!isStaff && phone.isEmpty) {
+              AppRoutes.router.go(AppRoutes.onboarding);
+            }
+          }
         }
       });
     } catch (_) {}

@@ -56,16 +56,13 @@ class MembershipService {
   }
 
   /// Infers membership tier ('basic', 'pro', 'elite') from a Unit 45 package string.
+  /// - Any 'ELITE' package -> 'elite'
+  /// - Any non-elite 'PT' or 'PRO' package -> 'pro'
+  /// - All gym-only packages (1M, 3M, 6M, 9M, 12M, 13M GYM) -> 'basic'
   static String inferTierFromPackage(String packageType) {
     final lower = packageType.toLowerCase();
     if (lower.contains('elite')) return 'elite';
-    if (lower.contains('pro') ||
-        lower.contains('pt') ||
-        lower.contains('12 m') ||
-        lower.contains('12m') ||
-        lower.contains('13 m') ||
-        lower.contains('annual') ||
-        lower.contains('6 m')) {
+    if (lower.contains('pro') || RegExp(r'\bpt\b').hasMatch(lower)) {
       return 'pro';
     }
     return 'basic';
@@ -74,17 +71,12 @@ class MembershipService {
   /// Infers billing period ('monthly', 'quarterly', 'yearly') from a Unit 45 package string.
   static String inferBillingPeriodFromPackage(String packageType) {
     final lower = packageType.toLowerCase();
-    if (lower.contains('12') ||
-        lower.contains('13') ||
-        lower.contains('annual') ||
-        lower.contains('year')) {
+    final match = RegExp(r'(\d+)\s*(?:m|month|months)\b').firstMatch(lower);
+    final months = int.tryParse(match?.group(1) ?? '') ?? 0;
+    if (months >= 12 || lower.contains('annual') || lower.contains('year')) {
       return 'yearly';
     }
-    if (lower.contains('3 m') ||
-        lower.contains('3m') ||
-        lower.contains('5 m') ||
-        lower.contains('6 m') ||
-        lower.contains('quarter')) {
+    if (months >= 3 || lower.contains('quarter')) {
       return 'quarterly';
     }
     return 'monthly';
