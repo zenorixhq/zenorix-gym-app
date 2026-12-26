@@ -50,13 +50,15 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Future<void> _handleLogin() async {
-    final email = _emailController.text.trim();
+    final rawInput = _emailController.text.trim();
     final password = _passwordController.text;
+    final digits = rawInput.replaceAll(RegExp(r'\D'), '');
+    final isPhoneInput = !rawInput.contains('@') && digits.length >= 10;
 
-    if (email.isEmpty || !email.contains('@') || password.isEmpty) {
+    if (rawInput.isEmpty || (!rawInput.contains('@') && !isPhoneInput) || password.isEmpty) {
       setState(() {
-        _errorText = email.isEmpty || !email.contains('@')
-            ? 'Enter a valid email address.'
+        _errorText = rawInput.isEmpty || (!rawInput.contains('@') && !isPhoneInput)
+            ? 'Enter a valid email or 10-digit phone number.'
             : 'Enter your password.';
       });
       return;
@@ -68,6 +70,20 @@ class _LoginScreenState extends State<LoginScreen> {
     });
 
     try {
+      String email = rawInput;
+      if (isPhoneInput) {
+        final resolved = await AuthService.resolveEmailForPhoneLogin(rawInput);
+        if (resolved == null || resolved.isEmpty) {
+          if (!mounted) return;
+          setState(() {
+            _isLoading = false;
+            _errorText = 'No account found with this phone number.';
+          });
+          return;
+        }
+        email = resolved;
+      }
+
       final response = await AuthService.signIn(
         email: email,
         password: password,

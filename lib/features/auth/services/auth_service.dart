@@ -106,6 +106,39 @@ class AuthService {
   /// Role is auto-detected: if the email was pre-registered by Admin as a
   /// trainer invite, the role is overridden to 'trainer' regardless of what
   /// the caller passes.
+  /// Checks Supabase (`invited_coaches` + `profiles`) to see if [email] is an
+  /// admin-invited coach, falling back to local `AdminService`.
+  static Future<bool> checkIsInvitedCoach(String email) async {
+    final clean = email.trim().toLowerCase();
+    if (clean.isEmpty) return false;
+    if (AdminService.isInvitedTrainerEmail(clean)) return true;
+    try {
+      final res = await _client.rpc(
+        'is_invited_coach',
+        params: {'check_email': clean},
+      );
+      return res == true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Resolves an email address from a 10-digit phone number for phone+password login.
+  static Future<String?> resolveEmailForPhoneLogin(String phoneInput) async {
+    final digits = phoneInput.replaceAll(RegExp(r'\D'), '');
+    if (digits.length < 10) return null;
+    try {
+      final res = await _client.rpc(
+        'resolve_login_email_by_phone',
+        params: {'phone_input': phoneInput.trim()},
+      );
+      final email = res?.toString().trim() ?? '';
+      return email.isEmpty ? null : email;
+    } catch (_) {
+      return null;
+    }
+  }
+
   static Future<AuthResponse> signUp({
     required String email,
     required String password,
@@ -118,8 +151,9 @@ class AuthService {
     String? bio,
     String? avatarUrl,
   }) async {
-    // Auto-detect trainer role from admin-invited emails
-    final effectiveRole = AdminService.isInvitedTrainerEmail(email)
+    // Auto-detect trainer role from admin-invited emails (cloud + local)
+    final isInvitedCoach = await checkIsInvitedCoach(email);
+    final effectiveRole = isInvitedCoach
         ? 'trainer'
         : role.trim().toLowerCase();
 

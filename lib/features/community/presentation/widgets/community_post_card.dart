@@ -32,6 +32,46 @@ class CommunityPostCard extends StatelessWidget {
     return const Color(0xFF2563EB);
   }
 
+  Widget _buildMonogramAvatar(String name) {
+    final parts =
+        name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
+    final initials = parts.isEmpty
+        ? 'U'
+        : (parts.length == 1
+            ? parts.first[0].toUpperCase()
+            : '${parts.first[0]}${parts.last[0]}'.toUpperCase());
+    return Container(
+      width: 44,
+      height: 44,
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          colors: [Color(0xFF7C3AED), Color(0xFF5B21B6)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+      ),
+      child: Center(
+        child: Text(
+          initials,
+          style: const TextStyle(
+            color: Colors.white,
+            fontSize: 14,
+            fontWeight: FontWeight.w700,
+            fontFamily: 'ClashDisplay',
+          ),
+        ),
+      ),
+    );
+  }
+
+  bool _isStockOrEmptyAvatar(String url) {
+    final clean = url.trim().toLowerCase();
+    return clean.isEmpty ||
+        clean.contains('images.unsplash.com') ||
+        clean == ProfileImageService.defaultAvatar.toLowerCase() ||
+        clean == ProfileImageService.defaultCoachAvatar.toLowerCase();
+  }
+
   @override
   Widget build(BuildContext context) {
     final badgeColor = _getBadgeColor(post.authorBadge);
@@ -75,50 +115,28 @@ class CommunityPostCard extends StatelessWidget {
                             : ProfileImageService.avatarNotifier;
                         return ValueListenableBuilder<String>(
                           valueListenable: notifier,
-                          builder: (_, activeAvatar, _) =>
-                              ProfileImageService.buildAvatarWidget(
-                            activeAvatar.isNotEmpty
+                          builder: (_, activeAvatar, _) {
+                            final chosen = activeAvatar.isNotEmpty
                                 ? activeAvatar
-                                : post.authorAvatar,
-                            size: 44,
-                            fallback: Container(
-                              width: 44,
-                              height: 44,
-                              color: const Color(0xFF7C3AED),
-                              child: Center(
-                                child: Text(
-                                  post.authorName.isNotEmpty
-                                      ? post.authorName[0].toUpperCase()
-                                      : 'U',
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
+                                : post.authorAvatar;
+                            if (_isStockOrEmptyAvatar(chosen)) {
+                              return _buildMonogramAvatar(post.authorName);
+                            }
+                            return ProfileImageService.buildAvatarWidget(
+                              chosen,
+                              size: 44,
+                              fallback: _buildMonogramAvatar(post.authorName),
+                            );
+                          },
                         );
+                      }
+                      if (_isStockOrEmptyAvatar(post.authorAvatar)) {
+                        return _buildMonogramAvatar(post.authorName);
                       }
                       return ProfileImageService.buildAvatarWidget(
                         post.authorAvatar,
                         size: 44,
-                        fallback: Container(
-                          width: 44,
-                          height: 44,
-                          color: const Color(0xFF7C3AED),
-                          child: Center(
-                            child: Text(
-                              post.authorName.isNotEmpty
-                                  ? post.authorName[0].toUpperCase()
-                                  : 'U',
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ),
-                        ),
+                        fallback: _buildMonogramAvatar(post.authorName),
                       );
                     },
                   ),

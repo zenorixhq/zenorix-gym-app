@@ -110,8 +110,10 @@ class _SignUpScreenState extends State<SignUpScreen> {
 
     try {
       // AuthService.signUp auto-detects trainer role from invited emails
-      final isTrainer = _selectedRole == 'trainer' ||
-          AdminService.isInvitedTrainerEmail(_emailController.text);
+      final isInvitedCloud = await AuthService.checkIsInvitedCoach(
+        _emailController.text,
+      );
+      final isTrainer = _selectedRole == 'trainer' || isInvitedCloud;
       if (!isTrainer && _phoneController.text.trim().isNotEmpty) {
         final existingHint = await AuthService.findExistingAccountByPhone(
           _phoneController.text.trim(),

@@ -1192,11 +1192,23 @@ class AdminService {
   /// the system will auto-assign the 'trainer' role.
   static Future<void> inviteTrainerEmail(String email) async {
     final normalized = email.toLowerCase().trim();
+    if (normalized.isEmpty) return;
     final list = List<String>.from(invitedTrainerEmailsNotifier.value);
     if (!list.contains(normalized)) {
       list.add(normalized);
       invitedTrainerEmailsNotifier.value = list;
       await _persist(reason: 'admin_trainer_invited');
+    }
+    final client = _client;
+    if (client != null) {
+      try {
+        await client.from('invited_coaches').upsert({
+          'email': normalized,
+          'invited_by': client.auth.currentUser?.id,
+        }, onConflict: 'email');
+      } catch (e) {
+        debugPrint('AdminService.inviteTrainerEmail notice: $e');
+      }
     }
   }
 
@@ -1207,6 +1219,14 @@ class AdminService {
     list.remove(normalized);
     invitedTrainerEmailsNotifier.value = list;
     await _persist(reason: 'admin_trainer_revoked');
+    final client = _client;
+    if (client != null) {
+      try {
+        await client.from('invited_coaches').delete().eq('email', normalized);
+      } catch (e) {
+        debugPrint('AdminService.revokeTrainerInvite notice: $e');
+      }
+    }
   }
 
   /// Post a community post directly from Admin into the shared CommunityService feed

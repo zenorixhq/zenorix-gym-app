@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:ui';
 import 'package:fitnessapp/app/theme/app_theme.dart';
+import 'package:fitnessapp/features/auth/services/onboarding_service.dart';
+import 'package:fitnessapp/features/profile/services/user_profile_service.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'routes.dart';
@@ -37,23 +39,61 @@ class _MyAppState extends State<MyApp> {
         } else if (data.event == AuthChangeEvent.signedIn) {
           final user = data.session?.user;
           if (user != null) {
-            final email = (user.email ?? '').toLowerCase();
-            final role = (user.userMetadata?['role']?.toString() ?? '').toLowerCase();
-            final isStaff = role == 'admin' ||
-                role == 'trainer' ||
-                email.startsWith('admin@') ||
-                email.endsWith('@unit45gym.com');
-            final phone = (user.phone ??
-                    user.userMetadata?['phone']?.toString() ??
-                    '')
-                .trim();
-            if (!isStaff && phone.isEmpty) {
-              AppRoutes.router.go(AppRoutes.onboarding);
-            }
+            _handleSignedInOnboardingCheck(user);
           }
         }
       });
     } catch (_) {}
+  }
+
+  Future<void> _handleSignedInOnboardingCheck(User user) async {
+    final email = (user.email ?? '').toLowerCase();
+    final metaRole = (user.userMetadata?['role']?.toString() ?? '').toLowerCase();
+    if (metaRole == 'admin' ||
+        metaRole == 'trainer' ||
+        email.startsWith('admin@') ||
+        email.endsWith('@unit45gym.com')) {
+      return;
+    }
+
+    if (OnboardingService.profileNotifier.value.completed) return;
+
+    final authPhone = (user.phone ??
+            user.userMetadata?['phone']?.toString() ??
+            UserProfileService.currentProfile.phone)
+        .trim();
+    if (authPhone.isNotEmpty) return;
+
+    // Check database tables (profiles & member_enrollments) before assuming phone is missing
+    try {
+      final client = Supabase.instance.client;
+      final profileRow = await client
+          .from('profiles')
+          .select('phone, role')
+          .eq('id', user.id)
+          .maybeSingle();
+      final dbRole = (profileRow?['role']?.toString() ?? '').toLowerCase();
+      final dbPhone = (profileRow?['phone']?.toString() ?? '').trim();
+      if (dbRole == 'admin' || dbRole == 'trainer' || dbPhone.isNotEmpty) {
+        return;
+      }
+
+      final enrollRow = await client
+          .from('member_enrollments')
+          .select('phone')
+          .eq('user_id', user.id)
+          .limit(1)
+          .maybeSingle();
+      final enrollPhone = (enrollRow?['phone']?.toString() ?? '').trim();
+      if (enrollPhone.isNotEmpty) {
+        return;
+      }
+    } catch (_) {
+      // On network failure, avoid forcing onboarding if DB couldn't be checked
+      return;
+    }
+
+    AppRoutes.router.go(AppRoutes.onboarding);
   }
 
   @override
