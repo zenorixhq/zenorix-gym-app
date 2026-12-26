@@ -33,13 +33,22 @@ class WorkoutService {
 
   static Future<void> importStateList(List<dynamic> logs) async {
     try {
-      final list = logs
+      final rawList = logs
           .map((item) => Map<String, dynamic>.from(item as Map))
           .toList();
-      recentWorkoutsNotifier.value = list;
-      totalWorkoutsCountNotifier.value = list.length;
-      _recomputeBurned(list);
-      await _saveToLocal(list);
+      final uid = _client.auth.currentUser?.id;
+      if (uid != null) {
+        // Ignore cross-user sync broadcasts so another user's workout never wipes our list
+        final hasForeign = rawList.any((w) {
+          final wUid = w['user_id']?.toString();
+          return wUid != null && wUid.isNotEmpty && wUid != 'guest_user' && wUid != uid;
+        });
+        if (hasForeign) return;
+      }
+      recentWorkoutsNotifier.value = rawList;
+      totalWorkoutsCountNotifier.value = rawList.length;
+      _recomputeBurned(rawList);
+      await _saveToLocal(rawList);
     } catch (e) {
       debugPrint('WorkoutService.importStateList error: $e');
     }

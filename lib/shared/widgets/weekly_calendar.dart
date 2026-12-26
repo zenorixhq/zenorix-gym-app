@@ -86,7 +86,7 @@ class _WeeklyCalendarState extends State<WeeklyCalendar> {
           builder: (context, constraints) {
             final itemWidth = constraints.maxWidth / 7;
             return SizedBox(
-              height: 68,
+              height: 84,
               child: ListView.builder(
                 scrollDirection: Axis.horizontal,
                 itemCount: weekDates.length,
