@@ -67,7 +67,9 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
     String? memberFilter,
     String? manageSection,
   }) {
-    if (tabIndex != _currentTab) {
+    if (tabIndex == 0) {
+      _tabHistory.clear();
+    } else if (tabIndex != _currentTab) {
       _tabHistory.add(_currentTab);
     }
     setState(() {
@@ -121,47 +123,123 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
               key: const ValueKey('admin-content'),
               backgroundColor: AdminTheme.bg,
               body: SafeArea(
-                child: Align(
-                  alignment: Alignment.topCenter,
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 520),
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        NativeTabSwitcher(
-                          tabIndex: _currentTab,
-                          child: _buildCurrentTab(),
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final isWide = constraints.maxWidth >= 840;
+                    final content = Align(
+                      alignment: Alignment.topCenter,
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(
+                          maxWidth: isWide ? 1160 : 520,
                         ),
-                        if (_currentTab == 0)
-                          const Positioned(
-                            right: AppSpacing.xl,
-                            bottom: 94,
-                            child: SafeArea(
-                              minimum: EdgeInsets.only(bottom: 6),
-                              child: CommunityFloatingButton(),
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            NativeTabSwitcher(
+                              tabIndex: _currentTab,
+                              child: _buildCurrentTab(),
                             ),
+                            if (_currentTab == 0)
+                              Positioned(
+                                right: AppSpacing.xl,
+                                bottom: isWide ? 24 : 94,
+                                child: const SafeArea(
+                                  minimum: EdgeInsets.only(bottom: 6),
+                                  child: CommunityFloatingButton(),
+                                ),
+                              ),
+                            if (!isWide && !_isInSubPage)
+                              Positioned(
+                                left: AppSpacing.xl,
+                                right: AppSpacing.xl,
+                                bottom: 0,
+                                child: AdminFloatingDock(
+                                  currentTab: _currentTab,
+                                  onSelectTab: (idx) {
+                                    setState(() {
+                                      if (idx == 0) {
+                                        _tabHistory.clear();
+                                      } else if (idx != _currentTab) {
+                                        _tabHistory.add(_currentTab);
+                                      }
+                                      _currentTab = idx;
+                                      _isInSubPage = false;
+                                      if (idx == 3) {
+                                        _manageSection = null;
+                                      }
+                                    });
+                                  },
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    );
+
+                    if (!isWide) return content;
+
+                    return Row(
+                      children: [
+                        NavigationRail(
+                          selectedIndex: _currentTab,
+                          backgroundColor: Colors.white,
+                          indicatorColor: const Color(0xFFF3E8FF),
+                          selectedIconTheme: const IconThemeData(
+                            color: AdminTheme.primaryPurple,
                           ),
-                        if (!_isInSubPage)
-                          Positioned(
-                            left: AppSpacing.xl,
-                            right: AppSpacing.xl,
-                            bottom: 0,
-                            child: AdminFloatingDock(
-                              currentTab: _currentTab,
-                              onSelectTab: (idx) {
-                                setState(() {
-                                  _currentTab = idx;
-                                  _isInSubPage = false;
-                                  if (idx == 3) {
-                                    _manageSection = null;
-                                  }
-                                });
-                              },
+                          selectedLabelTextStyle: const TextStyle(
+                            color: AdminTheme.primaryPurple,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 12,
+                          ),
+                          unselectedLabelTextStyle: const TextStyle(
+                            color: AdminTheme.textSecondary,
+                            fontWeight: FontWeight.w500,
+                            fontSize: 12,
+                          ),
+                          labelType: NavigationRailLabelType.all,
+                          onDestinationSelected: (idx) {
+                            setState(() {
+                              if (idx == 0) {
+                                _tabHistory.clear();
+                              } else if (idx != _currentTab) {
+                                _tabHistory.add(_currentTab);
+                              }
+                              _currentTab = idx;
+                              _isInSubPage = false;
+                              if (idx == 3) {
+                                _manageSection = null;
+                              }
+                            });
+                          },
+                          destinations: const [
+                            NavigationRailDestination(
+                              icon: Icon(Icons.home_outlined),
+                              selectedIcon: Icon(Icons.home_rounded),
+                              label: Text('Home'),
                             ),
-                          ),
+                            NavigationRailDestination(
+                              icon: Icon(Icons.groups_outlined),
+                              selectedIcon: Icon(Icons.groups_rounded),
+                              label: Text('Members'),
+                            ),
+                            NavigationRailDestination(
+                              icon: Icon(Icons.currency_rupee_outlined),
+                              selectedIcon: Icon(Icons.currency_rupee_rounded),
+                              label: Text('Finance'),
+                            ),
+                            NavigationRailDestination(
+                              icon: Icon(Icons.grid_view_outlined),
+                              selectedIcon: Icon(Icons.grid_view_rounded),
+                              label: Text('Manage'),
+                            ),
+                          ],
+                        ),
+                        const VerticalDivider(width: 1, color: AdminTheme.border),
+                        Expanded(child: content),
                       ],
-                    ),
-                  ),
+                    );
+                  },
                 ),
               ),
             ),
@@ -187,7 +265,14 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
       case 3:
         return AdminManageTab(
           initialSection: _manageSection,
-          onBackToHome: () => _navigateToTab(0),
+          onBackToHome: () {
+            setState(() {
+              _tabHistory.clear();
+              _currentTab = 0;
+              _manageSection = null;
+              _isInSubPage = false;
+            });
+          },
           onSubPageChanged: (inSub) {
             if (_isInSubPage != inSub) {
               setState(() => _isInSubPage = inSub);

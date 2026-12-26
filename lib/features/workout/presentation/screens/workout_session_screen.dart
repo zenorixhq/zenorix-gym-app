@@ -77,14 +77,57 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen> {
     }
   }
 
-  void _navigateToCompleted() {
+  Future<void> _confirmAndFinishWorkout() async {
+    if (!mounted) return;
+    if (!_viewModel.isAllSetsCompleted) {
+      final done = _viewModel.completedSetsCount;
+      final total = _viewModel.totalWorkoutSets;
+      final proceed = await showDialog<bool>(
+        context: context,
+        builder: (dlgCtx) => AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          title: const Text(
+            'Finish Workout Early?',
+            style: TextStyle(
+              fontFamily: 'ClashDisplay',
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          content: Text(
+            'You completed $done of $total sets. Do you want to finish now and calculate progress for only your completed sets?',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dlgCtx).pop(false),
+              child: const Text('Keep Training'),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF7C3AED),
+                foregroundColor: Colors.white,
+              ),
+              onPressed: () => Navigator.of(dlgCtx).pop(true),
+              child: const Text('Finish & Log Done'),
+            ),
+          ],
+        ),
+      );
+      if (proceed != true || !mounted) return;
+    }
+    _navigateToCompleted(onlyDone: !_viewModel.isAllSetsCompleted);
+  }
+
+  void _navigateToCompleted({bool onlyDone = false}) {
     if (!mounted) return;
     final loggedSets = _viewModel.completedSetsCount;
     final loggedReps = _viewModel.totalCompletedReps;
+    final doneExercises = onlyDone && _viewModel.completedExercisesList.isNotEmpty
+        ? _viewModel.completedExercisesList
+        : _viewModel.exercises;
     context.pushReplacement(
       AppRoutes.workoutCompleted,
       extra: WorkoutCompletedArgs(
-        exercises: _viewModel.exercises,
+        exercises: doneExercises,
         workoutTitle: _viewModel.workoutTitle,
         durationMinutes: _viewModel.effectiveDurationMinutes,
         caloriesBurnt: _viewModel.effectiveCaloriesBurnt,
@@ -92,8 +135,9 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen> {
         totalReps: loggedReps > 0 ? loggedReps : _viewModel.totalWorkoutReps,
         formattedDuration: _viewModel.formattedSessionDuration,
         totalVolumeKg: _viewModel.totalVolumeKg,
-        loggedExerciseSummaries: _viewModel.buildLoggedExerciseSummaries(),
-        loggedSetLists: _viewModel.buildLoggedSetLists(),
+        loggedExerciseSummaries:
+            _viewModel.buildLoggedExerciseSummaries(onlyDone: onlyDone),
+        loggedSetLists: _viewModel.buildLoggedSetLists(onlyDone: onlyDone),
         isTrainerMode: widget.isTrainerMode,
         targetMemberId: widget.targetMemberId,
         targetMemberName: widget.targetMemberName,
@@ -265,7 +309,7 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen> {
                       const Spacer(),
                       ElevatedButton(
                         onPressed: _viewModel.completedSetsCount > 0
-                            ? _navigateToCompleted
+                            ? _confirmAndFinishWorkout
                             : null,
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppColors.purpleBright,

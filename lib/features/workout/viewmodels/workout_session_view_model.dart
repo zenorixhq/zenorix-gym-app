@@ -230,22 +230,51 @@ class WorkoutSessionViewModel extends ChangeNotifier {
     return (elapsedSec / 60).ceil();
   }
 
+  bool get isAllSetsCompleted =>
+      totalWorkoutSets > 0 && completedSetsCount >= totalWorkoutSets;
+
+  /// Only exercises where at least 1 set was marked done.
+  List<WorkoutExercise> get completedExercisesList {
+    final result = <WorkoutExercise>[];
+    for (var i = 0; i < exercises.length; i++) {
+      final doneCount = getSetLogsForExercise(i).where((s) => s.done).length;
+      if (doneCount > 0) {
+        result.add(exercises[i]);
+      }
+    }
+    return result;
+  }
+
+  /// Dynamic duration: actual elapsed minutes if >= 2 min, otherwise scaled by completed sets ratio
   int get effectiveDurationMinutes {
     final actual = actualElapsedMinutes;
     if (actual >= 2) {
       return actual;
     }
-    return plannedDurationMinutes > 0 ? plannedDurationMinutes : 30;
+    final base = plannedDurationMinutes > 0 ? plannedDurationMinutes : 30;
+    final total = totalWorkoutSets;
+    final done = completedSetsCount;
+    if (total > 0 && done > 0 && done < total) {
+      return (base * (done / total)).round().clamp(1, base);
+    }
+    return base;
   }
 
   int get effectiveCaloriesBurnt {
     final actual = actualElapsedMinutes;
+    final baseDur = plannedDurationMinutes > 0 ? plannedDurationMinutes : 30;
+    final baseCal = plannedCalories > 0 ? plannedCalories : 280;
+    final total = totalWorkoutSets;
+    final done = completedSetsCount;
+
     if (actual >= 2) {
-      final baseDur = plannedDurationMinutes > 0 ? plannedDurationMinutes : 30;
-      final rate = plannedCalories / baseDur;
-      return (actual * rate).round().clamp(50, 1500);
+      final rate = baseCal / baseDur;
+      return (actual * rate).round().clamp(20, 1500);
     }
-    return plannedCalories > 0 ? plannedCalories : 280;
+    if (total > 0 && done > 0 && done < total) {
+      return (baseCal * (done / total)).round().clamp(10, baseCal);
+    }
+    return baseCal;
   }
 
   int get currentExerciseIndex => _currentExerciseIndex;
@@ -540,30 +569,43 @@ class WorkoutSessionViewModel extends ChangeNotifier {
     });
   }
 
-  /// Returns exact per-set `(weight, reps)` pairs for [exerciseIdx] (preferring completed sets).
-  List<({double weight, int reps})> getCompletedSetPairs(int exerciseIdx) {
+  /// Returns exact per-set `(weight, reps)` pairs for [exerciseIdx] (only done sets when [onlyDone] is true).
+  List<({double weight, int reps})> getCompletedSetPairs(
+    int exerciseIdx, {
+    bool onlyDone = false,
+  }) {
     final logs = getSetLogsForExercise(exerciseIdx);
     final doneLogs = logs.where((s) => s.done).toList();
+    if (onlyDone) {
+      return doneLogs.map((s) => (weight: s.weight, reps: s.reps)).toList();
+    }
     final activeLogs = doneLogs.isNotEmpty ? doneLogs : logs;
     return activeLogs.map((s) => (weight: s.weight, reps: s.reps)).toList();
   }
 
   /// Builds a title-keyed map of per-set `(weight, reps)` lists from the session cards.
-  Map<String, List<({double weight, int reps})>> buildLoggedSetLists() {
+  Map<String, List<({double weight, int reps})>> buildLoggedSetLists({
+    bool onlyDone = false,
+  }) {
     final result = <String, List<({double weight, int reps})>>{};
     for (var i = 0; i < exercises.length; i++) {
-      result[exercises[i].title] = getCompletedSetPairs(i);
+      final pairs = getCompletedSetPairs(i, onlyDone: onlyDone);
+      if (!onlyDone || pairs.isNotEmpty) {
+        result[exercises[i].title] = pairs;
+      }
     }
     return result;
   }
 
   /// Summarizes the highest weight, highest reps, and completed sets count
   /// logged on [WorkoutLogExerciseCard] for [exerciseIdx].
-  ({double weight, int reps, int sets}) getLoggedSummaryForExercise(
-    int exerciseIdx,
-  ) {
+  ({double weight, int reps, int sets})? getLoggedSummaryForExercise(
+    int exerciseIdx, {
+    bool onlyDone = false,
+  }) {
     final logs = getSetLogsForExercise(exerciseIdx);
     final doneLogs = logs.where((s) => s.done).toList();
+    if (onlyDone && doneLogs.isEmpty) return null;
     final activeLogs = doneLogs.isNotEmpty ? doneLogs : logs;
     if (activeLogs.isEmpty) {
       return (weight: 0.0, reps: 10, sets: 3);
@@ -583,10 +625,13 @@ class WorkoutSessionViewModel extends ChangeNotifier {
 
   /// Builds a title-keyed map of peak logged weight/reps/sets from the session cards.
   Map<String, ({double weight, int reps, int sets})>
-      buildLoggedExerciseSummaries() {
+      buildLoggedExerciseSummaries({bool onlyDone = false}) {
     final result = <String, ({double weight, int reps, int sets})>{};
     for (var i = 0; i < exercises.length; i++) {
-      result[exercises[i].title] = getLoggedSummaryForExercise(i);
+      final summary = getLoggedSummaryForExercise(i, onlyDone: onlyDone);
+      if (summary != null) {
+        result[exercises[i].title] = summary;
+      }
     }
     return result;
   }

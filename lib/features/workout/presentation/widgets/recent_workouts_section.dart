@@ -3,6 +3,7 @@ import 'package:fitnessapp/app/theme/app_colors.dart';
 import 'package:fitnessapp/app/theme/app_radii.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
 import 'package:fitnessapp/app/theme/app_typography.dart';
+import 'package:fitnessapp/features/workout/services/recovery_schedule_service.dart';
 import 'package:fitnessapp/features/workout/services/workout_library_service.dart';
 import 'package:fitnessapp/features/workout/services/workout_service.dart';
 import 'package:flutter/material.dart';
@@ -24,7 +25,18 @@ class _RecentWorkoutsSectionState extends State<RecentWorkoutsSection> {
   }
 
   void _loadWorkouts() {
-    WorkoutService.fetchRecentWorkouts();
+    WorkoutService.fetchRecentWorkouts(limit: 50);
+  }
+
+  bool _isSameCalendarDay(DateTime a, DateTime b) =>
+      a.year == b.year && a.month == b.month && a.day == b.day;
+
+  String _shortDayLabel(DateTime dt) {
+    const months = [
+      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
+    ];
+    return '${dt.day} ${months[dt.month - 1]}';
   }
 
   String _formatDate(dynamic createdAt) {
@@ -57,109 +69,169 @@ class _RecentWorkoutsSectionState extends State<RecentWorkoutsSection> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text('LOGGED WORKOUTS', style: AppTypography.sectionLabel),
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                ValueListenableBuilder<List<Map<String, dynamic>>>(
-                  valueListenable: WorkoutService.recentWorkoutsNotifier,
-                  builder: (_, list, _) {
-                    if (list.isEmpty) return const SizedBox.shrink();
-                    return TextButton(
-                      onPressed: () => WorkoutService.clearAllLogs(),
-                      style: TextButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 6, vertical: 2),
-                        minimumSize: Size.zero,
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      ),
-                      child: const Text(
-                        'Clear',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          color: Color(0xFF94A3B8),
-                        ),
-                      ),
-                    );
-                  },
-                ),
-                const SizedBox(width: 4),
-                IconButton(
-                  icon: const HugeIcon(
-                    icon: HugeIcons.strokeRoundedReload,
-                    size: 16,
-                    color: AppColors.textMuted,
-                  ),
-                  onPressed: _loadWorkouts,
-                  tooltip: 'Refresh cloud logs',
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(),
-                ),
-              ],
-            ),
-          ],
-        ),
-        const SizedBox(height: AppSpacing.md),
-        ValueListenableBuilder<List<Map<String, dynamic>>>(
-          valueListenable: WorkoutService.recentWorkoutsNotifier,
-          builder: (context, workouts, _) {
+        ValueListenableBuilder<DateTime>(
+          valueListenable: RecoveryScheduleService.selectedDateNotifier,
+          builder: (context, selectedDate, _) {
+            final today = DateTime.now();
+            final isTodaySelected = _isSameCalendarDay(selectedDate, today);
 
-            if (workouts.isEmpty) {
-              return Container(
-                width: double.infinity,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.xl,
-                  vertical: AppSpacing.xxl,
-                ),
-                decoration: BoxDecoration(
-                  color: AppColors.white,
-                  borderRadius: BorderRadius.circular(AppRadii.xl),
-                  border: Border.all(color: AppColors.divider, width: 1),
-                ),
-                child: Column(
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Container(
-                      width: 48,
-                      height: 48,
-                      decoration: const BoxDecoration(
-                        color: Color(0xFFF3E8FF),
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Center(
-                        child: HugeIcon(
-                          icon: HugeIcons.strokeRoundedDumbbell01,
-                          size: 24,
-                          color: Color(0xFF7C3AED),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          isTodaySelected
+                              ? 'LOGGED WORKOUTS'
+                              : 'WORKOUTS · ${_shortDayLabel(selectedDate).toUpperCase()}',
+                          style: AppTypography.sectionLabel,
                         ),
-                      ),
+                        if (!isTodaySelected) ...[
+                          const SizedBox(width: 8),
+                          InkWell(
+                            onTap: () {
+                              RecoveryScheduleService.selectedDateNotifier.value =
+                                  DateTime.now();
+                            },
+                            borderRadius: BorderRadius.circular(12),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFF3E8FF),
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: const Text(
+                                'Show Recent',
+                                style: TextStyle(
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: Color(0xFF7C3AED),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
-                    const SizedBox(height: AppSpacing.md),
-                    const Text(
-                      'No Cloud Workouts Yet',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                        fontFamily: 'ClashDisplay',
-                        color: AppColors.textPrimary,
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.xs),
-                    const Text(
-                      'Complete a workout session and tap "Log Progress" to sync your achievements to Supabase.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: AppColors.textMuted,
-                      ),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        ValueListenableBuilder<List<Map<String, dynamic>>>(
+                          valueListenable: WorkoutService.recentWorkoutsNotifier,
+                          builder: (_, list, _) {
+                            if (list.isEmpty) return const SizedBox.shrink();
+                            return TextButton(
+                              onPressed: () => WorkoutService.clearAllLogs(),
+                              style: TextButton.styleFrom(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 6, vertical: 2),
+                                minimumSize: Size.zero,
+                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              ),
+                              child: const Text(
+                                'Clear',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                  color: Color(0xFF94A3B8),
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                        const SizedBox(width: 4),
+                        IconButton(
+                          icon: const HugeIcon(
+                            icon: HugeIcons.strokeRoundedReload,
+                            size: 16,
+                            color: AppColors.textMuted,
+                          ),
+                          onPressed: _loadWorkouts,
+                          tooltip: 'Refresh cloud logs',
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints(),
+                        ),
+                      ],
                     ),
                   ],
                 ),
-              );
-            }
+                const SizedBox(height: AppSpacing.md),
+                ValueListenableBuilder<List<Map<String, dynamic>>>(
+                  valueListenable: WorkoutService.recentWorkoutsNotifier,
+                  builder: (context, allWorkouts, _) {
+                    final workouts = isTodaySelected
+                        ? allWorkouts
+                        : allWorkouts.where((w) {
+                            final rawDt = DateTime.tryParse(
+                              w['created_at']?.toString() ?? '',
+                            )?.toLocal();
+                            return rawDt != null &&
+                                _isSameCalendarDay(rawDt, selectedDate);
+                          }).toList();
+
+                    if (workouts.isEmpty) {
+                      return Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.xl,
+                          vertical: AppSpacing.xxl,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.white,
+                          borderRadius: BorderRadius.circular(AppRadii.xl),
+                          border: Border.all(color: AppColors.divider, width: 1),
+                        ),
+                        child: Column(
+                          children: [
+                            Container(
+                              width: 48,
+                              height: 48,
+                              decoration: const BoxDecoration(
+                                color: Color(0xFFF3E8FF),
+                                shape: BoxShape.circle,
+                              ),
+                              child: const Center(
+                                child: HugeIcon(
+                                  icon: HugeIcons.strokeRoundedDumbbell01,
+                                  size: 24,
+                                  color: Color(0xFF7C3AED),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: AppSpacing.md),
+                            Text(
+                              isTodaySelected
+                                  ? 'No Cloud Workouts Yet'
+                                  : 'No Workouts on ${_shortDayLabel(selectedDate)}',
+                              style: const TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w600,
+                                fontFamily: 'ClashDisplay',
+                                color: AppColors.textPrimary,
+                              ),
+                            ),
+                            const SizedBox(height: AppSpacing.xs),
+                            Text(
+                              isTodaySelected
+                                  ? 'Complete a workout session and tap "Log Progress" to sync your achievements to Supabase.'
+                                  : 'No completed workouts were logged for this date.',
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                fontSize: 12,
+                                color: AppColors.textMuted,
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    }
 
             return ListView.separated(
               shrinkWrap: true,
@@ -322,6 +394,10 @@ class _RecentWorkoutsSectionState extends State<RecentWorkoutsSection> {
               ),
             );
           },
+            );
+          },
+        ),
+              ],
             );
           },
         ),
