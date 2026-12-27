@@ -1382,38 +1382,7 @@ class AdminService {
     ),
   ];
 
-  static final List<AdminStaffMember> _seedStaff = [
-    const AdminStaffMember(
-      id: 'st_1',
-      name: 'Georgia Miller',
-      role: 'Trainer',
-      sessionsDelivered: 8,
-      assignedMembers: 3,
-      isPresentToday: true,
-      permissions: ['Member directory', 'Schedule', 'Operations'],
-      gymBranch: GymBranches.vyttila,
-    ),
-    const AdminStaffMember(
-      id: 'st_2',
-      name: 'Alex Rivera',
-      role: 'Trainer',
-      sessionsDelivered: 9,
-      assignedMembers: 2,
-      isPresentToday: true,
-      permissions: ['Member directory', 'Schedule'],
-      gymBranch: GymBranches.mgRoad,
-    ),
-    const AdminStaffMember(
-      id: 'st_3',
-      name: 'Maya Nair',
-      role: 'Trainer',
-      sessionsDelivered: 10,
-      assignedMembers: 2,
-      isPresentToday: true,
-      permissions: ['Member directory', 'Schedule'],
-      gymBranch: GymBranches.vyttila,
-    ),
-  ];
+  static final List<AdminStaffMember> _seedStaff = [];
 
   static final List<AdminTransaction> _seedTransactions = [
     const AdminTransaction(
@@ -1505,11 +1474,7 @@ class AdminService {
     ),
   ];
 
-  static final List<String> _seedInvitedTrainerEmails = [
-    'georgia@unit45gym.com',
-    'alex@unit45gym.com',
-    'maya@unit45gym.com',
-  ];
+  static final List<String> _seedInvitedTrainerEmails = [];
 
   static final List<AdminCampaignDraft> _seedCampaigns = [];
 

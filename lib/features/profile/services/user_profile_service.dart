@@ -294,32 +294,47 @@ class UserProfileService {
   }
 
   /// Syncs newly logged-in user
-  static Future<void> syncForUser(User user) async {
+  static Future<void> syncForUser(
+    User user, {
+    Map<String, dynamic>? profileRow,
+  }) async {
     final meta = user.userMetadata ?? {};
     final emailLower = (user.email ?? '').toLowerCase();
+    final dbRole = (profileRow?['role']?.toString() ?? '').toLowerCase();
 
-    // Determine trainer status: check Supabase metadata role first,
-    // then domain, then admin-invited emails list (covers newly invited trainers
-    // whose Supabase metadata may not yet carry the role field on login).
-    final isTrainer = (meta['role'] == 'trainer') ||
+    // Determine trainer status: check DB profile role, Supabase metadata role,
+    // domain, or admin-invited emails list.
+    final isTrainer = (dbRole == 'trainer' || dbRole == 'coach') ||
+        (meta['role'] == 'trainer') ||
         emailLower.endsWith('@unit45gym.com') ||
         AdminService.isInvitedTrainerEmail(emailLower);
 
     final base = isTrainer ? defaultCoachProfile : defaultMemberProfile;
-    final name = (meta['full_name'] as String?) ?? base.fullName;
-    final phone = (meta['phone'] as String?) ?? base.phone;
+    final dbName = profileRow?['full_name']?.toString().trim() ?? '';
+    final dbPhone = profileRow?['phone']?.toString().trim() ?? '';
+    final dbBranch = profileRow?['gym_branch']?.toString().trim() ?? '';
+    final dbEmail = profileRow?['email']?.toString().trim() ?? '';
+
+    final name = dbName.isNotEmpty
+        ? dbName
+        : ((meta['full_name'] as String?) ?? base.fullName);
+    final phone = dbPhone.isNotEmpty
+        ? dbPhone
+        : ((meta['phone'] as String?) ?? base.phone);
     final address = (meta['address'] as String?) ?? base.address;
-    final branch = (meta['gym_branch'] as String?) ?? base.gymBranch;
+    final branch = dbBranch.isNotEmpty
+        ? dbBranch
+        : ((meta['gym_branch'] as String?) ?? base.gymBranch);
     final spec = (meta['specialization'] as String?) ?? base.specialization;
     final bio = (meta['bio'] as String?) ?? base.bio;
 
     profileNotifier.value = UserProfile(
       fullName: name.isNotEmpty ? name : base.fullName,
-      email: user.email ?? base.email,
+      email: dbEmail.isNotEmpty ? dbEmail : (user.email ?? base.email),
       phone: phone,
       address: address,
       gymBranch: branch,
-      role: isTrainer ? 'trainer' : 'client',
+      role: isTrainer ? 'trainer' : (dbRole == 'admin' ? 'admin' : 'client'),
       specialization: spec,
       bio: bio,
       emergencyContact: (meta['emergency_contact'] as String?) ?? base.emergencyContact,

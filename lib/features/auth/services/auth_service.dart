@@ -243,8 +243,27 @@ class AuthService {
     );
 
     if (response.user != null) {
-      await UserProfileService.syncForUser(response.user!);
-      await _upsertProfileRow(response.user!);
+      final profileRow = await _client
+          .from('profiles')
+          .select()
+          .eq('id', response.user!.id)
+          .maybeSingle();
+
+      if (profileRow == null) {
+        _localAdminAuthenticated = false;
+        try {
+          await _client.auth.signOut().timeout(const Duration(seconds: 2));
+        } catch (_) {}
+        await UserProfileService.resetToDefault(isTrainer: false);
+        throw const AuthException(
+          'Account not found in database. Please sign up first.',
+        );
+      }
+
+      await UserProfileService.syncForUser(
+        response.user!,
+        profileRow: profileRow,
+      );
       await CoachStudioService.syncForCurrentUser(user: response.user);
       PushNotificationService.syncTokenForCurrentUser().catchError((_) {});
       if (isAdmin) {
