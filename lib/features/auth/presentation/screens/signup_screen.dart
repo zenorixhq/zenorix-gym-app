@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:fitnessapp/app/routes.dart';
 import 'package:fitnessapp/app/theme/app_colors.dart';
@@ -45,6 +46,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
   bool _obscurePassword = true;
   bool _isLoading = false;
   bool _trainerDetected = false; // true when email matches admin invite list
+  Timer? _coachCheckDebounce;
 
   final List<String> _idTypes = [
     'Passport',
@@ -55,6 +57,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
 
   @override
   void dispose() {
+    _coachCheckDebounce?.cancel();
     _nameController.dispose();
     _emailController.removeListener(_onEmailChanged);
     _emailController.dispose();
@@ -74,17 +77,28 @@ class _SignUpScreenState extends State<SignUpScreen> {
 
   /// Auto-detect trainer role when user types an invited trainer email
   void _onEmailChanged() {
-    final isInvited = AdminService.isInvitedTrainerEmail(_emailController.text);
-    if (isInvited != _trainerDetected) {
+    final email = _emailController.text.trim();
+    final isLocalInvited = AdminService.isInvitedTrainerEmail(email);
+    if (isLocalInvited != _trainerDetected) {
       setState(() {
-        _trainerDetected = isInvited;
-        if (isInvited) {
-          _selectedRole = 'trainer';
-        } else {
-          _selectedRole = 'client';
-        }
+        _trainerDetected = isLocalInvited;
+        _selectedRole = isLocalInvited ? 'trainer' : 'client';
       });
     }
+
+    _coachCheckDebounce?.cancel();
+    if (!email.contains('@')) return;
+    _coachCheckDebounce = Timer(const Duration(milliseconds: 350), () async {
+      final isCloudInvited = await AuthService.checkIsInvitedCoach(email);
+      if (!mounted || _emailController.text.trim() != email) return;
+      final detected = isLocalInvited || isCloudInvited;
+      if (detected != _trainerDetected) {
+        setState(() {
+          _trainerDetected = detected;
+          _selectedRole = detected ? 'trainer' : 'client';
+        });
+      }
+    });
   }
 
   Future<void> _pickKycDoc({bool fromCamera = false}) async {
