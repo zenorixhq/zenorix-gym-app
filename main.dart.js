@@ -78566,77 +78566,82 @@ try{s=$.d8().b
 s===$&&A.b()
 this.d=s.gbd().ay.gmP(0).fR(new A.bBu(this))}catch(r){}},
 y8(a){return this.aJx(a)},
-aJx(a0){var s=0,r=A.p(t.H),q,p=2,o=[],n,m,l,k,j,i,h,g,f,e,d,c,b,a
-var $async$y8=A.q(function(a1,a2){if(a1===1){o.push(a2)
-s=p}for(;;)switch(s){case 0:c=a0.z
-if(c==null)c=""
-h=c.toLowerCase()
-c=a0.c
-g=c==null
-if(g)f=null
-else{f=J.J(c,"role")
-f=f==null?null:J.a_(f)}if(f==null)f=""
-e=f.toLowerCase()
-a=e==="admin"
-if(a)a2=a
+aJx(a1){var s=0,r=A.p(t.H),q,p=2,o=[],n,m,l,k,j,i,h,g,f,e,d,c,b,a,a0
+var $async$y8=A.q(function(a2,a3){if(a2===1){o.push(a3)
+s=p}for(;;)switch(s){case 0:b=J.J(a1.b,"provider")
+b=b==null?null:J.a_(b)
+if(b==null)b=""
+h=b.toLowerCase()
+if(h==="email"||h==="phone"){s=1
+break}b=a1.z
+if(b==null)b=""
+g=b.toLowerCase()
+b=a1.c
+f=b==null
+if(f)e=null
+else{e=J.J(b,"role")
+e=e==null?null:J.a_(e)}if(e==null)e=""
+d=e.toLowerCase()
+a0=d==="admin"
+if(a0)a3=a0
 else{s=3
 break}s=4
 break
-case 3:a=e==="trainer"
-if(a)a2=a
+case 3:a0=d==="trainer"
+if(a0)a3=a0
 else{s=5
 break}s=6
 break
-case 5:a=B.e.aO(h,"admin@")
-if(a)a2=a
+case 5:a0=B.e.aO(g,"admin@")
+if(a0)a3=a0
 else{s=7
 break}s=8
 break
-case 7:a=B.e.dP(h,"@unit45gym.com")
-if(a)a2=a
+case 7:a0=B.e.dP(g,"@unit45gym.com")
+if(a0)a3=a0
 else{s=9
 break}s=10
 break
 case 9:s=11
-return A.c(A.Az(h),$async$y8)
-case 11:case 10:case 8:case 6:case 4:if(a2){s=1
+return A.c(A.Az(g),$async$y8)
+case 11:case 10:case 8:case 6:case 4:if(a3){s=1
 break}if($.a4o().a.at){s=1
-break}f=a0.Q
-if(f==null)if(g)c=null
-else{c=J.J(c,"phone")
-c=c==null?null:J.a_(c)}else c=f
-if(B.e.v(c==null?$.du().a.c:c).length!==0){s=1
+break}e=a1.Q
+if(e==null)if(f)b=null
+else{b=J.J(b,"phone")
+b=b==null?null:J.a_(b)}else b=e
+if(B.e.v(b==null?$.du().a.c:b).length!==0){s=1
 break}p=13
-c=$.d8().b
-c===$&&A.b()
-n=c
-c=a0.a
+b=$.d8().b
+b===$&&A.b()
+n=b
+b=a1.a
 s=16
-return A.c(n.bQ("profiles").hM(0,"phone, role").df("id",c).Ab(),$async$y8)
-case 16:m=a2
-g=m
-if(g==null)g=null
-else{g=J.J(g,"role")
-g=g==null?null:J.a_(g)}if(g==null)g=""
-l=g.toLowerCase()
-g=m
-if(g==null)g=null
-else{g=J.J(g,"phone")
-g=g==null?null:J.a_(g)}k=B.e.v(g==null?"":g)
+return A.c(n.bQ("profiles").hM(0,"phone, role").df("id",b).Ab(),$async$y8)
+case 16:m=a3
+f=m
+if(f==null)f=null
+else{f=J.J(f,"role")
+f=f==null?null:J.a_(f)}if(f==null)f=""
+l=f.toLowerCase()
+f=m
+if(f==null)f=null
+else{f=J.J(f,"phone")
+f=f==null?null:J.a_(f)}k=B.e.v(f==null?"":f)
 if(J.h(l,"admin")||J.h(l,"trainer")||J.aA(k)!==0){s=1
 break}s=17
-return A.c(n.bQ("member_enrollments").hM(0,"phone").df("user_id",c).ic(1).Ab(),$async$y8)
-case 17:j=a2
-c=j
-if(c==null)c=null
-else{c=J.J(c,"phone")
-c=c==null?null:J.a_(c)}i=B.e.v(c==null?"":c)
+return A.c(n.bQ("member_enrollments").hM(0,"phone").df("user_id",b).ic(1).Ab(),$async$y8)
+case 17:j=a3
+b=j
+if(b==null)b=null
+else{b=J.J(b,"phone")
+b=b==null?null:J.a_(b)}i=B.e.v(b==null?"":b)
 if(J.aA(i)!==0){s=1
 break}p=2
 s=15
 break
 case 13:p=12
-b=o.pop()
+a=o.pop()
 s=1
 break
 s=15
