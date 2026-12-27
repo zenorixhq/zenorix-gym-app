@@ -17991,7 +17991,7 @@ l=h
 $.kY().sn(0,l)
 A.v9(l,$.tR().a)
 A.ax().$1("NutritionService: Loaded "+J.aA(l)+" cached meals from local storage")}else{$.kY().sn(0,A.a([],t.H7))
-A.v9(B.kn,$.tR().a)}q=1
+A.v9(B.km,$.tR().a)}q=1
 s=5
 break
 case 3:q=2
@@ -21612,7 +21612,7 @@ A.iY(!0)},
 bSD(){var s="1-on-1 PT",r="Scheduled",q=A.rx(),p=A.rx(),o=$.oD[1],n=A.rx()
 return A.a([new A.en("s_0","09:00",0,s,"50 min",r,B.Gq,q,"Anagh Sanil","Chest & Shoulders Hypertrophy",null),new A.en("s_1","11:00",1,s,"30 min",r,o,p,"Meera Nair","Mobility foundations",null),new A.en("s_2","17:30",2,"Group class","50 min",r,$.oD[2],n,"Group Class (8 booked)","Endurance circuit",null)],t.ct)},
 aDb(){var s="Anagh Sanil",r="Unit 45 \u2022 Vyttila, Kochi",q="Elite 1-on-1 PT",p=null,o="Pro Coaching",n="Unit 45 \u2022 M.G. Road, Kochi",m="Fat Loss & Shred",l=t.qJ
-return A.a([A.wX(B.Go,0,"chest_shoulders_blast",29,B.Gq,"Build strength",r,0,"AS",!0,B.kn,36,s,"Focus on bench stability and progressive overload.",q,B.bkj,"Strength & Hypertrophy",A.a([new A.eo("Bench Press",A.rx(),"3","10","60",!0),new A.eo("Incline Dumbbell Press",A.a6N(1),"3","12","22",!0),new A.eo("Chest Fly",A.a6N(2),"3","12","14",!0),new A.eo("Pec Deck Fly",A.a6N(3),"3","15","45",!0),new A.eo("Dumbbell Lateral Raise",A.a6N(4),"4","15","10",!0)],l)),A.wX(B.acn,1,p,24,$.oD[1],"Improve mobility",r,1,"MN",!0,B.kn,27,"Meera Nair","Prioritize hip openers and spinal mobility before compound sets.",o,B.bng,"Mobility & Rehab",A.a([new A.eo("Hip rotations",A.rx(),"2","8","Bodyweight",!0)],l)),A.wX(B.acp,2,p,21,$.oD[2],"Increase endurance",n,2,"AM",!1,B.kn,33,"Arjun Menon","Pacing on intervals has improved. Target 85+ RPM.","Basic Gym Access",B.Qv,"Endurance & Cardio",A.a([],l)),A.wX(B.acq,0,p,27,$.oD[0],"Rapid fat loss",n,3,"RV",!0,B.kn,34,"Rohan Varma","High volume supersets with short rest.",q,B.bm7,m,A.a([new A.eo("Kettlebell Swing",A.rx(),"4","15","20",!0)],l)),A.wX(B.acm,2,p,23,$.oD[2],"Tone & conditioning",r,4,"PH",!1,B.kn,26,"Pooja Hegde","Has missed last 2 sessions. Check in via chat.",o,B.bdX,m,A.a([],l)),A.wX(B.aco,0,p,19,$.oD[0],"Lean muscle gain","Unit 45 \u2022 MG Road, Kochi",5,"AS",!0,B.kn,33,s,"Phone: 6238920442 \xb7 Email: anaghsanil248@gmail.com",o,B.brN,"Hypertrophy & Strength",A.a([],l))],t.Ji)},
+return A.a([A.wX(B.Go,0,"chest_shoulders_blast",29,B.Gq,"Build strength",r,0,"AS",!0,B.km,36,s,"Focus on bench stability and progressive overload.",q,B.bkj,"Strength & Hypertrophy",A.a([new A.eo("Bench Press",A.rx(),"3","10","60",!0),new A.eo("Incline Dumbbell Press",A.a6N(1),"3","12","22",!0),new A.eo("Chest Fly",A.a6N(2),"3","12","14",!0),new A.eo("Pec Deck Fly",A.a6N(3),"3","15","45",!0),new A.eo("Dumbbell Lateral Raise",A.a6N(4),"4","15","10",!0)],l)),A.wX(B.acn,1,p,24,$.oD[1],"Improve mobility",r,1,"MN",!0,B.km,27,"Meera Nair","Prioritize hip openers and spinal mobility before compound sets.",o,B.bng,"Mobility & Rehab",A.a([new A.eo("Hip rotations",A.rx(),"2","8","Bodyweight",!0)],l)),A.wX(B.acp,2,p,21,$.oD[2],"Increase endurance",n,2,"AM",!1,B.km,33,"Arjun Menon","Pacing on intervals has improved. Target 85+ RPM.","Basic Gym Access",B.Qv,"Endurance & Cardio",A.a([],l)),A.wX(B.acq,0,p,27,$.oD[0],"Rapid fat loss",n,3,"RV",!0,B.km,34,"Rohan Varma","High volume supersets with short rest.",q,B.bm7,m,A.a([new A.eo("Kettlebell Swing",A.rx(),"4","15","20",!0)],l)),A.wX(B.acm,2,p,23,$.oD[2],"Tone & conditioning",r,4,"PH",!1,B.km,26,"Pooja Hegde","Has missed last 2 sessions. Check in via chat.",o,B.bdX,m,A.a([],l)),A.wX(B.aco,0,p,19,$.oD[0],"Lean muscle gain","Unit 45 \u2022 MG Road, Kochi",5,"AS",!0,B.km,33,s,"Phone: 6238920442 \xb7 Email: anaghsanil248@gmail.com",o,B.brN,"Hypertrophy & Strength",A.a([],l))],t.Ji)},
 rx(){var s=new A.au(Date.now(),0,!1)
 return""+A.aE(s)+"-"+B.e.b1(B.z.j(A.az(s)),2,"0")+"-"+B.e.b1(B.z.j(A.aI(s)),2,"0")},
 a6N(a){var s=new A.au(Date.now(),0,!1).co(A.dJ(a,0,0,0,0).a)
@@ -22385,7 +22385,7 @@ e=A.h8(e,new A.aMa(),e.$ti.i("H.E"),t.P)
 j=A.B(e).i("aW<H.E>")
 i=A.E(new A.aW(e,new A.aMb(),j),j.i("H.E"))
 n=i
-m=new A.K(B.km,new A.aMc(),t.H9).eQ(0)
+m=new A.K(B.ko,new A.aMc(),t.H9).eQ(0)
 e=n
 j=A.T(e)
 h=j.i("fk<1,e>")
@@ -22502,7 +22502,7 @@ case 7:s=9
 return A.c(o.b7("StringList","u45_dynamic_gym_classes_v1",l),$async$I7)
 case 9:case 8:c=A.E(m,t.ET)
 g=c
-J.Ac(g,new A.aW(B.km,new A.aM8(),t.hB))
+J.Ac(g,new A.aW(B.ko,new A.aM8(),t.hB))
 f=g
 $.A3().sn(0,f)
 q=1
@@ -23687,13 +23687,13 @@ o=q>0?q:3}else o=d
 n=A.bz(i.r,!0,t.x4)
 m=i.b
 l=i.c
-if(n.length===0)n.push(new A.kp(new A.au(Date.now(),0,!1),b,p,o,B.ko))
+if(n.length===0)n.push(new A.kp(new A.au(Date.now(),0,!1),b,p,o,B.kn))
 else if(B.z.bs(new A.au(Date.now(),0,!1).ea(B.h.gY(n).a).a,36e8)<12){q=n.length
 if(q>=2){k=n[q-2]
 m=k.b
-l=k.c}n[q-1]=new A.kp(new A.au(Date.now(),0,!1),b,p,o,B.ko)}else{m=B.h.gY(n).b
+l=k.c}n[q-1]=new A.kp(new A.au(Date.now(),0,!1),b,p,o,B.kn)}else{m=B.h.gY(n).b
 l=B.h.gY(n).c
-n.push(new A.kp(new A.au(Date.now(),0,!1),b,p,o,B.ko))}q=$.pH()
+n.push(new A.kp(new A.au(Date.now(),0,!1),b,p,o,B.kn))}q=$.pH()
 j=A.bD(q.a,t.N,t.g0)
 j.p(0,a,new A.iA(a,m,l,b,p,o,n))
 q.sn(0,j)
@@ -91526,13 +91526,13 @@ A.bKb.prototype={
 $0(){return A.b5(this.a).am(null)},
 $S:0}
 A.bKc.prototype={
-$0(){A.ce2(B.h.es(B.km,new A.bK9(),new A.bKa()),this.a)},
+$0(){A.ce2(B.h.es(B.ko,new A.bK9(),new A.bKa()),this.a)},
 $S:0}
 A.bK9.prototype={
 $1(a){return a.d.toUpperCase()==="PT"},
 $S:87}
 A.bKa.prototype={
-$0(){return B.h.gS(B.km)},
+$0(){return B.h.gS(B.ko)},
 $S:552}
 A.bKd.prototype={
 $0(){return A.b5(this.a).am(null)},
@@ -91668,7 +91668,7 @@ azz(){return new A.al($.bXv(),new A.bKJ(this),null,null,t.iH)},
 ayW(){return new A.al($.nc(),new A.bKC(this),null,null,t.nK)},
 ayb(a){var s,r,q,p,o,n,m,l,k,j,i,h,g,f=null,e={}
 e.a=null
-try{e.a=B.h.wc(B.km,new A.bKi(a))}catch(s){r=a.a
+try{e.a=B.h.wc(B.ko,new A.bKi(a))}catch(s){r=a.a
 if(r==null)r="bk_item"
 q=a.c
 p=a.r
@@ -91692,7 +91692,7 @@ s.a=!1
 A.f2(null,B.GR,!0,null,new A.bKZ(s,this,b,c),a,null,!0,t.z)},
 Ic(a,b){var s=null
 return A.v(s,A.z(A.a([A.f(a,s,s,s,s,s,B.pC,s,s,s),A.f(b,s,s,s,s,s,B.bQW,s,s,s)],t.p),B.q,B.ab,B.m,0,s,s),B.t,s,s,B.a8y,s,s,s,B.lI,s,s,s)},
-aT4(a,b,c){var s=t.hB,r=A.E(new A.aW(B.km,new A.bL2(b),s),s.i("H.E"))
+aT4(a,b,c){var s=t.hB,r=A.E(new A.aW(B.ko,new A.bL2(b),s),s.i("H.E"))
 A.f2(null,B.GR,!0,null,new A.bL3(this,b,c,r,a),a,null,!0,t.z)}}
 A.bKM.prototype={
 $2(a,b){return new A.mV(A.a8(a).Mi(B.acT),b,null)},
@@ -93833,7 +93833,7 @@ return new A.dr(o,""+q+"x"+p,a.c,s)},
 $S:608}
 A.aDx.prototype={
 $2(a,b){var s=this.a,r=s==null?null:s.h(0,a)
-if(r==null)r=B.ko
+if(r==null)r=B.kn
 s=A.T(r).i("K<1,a_<e,dF>>")
 s=A.E(new A.K(r,new A.aDs(),s),s.i("a1.E"))
 this.b.push(A.S(["name",a,"sets",b.b,"reps",b.a,"weight",b.c,"set_logs",s],t.N,t.z))},
@@ -94053,7 +94053,7 @@ m=p.a.z
 l=m==null?null:m.h(0,n.a)
 m=p.a.Q
 k=m==null?null:m.h(0,n.a)
-if(k==null)k=B.ko
+if(k==null)k=B.kn
 if(l!=null)m=l.c>0||l.a>0
 else m=!1
 s=m?5:7
@@ -94078,7 +94078,7 @@ n.toString
 n=A.eD(n,null)
 g=n}else g=10}f=h.d
 s=9
-return A.c(A.TX(m,g,B.ko,3,f>0?f:i),$async$yq)
+return A.c(A.TX(m,g,B.kn,3,f>0?f:i),$async$yq)
 case 9:case 6:s=3
 break
 case 4:case 1:return A.n(q,r)}})
@@ -95196,7 +95196,7 @@ case 2:n=b.a
 s=5
 return A.c(A.Ls(p,o,1,null,n),$async$rU)
 case 5:s=6
-return A.c(A.TX(n,f,B.ko,e,d),$async$rU)
+return A.c(A.TX(n,f,B.kn,e,d),$async$rU)
 case 6:m=A.wY()
 m=m==null?null:m.a
 s=7
@@ -177606,19 +177606,6 @@ B.a2B=new A.l(!0,B.hy,null,null,null,null,11,B.G,null,null,null,null,null,null,n
 B.c6z=new A.t("68%",null,B.a2B,null,null,null,null,null,null,null,null)
 B.bex=s([B.c_a,B.c6z],t.p)
 B.beA=s(["All","Chest","Back","Legs","Shoulders","Arms","Core","HIIT"],t.s)
-B.bvV=s(["07:00"],t.s)
-B.ao1=new A.eL("pt-georgia","1-on-1 PT Coaching","Georgia Miller","PT","PT","07:00",60,"High","450\u2013600 kcal","Personalized strength and hypertrophy work with individual form coaching.",B.bvV,"pt",2,1,null)
-B.bdF=s(["08:00"],t.s)
-B.ao5=new A.eL("hiit-blast","HIIT Metabolic Blast","Alex Rivera","Class","HIIT","08:00",45,"Very high","500\u2013650 kcal","A circuit of plyometrics, kettlebells and bodyweight intervals.",B.bdF,"hiit",10,7,null)
-B.bfp=s(["10:00"],t.s)
-B.ao0=new A.eL("strength-cond","Strength & Conditioning","Georgia Miller","Class","Strength","10:00",60,"High","400\u2013550 kcal","Practice compound barbell lifts followed by conditioning work.",B.bfp,"strength",12,4,null)
-B.bmz=s(["12:30"],t.s)
-B.ao3=new A.eL("midday-flow","Midday Flow","Maya Nair","Class","Yoga","12:30",45,"Low","","Move through a sequence of poses with guided breathwork.",B.bmz,"yoga",15,6,null)
-B.bf2=s(["17:00"],t.s)
-B.ao4=new A.eL("ride-club","Ride Club","Alex Rivera","Class","Cycling","17:00",45,"High","","A coached indoor ride with climbs and recovery intervals.",B.bf2,"spin",16,10,null)
-B.bkx=s(["18:30"],t.s)
-B.ao2=new A.eL("boxing-basics","Boxing Basics","Alex Rivera","Class","Boxing","18:30",50,"Moderate","","Work on footwork, combinations and pad drills.",B.bkx,"boxing",14,9,null)
-B.km=s([B.ao1,B.ao5,B.ao0,B.ao3,B.ao4,B.ao2],t.sc)
 B.mh=new A.l8(0,"breakfast")
 B.oR=new A.l8(1,"lunch")
 B.oS=new A.l8(2,"dinner")
@@ -177846,7 +177833,7 @@ B.cC=s([],A.aJ("L<xj>"))
 B.bjm=s([],t.fJ)
 B.bjj=s([],t.ER)
 B.bjn=s([],t.ss)
-B.kn=s([],t.H7)
+B.km=s([],t.H7)
 B.Bq=s([],t.M9)
 B.bjw=s([],t.tc)
 B.uS=s([],t.jl)
@@ -177875,7 +177862,7 @@ B.mf=s([],t.n)
 B.bjh=s([],t.t)
 B.aT=s([],t.b)
 B.bjl=s([],t._m)
-B.ko=s([],A.aJ("L<+reps,weight(y,Y)>"))
+B.kn=s([],A.aJ("L<+reps,weight(y,Y)>"))
 B.a3z=new A.t("Trainer",null,null,null,null,null,null,null,null,null,null)
 B.ajy=new A.bN("Trainer",B.a3z,B.bd,null,t.r)
 B.c1i=new A.t("Front desk",null,null,null,null,null,null,null,null,null,null)
@@ -177930,6 +177917,19 @@ B.bmD=s(["kg","lb"],t.s)
 B.bmI=s(["km","mi"],t.s)
 B.bmP=s([0.278,0.278,0.278,0.278,0.278,0.278,0.278,0.278,0.278,0.278,0.278,0.278,0.278,0.278,0.278,0.278,0.278,0.278,0.278,0.278,0.278,0.278,0.278,0.278,0.278,0.278,0.278,0.278,0.278,0.278,0.278,0.278,0.278,0.278,0.355,0.556,0.556,0.889,0.667,0.191,0.333,0.333,0.389,0.584,0.278,0.333,0.278,0.278,0.556,0.556,0.556,0.556,0.556,0.556,0.556,0.556,0.556,0.556,0.278,0.278,0.584,0.584,0.584,0.556,1.015,0.667,0.667,0.722,0.722,0.667,0.611,0.778,0.722,0.278,0.5,0.667,0.556,0.833,0.722,0.778,0.667,0.778,0.722,0.667,0.611,0.722,0.667,0.944,0.667,0.667,0.611,0.278,0.278,0.278,0.469,0.556,0.333,0.556,0.556,0.5,0.556,0.556,0.278,0.556,0.556,0.222,0.222,0.5,0.222,0.833,0.556,0.556,0.556,0.556,0.333,0.5,0.278,0.556,0.5,0.722,0.5,0.5,0.5,0.334,0.26,0.334,0.584,0.35,0.556,0.35,0.222,0.556,0.333,1,0.556,0.556,0.333,1,0.667,0.333,1,0.35,0.611,0.35,0.35,0.222,0.222,0.333,0.333,0.35,0.556,1,0.333,1,0.5,0.333,0.944,0.35,0.5,0.667,0.278,0.333,0.556,0.556,0.556,0.556,0.26,0.556,0.333,0.737,0.37,0.556,0.584,0.333,0.737,0.333,0.4,0.584,0.333,0.333,0.333,0.556,0.537,0.278,0.333,0.333,0.365,0.556,0.834,0.834,0.834,0.611,0.667,0.667,0.667,0.667,0.667,0.667,1,0.722,0.667,0.667,0.667,0.667,0.278,0.278,0.278,0.278,0.722,0.722,0.778,0.778,0.778,0.778,0.778,0.584,0.778,0.722,0.722,0.722,0.722,0.667,0.667,0.611,0.556,0.556,0.556,0.556,0.556,0.556,0.889,0.5,0.556,0.556,0.556,0.556,0.278,0.278,0.278,0.278,0.556,0.556,0.556,0.556,0.556,0.556,0.556,0.584,0.611,0.556,0.556,0.556,0.556,0.5,0.556,0.5],t.n)
 B.bmW=s([47,47,47,47,72,97,122,147],t.t)
+B.bvV=s(["07:00"],t.s)
+B.ao2=new A.eL("pt-thor","1-on-1 PT Coaching","Thor","PT","PT","07:00",60,"High","450\u2013600 kcal","Personalized strength and hypertrophy work with individual form coaching.",B.bvV,"pt",2,1,null)
+B.bdF=s(["08:00"],t.s)
+B.ao5=new A.eL("hiit-blast","HIIT Metabolic Blast","Angith Sanil","Class","HIIT","08:00",45,"Very high","500\u2013650 kcal","A circuit of plyometrics, kettlebells and bodyweight intervals.",B.bdF,"hiit",10,7,null)
+B.bfp=s(["10:00"],t.s)
+B.ao0=new A.eL("strength-cond","Strength & Conditioning","Thor","Class","Strength","10:00",60,"High","400\u2013550 kcal","Practice compound barbell lifts followed by conditioning work.",B.bfp,"strength",12,4,null)
+B.bmz=s(["12:30"],t.s)
+B.ao3=new A.eL("midday-flow","Midday Flow","Angith Sanil","Class","Yoga","12:30",45,"Low","","Move through a sequence of poses with guided breathwork.",B.bmz,"yoga",15,6,null)
+B.bf2=s(["17:00"],t.s)
+B.ao1=new A.eL("ride-club","Ride Club","Thor","Class","Cycling","17:00",45,"High","","A coached indoor ride with climbs and recovery intervals.",B.bf2,"spin",16,10,null)
+B.bkx=s(["18:30"],t.s)
+B.ao4=new A.eL("boxing-basics","Boxing Basics","Angith Sanil","Class","Boxing","18:30",50,"Moderate","","Work on footwork, combinations and pad drills.",B.bkx,"boxing",14,9,null)
+B.ko=s([B.ao2,B.ao5,B.ao0,B.ao3,B.ao1,B.ao4],t.sc)
 B.bBm=new A.ar(B.aJ,["0","M20 13V8H15","currentColor","1.5","round","round"],t.w)
 B.bqy=s(["path",B.bBm],t.b)
 B.bC_=new A.ar(B.aJ,["1","M20 8L15 13C14.1174 13.8826 13.6762 14.3238 13.1346 14.3726C13.045 14.3807 12.955 14.3807 12.8654 14.3726C12.3238 14.3238 11.8826 13.8826 11 13C10.1174 12.1174 9.67615 11.6762 9.13457 11.6274C9.04504 11.6193 8.95496 11.6193 8.86543 11.6274C8.32385 11.6762 7.88256 12.1174 7 13L4 16","currentColor","1.5","round","round"],t.w)
@@ -186979,7 +186979,7 @@ s($,"cxQ","dG",()=>A.ce(A.aDb()))
 s($,"cxP","mj",()=>A.ce(A.b2(t.S)))
 s($,"cxO","a4b",()=>A.ce(""))
 s($,"cyY","bXv",()=>A.ce(A.a([],t.Dj)))
-s($,"cyX","A3",()=>A.ce(A.bz(B.km,!0,t.ET)))
+s($,"cyX","A3",()=>A.ce(A.bz(B.ko,!0,t.ET)))
 s($,"cyW","bXu",()=>A.ce(A.G(t.N,t.yp)))
 s($,"cBH","A7",()=>A.ce(A.G(t.N,t.BH)))
 s($,"cya","bRg",()=>A.ce(A.a([],t.zY)))
