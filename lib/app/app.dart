@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:ui';
 import 'package:fitnessapp/app/theme/app_theme.dart';
+import 'package:fitnessapp/features/auth/services/auth_service.dart';
 import 'package:fitnessapp/features/auth/services/onboarding_service.dart';
 import 'package:fitnessapp/features/profile/services/user_profile_service.dart';
 import 'package:flutter/material.dart';
@@ -52,7 +53,8 @@ class _MyAppState extends State<MyApp> {
     if (metaRole == 'admin' ||
         metaRole == 'trainer' ||
         email.startsWith('admin@') ||
-        email.endsWith('@unit45gym.com')) {
+        email.endsWith('@unit45gym.com') ||
+        await AuthService.checkIsInvitedCoach(email)) {
       return;
     }
 
