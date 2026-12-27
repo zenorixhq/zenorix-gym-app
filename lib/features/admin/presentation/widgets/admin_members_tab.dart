@@ -805,24 +805,7 @@ class _AdminMembersTabState extends State<AdminMembersTab> {
                       return ProfileImageService.buildAvatarWidget(
                         avatar,
                         size: 68,
-                        fallback: Container(
-                          width: 68,
-                          height: 68,
-                          decoration: const BoxDecoration(
-                            color: AdminTheme.lavenderBg,
-                            shape: BoxShape.circle,
-                          ),
-                          alignment: Alignment.center,
-                          child: Text(
-                            member.initials,
-                            style: const TextStyle(
-                              fontSize: 22,
-                              fontWeight: FontWeight.w700,
-                              fontFamily: 'ClashDisplay',
-                              color: AdminTheme.lavenderInk,
-                            ),
-                          ),
-                        ),
+                        fallback: ProfileImageService.buildMonogram45(size: 68),
                       );
                     },
                   ),

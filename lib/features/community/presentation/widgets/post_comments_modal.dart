@@ -160,22 +160,7 @@ class _PostCommentsModalState extends State<PostCommentsModal> {
                           child: ProfileImageService.buildAvatarWidget(
                             comment.authorAvatar,
                             size: 34,
-                            fallback: Container(
-                              width: 34,
-                              height: 34,
-                              color: const Color(0xFF7C3AED),
-                              child: Center(
-                                child: Text(
-                                  comment.authorName.isNotEmpty
-                                      ? comment.authorName[0].toUpperCase()
-                                      : 'U',
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                              ),
-                            ),
+                            fallback: ProfileImageService.buildMonogram45(size: 34),
                           ),
                         ),
                         const SizedBox(width: AppSpacing.md),

@@ -94,20 +94,7 @@ class CommunitySpotlightCard extends StatelessWidget {
                         child: ProfileImageService.buildAvatarWidget(
                           latestPost.authorAvatar,
                           size: 34,
-                          fallback: CircleAvatar(
-                            radius: 17,
-                            backgroundColor: const Color(0xFF7C3AED),
-                            child: Text(
-                              latestPost.authorName.isNotEmpty
-                                  ? latestPost.authorName[0].toUpperCase()
-                                  : 'U',
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontWeight: FontWeight.bold,
-                                fontSize: 13,
-                              ),
-                            ),
-                          ),
+                          fallback: ProfileImageService.buildMonogram45(size: 34),
                         ),
                       ),
                       const SizedBox(width: 10),

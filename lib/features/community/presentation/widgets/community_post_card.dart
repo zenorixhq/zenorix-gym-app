@@ -33,43 +33,11 @@ class CommunityPostCard extends StatelessWidget {
   }
 
   Widget _buildMonogramAvatar(String name) {
-    final parts =
-        name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
-    final initials = parts.isEmpty
-        ? 'U'
-        : (parts.length == 1
-            ? parts.first[0].toUpperCase()
-            : '${parts.first[0]}${parts.last[0]}'.toUpperCase());
-    return Container(
-      width: 44,
-      height: 44,
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          colors: [Color(0xFF7C3AED), Color(0xFF5B21B6)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-      ),
-      child: Center(
-        child: Text(
-          initials,
-          style: const TextStyle(
-            color: Colors.white,
-            fontSize: 14,
-            fontWeight: FontWeight.w700,
-            fontFamily: 'ClashDisplay',
-          ),
-        ),
-      ),
-    );
+    return ProfileImageService.buildMonogram45(size: 44);
   }
 
   bool _isStockOrEmptyAvatar(String url) {
-    final clean = url.trim().toLowerCase();
-    return clean.isEmpty ||
-        clean.contains('images.unsplash.com') ||
-        clean == ProfileImageService.defaultAvatar.toLowerCase() ||
-        clean == ProfileImageService.defaultCoachAvatar.toLowerCase();
+    return ProfileImageService.isStockAvatarUrl(url);
   }
 
   @override

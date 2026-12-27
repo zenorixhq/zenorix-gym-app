@@ -29,19 +29,40 @@ class AuthService {
 
   static bool get isAuthenticated => currentSession != null || _localAdminAuthenticated;
 
-  static Future<void> _upsertProfileRow(User user) async {
+  static String _dbRoleForProfile(String rawRole) {
+    final lower = rawRole.trim().toLowerCase();
+    if (lower == 'trainer' || lower == 'coach') return 'trainer';
+    if (lower == 'admin') return 'admin';
+    if (lower == 'super_admin') return 'super_admin';
+    return 'member';
+  }
+
+  static Future<void> _upsertProfileRow(
+    User user, {
+    String? fullName,
+    String? phone,
+    String? role,
+    String? gymBranch,
+    String? avatarUrl,
+  }) async {
     try {
       final meta = user.userMetadata ?? {};
+      final resolvedRole = _dbRoleForProfile(
+        role ?? meta['role']?.toString() ?? UserProfileService.currentProfile.role,
+      );
+      final resolvedAvatar = avatarUrl ?? meta['avatar_url']?.toString() ?? '';
       await _client.from('profiles').upsert({
         'id': user.id,
-        'full_name': meta['full_name']?.toString() ?? UserProfileService.currentProfile.fullName,
-        'email': user.email ?? '',
-        'phone': user.phone ?? meta['phone']?.toString() ?? UserProfileService.currentProfile.phone,
-        'role': meta['role']?.toString() ?? UserProfileService.currentProfile.role,
-        'gym_branch': meta['gym_branch']?.toString() ?? UserProfileService.currentProfile.gymBranch,
-        'avatar_url': meta['avatar_url']?.toString() ?? '',
+        'full_name': (fullName ?? meta['full_name']?.toString() ?? UserProfileService.currentProfile.fullName).trim(),
+        'email': (user.email ?? '').trim(),
+        'phone': (phone ?? user.phone ?? meta['phone']?.toString() ?? UserProfileService.currentProfile.phone).trim(),
+        'role': resolvedRole,
+        'gym_branch': (gymBranch ?? meta['gym_branch']?.toString() ?? UserProfileService.currentProfile.gymBranch).trim(),
+        'avatar_url': ProfileImageService.isStockAvatarUrl(resolvedAvatar) ? '' : resolvedAvatar,
       });
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('AuthService._upsertProfileRow error: $e');
+    }
   }
 
   static Stream<AuthState> get authStateChanges => _client.auth.onAuthStateChange;
@@ -157,9 +178,15 @@ class AuthService {
         ? 'trainer'
         : role.trim().toLowerCase();
 
+    final dbRole = _dbRoleForProfile(effectiveRole);
+    final cleanAvatar = (avatarUrl != null &&
+            !ProfileImageService.isStockAvatarUrl(avatarUrl))
+        ? avatarUrl.trim()
+        : '';
+
     final data = <String, dynamic>{
       'full_name': fullName.trim(),
-      'role': effectiveRole,
+      'role': dbRole,
       'gym_branch': gymBranch ?? 'Unit45 Fitness Academy • Kochi',
     };
     if (phone != null && phone.trim().isNotEmpty) {
@@ -174,45 +201,40 @@ class AuthService {
     if (bio != null && bio.trim().isNotEmpty) {
       data['bio'] = bio.trim();
     }
-    if (avatarUrl != null && avatarUrl.trim().isNotEmpty) {
-      data['avatar_url'] = avatarUrl.trim();
+    if (cleanAvatar.isNotEmpty) {
+      data['avatar_url'] = cleanAvatar;
     }
 
-    AuthResponse response = AuthResponse();
-    try {
-      response = await _client.auth.signUp(
-        email: email.trim(),
-        password: password,
-        data: data,
+    final response = await _client.auth.signUp(
+      email: email.trim(),
+      password: password,
+      data: data,
+    );
+
+    if (response.user != null &&
+        response.user!.identities != null &&
+        response.user!.identities!.isEmpty) {
+      throw const AuthException(
+        'An account with this email already exists. Please sign in instead.',
+        code: 'user_already_exists',
       );
-    } catch (_) {
-      // Offline / uninitialized Supabase fallback
     }
 
     if (response.user != null) {
       await UserProfileService.syncForUser(response.user!);
-      await _upsertProfileRow(response.user!);
+      await _upsertProfileRow(
+        response.user!,
+        fullName: fullName.trim(),
+        phone: phone?.trim() ?? '',
+        role: dbRole,
+        gymBranch: gymBranch ?? 'Unit45 Fitness Academy • Kochi',
+        avatarUrl: cleanAvatar,
+      );
       await CoachStudioService.syncForCurrentUser(user: response.user);
       PushNotificationService.syncTokenForCurrentUser().catchError((_) {});
       if (isAdmin) {
         await AdminService.syncFromSupabase();
       }
-    } else {
-      // Local immediate update for offline / simulated mode
-      await UserProfileService.updateProfile(
-        fullName: fullName.trim(),
-        phone: phone,
-        address: address,
-        gymBranch: gymBranch ?? 'Unit45 Fitness Academy • Kochi',
-        specialization: specialization,
-        bio: bio,
-      );
-      UserProfileService.profileNotifier.value =
-          UserProfileService.profileNotifier.value.copyWith(
-        email: email.trim(),
-        role: effectiveRole,
-      );
-      await UserProfileService.saveCurrentProfile();
     }
 
     return response;

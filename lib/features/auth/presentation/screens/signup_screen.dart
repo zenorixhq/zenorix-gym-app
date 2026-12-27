@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 import 'package:fitnessapp/app/routes.dart';
 import 'package:fitnessapp/app/theme/app_colors.dart';
 import 'package:fitnessapp/app/theme/app_radii.dart';
@@ -268,31 +267,10 @@ class _SignUpScreenState extends State<SignUpScreen> {
   }
 
   Widget _buildAvatarImage(String source, {double size = 84}) {
-    if (source.startsWith('data:image')) {
-      try {
-        final commaIdx = source.indexOf(',');
-        final base64Str =
-            commaIdx != -1 ? source.substring(commaIdx + 1) : source;
-        return Image.memory(
-          base64Decode(base64Str),
-          width: size,
-          height: size,
-          fit: BoxFit.cover,
-        );
-      } catch (_) {}
-    }
-
-    return Image.network(
+    return ProfileImageService.buildAvatarWidget(
       source,
-      width: size,
-      height: size,
-      fit: BoxFit.cover,
-      errorBuilder: (_, _, _) => Container(
-        width: size,
-        height: size,
-        color: const Color(0xFFF1F5F9),
-        child: const Icon(Icons.person, color: Color(0xFF94A3B8)),
-      ),
+      size: size,
+      fallback: ProfileImageService.buildMonogram45(size: size),
     );
   }
 

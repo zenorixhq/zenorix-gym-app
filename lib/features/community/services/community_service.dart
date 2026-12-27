@@ -400,17 +400,15 @@ class CommunityService {
         const LeaderboardEntry(
           rank: 1,
           name: 'Dave Morrison',
-          avatar:
-              'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=400&q=80',
+          avatar: '',
           valueText: '42,850 kg',
           subtitle: 'Heavy Push/Pull Split',
           badgeText: '🥇 Gold Tier',
         ),
         const LeaderboardEntry(
           rank: 2,
-          name: 'Coach Georgia',
-          avatar:
-              'https://images.unsplash.com/photo-1594381898411-846e7d193883?auto=format&fit=crop&w=400&q=80',
+          name: 'Unit 45 Coach',
+          avatar: '',
           valueText: '38,200 kg',
           subtitle: 'Barbell Hypertrophy',
           badgeText: '🥈 Silver Tier',
@@ -418,8 +416,7 @@ class CommunityService {
         const LeaderboardEntry(
           rank: 3,
           name: 'Marcus Vance',
-          avatar:
-              'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80',
+          avatar: '',
           valueText: '32,150 kg',
           subtitle: 'Deadlift & Squat PRs',
           badgeText: '🥉 Bronze Tier',
@@ -436,8 +433,7 @@ class CommunityService {
         const LeaderboardEntry(
           rank: 5,
           name: 'Elena Smith',
-          avatar:
-              'https://images.unsplash.com/photo-1518611012118-696072aa579a?auto=format&fit=crop&w=400&q=80',
+          avatar: '',
           valueText: '21,900 kg',
           subtitle: 'Full Body Mobility',
           badgeText: 'Top 10%',
@@ -448,8 +444,7 @@ class CommunityService {
         const LeaderboardEntry(
           rank: 1,
           name: 'Sarah Connor',
-          avatar:
-              'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=400&q=80',
+          avatar: '',
           valueText: '42 Days',
           subtitle: 'Daily Gym Check-in',
           badgeText: '🥇 Unstoppable',
@@ -466,8 +461,7 @@ class CommunityService {
         const LeaderboardEntry(
           rank: 3,
           name: 'Vikram Nair',
-          avatar:
-              'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=400&q=80',
+          avatar: '',
           valueText: '19 Days',
           subtitle: 'CrossFit Morning Crew',
           badgeText: '🥉 Consistent',
@@ -475,8 +469,7 @@ class CommunityService {
         const LeaderboardEntry(
           rank: 4,
           name: 'Alex Rivera',
-          avatar:
-              'https://images.unsplash.com/photo-1567013127542-490d757e51fc?auto=format&fit=crop&w=400&q=80',
+          avatar: '',
           valueText: '16 Days',
           subtitle: 'HIIT & VO2 Conditioning',
           badgeText: 'Active Pro',
@@ -488,8 +481,7 @@ class CommunityService {
         const LeaderboardEntry(
           rank: 1,
           name: 'Rahul Sen',
-          avatar:
-              'https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?auto=format&fit=crop&w=400&q=80',
+          avatar: '',
           valueText: '18,450 steps/d',
           subtitle: 'Walking 13.8 km/day',
           badgeText: '🥇 Step Master',
@@ -497,17 +489,15 @@ class CommunityService {
         const LeaderboardEntry(
           rank: 2,
           name: 'Priya Kapoor',
-          avatar:
-              'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=400&q=80',
+          avatar: '',
           valueText: '15,200 steps/d',
           subtitle: 'Early Bird Runner',
           badgeText: '🥈 Silver Runner',
         ),
         const LeaderboardEntry(
           rank: 3,
-          name: 'Coach Marcus',
-          avatar:
-              'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80',
+          name: 'Unit 45 Coach',
+          avatar: '',
           valueText: '13,100 steps/d',
           subtitle: 'Cycling + Pedometer',
           badgeText: '🥉 Bronze Walker',
@@ -524,8 +514,7 @@ class CommunityService {
         const LeaderboardEntry(
           rank: 5,
           name: 'Kavita Joshi',
-          avatar:
-              'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=400&q=80',
+          avatar: '',
           valueText: '7,890 steps/d',
           subtitle: 'Treadmill Incline Walker',
           badgeText: 'Active',
@@ -538,9 +527,8 @@ class CommunityService {
   static final List<CommunityPost> _seedPosts = [
     CommunityPost(
       id: 'post_1',
-      authorName: 'Coach Georgia',
-      authorAvatar:
-          'https://images.unsplash.com/photo-1594381898411-846e7d193883?auto=format&fit=crop&w=400&q=80',
+      authorName: 'Unit 45 Coach',
+      authorAvatar: '',
       authorBadge: 'Certified Coach',
       postType: 'workout',
       content:
@@ -559,16 +547,14 @@ class CommunityService {
         PostComment(
           id: 'c1',
           authorName: 'Dave Morrison',
-          authorAvatar:
-              'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=400&q=80',
-          text: 'That cue helped fix my butt wink completely Georgia! Thanks!',
+          authorAvatar: '',
+          text: 'That cue helped fix my butt wink completely! Thanks!',
           timestamp: DateTime.now().subtract(const Duration(hours: 1, minutes: 40)),
         ),
         PostComment(
           id: 'c2',
           authorName: 'Priya Kapoor',
-          authorAvatar:
-              'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=400&q=80',
+          authorAvatar: '',
           text: 'Legs are burning already just reading this 🔥',
           timestamp: DateTime.now().subtract(const Duration(minutes: 55)),
         ),
@@ -577,8 +563,7 @@ class CommunityService {
     CommunityPost(
       id: 'post_2',
       authorName: 'Dave Morrison',
-      authorAvatar:
-          'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=400&q=80',
+      authorAvatar: '',
       authorBadge: 'Elite Member',
       postType: 'pr',
       content:
@@ -594,9 +579,8 @@ class CommunityService {
       comments: [
         PostComment(
           id: 'c3',
-          authorName: 'Coach Georgia',
-          authorAvatar:
-              'https://images.unsplash.com/photo-1594381898411-846e7d193883?auto=format&fit=crop&w=400&q=80',
+          authorName: 'Unit 45 Coach',
+          authorAvatar: '',
           text: 'Proud of you Dave! Your brace was rock solid.',
           timestamp: DateTime.now().subtract(const Duration(hours: 4)),
         ),
@@ -605,8 +589,7 @@ class CommunityService {
     CommunityPost(
       id: 'post_3',
       authorName: 'Elena Smith',
-      authorAvatar:
-          'https://images.unsplash.com/photo-1518611012118-696072aa579a?auto=format&fit=crop&w=400&q=80',
+      authorAvatar: '',
       authorBadge: 'Mobility Specialist',
       postType: 'photo',
       content:

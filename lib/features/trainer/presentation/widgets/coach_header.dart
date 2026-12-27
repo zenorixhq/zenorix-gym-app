@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'package:fitnessapp/app/theme/app_colors.dart';
 import 'package:fitnessapp/app/theme/app_radii.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
@@ -6,7 +5,6 @@ import 'package:fitnessapp/app/theme/app_typography.dart';
 import 'package:fitnessapp/core/utils/greeting_helper.dart';
 import 'package:fitnessapp/features/home/presentation/widgets/notification_icon.dart';
 import 'package:fitnessapp/features/profile/services/profile_image_service.dart';
-import 'package:fitnessapp/shared/widgets/app_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
 
@@ -27,32 +25,10 @@ class CoachHeader extends StatelessWidget {
   });
 
   Widget _buildAvatar(String source) {
-    if (source.startsWith('data:image')) {
-      try {
-        final commaIdx = source.indexOf(',');
-        final base64Str =
-            commaIdx != -1 ? source.substring(commaIdx + 1) : source;
-        return Image.memory(
-          base64Decode(base64Str),
-          width: 50,
-          height: 50,
-          fit: BoxFit.cover,
-        );
-      } catch (_) {}
-    }
-
-    final targetUrl = source.isNotEmpty
-        ? source
-        : ProfileImageService.defaultCoachAvatar;
-    return AppNetworkImage(
-      imageUrl: targetUrl,
-      width: 50,
-      height: 50,
-      fit: BoxFit.cover,
-      errorWidget: const CircleAvatar(
-        backgroundColor: Color(0xFF7C3AED),
-        child: Text('GM', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-      ),
+    return ProfileImageService.buildAvatarWidget(
+      source,
+      size: 50,
+      fallback: ProfileImageService.buildMonogram45(size: 50),
     );
   }
 

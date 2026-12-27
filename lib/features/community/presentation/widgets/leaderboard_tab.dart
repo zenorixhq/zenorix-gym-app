@@ -144,19 +144,7 @@ class _LeaderboardTabState extends State<LeaderboardTab> {
                           child: ProfileImageService.buildAvatarWidget(
                             entry.avatar,
                             size: 38,
-                            fallback: Container(
-                              width: 38,
-                              height: 38,
-                              color: const Color(0xFF7C3AED),
-                              child: Center(
-                                child: Text(
-                                  entry.name.isNotEmpty
-                                      ? entry.name[0].toUpperCase()
-                                      : 'U',
-                                  style: const TextStyle(color: Colors.white),
-                                ),
-                              ),
-                            ),
+                            fallback: ProfileImageService.buildMonogram45(size: 38),
                           ),
                         ),
                         const SizedBox(width: AppSpacing.md),
@@ -304,21 +292,8 @@ class _LeaderboardTabState extends State<LeaderboardTab> {
                 child: ProfileImageService.buildAvatarWidget(
                   entry.avatar,
                   size: isGold ? 54 : 46,
-                  fallback: Container(
-                    width: isGold ? 54 : 46,
-                    height: isGold ? 54 : 46,
-                    color: const Color(0xFF7C3AED),
-                    child: Center(
-                      child: Text(
-                        entry.name.isNotEmpty
-                            ? entry.name[0].toUpperCase()
-                            : 'U',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
+                  fallback: ProfileImageService.buildMonogram45(
+                    size: isGold ? 54 : 46,
                   ),
                 ),
               ),

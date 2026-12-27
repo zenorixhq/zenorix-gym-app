@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'package:fitnessapp/app/theme/app_colors.dart';
 import 'package:fitnessapp/app/theme/app_radii.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
@@ -131,40 +130,11 @@ class _AvatarUploadModalState extends State<AvatarUploadModal> {
     }
   }
 
-  void _selectPreset(String url) {
-    setState(() => _currentAvatar = url);
-    if (widget.isCoach) {
-      ProfileImageService.setCoachAvatar(url);
-    } else {
-      ProfileImageService.setAvatar(url);
-    }
-  }
-
   Widget _buildAvatarImage(String source, {double size = 88}) {
-    if (source.startsWith('data:image')) {
-      try {
-        final commaIdx = source.indexOf(',');
-        final base64Str = commaIdx != -1 ? source.substring(commaIdx + 1) : source;
-        return Image.memory(
-          base64Decode(base64Str),
-          width: size,
-          height: size,
-          fit: BoxFit.cover,
-        );
-      } catch (_) {}
-    }
-
-    return Image.network(
+    return ProfileImageService.buildAvatarWidget(
       source,
-      width: size,
-      height: size,
-      fit: BoxFit.cover,
-      errorBuilder: (_, _, _) => Container(
-        width: size,
-        height: size,
-        color: const Color(0xFFF1F5F9),
-        child: const Icon(Icons.person, color: Color(0xFF94A3B8)),
-      ),
+      size: size,
+      fallback: ProfileImageService.buildMonogram45(size: size),
     );
   }
 
@@ -321,60 +291,29 @@ class _AvatarUploadModalState extends State<AvatarUploadModal> {
               ),
               const SizedBox(height: AppSpacing.xl),
 
-              // Presets Section
-              Align(
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  widget.isCoach ? 'OR CHOOSE A GYM COACH AVATAR' : 'OR CHOOSE A GYM AVATAR',
-                  style: const TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.8,
+              // Reset to 45 Monogram option if a custom photo is set
+              if (!ProfileImageService.isStockAvatarUrl(_currentAvatar)) ...[
+                TextButton.icon(
+                  onPressed: _isLoading
+                      ? null
+                      : () => setState(() => _currentAvatar = ''),
+                  icon: const Icon(
+                    Icons.restart_alt_rounded,
+                    size: 16,
                     color: Color(0xFF64748B),
                   ),
+                  label: const Text(
+                    'Use 45 Monogram',
+                    style: TextStyle(
+                      color: Color(0xFF64748B),
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
                 ),
-              ),
-              const SizedBox(height: 12),
-
-              SizedBox(
-                height: 64,
-                child: ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  itemCount: (widget.isCoach
-                          ? ProfileImageService.coachAvatarPresets
-                          : ProfileImageService.avatarPresets)
-                      .length,
-                  separatorBuilder: (_, _) => const SizedBox(width: 12),
-                  itemBuilder: (context, index) {
-                    final presets = widget.isCoach
-                        ? ProfileImageService.coachAvatarPresets
-                        : ProfileImageService.avatarPresets;
-                    final preset = presets[index];
-                    final isSelected = _currentAvatar == preset;
-
-                    return GestureDetector(
-                      onTap: () => _selectPreset(preset),
-                      child: Container(
-                        width: 64,
-                        height: 64,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: isSelected
-                                ? const Color(0xFF7C3AED)
-                                : Colors.transparent,
-                            width: 3,
-                          ),
-                        ),
-                        child: ClipOval(
-                          child: _buildAvatarImage(preset, size: 64),
-                        ),
-                      ),
-                    );
-                  },
-                ),
-              ),
-              const SizedBox(height: AppSpacing.xl),
+                const SizedBox(height: AppSpacing.md),
+              ] else
+                const SizedBox(height: AppSpacing.lg),
 
               // Save button
               ProActionButton(

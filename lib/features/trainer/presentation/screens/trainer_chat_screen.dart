@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'package:fitnessapp/app/theme/app_radii.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
 import 'package:fitnessapp/features/auth/services/auth_service.dart';
@@ -131,37 +130,10 @@ class _TrainerChatScreenState extends State<TrainerChatScreen> {
   }
 
   Widget _buildAvatarImage(String url, {double size = 38}) {
-    if (url.startsWith('data:image')) {
-      try {
-        final commaIdx = url.indexOf(',');
-        final b64 = commaIdx != -1 ? url.substring(commaIdx + 1) : url;
-        return Image.memory(
-          base64Decode(b64),
-          width: size,
-          height: size,
-          fit: BoxFit.cover,
-        );
-      } catch (_) {}
-    }
-    return Image.network(
+    return ProfileImageService.buildAvatarWidget(
       url,
-      width: size,
-      height: size,
-      fit: BoxFit.cover,
-      errorBuilder: (context, error, stackTrace) => Container(
-        width: size,
-        height: size,
-        color: const Color(0xFF7C3AED),
-        child: Center(
-          child: Text(
-            widget.trainer.name[0],
-            style: const TextStyle(
-              color: Colors.white,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-        ),
-      ),
+      size: size,
+      fallback: ProfileImageService.buildMonogram45(size: size),
     );
   }
 
@@ -210,28 +182,8 @@ class _TrainerChatScreenState extends State<TrainerChatScreen> {
       );
     }
 
-    final initials = widget.clientName != null && widget.clientName!.isNotEmpty
-        ? widget.clientName!.split(' ').map((s) => s.isNotEmpty ? s[0] : '').take(2).join()
-        : 'M';
-
-    return Container(
-      width: size,
-      height: size,
-      decoration: const BoxDecoration(
-        color: Color(0xFFEDE9FE),
-        shape: BoxShape.circle,
-      ),
-      child: Center(
-        child: Text(
-          initials,
-          style: TextStyle(
-            fontSize: size >= 34 ? 14 : 11,
-            fontWeight: FontWeight.w700,
-            color: const Color(0xFF7C3AED),
-            fontFamily: 'ClashDisplay',
-          ),
-        ),
-      ),
+    return ClipOval(
+      child: ProfileImageService.buildMonogram45(size: size),
     );
   }
 

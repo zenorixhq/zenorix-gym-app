@@ -1,4 +1,5 @@
 import 'package:fitnessapp/app/routes.dart';
+import 'package:fitnessapp/features/profile/services/profile_image_service.dart';
 import 'package:fitnessapp/features/trainer/data/gym_classes_data.dart';
 import 'package:fitnessapp/features/trainer/models/booking_model.dart';
 import 'package:fitnessapp/features/trainer/services/booking_service.dart';
@@ -695,24 +696,12 @@ class _TrainerDetailsScreenState extends State<TrainerDetailsScreen> {
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
                 child: Row(
                   children: [
-                    // Circular initials avatar
-                    Container(
-                      width: 46,
-                      height: 46,
-                      decoration: const BoxDecoration(
-                        color: Color(0xFFECE6F4),
-                        shape: BoxShape.circle,
-                      ),
-                      child: Center(
-                        child: Text(
-                          trainer.initials,
-                          style: const TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w700,
-                            fontFamily: 'ClashDisplay',
-                            color: Color(0xFF623A89),
-                          ),
-                        ),
+                    // Coach avatar or Unit 45 monogram
+                    ClipOval(
+                      child: ProfileImageService.buildAvatarWidget(
+                        trainer.imageUrl,
+                        size: 46,
+                        fallback: ProfileImageService.buildMonogram45(size: 46),
                       ),
                     ),
                     const SizedBox(width: 14),

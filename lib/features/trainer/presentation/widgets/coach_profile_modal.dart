@@ -138,15 +138,7 @@ class CoachProfileModal extends StatelessWidget {
                                             child: ProfileImageService.buildAvatarWidget(
                                               activeAvatar,
                                               size: 80,
-                                              fallback: CircleAvatar(
-                                                backgroundColor: const Color(0xFF7C3AED),
-                                                child: Text(
-                                                  coachName.isNotEmpty
-                                                      ? coachName.substring(0, 1).toUpperCase()
-                                                      : 'C',
-                                                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
-                                                ),
-                                              ),
+                                              fallback: ProfileImageService.buildMonogram45(size: 80),
                                             ),
                                           ),
                                         ),

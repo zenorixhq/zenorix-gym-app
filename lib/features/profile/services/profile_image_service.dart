@@ -72,6 +72,33 @@ class ProfileImageService {
   /// Default coach avatar (empty string so UI falls back to the "45" monogram)
   static const String defaultCoachAvatar = '';
 
+  /// Returns true if [url] is empty or points to a removed stock/dummy photo.
+  static bool isStockAvatarUrl(String? url) {
+    final clean = (url ?? '').trim().toLowerCase();
+    return clean.isEmpty ||
+        clean.contains('images.unsplash.com') ||
+        clean.contains('images.pexels.com') ||
+        clean.contains('assets/images/dummy/');
+  }
+
+  /// Official Unit 45 "45" monogram widget used whenever no photo is uploaded.
+  static Widget buildMonogram45({double size = 44}) {
+    final pad = (size * 0.2).clamp(4.0, 18.0);
+    return Container(
+      width: size,
+      height: size,
+      decoration: const BoxDecoration(
+        color: Color(0xFF090A0B),
+        shape: BoxShape.circle,
+      ),
+      padding: EdgeInsets.all(pad),
+      child: Image.asset(
+        'assets/images/unit45_emblem_white.png',
+        fit: BoxFit.contain,
+      ),
+    );
+  }
+
   static const String _coachAvatarStorageKey = 'u45_coach_avatar_url';
 
   /// Curated member presets (removed so users upload their own photo or use the "45" monogram)
@@ -259,10 +286,9 @@ class ProfileImageService {
         }
       }
 
-      // If coach avatar in storage was contaminated with client avatar, reset to clean Georgia Miller photo
       if (savedCoachAvatar != null &&
-          (savedCoachAvatar == savedAvatar ||
-              savedCoachAvatar == defaultAvatar ||
+          (isStockAvatarUrl(savedCoachAvatar) ||
+              savedCoachAvatar == savedAvatar ||
               (savedAvatar != null &&
                   savedAvatar.isNotEmpty &&
                   savedCoachAvatar == savedAvatar))) {
@@ -270,37 +296,36 @@ class ProfileImageService {
         await prefs.setString(_coachAvatarStorageKey, defaultCoachAvatar);
       }
 
-      if (savedCoachAvatar != null && savedCoachAvatar.trim().isNotEmpty) {
+      if (savedCoachAvatar != null &&
+          savedCoachAvatar.trim().isNotEmpty &&
+          !isStockAvatarUrl(savedCoachAvatar)) {
         coachAvatarNotifier.value = savedCoachAvatar.trim();
       } else {
         coachAvatarNotifier.value = defaultCoachAvatar;
       }
 
       if (!isTrainerUser) {
-        // Self-heal: If client avatar in storage was contaminated with coach photo, restore clean client avatar
         if (savedAvatar != null &&
-            (savedAvatar == defaultCoachAvatar ||
-                savedAvatar == savedCoachAvatar ||
-                savedAvatar.contains('photo-1594381898411-846e7d193883'))) {
+            (isStockAvatarUrl(savedAvatar) || savedAvatar == savedCoachAvatar)) {
           savedAvatar = defaultAvatar;
           await prefs.setString(_avatarStorageKey, defaultAvatar);
           if (userId != null) {
             await prefs.setString(_userAvatarKey(userId), defaultAvatar);
           }
         }
-        if (savedAvatar != null && savedAvatar.trim().isNotEmpty) {
+        if (savedAvatar != null &&
+            savedAvatar.trim().isNotEmpty &&
+            !isStockAvatarUrl(savedAvatar)) {
           avatarNotifier.value = savedAvatar.trim();
         } else {
           avatarNotifier.value = defaultAvatar;
         }
       } else {
-        // When trainer is logged in, load the client's saved avatar (never coach photo)
         final clientSaved = prefs.getString(_avatarStorageKey);
         if (clientSaved != null &&
             clientSaved.trim().isNotEmpty &&
-            clientSaved != defaultCoachAvatar &&
-            clientSaved != savedCoachAvatar &&
-            !clientSaved.contains('photo-1594381898411-846e7d193883')) {
+            !isStockAvatarUrl(clientSaved) &&
+            clientSaved != savedCoachAvatar) {
           avatarNotifier.value = clientSaved.trim();
         } else {
           avatarNotifier.value = defaultAvatar;
@@ -408,20 +433,17 @@ class ProfileImageService {
       } catch (_) {}
     }
 
-    final targetUrl = source.isNotEmpty ? source : defaultCoachAvatar;
+    if (isStockAvatarUrl(source)) {
+      return fallback ?? buildMonogram45(size: size);
+    }
+
     return Image.network(
-      targetUrl,
+      source.trim(),
       width: size,
       height: size,
       fit: BoxFit.cover,
       errorBuilder: (context, error, stackTrace) =>
-          fallback ??
-          Container(
-            width: size,
-            height: size,
-            color: const Color(0xFFF1F5F9),
-            child: const Icon(Icons.person, color: Color(0xFF94A3B8)),
-          ),
+          fallback ?? buildMonogram45(size: size),
     );
   }
 

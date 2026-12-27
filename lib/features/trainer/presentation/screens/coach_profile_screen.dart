@@ -77,13 +77,13 @@ class _CoachProfileScreenState extends State<CoachProfileScreen> {
           builder: (context, userProfile, _) {
             final coachName = userProfile.fullName.isNotEmpty
                 ? userProfile.fullName
-                : 'Georgia Miller';
+                : 'Coach';
             final email = userProfile.email.isNotEmpty
                 ? userProfile.email
-                : 'coach.georgia@unit45.com';
+                : '';
             final phone = userProfile.phone.isNotEmpty
                 ? userProfile.phone
-                : '+91 98450 12345';
+                : '';
             final gymBranch = userProfile.gymBranch.isNotEmpty
                 ? userProfile.gymBranch
                 : 'Unit45 Fitness Academy • Kochi';
@@ -135,21 +135,8 @@ class _CoachProfileScreenState extends State<CoachProfileScreen> {
                                             .buildAvatarWidget(
                                           activeAvatar,
                                           size: 84,
-                                          fallback: CircleAvatar(
-                                            backgroundColor:
-                                                const Color(0xFF7C3AED),
-                                            child: Text(
-                                              coachName.isNotEmpty
-                                                  ? coachName
-                                                      .substring(0, 1)
-                                                      .toUpperCase()
-                                                  : 'C',
-                                              style: const TextStyle(
-                                                color: Colors.white,
-                                                fontWeight: FontWeight.bold,
-                                                fontSize: 28,
-                                              ),
-                                            ),
+                                          fallback: ProfileImageService.buildMonogram45(
+                                            size: 84,
                                           ),
                                         ),
                                       ),

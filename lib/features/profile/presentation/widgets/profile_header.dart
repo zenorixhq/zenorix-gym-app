@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'package:fitnessapp/app/theme/app_colors.dart';
 import 'package:fitnessapp/app/theme/app_radii.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
@@ -7,7 +6,6 @@ import 'package:fitnessapp/features/profile/presentation/widgets/avatar_upload_m
 import 'package:fitnessapp/features/profile/presentation/widgets/edit_profile_modal.dart';
 import 'package:fitnessapp/features/profile/presentation/widgets/kyc_verification_modal.dart';
 import 'package:fitnessapp/features/profile/services/profile_image_service.dart';
-import 'package:fitnessapp/shared/widgets/app_network_image.dart';
 import 'package:flutter/material.dart';
 
 class ProfileHeader extends StatelessWidget {
@@ -40,25 +38,10 @@ class ProfileHeader extends StatelessWidget {
   });
 
   Widget _buildAvatar(String currentSource) {
-    if (currentSource.startsWith('data:image')) {
-      try {
-        final commaIdx = currentSource.indexOf(',');
-        final base64Str =
-            commaIdx != -1 ? currentSource.substring(commaIdx + 1) : currentSource;
-        return Image.memory(
-          base64Decode(base64Str),
-          width: 84,
-          height: 84,
-          fit: BoxFit.cover,
-        );
-      } catch (_) {}
-    }
-
-    return AppNetworkImage(
-      imageUrl: currentSource,
-      width: 84,
-      height: 84,
-      fit: BoxFit.cover,
+    return ProfileImageService.buildAvatarWidget(
+      currentSource,
+      size: 84,
+      fallback: ProfileImageService.buildMonogram45(size: 84),
     );
   }
 
