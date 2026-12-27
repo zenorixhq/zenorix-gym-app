@@ -133,13 +133,16 @@ class ProfileImageService {
   static bool _syncRegistered = false;
 
   static Map<String, dynamic> exportAvatarsMap() {
-    final map = <String, dynamic>{};
+    final uid = Supabase.instance.client.auth.currentUser?.id ?? 'guest_user';
+    final map = <String, dynamic>{
+      'user_id': uid,
+    };
     final cAv = avatarNotifier.value;
-    if (cAv.isNotEmpty && cAv != defaultAvatar && cAv.length <= 28000) {
+    if (cAv.isNotEmpty && !isStockAvatarUrl(cAv) && cAv.length <= 28000) {
       map['clientAvatar'] = cAv;
     }
     final tAv = coachAvatarNotifier.value;
-    if (tAv.isNotEmpty && tAv != defaultCoachAvatar && tAv.length <= 28000) {
+    if (tAv.isNotEmpty && !isStockAvatarUrl(tAv) && tAv.length <= 28000) {
       map['coachAvatar'] = tAv;
     }
     return map;
@@ -148,21 +151,42 @@ class ProfileImageService {
   static Future<void> importAvatarsMap(dynamic data) async {
     if (data is! Map) return;
     try {
+      final uid = Supabase.instance.client.auth.currentUser?.id;
+      final incomingUserId = data['user_id']?.toString();
+      // Ignore cross-user sync broadcasts so another user's photo never overwrites ours
+      if (uid != null) {
+        if (incomingUserId == null ||
+            incomingUserId.isEmpty ||
+            incomingUserId != uid) {
+          return;
+        }
+      } else if (incomingUserId != null &&
+          incomingUserId.isNotEmpty &&
+          incomingUserId != 'guest_user') {
+        return;
+      }
+
       final prefs = await SharedPreferences.getInstance();
       final incomingClient = data['clientAvatar'] as String?;
       if (incomingClient != null &&
           incomingClient.isNotEmpty &&
-          incomingClient != defaultCoachAvatar &&
+          !isStockAvatarUrl(incomingClient) &&
           incomingClient != coachAvatarNotifier.value) {
         avatarNotifier.value = incomingClient;
         await prefs.setString(_avatarStorageKey, incomingClient);
+        if (uid != null) {
+          await prefs.setString(_userAvatarKey(uid), incomingClient);
+        }
       }
       final incomingCoach = data['coachAvatar'] as String?;
       if (incomingCoach != null &&
           incomingCoach.isNotEmpty &&
-          incomingCoach != defaultAvatar) {
+          !isStockAvatarUrl(incomingCoach)) {
         coachAvatarNotifier.value = incomingCoach;
         await prefs.setString(_coachAvatarStorageKey, incomingCoach);
+        if (uid != null) {
+          await prefs.setString(_userAvatarKey(uid), incomingCoach);
+        }
       }
     } catch (e) {
       debugPrint('ProfileImageService.importAvatarsMap error: $e');
