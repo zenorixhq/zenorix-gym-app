@@ -39,6 +39,7 @@ class _TrainerDetailsScreenState extends State<TrainerDetailsScreen> {
     final now = DateTime.now();
     _selectedDate = DateTime(now.year, now.month, now.day);
     GymClassesService.initialize();
+    GymClassesService.syncTrainersFromSupabase();
     BookingService.fetchMyBookings();
   }
 
