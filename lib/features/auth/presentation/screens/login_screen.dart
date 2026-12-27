@@ -113,10 +113,11 @@ class _LoginScreenState extends State<LoginScreen> {
             ? 'Incorrect email or password.'
             : e.message;
       });
-    } catch (_) {
+    } catch (e) {
+      debugPrint('LoginScreen._handleLogin error: $e');
       if (!mounted) return;
       setState(() {
-        _errorText = 'Unable to sign in. Please try again.';
+        _errorText = 'Unable to sign in: ${e.toString()}';
       });
     } finally {
       if (mounted) setState(() => _isLoading = false);
