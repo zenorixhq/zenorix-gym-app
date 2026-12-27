@@ -14,7 +14,15 @@ class NutritionService {
       return null;
     }
   }
-  static const String _mealLogsKey = 'u45_local_meal_logs';
+  static const String _mealLogsKeyPrefix = 'u45_local_meal_logs';
+
+  static String _storageKeyForUser([String? userId]) {
+    final uid = userId ?? _client?.auth.currentUser?.id;
+    if (uid != null && uid.isNotEmpty) {
+      return '${_mealLogsKeyPrefix}_$uid';
+    }
+    return '${_mealLogsKeyPrefix}_guest';
+  }
 
   /// Reactive notifier holding today's logged meals (local + cloud merged)
   static final ValueNotifier<List<Map<String, dynamic>>> mealLogsNotifier =
@@ -48,21 +56,64 @@ class NutritionService {
 
   static Map<String, dynamic> exportStateMap() {
     return {
+      'user_id': _client?.auth.currentUser?.id ?? 'guest_user',
       'logs': mealLogsNotifier.value,
     };
   }
 
   static Future<void> importStateMap(dynamic data) async {
     if (data is Map && data['logs'] is List) {
+      final uid = _client?.auth.currentUser?.id;
+      final incomingUserId = data['user_id']?.toString();
+      // Ignore cross-user sync broadcasts so another member's nutrition data never overwrites ours
+      if (uid != null) {
+        if (incomingUserId != null &&
+            incomingUserId.isNotEmpty &&
+            incomingUserId != uid) {
+          return;
+        }
+      } else if (incomingUserId != null &&
+          incomingUserId.isNotEmpty &&
+          incomingUserId != 'guest_user') {
+        return;
+      }
+
       final logs = (data['logs'] as List)
           .map((item) => Map<String, dynamic>.from(item as Map))
           .toList();
+
+      if (uid != null) {
+        final hasForeign = logs.any((m) {
+          final mUid = m['user_id']?.toString() ?? '';
+          return mUid.isNotEmpty && mUid != uid;
+        });
+        if (hasForeign) return;
+      }
+
       mealLogsNotifier.value = logs;
       _recomputeTotals(logs, selectedDateNotifier.value);
       await _saveToLocal(logs);
     } else {
       await _loadFromLocal();
     }
+  }
+
+  /// Clears in-memory nutrition state on sign-out
+  static Future<void> clearForSignOut() async {
+    mealLogsNotifier.value = [];
+    todayTotalsNotifier.value = const {
+      'calories': 0,
+      'carbs': 0,
+      'protein': 0,
+      'fat': 0,
+    };
+  }
+
+  /// Reloads nutrition state for the newly signed-in user
+  static Future<void> syncForCurrentUser() async {
+    await clearForSignOut();
+    await _loadFromLocal();
+    await fetchTodayMealLogs();
   }
 
   /// Initialize and load cached meal logs from local SharedPreferences and cloud
@@ -87,32 +138,42 @@ class NutritionService {
     await _loadFromLocal();
   }
 
-  /// Fast-load cached meal records from SharedPreferences
+  /// Fast-load cached meal records from SharedPreferences (scoped per user)
   static Future<void> _loadFromLocal() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final cachedList = prefs.getStringList(_mealLogsKey);
-      if (cachedList != null && cachedList.isNotEmpty) {
+      final uid = _client?.auth.currentUser?.id;
+      final cachedList = prefs.getStringList(_storageKeyForUser(uid));
+      if (cachedList != null) {
         final logs = cachedList
             .map((item) => jsonDecode(item) as Map<String, dynamic>)
+            .where((m) {
+              if (uid == null) return true;
+              final mUid = m['user_id']?.toString() ?? '';
+              return mUid == uid;
+            })
             .toList();
         mealLogsNotifier.value = logs;
         _recomputeTotals(logs, selectedDateNotifier.value);
         debugPrint(
           'NutritionService: Loaded ${logs.length} cached meals from local storage',
         );
+      } else {
+        mealLogsNotifier.value = [];
+        _recomputeTotals(const [], selectedDateNotifier.value);
       }
     } catch (e) {
       debugPrint('NutritionService._loadFromLocal error: $e');
     }
   }
 
-  /// Saves local logs to SharedPreferences
+  /// Saves local logs to SharedPreferences (scoped per user)
   static Future<void> _saveToLocal(List<Map<String, dynamic>> logs) async {
     try {
       final prefs = await SharedPreferences.getInstance();
+      final uid = _client?.auth.currentUser?.id;
       final encodedList = logs.map((m) => jsonEncode(m)).toList();
-      await prefs.setStringList(_mealLogsKey, encodedList);
+      await prefs.setStringList(_storageKeyForUser(uid), encodedList);
     } catch (e) {
       debugPrint('NutritionService._saveToLocal error: $e');
     }
@@ -316,7 +377,12 @@ class NutritionService {
 
         // Delete from table if not local id
         if (!id.startsWith('local_')) {
-          client.from('meal_logs').delete().eq('id', id).catchError((_) {});
+          client
+              .from('meal_logs')
+              .delete()
+              .eq('id', id)
+              .eq('user_id', user.id)
+              .catchError((_) {});
         }
       }
     } catch (e) {
@@ -336,10 +402,10 @@ class NutritionService {
       final client = _client;
       final user = client?.auth.currentUser;
       if (user != null && client != null) {
-        // Drop any stale in-memory logs belonging to a different authenticated user
+        // Drop any stale in-memory logs belonging to a different user or guest
         final ownLocal = mealLogsNotifier.value.where((m) {
           final uid = m['user_id']?.toString();
-          return uid == null || uid.isEmpty || uid == 'guest_user' || uid == user.id;
+          return uid == user.id;
         }).toList();
         if (ownLocal.length != mealLogsNotifier.value.length) {
           mealLogsNotifier.value = ownLocal;
@@ -350,6 +416,10 @@ class NutritionService {
         // 1. Check Auth user metadata cache
         final metaMeals = (user.userMetadata?['recent_meals'] as List?)
             ?.map((e) => Map<String, dynamic>.from(e as Map))
+            .where((m) {
+              final uid = m['user_id']?.toString();
+              return uid == null || uid.isEmpty || uid == user.id;
+            })
             .toList();
         if (metaMeals != null && metaMeals.isNotEmpty) {
           final mergedWithMeta = _mergeLogs(mealLogsNotifier.value, metaMeals);
@@ -358,21 +428,15 @@ class NutritionService {
           _saveToLocal(mergedWithMeta);
         }
 
-        // 2. Check Supabase meal_logs table
+        // 2. Check Supabase meal_logs table (strictly private to current user)
         try {
-          final isCoach = user.email?.toLowerCase().contains('georgia') == true ||
-              (user.userMetadata != null && user.userMetadata!['role'] == 'trainer');
-          final query = client.from('meal_logs').select();
-          final data = isCoach
-              ? await query
-                  .order('created_at', ascending: false)
-                  .limit(limit)
-                  .timeout(const Duration(seconds: 3))
-              : await query
-                  .eq('user_id', user.id)
-                  .order('created_at', ascending: false)
-                  .limit(limit)
-                  .timeout(const Duration(seconds: 3));
+          final data = await client
+              .from('meal_logs')
+              .select()
+              .eq('user_id', user.id)
+              .order('created_at', ascending: false)
+              .limit(limit)
+              .timeout(const Duration(seconds: 3));
 
           final remoteList = List<Map<String, dynamic>>.from(data);
           if (remoteList.isNotEmpty) {
