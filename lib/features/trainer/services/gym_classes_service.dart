@@ -7,10 +7,96 @@ import 'package:fitnessapp/features/trainer/services/booking_service.dart';
 import 'package:fitnessapp/features/trainer/services/coach_studio_service.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// Central dynamic service managing gym classes posted by trainers
 class GymClassesService {
   static const String _storageKey = 'u45_dynamic_gym_classes_v1';
+
+  /// Reactive notifier holding real coaches loaded from Supabase `profiles`
+  static final ValueNotifier<List<TrainerProfile>> trainersNotifier =
+      ValueNotifier<List<TrainerProfile>>([]);
+
+  /// Fetches real trainers/coaches from Supabase `profiles` table.
+  static Future<void> syncTrainersFromSupabase() async {
+    try {
+      final client = Supabase.instance.client;
+      final rows = await client
+          .from('profiles')
+          .select()
+          .inFilter('role', ['trainer', 'coach']);
+      final seenEmails = <String>{};
+      final loaded = <TrainerProfile>[];
+      for (final raw in rows) {
+        final name = (raw['full_name']?.toString() ?? '').trim();
+        if (name.isEmpty) continue;
+        final email = (raw['email']?.toString() ?? '').trim();
+        if (email.isNotEmpty) seenEmails.add(email.toLowerCase());
+        final parts = name.split(RegExp(r'\s+'));
+        loaded.add(
+          TrainerProfile(
+            id: raw['id']?.toString() ?? name.toLowerCase().replaceAll(' ', '-'),
+            name: name,
+            shortName: parts.first,
+            role: 'Unit 45 Coach',
+            email: email,
+            phone: (raw['phone']?.toString() ?? '').trim(),
+            imageUrl: (raw['avatar_url']?.toString() ?? '').trim(),
+            experience: '',
+            specialization: (raw['specialization']?.toString() ?? 'Personal Training').trim(),
+            trainingFocus: '',
+            certification: '',
+            rating: 5.0,
+            reviewsCount: 0,
+            availableSlots: const ['07:00 AM', '10:00 AM', '05:00 PM'],
+            bio: (raw['bio']?.toString() ?? '').trim(),
+            badgeText: 'Coach',
+          ),
+        );
+      }
+
+      try {
+        final invitedRows = await client.from('invited_coaches').select();
+        for (final raw in invitedRows) {
+          final email = (raw['email']?.toString() ?? '').trim();
+          if (email.isNotEmpty && seenEmails.contains(email.toLowerCase())) {
+            continue;
+          }
+          final name = (raw['full_name']?.toString() ?? '').trim();
+          final displayName = name.isNotEmpty ? name : email.split('@').first;
+          if (displayName.isEmpty) continue;
+          if (email.isNotEmpty) seenEmails.add(email.toLowerCase());
+          final parts = displayName.split(RegExp(r'\s+'));
+          loaded.add(
+            TrainerProfile(
+              id: 'invited_${email.isNotEmpty ? email.toLowerCase() : displayName.toLowerCase().replaceAll(' ', '-')}',
+              name: displayName,
+              shortName: parts.first,
+              role: 'Unit 45 Coach',
+              email: email,
+              phone: '',
+              imageUrl: '',
+              experience: '',
+              specialization: 'Personal Training',
+              trainingFocus: '',
+              certification: '',
+              rating: 5.0,
+              reviewsCount: 0,
+              availableSlots: const ['07:00 AM', '10:00 AM', '05:00 PM'],
+              bio: '',
+              badgeText: 'Coach',
+            ),
+          );
+        }
+      } catch (e) {
+        debugPrint('GymClassesService invited_coaches fetch error: $e');
+      }
+
+      trainersNotifier.value = loaded;
+    } catch (e) {
+      debugPrint('GymClassesService.syncTrainersFromSupabase error: $e');
+    }
+  }
 
   /// Reactive notifier holding all available gym classes (built-in + trainer posted)
   static final ValueNotifier<List<GymClassItem>> classesNotifier =
@@ -75,6 +161,7 @@ class GymClassesService {
     _initialized = true;
 
     await _loadFromPrefs();
+    syncTrainersFromSupabase().catchError((_) {});
 
     // Register with cross-module sync service
     GymSyncService.registerModule(
@@ -138,7 +225,7 @@ class GymClassesService {
             GymClassItem(
               id: map['id']?.toString() ?? 'custom_${DateTime.now().millisecondsSinceEpoch}',
               title: map['title']?.toString() ?? 'Custom Class',
-              instructor: map['instructor']?.toString() ?? 'Georgia Miller',
+              instructor: map['instructor']?.toString() ?? 'Coach',
               category: map['category']?.toString() ?? 'Class',
               categoryTag: map['categoryTag']?.toString() ?? 'Strength',
               time: map['time']?.toString() ?? '09:00',

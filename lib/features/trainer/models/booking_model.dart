@@ -81,7 +81,7 @@ class BookingModel {
       userId: json['user_id'] as String? ?? '',
       bookingType: json['booking_type'] as String? ?? 'pt',
       title: json['title'] as String? ?? 'Training Session',
-      instructor: json['instructor'] as String? ?? 'Georgia',
+      instructor: json['instructor'] as String? ?? 'Coach',
       bookingDate: parsedDate,
       timeSlot: json['time_slot'] as String? ?? '07:00 AM',
       durationMinutes: (json['duration_minutes'] as num?)?.toInt() ?? 60,

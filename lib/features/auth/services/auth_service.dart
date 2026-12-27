@@ -54,12 +54,12 @@ class AuthService {
     }
     if (isAdmin) return 'Unit 45 Admin';
     final user = currentUser;
-    if (user == null) return isTrainer ? 'Coach Georgia Miller' : 'Anagh Sanil';
+    if (user == null) return isTrainer ? 'Coach' : 'Member';
     final fullName = user.userMetadata?['full_name'] as String?;
     if (fullName != null && fullName.trim().isNotEmpty) {
       return fullName.trim();
     }
-    return isTrainer ? 'Coach Georgia Miller' : 'Anagh Sanil';
+    return isTrainer ? 'Coach' : 'Member';
   }
 
   /// Returns the user's email or fallback
@@ -71,7 +71,7 @@ class AuthService {
     return currentUser?.email ??
         (isAdmin
             ? 'admin@unit45gym.com'
-            : (isTrainer ? 'georgia@unit45gym.com' : 'member@unit45.com'));
+            : '');
   }
 
   /// Returns user's role: 'admin', 'trainer' or 'client'

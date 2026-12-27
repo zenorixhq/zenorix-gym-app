@@ -659,8 +659,26 @@ class _TrainerDetailsScreenState extends State<TrainerDetailsScreen> {
 
   // 6. Trainers Tab
   Widget _buildTrainersTab() {
-    return Column(
-      children: gymTrainers.map((trainer) {
+    return ValueListenableBuilder<List<TrainerProfile>>(
+      valueListenable: GymClassesService.trainersNotifier,
+      builder: (context, trainers, _) {
+        if (trainers.isEmpty) {
+          return const Padding(
+            padding: EdgeInsets.symmetric(vertical: 32),
+            child: Center(
+              child: Text(
+                'No coaches available yet.',
+                style: TextStyle(
+                  fontFamily: 'Satoshi',
+                  fontSize: 14,
+                  color: Color(0xFF6B6573),
+                ),
+              ),
+            ),
+          );
+        }
+        return Column(
+          children: trainers.map((trainer) {
         return Container(
           margin: const EdgeInsets.only(bottom: 8),
           decoration: BoxDecoration(
@@ -769,7 +787,9 @@ class _TrainerDetailsScreenState extends State<TrainerDetailsScreen> {
             ),
           ),
         );
-      }).toList(),
+          }).toList(),
+        );
+      },
     );
   }
 

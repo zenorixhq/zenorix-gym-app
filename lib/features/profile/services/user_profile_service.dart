@@ -124,14 +124,14 @@ class UserProfileService {
   );
 
   static UserProfile defaultCoachProfile = const UserProfile(
-    fullName: 'Georgia Miller',
-    email: 'georgia@unit45gym.com',
-    phone: '+91 98450 11223',
-    address: 'Panampilly Nagar, Kochi, Kerala 682036',
+    fullName: 'Coach',
+    email: '',
+    phone: '',
+    address: '',
     gymBranch: GymBranches.vyttila,
     role: 'trainer',
-    specialization: 'Strength, Mobility & Group Conditioning',
-    bio: 'Lead S&C Performance Coach at Unit 45 with 7+ years of athlete programming experience.',
+    specialization: 'Personal Training',
+    bio: '',
   );
 
   static UserProfile defaultAdminProfile = const UserProfile(
