@@ -75,7 +75,7 @@ class _WorkoutLibraryScreenState extends State<WorkoutLibraryScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0F0E17),
+      backgroundColor: const Color(0xFFF7F7FA),
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
@@ -84,18 +84,17 @@ class _WorkoutLibraryScreenState extends State<WorkoutLibraryScreen>
           onPressed: () => context.pop(),
           icon: const Icon(
             Icons.arrow_back_ios,
-            color: AppColors.white,
+            color: AppColors.textPrimary,
             size: 20,
           ),
         ),
         title: const Text(
-          'WORKOUT LIBRARY',
+          'Workout Library',
           style: TextStyle(
-            color: AppColors.white,
-            fontSize: 16,
-            fontWeight: FontWeight.w700,
+            color: AppColors.textPrimary,
+            fontSize: 20,
+            fontWeight: FontWeight.w600,
             fontFamily: 'ClashDisplay',
-            letterSpacing: 0.8,
           ),
         ),
         centerTitle: true,
@@ -115,8 +114,8 @@ class _WorkoutLibraryScreenState extends State<WorkoutLibraryScreen>
                       : HugeIcons.strokeRoundedBookmark01,
                   size: 22,
                   color: _onlyBookmarked
-                      ? AppColors.purpleBright
-                      : Colors.white70,
+                      ? const Color(0xFF7C3AED)
+                      : AppColors.textMuted,
                 ),
                 tooltip: _onlyBookmarked ? 'Show All' : 'Show Bookmarked',
               );
@@ -136,27 +135,37 @@ class _WorkoutLibraryScreenState extends State<WorkoutLibraryScreen>
               ),
               child: Container(
                 decoration: BoxDecoration(
-                  color: const Color(0xFF191823),
+                  color: Colors.white,
                   borderRadius: BorderRadius.circular(AppRadii.xl),
-                  border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+                  border: Border.all(color: const Color(0xFFEAE7EF)),
                 ),
                 child: TextField(
                   controller: _searchController,
-                  style: const TextStyle(color: Colors.white, fontSize: 14),
+                  style: const TextStyle(
+                    color: AppColors.textPrimary,
+                    fontSize: 14,
+                    fontFamily: 'Satoshi',
+                  ),
                   onChanged: (_) => setState(() {}),
                   decoration: InputDecoration(
                     hintText: 'Search workouts, exercises, muscles...',
-                    hintStyle:
-                        const TextStyle(color: Colors.white38, fontSize: 13.5),
+                    hintStyle: const TextStyle(
+                      color: AppColors.textSecondary,
+                      fontSize: 13.5,
+                      fontFamily: 'Satoshi',
+                    ),
                     prefixIcon: const HugeIcon(
                       icon: HugeIcons.strokeRoundedSearch01,
                       size: 18,
-                      color: Colors.white54,
+                      color: AppColors.textMuted,
                     ),
                     suffixIcon: _searchController.text.isNotEmpty
                         ? IconButton(
-                            icon: const Icon(Icons.close,
-                                color: Colors.white54, size: 18),
+                            icon: const Icon(
+                              Icons.close,
+                              color: AppColors.textMuted,
+                              size: 18,
+                            ),
                             onPressed: () {
                               _searchController.clear();
                               setState(() {});
@@ -198,12 +207,19 @@ class _WorkoutLibraryScreenState extends State<WorkoutLibraryScreen>
                       icon: const Icon(Icons.play_arrow_rounded, size: 17),
                       label: const Text(
                         'Start Empty',
-                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                          fontFamily: 'Satoshi',
+                        ),
                       ),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.purpleBright,
+                        backgroundColor: const Color(0xFF111111),
                         foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(vertical: 10),
+                        elevation: 0,
+                        padding: const EdgeInsets.symmetric(vertical: 11),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
                         ),
@@ -222,14 +238,19 @@ class _WorkoutLibraryScreenState extends State<WorkoutLibraryScreen>
                       icon: const Icon(Icons.add_rounded, size: 17),
                       label: const Text(
                         'Create Routine',
-                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                          fontFamily: 'Satoshi',
+                        ),
                       ),
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: Colors.white,
-                        side: BorderSide(
-                          color: Colors.white.withValues(alpha: 0.25),
-                        ),
-                        padding: const EdgeInsets.symmetric(vertical: 10),
+                        foregroundColor: AppColors.textPrimary,
+                        backgroundColor: Colors.white,
+                        side: const BorderSide(color: Color(0xFFEAE7EF)),
+                        padding: const EdgeInsets.symmetric(vertical: 11),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
                         ),
@@ -263,21 +284,24 @@ class _WorkoutLibraryScreenState extends State<WorkoutLibraryScreen>
                           horizontal: 16, vertical: 8),
                       decoration: BoxDecoration(
                         color: isSelected
-                            ? AppColors.purpleBright
-                            : const Color(0xFF191823),
+                            ? const Color(0xFF7C3AED)
+                            : Colors.white,
                         borderRadius: BorderRadius.circular(AppRadii.full),
                         border: Border.all(
                           color: isSelected
-                              ? AppColors.purpleBright
-                              : Colors.white.withValues(alpha: 0.08),
+                              ? const Color(0xFF7C3AED)
+                              : const Color(0xFFEAE7EF),
                         ),
                       ),
                       child: Center(
                         child: Text(
                           cat,
                           style: TextStyle(
-                            color: isSelected ? Colors.white : Colors.white70,
+                            color: isSelected
+                                ? Colors.white
+                                : AppColors.textMuted,
                             fontSize: 12.5,
+                            fontFamily: 'Satoshi',
                             fontWeight: isSelected
                                 ? FontWeight.w700
                                 : FontWeight.w500,
@@ -313,19 +337,24 @@ class _WorkoutLibraryScreenState extends State<WorkoutLibraryScreen>
                           horizontal: 10, vertical: 4),
                       decoration: BoxDecoration(
                         color: isSelected
-                            ? Colors.white12
-                            : Colors.white.withValues(alpha: 0.03),
+                            ? const Color(0xFFF3E8FF)
+                            : Colors.white,
                         borderRadius: BorderRadius.circular(AppRadii.sm),
                         border: Border.all(
-                          color: isSelected ? Colors.white38 : Colors.transparent,
+                          color: isSelected
+                              ? const Color(0xFF7C3AED)
+                              : const Color(0xFFEAE7EF),
                         ),
                       ),
                       child: Center(
                         child: Text(
                           diff == 'All' ? 'All Levels' : diff,
                           style: TextStyle(
-                            color: isSelected ? Colors.white : Colors.white60,
+                            color: isSelected
+                                ? const Color(0xFF5B21B6)
+                                : AppColors.textMuted,
                             fontSize: 11,
+                            fontFamily: 'Satoshi',
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -340,24 +369,29 @@ class _WorkoutLibraryScreenState extends State<WorkoutLibraryScreen>
             // Tab Bar (Programs vs Exercises Directory)
             Container(
               margin: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
-              height: 42,
+              height: 44,
+              padding: const EdgeInsets.all(4),
               decoration: BoxDecoration(
-                color: const Color(0xFF16151F),
+                color: const Color(0xFFEEEBF2),
                 borderRadius: BorderRadius.circular(AppRadii.lg),
-                border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
               ),
               child: TabBar(
                 controller: _tabController,
                 indicatorSize: TabBarIndicatorSize.tab,
                 dividerColor: Colors.transparent,
                 indicator: BoxDecoration(
-                  color: AppColors.purpleBright.withValues(alpha: 0.25),
+                  color: Colors.white,
                   borderRadius: BorderRadius.circular(AppRadii.md),
-                  border: Border.all(
-                      color: AppColors.purpleBright.withValues(alpha: 0.5)),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0x0D000000),
+                      blurRadius: 6,
+                      offset: Offset(0, 2),
+                    ),
+                  ],
                 ),
-                labelColor: Colors.white,
-                unselectedLabelColor: Colors.white54,
+                labelColor: AppColors.textPrimary,
+                unselectedLabelColor: AppColors.textMuted,
                 labelStyle: const TextStyle(
                   fontFamily: 'ClashDisplay',
                   fontSize: 13,
@@ -474,21 +508,24 @@ class _WorkoutLibraryScreenState extends State<WorkoutLibraryScreen>
                         const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                     decoration: BoxDecoration(
                       color: isSelected
-                          ? Colors.white12
-                          : Colors.white.withValues(alpha: 0.04),
+                          ? const Color(0xFFF3E8FF)
+                          : Colors.white,
                       borderRadius: BorderRadius.circular(AppRadii.sm),
                       border: Border.all(
                         color: isSelected
-                            ? Colors.white38
-                            : Colors.transparent,
+                            ? const Color(0xFF7C3AED)
+                            : const Color(0xFFEAE7EF),
                       ),
                     ),
                     child: Center(
                       child: Text(
                         equip,
                         style: TextStyle(
-                          color: isSelected ? Colors.white : Colors.white60,
+                          color: isSelected
+                              ? const Color(0xFF5B21B6)
+                              : AppColors.textMuted,
                           fontSize: 11,
+                          fontFamily: 'Satoshi',
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -532,15 +569,15 @@ class _WorkoutLibraryScreenState extends State<WorkoutLibraryScreen>
               width: 64,
               height: 64,
               decoration: BoxDecoration(
-                color: const Color(0xFF191823),
+                color: Colors.white,
                 shape: BoxShape.circle,
-                border: Border.all(color: Colors.white12),
+                border: Border.all(color: const Color(0xFFEAE7EF)),
               ),
               child: const Center(
                 child: HugeIcon(
                   icon: HugeIcons.strokeRoundedDumbbell01,
                   size: 30,
-                  color: Colors.white38,
+                  color: AppColors.textSecondary,
                 ),
               ),
             ),
@@ -549,15 +586,16 @@ class _WorkoutLibraryScreenState extends State<WorkoutLibraryScreen>
               message,
               textAlign: TextAlign.center,
               style: const TextStyle(
-                color: Colors.white60,
+                color: AppColors.textMuted,
                 fontSize: 13.5,
+                fontFamily: 'Satoshi',
               ),
             ),
             const SizedBox(height: AppSpacing.lg),
             OutlinedButton(
               onPressed: onReset,
               style: OutlinedButton.styleFrom(
-                side: const BorderSide(color: AppColors.purpleBright),
+                side: const BorderSide(color: Color(0xFF7C3AED)),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(AppRadii.md),
                 ),
@@ -565,8 +603,9 @@ class _WorkoutLibraryScreenState extends State<WorkoutLibraryScreen>
               child: const Text(
                 'Reset Filters',
                 style: TextStyle(
-                  color: AppColors.purpleBright,
+                  color: Color(0xFF7C3AED),
                   fontWeight: FontWeight.w600,
+                  fontFamily: 'Satoshi',
                 ),
               ),
             ),
@@ -645,53 +684,61 @@ class _WorkoutProgramCard extends StatelessWidget {
                     children: [
                       // Category Chip & Bookmark Button
                       Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Row(
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 10,
-                                  vertical: 4,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: AppColors.purpleBright,
-                                  borderRadius:
-                                      BorderRadius.circular(AppRadii.sm),
-                                ),
-                                child: Text(
-                                  program.category,
-                                  style: const TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w700,
-                                    color: AppColors.white,
+                          Expanded(
+                            child: Wrap(
+                              spacing: 6,
+                              runSpacing: 6,
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 4,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFF7C3AED),
+                                    borderRadius:
+                                        BorderRadius.circular(AppRadii.sm),
+                                  ),
+                                  child: Text(
+                                    program.category,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w700,
+                                      color: AppColors.white,
+                                    ),
                                   ),
                                 ),
-                              ),
-                              const SizedBox(width: 8),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 8,
-                                  vertical: 4,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: Colors.black.withValues(alpha: 0.6),
-                                  borderRadius:
-                                      BorderRadius.circular(AppRadii.sm),
-                                  border: Border.all(
-                                      color: Colors.white.withValues(alpha: 0.1)),
-                                ),
-                                child: Text(
-                                  program.difficulty,
-                                  style: const TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w600,
-                                    color: Colors.white70,
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 4,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: Colors.black.withValues(alpha: 0.6),
+                                    borderRadius:
+                                        BorderRadius.circular(AppRadii.sm),
+                                    border: Border.all(
+                                        color: Colors.white.withValues(alpha: 0.15)),
+                                  ),
+                                  child: Text(
+                                    program.difficulty,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w600,
+                                      color: Colors.white,
+                                    ),
                                   ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
+                          const SizedBox(width: 8),
                           Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
@@ -747,7 +794,7 @@ class _WorkoutProgramCard extends StatelessWidget {
                                     color: Colors.black.withValues(alpha: 0.5),
                                     border: Border.all(
                                         color: isBookmarked
-                                            ? AppColors.purpleBright
+                                            ? const Color(0xFF7C3AED)
                                             : Colors.white24),
                                   ),
                                   child: Center(
@@ -757,7 +804,7 @@ class _WorkoutProgramCard extends StatelessWidget {
                                           : HugeIcons.strokeRoundedBookmark01,
                                       size: 18,
                                       color: isBookmarked
-                                          ? AppColors.purpleBright
+                                          ? const Color(0xFF7C3AED)
                                           : AppColors.white,
                                     ),
                                   ),
@@ -772,6 +819,8 @@ class _WorkoutProgramCard extends StatelessWidget {
                       // Title & Subtitle
                       Text(
                         program.title,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                           color: AppColors.white,
                           fontSize: 18,
@@ -845,9 +894,9 @@ class _ExerciseDirectoryCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: const Color(0xFF191823),
+        color: Colors.white,
         borderRadius: BorderRadius.circular(AppRadii.xl),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
+        border: Border.all(color: const Color(0xFFEAE7EF)),
       ),
       child: Material(
         color: Colors.transparent,
@@ -862,17 +911,17 @@ class _ExerciseDirectoryCard extends StatelessWidget {
                 ClipRRect(
                   borderRadius: BorderRadius.circular(AppRadii.md),
                   child: Container(
-                    width: 70,
-                    height: 70,
-                    color: const Color(0xFF13121B),
+                    width: 68,
+                    height: 68,
+                    color: const Color(0xFFF3F1F7),
                     child: Image.asset(
                       exercise.image,
                       fit: BoxFit.cover,
                       errorBuilder: (_, _, _) => const Center(
                         child: HugeIcon(
                           icon: HugeIcons.strokeRoundedDumbbell01,
-                          size: 28,
-                          color: AppColors.purpleBright,
+                          size: 26,
+                          color: Color(0xFF7C3AED),
                         ),
                       ),
                     ),
@@ -887,8 +936,10 @@ class _ExerciseDirectoryCard extends StatelessWidget {
                     children: [
                       Text(
                         exercise.title,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                          color: Colors.white,
+                          color: AppColors.textPrimary,
                           fontSize: 15,
                           fontWeight: FontWeight.w600,
                           fontFamily: 'ClashDisplay',
@@ -899,30 +950,34 @@ class _ExerciseDirectoryCard extends StatelessWidget {
                         children: [
                           Container(
                             padding: const EdgeInsets.symmetric(
-                                horizontal: 6, vertical: 2),
+                                horizontal: 7, vertical: 2),
                             decoration: BoxDecoration(
-                              color:
-                                  AppColors.purpleBright.withValues(alpha: 0.15),
+                              color: const Color(0xFFF3E8FF),
                               borderRadius: BorderRadius.circular(4),
                             ),
                             child: Text(
                               exercise.primaryMuscle,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
-                                color: AppColors.purpleBright,
+                                color: Color(0xFF6D28D9),
                                 fontSize: 10.5,
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
                           ),
                           const SizedBox(width: 6),
-                          Text(
-                            exercise.equipment,
-                            style: const TextStyle(
-                              color: Colors.white54,
-                              fontSize: 11,
+                          Expanded(
+                            child: Text(
+                              exercise.equipment,
+                              style: const TextStyle(
+                                color: AppColors.textMuted,
+                                fontSize: 11,
+                                fontFamily: 'Satoshi',
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                             ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
                           ),
                         ],
                       ),
@@ -945,9 +1000,12 @@ class _ExerciseDirectoryCard extends StatelessWidget {
                               : exercise.recommendedWeight;
                           return Text(
                             '$displaySets  •  $displayReps  •  $displayWeight',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
-                              color: Colors.white38,
+                              color: AppColors.textSecondary,
                               fontSize: 11,
+                              fontFamily: 'Satoshi',
                             ),
                           );
                         },
@@ -955,13 +1013,14 @@ class _ExerciseDirectoryCard extends StatelessWidget {
                     ],
                   ),
                 ),
+                const SizedBox(width: 8),
 
                 // Form Demo Pill Button
                 Container(
                   padding:
                       const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                   decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.08),
+                    color: const Color(0xFFF3F1F7),
                     borderRadius: BorderRadius.circular(AppRadii.sm),
                   ),
                   child: const Row(
@@ -970,14 +1029,15 @@ class _ExerciseDirectoryCard extends StatelessWidget {
                       Text(
                         'Demo',
                         style: TextStyle(
-                          color: Colors.white,
+                          color: AppColors.textPrimary,
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
+                          fontFamily: 'Satoshi',
                         ),
                       ),
                       SizedBox(width: 4),
                       Icon(Icons.arrow_forward_ios,
-                          size: 10, color: Colors.white70),
+                          size: 10, color: AppColors.textMuted),
                     ],
                   ),
                 ),
@@ -1010,19 +1070,25 @@ class _StatItem extends StatelessWidget {
           children: [
             SvgPicture.asset(icon, width: 14, height: 14),
             const SizedBox(width: 4),
-            Text(
-              value,
-              style: const TextStyle(
-                color: AppColors.white,
-                fontWeight: FontWeight.w600,
-                fontSize: 14,
-                fontFamily: "ClashDisplay",
+            Flexible(
+              child: Text(
+                value,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: AppColors.white,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 14,
+                  fontFamily: "ClashDisplay",
+                ),
               ),
             ),
           ],
         ),
         Text(
           label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
           style: const TextStyle(
             color: Colors.white60,
             fontWeight: FontWeight.w400,
