@@ -48,6 +48,13 @@ class _MyAppState extends State<MyApp> {
   }
 
   Future<void> _handleSignedInOnboardingCheck(User user) async {
+    final provider = (user.appMetadata['provider']?.toString() ?? '').toLowerCase();
+    // Email/phone sign-in and sign-up handle their own routing in LoginScreen/SignUpScreen.
+    // Only OAuth (e.g. first-time Google/Apple sign-in) needs this post-signIn onboarding check.
+    if (provider == 'email' || provider == 'phone') {
+      return;
+    }
+
     final email = (user.email ?? '').toLowerCase();
     final metaRole = (user.userMetadata?['role']?.toString() ?? '').toLowerCase();
     if (metaRole == 'admin' ||
