@@ -90,9 +90,9 @@ class GymClassItem {
 
 const List<GymClassItem> availableGymClasses = [
   GymClassItem(
-    id: 'pt-georgia',
+    id: 'pt-thor',
     title: '1-on-1 PT Coaching',
-    instructor: 'Georgia Miller',
+    instructor: 'Thor',
     category: 'PT',
     categoryTag: 'PT',
     time: '07:00',
@@ -109,7 +109,7 @@ const List<GymClassItem> availableGymClasses = [
   GymClassItem(
     id: 'hiit-blast',
     title: 'HIIT Metabolic Blast',
-    instructor: 'Alex Rivera',
+    instructor: 'Angith Sanil',
     category: 'Class',
     categoryTag: 'HIIT',
     time: '08:00',
@@ -126,7 +126,7 @@ const List<GymClassItem> availableGymClasses = [
   GymClassItem(
     id: 'strength-cond',
     title: 'Strength & Conditioning',
-    instructor: 'Georgia Miller',
+    instructor: 'Thor',
     category: 'Class',
     categoryTag: 'Strength',
     time: '10:00',
@@ -143,7 +143,7 @@ const List<GymClassItem> availableGymClasses = [
   GymClassItem(
     id: 'midday-flow',
     title: 'Midday Flow',
-    instructor: 'Maya Nair',
+    instructor: 'Angith Sanil',
     category: 'Class',
     categoryTag: 'Yoga',
     time: '12:30',
@@ -160,7 +160,7 @@ const List<GymClassItem> availableGymClasses = [
   GymClassItem(
     id: 'ride-club',
     title: 'Ride Club',
-    instructor: 'Alex Rivera',
+    instructor: 'Thor',
     category: 'Class',
     categoryTag: 'Cycling',
     time: '17:00',
@@ -177,7 +177,7 @@ const List<GymClassItem> availableGymClasses = [
   GymClassItem(
     id: 'boxing-basics',
     title: 'Boxing Basics',
-    instructor: 'Alex Rivera',
+    instructor: 'Angith Sanil',
     category: 'Class',
     categoryTag: 'Boxing',
     time: '18:30',
