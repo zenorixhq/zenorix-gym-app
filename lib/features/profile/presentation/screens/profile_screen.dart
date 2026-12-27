@@ -138,8 +138,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               : '${coachPrefix}Book 1-on-1 PT or Gym Classes';
 
                           return ProfileMenuTile(
-                            imageUrl:
-                                'https://images.unsplash.com/photo-1594381898411-846e7d193883?auto=format&fit=crop&w=400&q=80',
+                            icon: Icons.fitness_center_rounded,
+                            iconColor: const Color(0xFF7C3AED),
+                            iconBg: const Color(0xFFEDE9FE),
                             title: 'Trainers & Class Schedule',
                             subtitle: subtitle,
                             onTap: () => context.push(

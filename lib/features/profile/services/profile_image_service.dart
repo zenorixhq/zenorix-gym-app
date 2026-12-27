@@ -66,35 +66,19 @@ class ProfileImageService {
           ? 'u45_kyc_selfie_$userId'
           : _kycSelfieKey;
 
-  /// Default athletic avatar
-  static const String defaultAvatar =
-      'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80';
+  /// Default avatar (empty string so UI falls back to the "45" monogram)
+  static const String defaultAvatar = '';
 
-  /// Default coach avatar (Georgia Miller)
-  static const String defaultCoachAvatar =
-      'https://images.unsplash.com/photo-1594381898411-846e7d193883?auto=format&fit=crop&w=400&q=80';
+  /// Default coach avatar (empty string so UI falls back to the "45" monogram)
+  static const String defaultCoachAvatar = '';
 
   static const String _coachAvatarStorageKey = 'u45_coach_avatar_url';
 
-  /// Curated member presets
-  static const List<String> avatarPresets = [
-    'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80',
-    'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=400&q=80',
-    'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=400&q=80',
-    'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=400&q=80',
-    'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=400&q=80',
-    'https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?auto=format&fit=crop&w=400&q=80',
-  ];
+  /// Curated member presets (removed so users upload their own photo or use the "45" monogram)
+  static const List<String> avatarPresets = [];
 
-  /// Curated coach presets
-  static const List<String> coachAvatarPresets = [
-    'https://images.unsplash.com/photo-1594381898411-846e7d193883?auto=format&fit=crop&w=400&q=80',
-    'https://images.unsplash.com/photo-1567013127542-490d757e51fc?auto=format&fit=crop&w=400&q=80',
-    'https://images.unsplash.com/photo-1517838277536-f5f99be501cd?auto=format&fit=crop&w=400&q=80',
-    'https://images.unsplash.com/photo-1583454110551-21f2fa2afe61?auto=format&fit=crop&w=400&q=80',
-    'https://images.unsplash.com/photo-1548690312-e3b507d8c110?auto=format&fit=crop&w=400&q=80',
-    'https://images.unsplash.com/photo-1571019614242-c5c5dee9f50b?auto=format&fit=crop&w=400&q=80',
-  ];
+  /// Curated coach presets (removed so users upload their own photo or use the "45" monogram)
+  static const List<String> coachAvatarPresets = [];
 
   static final ValueNotifier<String> avatarNotifier =
       ValueNotifier<String>(defaultAvatar);
