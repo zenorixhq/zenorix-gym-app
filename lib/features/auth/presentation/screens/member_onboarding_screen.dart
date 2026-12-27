@@ -54,6 +54,10 @@ class _MemberOnboardingScreenState extends State<MemberOnboardingScreen>
   static const List<String> _branches = ['Vyttila', 'MG Road'];
 
   int _step = 0;
+  late bool _emailStepDone;
+  bool _checkingEmail = false;
+  String? _emailError;
+  final TextEditingController _emailCtrl = TextEditingController();
   late OnboardingProfile _profile;
   late final AnimationController _stepAnimController;
   final TextEditingController _weightCtrl = TextEditingController();
@@ -62,6 +66,7 @@ class _MemberOnboardingScreenState extends State<MemberOnboardingScreen>
   @override
   void initState() {
     super.initState();
+    _emailStepDone = AuthService.isAuthenticated;
     _stepAnimController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 580),
@@ -78,9 +83,31 @@ class _MemberOnboardingScreenState extends State<MemberOnboardingScreen>
   @override
   void dispose() {
     _stepAnimController.dispose();
+    _emailCtrl.dispose();
     _weightCtrl.dispose();
     _heightCtrl.dispose();
     super.dispose();
+  }
+
+  Future<void> _submitEmailGate() async {
+    final email = _emailCtrl.text.trim();
+    if (email.isEmpty || !email.contains('@')) {
+      setState(() => _emailError = 'Please enter a valid email address.');
+      return;
+    }
+    setState(() {
+      _emailError = null;
+      _checkingEmail = true;
+    });
+    final isCoach = await AuthService.checkIsInvitedCoach(email);
+    if (!mounted) return;
+    setState(() => _checkingEmail = false);
+    if (isCoach) {
+      context.go(AppRoutes.signup, extra: email);
+      return;
+    }
+    setState(() => _emailStepDone = true);
+    _stepAnimController.forward(from: 0);
   }
 
   void _goToStep(int nextStep) {
@@ -99,6 +126,9 @@ class _MemberOnboardingScreenState extends State<MemberOnboardingScreen>
   }
 
   bool get _canProceed {
+    if (!_emailStepDone) {
+      return _emailCtrl.text.trim().contains('@') && !_checkingEmail;
+    }
     switch (_step) {
       case 0:
         return _profile.goal.isNotEmpty && _profile.level.isNotEmpty;
@@ -118,6 +148,10 @@ class _MemberOnboardingScreenState extends State<MemberOnboardingScreen>
   }
 
   Future<void> _onNext() async {
+    if (!_emailStepDone) {
+      await _submitEmailGate();
+      return;
+    }
     if (!_canProceed) return;
     if (_step == 2 && _profile.scanChoice == 'Fetch from InBody') {
       final imported = await _showInbodyImportDialog();
@@ -135,7 +169,11 @@ class _MemberOnboardingScreenState extends State<MemberOnboardingScreen>
       if (widget.onCompleted != null) {
         widget.onCompleted!();
       } else if (!AuthService.isAuthenticated) {
-        context.go(AppRoutes.signup);
+        final email = _emailCtrl.text.trim();
+        context.go(
+          AppRoutes.signup,
+          extra: email.isNotEmpty ? email : null,
+        );
       } else {
         context.go(AppRoutes.home);
       }
@@ -608,6 +646,82 @@ class _MemberOnboardingScreenState extends State<MemberOnboardingScreen>
   }
 
   Widget _buildStepBody(double h1Size) {
+    if (!_emailStepDone) {
+      return Column(
+        children: [
+          _staggeredReveal(
+            start: 0.0,
+            end: 0.48,
+            child: _heading(
+              'Enter your email',
+              'We\'ll set up the right experience for you.',
+              h1Size,
+            ),
+          ),
+          const SizedBox(height: 12),
+          _staggeredReveal(
+            start: 0.25,
+            end: 0.78,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                TextField(
+                  controller: _emailCtrl,
+                  keyboardType: TextInputType.emailAddress,
+                  autocorrect: false,
+                  textInputAction: TextInputAction.done,
+                  onChanged: (_) => setState(() => _emailError = null),
+                  onSubmitted: (_) => _submitEmailGate(),
+                  decoration: InputDecoration(
+                    hintText: 'you@example.com',
+                    filled: true,
+                    fillColor: Colors.white,
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 18,
+                      vertical: 16,
+                    ),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: const BorderSide(color: _border),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: const BorderSide(color: _border),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: const BorderSide(color: _brandPurple, width: 1.5),
+                    ),
+                  ),
+                ),
+                if (_emailError != null) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    _emailError!,
+                    style: const TextStyle(
+                      fontFamily: 'Satoshi',
+                      fontSize: 13,
+                      color: Colors.redAccent,
+                    ),
+                  ),
+                ],
+                if (_checkingEmail) ...[
+                  const SizedBox(height: 10),
+                  const Text(
+                    'Checking account type…',
+                    style: TextStyle(
+                      fontFamily: 'Satoshi',
+                      fontSize: 13,
+                      color: _muted,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      );
+    }
     switch (_step) {
       case 0:
         return Column(

@@ -21,7 +21,9 @@ import 'package:hugeicons/hugeicons.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class SignUpScreen extends StatefulWidget {
-  const SignUpScreen({super.key});
+  final String? initialEmail;
+
+  const SignUpScreen({super.key, this.initialEmail});
 
   @override
   State<SignUpScreen> createState() => _SignUpScreenState();
@@ -73,6 +75,11 @@ class _SignUpScreenState extends State<SignUpScreen> {
   void initState() {
     super.initState();
     _emailController.addListener(_onEmailChanged);
+    final prefill = widget.initialEmail?.trim() ?? '';
+    if (prefill.isNotEmpty) {
+      _emailController.text = prefill;
+      _onEmailChanged();
+    }
   }
 
   /// Auto-detect trainer role when user types an invited trainer email

@@ -780,7 +780,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           ),
                         ),
                         GestureDetector(
-                          onTap: () => context.push(AppRoutes.signup),
+                          onTap: () => context.push(AppRoutes.onboarding),
                           child: Padding(
                             padding: const EdgeInsets.symmetric(vertical: 8),
                             child: Text(
