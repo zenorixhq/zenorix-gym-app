@@ -16,16 +16,16 @@ class MemberOnboardingScreen extends StatefulWidget {
 
 class _MemberOnboardingScreenState extends State<MemberOnboardingScreen>
     with SingleTickerProviderStateMixin {
-  static const Color _bg = Color(0xFFFBF9FC);
-  static const Color _ink = Color(0xFF242029);
-  static const Color _muted = Color(0xFF6E6670);
-  static const Color _subInk = Color(0xFF655E69);
-  static const Color _plum = Color(0xFF492054);
-  static const Color _brandPurple = Color(0xFF7333A5);
-  static const Color _pillSelectedBg = Color(0xFFEEE3F6);
-  static const Color _pillSelectedBorder = Color(0xFF8951A8);
-  static const Color _pillSelectedInk = Color(0xFF522270);
-  static const Color _border = Color(0xFFD9D2DA);
+  static const Color _bg = Color(0xFFFFFFFF);
+  static const Color _ink = Color(0xFF111111);
+  static const Color _muted = Color(0xFF8E8E93);
+  static const Color _subInk = Color(0xFF6E6E73);
+  static const Color _plum = Color(0xFF111111);
+  static const Color _brandPurple = Color(0xFF7C3AED);
+  static const Color _pillSelectedBg = Color(0xFFF3E8FF);
+  static const Color _pillSelectedBorder = Color(0xFF7C3AED);
+  static const Color _pillSelectedInk = Color(0xFF5B21B6);
+  static const Color _border = Color(0xFFE5E5EA);
 
   static const List<String> _goals = [
     'Build muscle',
@@ -339,230 +339,229 @@ class _MemberOnboardingScreenState extends State<MemberOnboardingScreen>
   @override
   Widget build(BuildContext context) {
     final screenW = MediaQuery.of(context).size.width;
-    final h1Size = (screenW * 0.06).clamp(30.0, 46.0);
-    final isSolo = _step >= 2;
+    final h1Size = (screenW * 0.06).clamp(28.0, 36.0);
+    final isSolo = !_emailStepDone || _step >= 2;
 
     return Scaffold(
       backgroundColor: _bg,
-      body: Stack(
-        children: [
-          // Background radial glows, 26px grid, and top-right concentric arcs
-          Positioned.fill(
-            child: CustomPaint(
-              painter: _OnboardingBackdropPainter(),
-            ),
-          ),
-
-          SafeArea(
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 820),
-                child: Column(
-                  children: [
-                    // Header: Unit45 Fitness + Member studio
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(24, 20, 24, 0),
-                      child: Container(
-                        padding: const EdgeInsets.only(bottom: 15),
-                        decoration: const BoxDecoration(
-                          border: Border(
-                            bottom: BorderSide(color: Color(0xFFDCD6D9)),
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 440),
+            child: Column(
+              children: [
+                // Minimal top bar matching Sign-In / Sign-Up
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      IconButton(
+                        onPressed: () {
+                          if (_emailStepDone && _step > 0) {
+                            _goToStep(_step - 1);
+                          } else if (_emailStepDone && !AuthService.isAuthenticated) {
+                            setState(() => _emailStepDone = false);
+                          } else if (context.canPop()) {
+                            context.pop();
+                          } else {
+                            context.go(AppRoutes.login);
+                          }
+                        },
+                        icon: const Icon(
+                          Icons.arrow_back_ios_new_rounded,
+                          color: _ink,
+                          size: 20,
+                        ),
+                      ),
+                      Image.asset(
+                        'assets/images/unit45_logo_transparent_dark.png',
+                        height: 28,
+                        fit: BoxFit.contain,
+                        errorBuilder: (_, _, _) => const SizedBox(),
+                      ),
+                      TextButton(
+                        onPressed: () => context.go(AppRoutes.login),
+                        child: const Text(
+                          'Sign in',
+                          style: TextStyle(
+                            fontFamily: 'Satoshi',
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            color: _brandPurple,
                           ),
                         ),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Image.asset(
-                              'assets/images/unit45_logo_transparent_dark.png',
-                              height: 26,
-                              fit: BoxFit.contain,
-                              errorBuilder: (_, _, _) => Image.asset(
-                                'assets/images/logo.png',
-                                width: 24,
-                                height: 24,
-                                errorBuilder: (_, _, _) => const SizedBox(),
+                      ),
+                    ],
+                  ),
+                ),
+
+                // Vertically & horizontally centered setup area
+                Expanded(
+                  child: Center(
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 24,
+                        vertical: 16,
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (!isSolo) ...[
+                            _staggeredReveal(
+                              start: 0.0,
+                              end: 0.45,
+                              child: Row(
+                                children: [
+                                  _navSegment('Focus', _step == 0, _step > 0),
+                                  const SizedBox(width: 4),
+                                  _navSegment('Rhythm', _step == 1, _step > 1),
+                                  const SizedBox(width: 4),
+                                  _navSegment('Baseline', false, false),
+                                ],
                               ),
                             ),
-                            Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                if (screenW >= 420) ...[
-                                  const Text(
-                                    'Member studio',
-                                    style: TextStyle(
-                                      fontSize: 13,
-                                      fontFamily: 'Satoshi',
-                                      color: _muted,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 12),
-                                ],
-                                OutlinedButton(
-                                  onPressed: () =>
-                                      context.push(AppRoutes.login),
-                                  style: OutlinedButton.styleFrom(
-                                    foregroundColor: _plum,
-                                    backgroundColor:
-                                        _pillSelectedBg.withValues(alpha: 0.6),
-                                    side: const BorderSide(
-                                      color: Color(0xFFD5C4E3),
-                                    ),
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 12,
-                                      vertical: 5,
-                                    ),
-                                    minimumSize: Size.zero,
-                                    tapTargetSize:
-                                        MaterialTapTargetSize.shrinkWrap,
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(999),
-                                    ),
-                                  ),
-                                  child: const Text(
-                                    'Log in',
-                                    style: TextStyle(
-                                      fontFamily: 'Satoshi',
-                                      fontSize: 12.5,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
+                            const SizedBox(height: 20),
                           ],
-                        ),
-                      ),
-                    ),
-
-                    // Vertically & horizontally centered setup area (.setup #screen)
-                    Expanded(
-                      child: Center(
-                        child: SingleChildScrollView(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 24,
-                            vertical: 12,
-                          ),
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(maxWidth: 560),
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                if (!isSolo) ...[
-                                  _staggeredReveal(
-                                    start: 0.0,
-                                    end: 0.45,
-                                    child: Row(
-                                      children: [
-                                        _navSegment('Focus', _step == 0, _step > 0),
-                                        const SizedBox(width: 4),
-                                        _navSegment('Rhythm', _step == 1, _step > 1),
-                                        const SizedBox(width: 4),
-                                        _navSegment('Baseline', false, false),
-                                      ],
-                                    ),
-                                  ),
-                                  const SizedBox(height: 20),
-                                ],
-                                AnimatedSwitcher(
-                                  duration: const Duration(milliseconds: 280),
-                                  switchInCurve: Curves.easeOutCubic,
-                                  switchOutCurve: Curves.easeInCubic,
-                                  transitionBuilder: (child, anim) =>
-                                      FadeTransition(
-                                    opacity: anim,
-                                    child: SlideTransition(
-                                      position: Tween<Offset>(
-                                        begin: const Offset(0, 0.04),
-                                        end: Offset.zero,
-                                      ).animate(anim),
-                                      child: child,
-                                    ),
-                                  ),
-                                  child: KeyedSubtree(
-                                    key: ValueKey<int>(_step),
-                                    child: _buildStepBody(h1Size),
-                                  ),
-                                ),
-                              ],
+                          AnimatedSwitcher(
+                            duration: const Duration(milliseconds: 280),
+                            switchInCurve: Curves.easeOutCubic,
+                            switchOutCurve: Curves.easeInCubic,
+                            transitionBuilder: (child, anim) =>
+                                FadeTransition(
+                              opacity: anim,
+                              child: SlideTransition(
+                                position: Tween<Offset>(
+                                  begin: const Offset(0, 0.04),
+                                  end: Offset.zero,
+                                ).animate(anim),
+                                child: child,
+                              ),
+                            ),
+                            child: KeyedSubtree(
+                              key: ValueKey<String>(
+                                _emailStepDone ? 'step-$_step' : 'email-gate',
+                              ),
+                              child: _buildStepBody(h1Size),
                             ),
                           ),
-                        ),
+                        ],
                       ),
                     ),
+                  ),
+                ),
 
-                    // Footer (.setup .foot: transparent, maxWidth 520)
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(24, 8, 24, 20),
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 520),
-                        child: Row(
-                          children: [
-                            if (_step > 0) ...[
-                              TextButton(
-                                onPressed: () => _goToStep(_step - 1),
-                                style: TextButton.styleFrom(
-                                  backgroundColor: const Color(0xFFEFECED),
-                                  foregroundColor: _ink,
-                                  minimumSize: const Size(0, 48),
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 19,
-                                    vertical: 14,
-                                  ),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(13),
-                                  ),
+                // Footer matching LoginScreen primary button
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Row(
+                        children: [
+                          if (_emailStepDone && _step > 0) ...[
+                            TextButton(
+                              onPressed: () => _goToStep(_step - 1),
+                              style: TextButton.styleFrom(
+                                backgroundColor: const Color(0xFFF2F2F7),
+                                foregroundColor: _ink,
+                                minimumSize: const Size(0, 52),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 20,
                                 ),
-                                child: const Text(
-                                  'Back',
-                                  style: TextStyle(
-                                    fontFamily: 'Satoshi',
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w700,
-                                  ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(14),
                                 ),
                               ),
-                              const SizedBox(width: 8),
-                            ],
-                            Expanded(
+                              child: const Text(
+                                'Back',
+                                style: TextStyle(
+                                  fontFamily: 'Satoshi',
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                          ],
+                          Expanded(
+                            child: SizedBox(
+                              height: 52,
                               child: ElevatedButton(
                                 onPressed: _canProceed ? _onNext : null,
                                 style: ElevatedButton.styleFrom(
                                   backgroundColor: _plum,
                                   foregroundColor: Colors.white,
                                   disabledBackgroundColor:
-                                      const Color(0xFFDDD8DC),
+                                      const Color(0xFFE5E5EA),
                                   disabledForegroundColor:
-                                      const Color(0xFF756E77),
+                                      const Color(0xFF8E8E93),
                                   elevation: 0,
-                                  minimumSize: const Size(0, 48),
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 19,
-                                    vertical: 14,
-                                  ),
                                   shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(13),
+                                    borderRadius: BorderRadius.circular(14),
                                   ),
                                 ),
-                                child: Text(
-                                  _step == 5 ? 'Finish setup' : 'Next',
-                                  style: const TextStyle(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w600,
-                                    fontFamily: 'ClashDisplay',
-                                  ),
+                                child: _checkingEmail
+                                    ? const SizedBox(
+                                        width: 20,
+                                        height: 20,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                          color: Colors.white,
+                                        ),
+                                      )
+                                    : Text(
+                                        !_emailStepDone
+                                            ? 'Continue'
+                                            : (_step == 5
+                                                ? 'Finish setup'
+                                                : 'Next'),
+                                        style: const TextStyle(
+                                          fontSize: 16,
+                                          fontWeight: FontWeight.w600,
+                                          fontFamily: 'Satoshi',
+                                        ),
+                                      ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      if (!_emailStepDone) ...[
+                        const SizedBox(height: 16),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            const Text(
+                              'Already have an account? ',
+                              style: TextStyle(
+                                fontFamily: 'Satoshi',
+                                fontSize: 14,
+                                color: _muted,
+                              ),
+                            ),
+                            GestureDetector(
+                              onTap: () => context.go(AppRoutes.login),
+                              child: const Text(
+                                'Sign in',
+                                style: TextStyle(
+                                  fontFamily: 'Satoshi',
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w600,
+                                  color: _brandPurple,
                                 ),
                               ),
                             ),
                           ],
                         ),
-                      ),
-                    ),
-                  ],
+                      ],
+                    ],
+                  ),
                 ),
-              ),
+              ],
             ),
           ),
-        ],
+        ),
       ),
     );
   }
@@ -653,44 +652,48 @@ class _MemberOnboardingScreenState extends State<MemberOnboardingScreen>
             start: 0.0,
             end: 0.48,
             child: _heading(
-              'Enter your email',
-              'We\'ll set up the right experience for you.',
+              'Create account',
+              'Enter your email to get started with Unit 45.',
               h1Size,
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 16),
           _staggeredReveal(
             start: 0.25,
             end: 0.78,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                TextField(
-                  controller: _emailCtrl,
-                  keyboardType: TextInputType.emailAddress,
-                  autocorrect: false,
-                  textInputAction: TextInputAction.done,
-                  onChanged: (_) => setState(() => _emailError = null),
-                  onSubmitted: (_) => _submitEmailGate(),
-                  decoration: InputDecoration(
-                    hintText: 'you@example.com',
-                    filled: true,
-                    fillColor: Colors.white,
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 18,
-                      vertical: 16,
+                Container(
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: _border),
+                  ),
+                  child: TextField(
+                    controller: _emailCtrl,
+                    keyboardType: TextInputType.emailAddress,
+                    autocorrect: false,
+                    textInputAction: TextInputAction.done,
+                    onChanged: (_) => setState(() => _emailError = null),
+                    onSubmitted: (_) => _submitEmailGate(),
+                    style: const TextStyle(
+                      fontFamily: 'Satoshi',
+                      fontSize: 16,
+                      color: _ink,
                     ),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
-                      borderSide: const BorderSide(color: _border),
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
-                      borderSide: const BorderSide(color: _border),
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
-                      borderSide: const BorderSide(color: _brandPurple, width: 1.5),
+                    decoration: const InputDecoration(
+                      hintText: 'Email',
+                      hintStyle: TextStyle(
+                        fontFamily: 'Satoshi',
+                        fontSize: 16,
+                        color: _muted,
+                      ),
+                      border: InputBorder.none,
+                      contentPadding: EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 16,
+                      ),
                     ),
                   ),
                 ),
@@ -1221,57 +1224,4 @@ class _MemberOnboardingScreenState extends State<MemberOnboardingScreen>
       ],
     );
   }
-}
-
-/// Paints the HTML's `main.setup` radial lavender glows, 26px square grid,
-/// and top-right repeating concentric ellipses.
-class _OnboardingBackdropPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    // 1. Top-right lavender radial glow (#DBCAF1 -> transparent at 43%)
-    final topRightPaint = Paint()
-      ..shader = RadialGradient(
-        center: const Alignment(1.0, -1.0),
-        radius: 0.9,
-        colors: const [Color(0xFFDBCAF1), Color(0x00DBCAF1)],
-      ).createShader(Rect.fromLTWH(0, 0, size.width, size.height));
-    canvas.drawRect(Offset.zero & size, topRightPaint);
-
-    // 2. Bottom-left soft lavender glow (#EADFF7 -> transparent at 40%)
-    final bottomLeftPaint = Paint()
-      ..shader = RadialGradient(
-        center: const Alignment(-1.0, 0.7),
-        radius: 0.85,
-        colors: const [Color(0xFFEADFF7), Color(0x00EADFF7)],
-      ).createShader(Rect.fromLTWH(0, 0, size.width, size.height));
-    canvas.drawRect(Offset.zero & size, bottomLeftPaint);
-
-    // 3. Subtle 26px square grid (#6C398B at ~9% alpha)
-    const step = 26.0;
-    final gridPaint = Paint()
-      ..color = const Color(0x186C398B)
-      ..strokeWidth = 1.0;
-    for (double x = 0; x <= size.width; x += step) {
-      canvas.drawLine(Offset(x, 0), Offset(x, size.height), gridPaint);
-    }
-    for (double y = 0; y <= size.height; y += step) {
-      canvas.drawLine(Offset(0, y), Offset(size.width, y), gridPaint);
-    }
-
-    // 4. Top-right concentric ellipses (#724198 at ~10% alpha)
-    final arcPaint = Paint()
-      ..color = const Color(0x19724198)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.5;
-    final arcCenter = Offset(size.width * 1.05, size.height * -0.05);
-    for (double r = 60; r <= size.width * 0.65; r += 26) {
-      canvas.drawOval(
-        Rect.fromCenter(center: arcCenter, width: r * 2.2, height: r * 1.4),
-        arcPaint,
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
