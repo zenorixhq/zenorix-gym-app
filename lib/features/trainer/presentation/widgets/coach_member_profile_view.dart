@@ -1732,50 +1732,32 @@ class _CoachMemberProfileViewState extends State<CoachMemberProfileView> {
 
       switch (member.id) {
         case 1: // Sneha Patel
-          consumedCal = 1480;
-          consumedProtein = 110;
-          consumedCarbs = 160;
-          consumedFat = 42;
-          mealLogs = [
-            {'title': 'Greek Yogurt & Berries', 'calories': 320, 'meal_type': 'Breakfast'},
-            {'title': 'Grilled Paneer & Quinoa Salad', 'calories': 680, 'meal_type': 'Lunch'},
-            {'title': 'Whey Protein & Almonds', 'calories': 480, 'meal_type': 'Snack'},
-          ];
+          consumedCal = 0;
+          consumedProtein = 0;
+          consumedCarbs = 0;
+          consumedFat = 0;
+          mealLogs = [];
           break;
         case 2: // Arjun Menon
-          consumedCal = 1920;
-          consumedProtein = 138;
-          consumedCarbs = 205;
-          consumedFat = 56;
-          mealLogs = [
-            {'title': 'Oats, Peanut Butter & Banana', 'calories': 520, 'meal_type': 'Breakfast'},
-            {'title': 'Brown Rice, Dal & Chicken Breast', 'calories': 780, 'meal_type': 'Lunch'},
-            {'title': 'Protein Shake & Apple', 'calories': 340, 'meal_type': 'Pre-workout'},
-            {'title': 'Boiled Eggs & Toast', 'calories': 280, 'meal_type': 'Dinner'},
-          ];
+          consumedCal = 0;
+          consumedProtein = 0;
+          consumedCarbs = 0;
+          consumedFat = 0;
+          mealLogs = [];
           break;
         case 3: // Rohan Varma
-          consumedCal = 1640;
-          consumedProtein = 142;
-          consumedCarbs = 140;
-          consumedFat = 48;
-          mealLogs = [
-            {'title': 'Egg White Omelette & Avocado', 'calories': 440, 'meal_type': 'Breakfast'},
-            {'title': 'Grilled Fish & Steamed Broccoli', 'calories': 650, 'meal_type': 'Lunch'},
-            {'title': 'Isolate Whey with Water', 'calories': 150, 'meal_type': 'Post-workout'},
-            {'title': 'Tofu Stir-fry', 'calories': 400, 'meal_type': 'Dinner'},
-          ];
+          consumedCal = 0;
+          consumedProtein = 0;
+          consumedCarbs = 0;
+          consumedFat = 0;
+          mealLogs = [];
           break;
-        default: // Pooja Hegde & others
-          consumedCal = 1250;
-          consumedProtein = 95;
-          consumedCarbs = 130;
-          consumedFat = 36;
-          mealLogs = [
-            {'title': 'Chia Pudding & Strawberries', 'calories': 380, 'meal_type': 'Breakfast'},
-            {'title': 'Chickpea Mediterranean Bowl', 'calories': 570, 'meal_type': 'Lunch'},
-            {'title': 'Green Smoothie with Collagen', 'calories': 300, 'meal_type': 'Snack'},
-          ];
+        default: // Real clients with no synced meals yet
+          consumedCal = 0;
+          consumedProtein = 0;
+          consumedCarbs = 0;
+          consumedFat = 0;
+          mealLogs = [];
       }
 
       return _buildIntakeCard(

@@ -1995,7 +1995,7 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
                             consumedCal = (NutritionService.todayTotalsNotifier.value['calories'] ?? 0).round();
                           }
                         } else {
-                          consumedCal = m.id == 1 ? 1480 : (m.id == 2 ? 1920 : (m.id == 3 ? 1640 : 1250));
+                          consumedCal = 0;
                         }
 
                         final targetCal = m.assignedDietPlan.calories > 0 ? m.assignedDietPlan.calories : 2450;
