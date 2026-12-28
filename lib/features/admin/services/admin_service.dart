@@ -728,8 +728,7 @@ class AdminService {
               m.linkedUserId == uid ||
               (pEmail.isNotEmpty && m.email.toLowerCase() == pEmail) ||
               (phoneKey.length == 10 &&
-                  MemberSheetCsvService.normalizePhoneKey(m.phone) == phoneKey) ||
-              m.name.trim().toLowerCase() == name.toLowerCase(),
+                  MemberSheetCsvService.normalizePhoneKey(m.phone) == phoneKey),
         );
         if (existingIdx != -1) {
           final existing = current[existingIdx];
