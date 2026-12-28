@@ -2909,7 +2909,7 @@ class _AdminManageTabState extends State<AdminManageTab> {
 
   void _openRecordCheckInModal() {
     final members = AdminService.membersNotifier.value;
-    var memberName = members.isNotEmpty ? members.first.name : 'Anu Nair';
+    var memberName = members.isNotEmpty ? members.first.name : '';
     var zone = 'Strength floor';
     final now = TimeOfDay.now();
     final timeCtrl = TextEditingController(

@@ -1612,11 +1612,5 @@ class AdminService {
 
   static final List<AdminPromoOffer> _seedOffers = [];
 
-  static final List<AdminCheckInRecord> _seedCheckIns = [
-    const AdminCheckInRecord(id: 'c_1', memberName: 'Anu Nair', zone: 'Strength floor', time: '06:10'),
-    const AdminCheckInRecord(id: 'c_2', memberName: 'Dev Menon', zone: 'Cardio zone', time: '07:15'),
-    const AdminCheckInRecord(id: 'c_3', memberName: 'Meera Das', zone: 'Studio', time: '08:20'),
-    const AdminCheckInRecord(id: 'c_4', memberName: 'Arjun Rao', zone: 'Strength floor', time: '08:45'),
-    const AdminCheckInRecord(id: 'c_5', memberName: 'Diya John', zone: 'Cardio zone', time: '10:05'),
-  ];
+  static final List<AdminCheckInRecord> _seedCheckIns = [];
 }
