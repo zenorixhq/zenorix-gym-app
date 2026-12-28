@@ -415,6 +415,56 @@ class InbodyService {
     }
 
     await GymSyncService.broadcast('inbody_goals_updated');
+
+    // Sync to Supabase public.inbody_scans so the client receives it in real time
+    final client = _client;
+    final currentUser = client?.auth.currentUser;
+    if (client != null && currentUser != null) {
+      try {
+        String? memberUid;
+        final caRows = await client
+            .from('coach_assignments')
+            .select('member_id')
+            .eq('coach_id', currentUser.id)
+            .ilike('member_name', member.name.trim())
+            .eq('active', true)
+            .limit(1);
+        if (caRows.isNotEmpty) {
+          memberUid = caRows.first['member_id']?.toString();
+        }
+        if (memberUid != null && memberUid.isNotEmpty) {
+          final existing = await client
+              .from('inbody_scans')
+              .select('id')
+              .eq('user_id', memberUid)
+              .order('created_at', ascending: false)
+              .limit(1);
+          final goalPayload = {
+            'target_weight': targetWeight,
+            'target_body_fat': targetBodyFat,
+            'target_muscle': targetMuscle,
+            'target_weeks': targetWeeks,
+          };
+          if (existing.isNotEmpty) {
+            await client
+                .from('inbody_scans')
+                .update(goalPayload)
+                .eq('id', existing.first['id'])
+                .timeout(const Duration(seconds: 4));
+          } else {
+            await client.from('inbody_scans').insert({
+              'user_id': memberUid,
+              'weight': updated.weight,
+              'body_fat_percent': updated.bodyFatPercent,
+              'muscle_mass': updated.muscleMass,
+              ...goalPayload,
+            }).timeout(const Duration(seconds: 4));
+          }
+        }
+      } catch (e) {
+        debugPrint('InbodyService.updateMemberPhysiqueGoals supabase sync notice: $e');
+      }
+    }
     return true;
   }
 
@@ -433,15 +483,25 @@ class InbodyService {
             .timeout(const Duration(seconds: 3));
       } catch (_) {}
 
+      final goalPayload = {
+        'target_weight': updated.targetWeight,
+        'target_body_fat': updated.targetBodyFat,
+        'target_muscle': updated.targetMuscle,
+        'target_weeks': updated.targetWeeks,
+      };
+
+      try {
+        await client
+            .from('inbody_scans')
+            .update(goalPayload)
+            .eq('user_id', user.id)
+            .timeout(const Duration(seconds: 3));
+      } catch (_) {}
+
       try {
         await client
             .from('inbody_logs')
-            .update({
-              'target_weight': updated.targetWeight,
-              'target_body_fat': updated.targetBodyFat,
-              'target_muscle': updated.targetMuscle,
-              'target_weeks': updated.targetWeeks,
-            })
+            .update(goalPayload)
             .eq('user_id', user.id)
             .timeout(const Duration(seconds: 3));
       } catch (_) {}
