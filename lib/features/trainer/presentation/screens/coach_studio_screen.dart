@@ -1287,9 +1287,6 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
         );
         final query = _memberSearchQuery.trim().toLowerCase();
         final searchFiltered = members.where((m) {
-          // Trainers can only add/train clients in their own gym branch
-          final memberBranch = GymBranches.shortName(m.gymBranch);
-          if (memberBranch != trainerBranch) return false;
           if (query.isEmpty) return true;
           return m.name.toLowerCase().contains(query) ||
               m.goal.toLowerCase().contains(query) ||
