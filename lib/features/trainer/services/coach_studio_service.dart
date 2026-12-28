@@ -280,6 +280,112 @@ class CoachStudioService {
     }
   }
 
+  /// Syncs the logged-in coach's real assigned clients from Supabase
+  /// (`coach_assignments` + `member_enrollments`), replacing dummy default members.
+  static Future<void> syncAssignedClientsForCoach({User? user}) async {
+    final client = _client;
+    final currentUser = user ?? client?.auth.currentUser;
+    if (client == null || currentUser == null) return;
+
+    try {
+      final coachName = (currentUser.userMetadata?['full_name']?.toString() ??
+              UserProfileService.currentProfile.fullName)
+          .trim();
+
+      final byId = await client
+          .from('coach_assignments')
+          .select('*')
+          .eq('coach_id', currentUser.id)
+          .eq('active', true)
+          .limit(200);
+
+      List<dynamic> byName = const [];
+      if (coachName.isNotEmpty) {
+        try {
+          byName = await client
+              .from('coach_assignments')
+              .select('*')
+              .ilike('coach_name', coachName)
+              .eq('active', true)
+              .limit(200);
+        } catch (_) {}
+      }
+
+      List<dynamic> enrollmentRows = const [];
+      if (coachName.isNotEmpty) {
+        try {
+          enrollmentRows = await client
+              .from('member_enrollments')
+              .select('*')
+              .ilike('trainer_name', coachName)
+              .limit(200);
+        } catch (_) {}
+      }
+
+      final existingByName = <String, CoachMember>{
+        for (final m in membersNotifier.value) m.name.trim().toLowerCase(): m,
+      };
+
+      final seenNames = <String>{};
+      final assigned = <CoachMember>[];
+      int nextId = 100;
+
+      void addClient(String rawName, {String? branch}) {
+        final name = rawName.trim();
+        if (name.isEmpty) return;
+        final key = name.toLowerCase();
+        if (!seenNames.add(key)) return;
+
+        final prev = existingByName[key];
+        if (prev != null) {
+          assigned.add(prev);
+          return;
+        }
+        final parts =
+            name.split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
+        final initials = parts.length >= 2
+            ? '${parts.first[0]}${parts.last[0]}'.toUpperCase()
+            : (parts.isNotEmpty ? parts.first[0].toUpperCase() : 'M');
+        assigned.add(
+          CoachMember(
+            id: nextId++,
+            name: name,
+            initials: initials,
+            goal: 'Strength & Fitness',
+            bodyFat: 0,
+            muscleMass: 0,
+            upcomingWorkouts: const [],
+            loggedWorkouts: const [],
+          ),
+        );
+      }
+
+      for (final raw in byId) {
+        addClient(
+          (raw['member_name']?.toString() ?? ''),
+          branch: raw['branch']?.toString(),
+        );
+      }
+      for (final raw in byName) {
+        addClient(
+          (raw['member_name']?.toString() ?? ''),
+          branch: raw['branch']?.toString(),
+        );
+      }
+      for (final raw in enrollmentRows) {
+        addClient(
+          (raw['member_name']?.toString() ?? ''),
+          branch: raw['gym_branch']?.toString(),
+        );
+      }
+
+      // Replace dummy list with real assigned clients for this coach
+      membersNotifier.value = assigned;
+    } catch (e) {
+      debugPrint('CoachStudioService.syncAssignedClientsForCoach notice: $e');
+    }
+  }
+
   static void _subscribeToAssignmentChanges(String userId) {
     final client = _client;
     if (client == null) return;

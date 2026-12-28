@@ -76,10 +76,11 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
     try {
       await Future.wait([
         CoachStudioService.initialize(),
+        CoachStudioService.syncAssignedClientsForCoach(),
         CommunityService.refresh(),
         GymClassesService.initialize(),
         NutritionService.fetchTodayMealLogs(),
-      ]).timeout(const Duration(seconds: 3));
+      ]).timeout(const Duration(seconds: 4));
     } catch (_) {}
     final elapsed = sw.elapsedMilliseconds;
     if (elapsed < 1200) {
