@@ -232,8 +232,7 @@ class ProfileImageService {
               .toLowerCase();
       final isTrainerUser = _isTrainerAccount(activeUser);
 
-      // 1. Check user-scoped & email-scoped local storage first (only for non-trainer accounts
-      // so trainer email/user keys never collide with client avatar or trigger coach reset)
+      // 1. Check user-scoped & email-scoped local storage first (never fall back to global keys across accounts)
       String? savedAvatar;
       if (!isTrainerUser) {
         if (activeEmail.isNotEmpty) {
@@ -243,21 +242,34 @@ class ProfileImageService {
           savedAvatar = prefs.getString(_userAvatarKey(userId));
         }
       }
-      // Fallback to legacy global client key
-      savedAvatar ??= prefs.getString(_avatarStorageKey);
 
-      final hasLocalCroppedAvatar =
-          savedAvatar != null && savedAvatar.startsWith('data:image');
+      // 2. Fetch authoritative avatar_url from public.profiles & auth metadata
+      String? remoteProfileAvatar;
+      if (userId != null) {
+        try {
+          final rows = await Supabase.instance.client
+              .from('profiles')
+              .select('avatar_url')
+              .eq('id', userId)
+              .limit(1);
+          if (rows.isNotEmpty) {
+            final val = rows.first['avatar_url']?.toString().trim();
+            if (val != null && val.isNotEmpty && !isStockAvatarUrl(val)) {
+              remoteProfileAvatar = val;
+            }
+          }
+        } catch (_) {}
+      }
 
-      // 2. Check remote Supabase user metadata (never overwrite local cropped image)
       if (activeUser != null) {
         final meta = activeUser.userMetadata;
         if (meta != null) {
-          final remoteAvatar = meta['avatar_url'] as String?;
-          if (!hasLocalCroppedAvatar &&
-              remoteAvatar != null &&
-              remoteAvatar.trim().isNotEmpty) {
-            savedAvatar = remoteAvatar.trim();
+          final remoteAvatar =
+              remoteProfileAvatar ?? (meta['avatar_url'] as String?)?.trim();
+          if (remoteAvatar != null &&
+              remoteAvatar.isNotEmpty &&
+              !isStockAvatarUrl(remoteAvatar)) {
+            savedAvatar = remoteAvatar;
             if (userId != null) {
               await prefs.setString(_userAvatarKey(userId), savedAvatar);
             }
@@ -282,7 +294,7 @@ class ProfileImageService {
         }
       }
 
-      // 3. Sync coach avatar (Strictly isolated from client avatar)
+      // 3. Sync coach avatar (strictly isolated and synced with public.profiles)
       String? savedCoachAvatar;
       if (isTrainerUser && activeEmail.isNotEmpty) {
         savedCoachAvatar = prefs.getString(_emailAvatarKey(activeEmail));
@@ -292,20 +304,21 @@ class ProfileImageService {
           userId != null) {
         savedCoachAvatar = prefs.getString(_userAvatarKey(userId));
       }
-      savedCoachAvatar ??= prefs.getString(_coachAvatarStorageKey);
-
-      final hasLocalCroppedCoachAvatar =
-          savedCoachAvatar != null && savedCoachAvatar.startsWith('data:image');
 
       if (activeUser != null && isTrainerUser) {
         final meta = activeUser.userMetadata;
-        if (meta != null) {
-          final remoteCoach = meta['coach_avatar_url'] as String?;
-          if (!hasLocalCroppedCoachAvatar &&
-              remoteCoach != null &&
-              remoteCoach.trim().isNotEmpty) {
-            savedCoachAvatar = remoteCoach.trim();
-            await prefs.setString(_coachAvatarStorageKey, savedCoachAvatar);
+        final remoteCoach = remoteProfileAvatar ??
+            (meta?['coach_avatar_url'] as String?)?.trim() ??
+            (meta?['avatar_url'] as String?)?.trim();
+        if (remoteCoach != null &&
+            remoteCoach.isNotEmpty &&
+            !isStockAvatarUrl(remoteCoach)) {
+          savedCoachAvatar = remoteCoach;
+          if (userId != null) {
+            await prefs.setString(_userAvatarKey(userId), savedCoachAvatar);
+          }
+          if (activeEmail.isNotEmpty) {
+            await prefs.setString(_emailAvatarKey(activeEmail), savedCoachAvatar);
           }
         }
       }
@@ -655,6 +668,14 @@ class ProfileImageService {
         await Supabase.instance.client.auth
             .updateUser(UserAttributes(data: data))
             .timeout(const Duration(seconds: 3));
+        final avatarUrl = data['avatar_url']?.toString();
+        if (avatarUrl != null) {
+          await Supabase.instance.client
+              .from('profiles')
+              .update({'avatar_url': avatarUrl})
+              .eq('id', user.id)
+              .timeout(const Duration(seconds: 3));
+        }
       }
     } catch (_) {}
   }
