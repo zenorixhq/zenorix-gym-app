@@ -74,13 +74,13 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
   Future<void> _initializeCoachData() async {
     final sw = Stopwatch()..start();
     try {
+      await CoachStudioService.initialize();
       await Future.wait([
-        CoachStudioService.initialize(),
         CoachStudioService.syncAssignedClientsForCoach(),
         CommunityService.refresh(),
         GymClassesService.initialize(),
         NutritionService.fetchTodayMealLogs(),
-      ]).timeout(const Duration(seconds: 4));
+      ]).timeout(const Duration(seconds: 6));
     } catch (_) {}
     final elapsed = sw.elapsedMilliseconds;
     if (elapsed < 1200) {
@@ -98,6 +98,10 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
       _currentTab = index;
       _activeMemberId = null;
     });
+    if ((index == 2 || index == 3) &&
+        CoachStudioService.membersNotifier.value.isEmpty) {
+      CoachStudioService.syncAssignedClientsForCoach();
+    }
   }
 
   Color _getAvatarBg(int id) {

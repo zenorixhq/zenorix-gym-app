@@ -395,6 +395,7 @@ class CoachStudioService {
 
       // Replace dummy list with real assigned clients for this coach
       membersNotifier.value = assigned;
+      await _persist();
     } catch (e) {
       debugPrint('CoachStudioService.syncAssignedClientsForCoach notice: $e');
     }
