@@ -59,7 +59,7 @@ class _CoachPostSessionDialogState extends State<CoachPostSessionDialog> {
   List<String> get _trainerOptions {
     final seen = <String>{};
     final list = <String>[];
-    for (final t in gymTrainers) {
+    for (final t in GymClassesService.trainersNotifier.value) {
       if (seen.add(t.name.toLowerCase())) list.add(t.name);
     }
     for (final s in AdminService.staffNotifier.value) {

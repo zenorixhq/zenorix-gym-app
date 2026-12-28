@@ -17,6 +17,42 @@ class GymClassesService {
   static final ValueNotifier<List<TrainerProfile>> trainersNotifier =
       ValueNotifier<List<TrainerProfile>>([]);
 
+  /// Finds a trainer by name from [trainersNotifier], or returns a safe fallback.
+  static TrainerProfile findTrainerOrFallback([String name = '']) {
+    final list = trainersNotifier.value;
+    final clean = name.trim();
+    if (clean.isNotEmpty && list.isNotEmpty) {
+      final lower = clean.toLowerCase();
+      for (final t in list) {
+        if (lower.contains(t.shortName.toLowerCase()) ||
+            t.name.toLowerCase().contains(lower)) {
+          return t;
+        }
+      }
+    }
+    if (list.isNotEmpty) return list.first;
+    final display = clean.isNotEmpty ? clean : 'Unit 45 Coach';
+    final short = display.split(RegExp(r'\s+')).first;
+    return TrainerProfile(
+      id: 'coach_${short.toLowerCase()}',
+      name: display,
+      shortName: short,
+      role: 'Unit 45 Coach',
+      email: '',
+      phone: '',
+      imageUrl: '',
+      experience: '',
+      specialization: 'Personal Training',
+      trainingFocus: '',
+      certification: '',
+      rating: 5.0,
+      reviewsCount: 0,
+      availableSlots: const ['07:00 AM', '10:00 AM', '05:00 PM'],
+      bio: '',
+      badgeText: 'Coach',
+    );
+  }
+
   /// Fetches real trainers/coaches from Supabase `profiles` table.
   static Future<void> syncTrainersFromSupabase() async {
     try {

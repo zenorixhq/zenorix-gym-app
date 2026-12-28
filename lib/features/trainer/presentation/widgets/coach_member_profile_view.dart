@@ -4,12 +4,12 @@ import 'package:fitnessapp/app/theme/app_spacing.dart';
 import 'package:fitnessapp/features/inbody/presentation/widgets/goal_physique_section.dart';
 import 'package:fitnessapp/features/nutrition/services/nutrition_service.dart';
 import 'package:fitnessapp/features/profile/services/user_profile_service.dart';
-import 'package:fitnessapp/features/trainer/data/gym_classes_data.dart';
 import 'package:fitnessapp/features/trainer/models/coach_studio_models.dart';
 import 'package:fitnessapp/features/trainer/presentation/widgets/coach_add_upcoming_dialog.dart';
 import 'package:fitnessapp/features/trainer/presentation/widgets/coach_assign_program_dialog.dart';
 import 'package:fitnessapp/features/trainer/presentation/widgets/coach_diet_editor_dialog.dart';
 import 'package:fitnessapp/features/trainer/services/coach_studio_service.dart';
+import 'package:fitnessapp/features/trainer/services/gym_classes_service.dart';
 import 'package:fitnessapp/features/workout/services/workout_library_service.dart';
 import 'package:fitnessapp/features/workout/services/workout_service.dart';
 import 'package:flutter/material.dart';
@@ -202,13 +202,8 @@ class _CoachMemberProfileViewState extends State<CoachMemberProfileView> {
                       width: double.infinity,
                       child: OutlinedButton.icon(
                         onPressed: () {
-                          final myName = UserProfileService.currentProfile.fullName.trim().toLowerCase();
-                          final activeTrainer = gymTrainers.firstWhere(
-                            (t) => myName.isNotEmpty &&
-                                (t.name.toLowerCase() == myName ||
-                                    myName.contains(t.shortName.toLowerCase())),
-                            orElse: () => gymTrainers.first,
-                          );
+                          final myName = UserProfileService.currentProfile.fullName.trim();
+                          final activeTrainer = GymClassesService.findTrainerOrFallback(myName);
                           context.push(
                             AppRoutes.trainerChat,
                             extra: {

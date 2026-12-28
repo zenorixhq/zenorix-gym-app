@@ -26,6 +26,7 @@ import 'package:fitnessapp/features/trainer/presentation/screens/coach_profile_s
 import 'package:fitnessapp/features/trainer/presentation/screens/coach_studio_screen.dart';
 import 'package:fitnessapp/features/trainer/presentation/screens/trainer_chat_screen.dart';
 import 'package:fitnessapp/features/trainer/presentation/screens/trainer_details_screen.dart';
+import 'package:fitnessapp/features/trainer/services/gym_classes_service.dart';
 import 'package:fitnessapp/features/workout/data/workout_dummy_data.dart';
 import 'package:fitnessapp/features/workout/models/workout_exercise.dart';
 import 'package:fitnessapp/features/workout/models/workout_program.dart';
@@ -330,11 +331,13 @@ class AppRoutes {
         builder: (context, state) {
           if (state.extra is Map<String, dynamic>) {
             final map = state.extra as Map<String, dynamic>;
-            final trainer = map['trainer'] as TrainerProfile? ?? gymTrainers.first;
+            final trainer = map['trainer'] as TrainerProfile? ??
+                GymClassesService.findTrainerOrFallback();
             final clientName = map['clientName'] as String?;
             return TrainerChatScreen(trainer: trainer, clientName: clientName);
           }
-          final trainer = state.extra as TrainerProfile? ?? gymTrainers.first;
+          final trainer = state.extra as TrainerProfile? ??
+              GymClassesService.findTrainerOrFallback();
           return TrainerChatScreen(trainer: trainer);
         },
       ),

@@ -5,6 +5,7 @@ import 'package:fitnessapp/features/trainer/data/gym_classes_data.dart';
 import 'package:fitnessapp/features/trainer/models/booking_model.dart';
 import 'package:fitnessapp/features/trainer/presentation/screens/trainer_chat_screen.dart';
 import 'package:fitnessapp/features/trainer/services/booking_service.dart';
+import 'package:fitnessapp/features/trainer/services/gym_classes_service.dart';
 import 'package:fitnessapp/shared/widgets/confirmation_dialog.dart';
 import 'package:flutter/material.dart';
 
@@ -28,12 +29,7 @@ class UpcomingBookingsSection extends StatelessWidget {
   }
 
   TrainerProfile _findTrainer(String instructorName) {
-    return gymTrainers.firstWhere(
-      (t) =>
-          instructorName.toLowerCase().contains(t.shortName.toLowerCase()) ||
-          t.name.toLowerCase().contains(instructorName.toLowerCase()),
-      orElse: () => gymTrainers.first,
-    );
+    return GymClassesService.findTrainerOrFallback(instructorName);
   }
 
   @override

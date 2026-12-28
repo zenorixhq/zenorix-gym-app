@@ -68,9 +68,7 @@ class _AdminMembersTabState extends State<AdminMembersTab> {
   void initState() {
     super.initState();
     _statusFilter = widget.initialFilter;
-    if (AdminService.lastSyncStatusNotifier.value == null) {
-      AdminService.syncFromSupabase();
-    }
+    AdminService.syncFromSupabase();
   }
 
   @override
@@ -767,12 +765,16 @@ class _AdminMembersTabState extends State<AdminMembersTab> {
 
   Widget _buildMemberProfileView(AdminMemberRecord member) {
     final memberBranch = GymBranches.shortName(member.gymBranch);
-    final staffList = AdminService.staffNotifier.value
-        .where((s) =>
-            s.role == 'Trainer' &&
-            GymBranches.shortName(s.gymBranch) == memberBranch)
-        .map((s) => s.name)
+    final allTrainers = AdminService.staffNotifier.value
+        .where((s) => s.role == 'Trainer')
         .toList();
+    final sameBranch = allTrainers
+        .where((s) => GymBranches.shortName(s.gymBranch) == memberBranch)
+        .map((s) => s.name);
+    final otherBranch = allTrainers
+        .where((s) => GymBranches.shortName(s.gymBranch) != memberBranch)
+        .map((s) => s.name);
+    final staffList = <String>{...sameBranch, ...otherBranch}.toList();
 
     return SingleChildScrollView(
       physics: const AlwaysScrollableScrollPhysics(

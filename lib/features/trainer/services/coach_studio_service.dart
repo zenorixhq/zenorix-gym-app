@@ -165,8 +165,35 @@ class CoachStudioService {
         }
       }
 
-      assignedCoachNotifier.value =
+      var resolvedCoachName =
           assignmentRow?['coach_name']?.toString().trim() ?? '';
+
+      if (resolvedCoachName.isEmpty) {
+        try {
+          final enrollmentByUid = await client
+              .from('member_enrollments')
+              .select('trainer_name')
+              .eq('user_id', currentUser.id)
+              .limit(1);
+          if (enrollmentByUid.isNotEmpty) {
+            resolvedCoachName =
+                (enrollmentByUid.first['trainer_name']?.toString() ?? '').trim();
+          } else if (email.isNotEmpty) {
+            final enrollmentByEmail = await client
+                .from('member_enrollments')
+                .select('trainer_name')
+                .ilike('email', email)
+                .limit(1);
+            if (enrollmentByEmail.isNotEmpty) {
+              resolvedCoachName =
+                  (enrollmentByEmail.first['trainer_name']?.toString() ?? '')
+                      .trim();
+            }
+          }
+        } catch (_) {}
+      }
+
+      assignedCoachNotifier.value = resolvedCoachName;
 
       // Sync member's coach-assigned workout plan from Supabase
       final planRows = await client

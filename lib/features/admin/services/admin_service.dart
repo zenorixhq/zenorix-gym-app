@@ -362,20 +362,6 @@ class AdminService {
     if (idx == -1) return;
 
     final member = list[idx];
-    if (trainerName.isNotEmpty) {
-      // Enforce same-branch assignment when trainer exists in staff directory
-      final matchingTrainer = staffNotifier.value.where(
-        (s) => s.role == 'Trainer' && s.name == trainerName,
-      );
-      if (matchingTrainer.isNotEmpty) {
-        final trainerBranch = GymBranches.shortName(matchingTrainer.first.gymBranch);
-        final memberBranch = GymBranches.shortName(member.gymBranch);
-        if (trainerBranch != memberBranch) {
-          return;
-        }
-      }
-    }
-
     list[idx] = member.copyWith(assignedTrainer: trainerName);
     membersNotifier.value = list;
 
@@ -387,8 +373,16 @@ class AdminService {
     }).toList();
     staffNotifier.value = updatedStaff;
 
-    if (member.name.trim().toLowerCase() ==
-        UserProfileService.currentProfile.fullName.trim().toLowerCase()) {
+    final currentUid = _client?.auth.currentUser?.id;
+    final currentEmail = (_client?.auth.currentUser?.email ?? '').trim().toLowerCase();
+    final isCurrentUser = (currentUid != null &&
+            (member.linkedUserId == currentUid || member.id == currentUid)) ||
+        (currentEmail.isNotEmpty &&
+            member.email.trim().toLowerCase() == currentEmail) ||
+        (member.name.trim().isNotEmpty &&
+            member.name.trim().toLowerCase() ==
+                UserProfileService.currentProfile.fullName.trim().toLowerCase());
+    if (isCurrentUser) {
       CoachStudioService.assignedCoachNotifier.value = trainerName;
     }
 
@@ -407,17 +401,34 @@ class AdminService {
     final client = _client;
     if (client == null) return;
     try {
-      final isUuid = _uuidRegex.hasMatch(member.id);
-      if (isUuid) {
+      final isMemberIdUuid = _uuidRegex.hasMatch(member.id);
+      final effectiveMemberUid =
+          (member.linkedUserId != null && _uuidRegex.hasMatch(member.linkedUserId!))
+              ? member.linkedUserId!
+              : (isMemberIdUuid && member.plan == 'App Signup · Active'
+                  ? member.id
+                  : null);
+      final cleanEmail = member.email.trim().toLowerCase();
+      final nowIso = DateTime.now().toUtc().toIso8601String();
+
+      if (effectiveMemberUid != null) {
         await client
             .from('coach_assignments')
-            .update({'active': false, 'updated_at': DateTime.now().toUtc().toIso8601String()})
-            .eq('member_id', member.id)
+            .update({'active': false, 'updated_at': nowIso})
+            .eq('member_id', effectiveMemberUid)
             .eq('active', true);
-      } else {
+      }
+      if (cleanEmail.isNotEmpty) {
         await client
             .from('coach_assignments')
-            .update({'active': false, 'updated_at': DateTime.now().toUtc().toIso8601String()})
+            .update({'active': false, 'updated_at': nowIso})
+            .ilike('member_email', cleanEmail)
+            .eq('active', true);
+      }
+      if (effectiveMemberUid == null && cleanEmail.isEmpty && member.name.trim().isNotEmpty) {
+        await client
+            .from('coach_assignments')
+            .update({'active': false, 'updated_at': nowIso})
             .ilike('member_name', member.name.trim())
             .eq('active', true);
       }
@@ -427,7 +438,7 @@ class AdminService {
         final coachProfiles = await client
             .from('profiles')
             .select('id')
-            .eq('role', 'trainer')
+            .inFilter('role', ['trainer', 'coach'])
             .ilike('full_name', trainerName.trim())
             .limit(1);
         if (coachProfiles.isNotEmpty) {
@@ -435,15 +446,26 @@ class AdminService {
         }
 
         await client.from('coach_assignments').insert({
-          if (isUuid) 'member_id': member.id,
+          'member_id': ?effectiveMemberUid,
+          if (cleanEmail.isNotEmpty) 'member_email': cleanEmail,
           'coach_id': ?coachUuid,
           'member_name': member.name,
           'member_phone': member.phone,
           'coach_name': trainerName,
           'branch': GymBranches.shortName(member.gymBranch),
           'active': true,
-          'updated_at': DateTime.now().toUtc().toIso8601String(),
+          'updated_at': nowIso,
         });
+      }
+
+      // Keep member_enrollments.trainer_name aligned if this record came from member_enrollments
+      if (isMemberIdUuid && member.id != effectiveMemberUid) {
+        try {
+          await client
+              .from('member_enrollments')
+              .update({'trainer_name': trainerName.trim()})
+              .eq('id', member.id);
+        } catch (_) {}
       }
     } catch (e) {
       debugPrint('AdminService._syncAssignmentToSupabase notice: $e');
@@ -581,12 +603,15 @@ class AdminService {
       }
 
       final coachByMemberId = <String, String>{};
+      final coachByEmail = <String, String>{};
       final coachByName = <String, String>{};
       for (final a in assignmentRows) {
         final mId = a['member_id']?.toString() ?? '';
+        final mEmail = (a['member_email']?.toString() ?? '').trim().toLowerCase();
         final mName = (a['member_name']?.toString() ?? '').trim().toLowerCase();
         final cName = a['coach_name']?.toString() ?? '';
         if (mId.isNotEmpty) coachByMemberId[mId] = cName;
+        if (mEmail.isNotEmpty) coachByEmail[mEmail] = cName;
         if (mName.isNotEmpty) coachByName[mName] = cName;
       }
 
@@ -628,6 +653,7 @@ class AdminService {
         final linkedUid = e['user_id']?.toString() ?? joinedProfile?['id']?.toString();
         final trainer = (e['trainer_name']?.toString() ?? '').trim();
         final fallbackTrainer = coachByMemberId[linkedUid ?? ''] ??
+            coachByEmail[email.toLowerCase()] ??
             coachByName[mName.toLowerCase()] ??
             '';
         final rawPkg = (e['package_type']?.toString() ?? 'Monthly').trim();
@@ -693,6 +719,7 @@ class AdminService {
                 ? emailPrefix
                 : (phoneStr.isNotEmpty ? phoneStr : 'Member'));
         final assigned = coachByMemberId[uid] ??
+            coachByEmail[pEmail.toLowerCase()] ??
             coachByName[name.toLowerCase()] ??
             '';
         final existingIdx = current.indexWhere(
@@ -735,6 +762,110 @@ class AdminService {
       }
 
       membersNotifier.value = current;
+
+      // 3. Sync coaches/trainers from profiles & invited_coaches into staffNotifier
+      try {
+        final trainerProfiles = await client
+            .from('profiles')
+            .select('*')
+            .inFilter('role', ['trainer', 'coach'])
+            .limit(200);
+        List<dynamic> invitedRows = const [];
+        try {
+          invitedRows = await client.from('invited_coaches').select().limit(200);
+        } catch (_) {}
+
+        final existingByName = {
+          for (final s in staffNotifier.value) s.name.trim().toLowerCase(): s,
+        };
+        final mergedStaff = <AdminStaffMember>[
+          // Keep non-trainer staff (e.g. Receptionist, Manager)
+          ...staffNotifier.value.where((s) => s.role != 'Trainer'),
+        ];
+        final seenCoachNames = <String>{};
+        final seenCoachEmails = <String>{};
+        final invitedEmails = <String>{...invitedTrainerEmailsNotifier.value};
+
+        void addOrMergeCoach({
+          required String id,
+          required String name,
+          required String email,
+          required String phone,
+          required String branch,
+          String specialty = 'Strength & Conditioning',
+        }) {
+          final cleanName = name.trim();
+          final cleanEmail = email.trim().toLowerCase();
+          if (cleanName.isEmpty) return;
+          if (cleanEmail.isNotEmpty && seenCoachEmails.contains(cleanEmail)) return;
+          if (!seenCoachNames.add(cleanName.toLowerCase())) return;
+          if (cleanEmail.isNotEmpty) seenCoachEmails.add(cleanEmail);
+
+          final prev = existingByName[cleanName.toLowerCase()];
+          final assignedCount = current
+              .where((m) => m.assignedTrainer.trim().toLowerCase() == cleanName.toLowerCase())
+              .length;
+          mergedStaff.add(
+            AdminStaffMember(
+              id: prev?.id ?? id,
+              name: cleanName,
+              role: 'Trainer',
+              sessionsDelivered: prev?.sessionsDelivered ?? 0,
+              assignedMembers: assignedCount,
+              isPresentToday: prev?.isPresentToday ?? true,
+              permissions: prev?.permissions ?? const ['Member directory', 'Schedule'],
+              gymBranch: GymBranches.normalize(branch.isNotEmpty ? branch : (prev?.gymBranch ?? 'Vyttila')),
+            ),
+          );
+        }
+
+        for (final raw in trainerProfiles) {
+          final row = Map<String, dynamic>.from(raw as Map);
+          final email = (row['email']?.toString() ?? '').trim();
+          final rawName = (row['full_name']?.toString() ?? '').trim();
+          final displayName = rawName.isNotEmpty ? rawName : email.split('@').first.trim();
+          addOrMergeCoach(
+            id: row['id']?.toString() ?? 'coach_${displayName.toLowerCase()}',
+            name: displayName,
+            email: email,
+            phone: (row['phone']?.toString() ?? '').trim(),
+            branch: (row['gym_branch']?.toString() ?? 'Vyttila').trim(),
+            specialty: (row['specialization']?.toString() ?? 'Personal Training').trim(),
+          );
+        }
+
+        for (final raw in invitedRows) {
+          final row = Map<String, dynamic>.from(raw as Map);
+          final email = (row['email']?.toString() ?? '').trim().toLowerCase();
+          if (email.isNotEmpty) invitedEmails.add(email);
+          final rawName = (row['full_name']?.toString() ?? '').trim();
+          final displayName = rawName.isNotEmpty ? rawName : email.split('@').first.trim();
+          addOrMergeCoach(
+            id: 'invited_${email.isNotEmpty ? email : displayName.toLowerCase()}',
+            name: displayName,
+            email: email,
+            phone: '',
+            branch: 'Vyttila',
+          );
+        }
+
+        // Preserve any locally added trainers not yet in Supabase
+        for (final local in staffNotifier.value.where((s) => s.role == 'Trainer')) {
+          if (!seenCoachNames.contains(local.name.trim().toLowerCase())) {
+            final assignedCount = current
+                .where((m) => m.assignedTrainer.trim().toLowerCase() == local.name.trim().toLowerCase())
+                .length;
+            mergedStaff.add(local.copyWith(assignedMembers: assignedCount));
+          }
+        }
+
+        staffNotifier.value = mergedStaff;
+        invitedTrainerEmailsNotifier.value = invitedEmails.toList();
+      } catch (e) {
+        debugPrint('AdminService coach sync notice: $e');
+      }
+
+      await GymClassesService.syncTrainersFromSupabase();
       await _persist(broadcast: false);
       if (errors.isNotEmpty && !hasCloudData) {
         lastSyncStatusNotifier.value = 'Sync blocked: ${errors.join(' | ')}';
@@ -1206,6 +1337,7 @@ class AdminService {
           'email': normalized,
           'invited_by': client.auth.currentUser?.id,
         }, onConflict: 'email');
+        await syncFromSupabase();
       } catch (e) {
         debugPrint('AdminService.inviteTrainerEmail notice: $e');
       }
@@ -1223,6 +1355,7 @@ class AdminService {
     if (client != null) {
       try {
         await client.from('invited_coaches').delete().eq('email', normalized);
+        await syncFromSupabase();
       } catch (e) {
         debugPrint('AdminService.revokeTrainerInvite notice: $e');
       }

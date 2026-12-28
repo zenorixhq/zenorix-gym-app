@@ -73,6 +73,9 @@ class _SignUpScreenState extends State<SignUpScreen> {
   @override
   void initState() {
     super.initState();
+    ProfileImageService.avatarNotifier.value = ProfileImageService.defaultAvatar;
+    ProfileImageService.coachAvatarNotifier.value =
+        ProfileImageService.defaultCoachAvatar;
     _emailController.addListener(_onEmailChanged);
     final prefill = widget.initialEmail?.trim() ?? '';
     if (prefill.isNotEmpty) {
@@ -277,71 +280,101 @@ class _SignUpScreenState extends State<SignUpScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF7F7F7),
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        leading: IconButton(
-          onPressed: () => context.pop(),
-          icon: const Icon(Icons.arrow_back_ios, color: Colors.black, size: 20),
-        ),
-      ),
+      backgroundColor: const Color(0xFFFFFFFF),
       body: Unit45LoadingOverlay(
         isLoading: _isLoading,
         message: _selectedRole == 'trainer'
             ? 'REGISTERING UNIT 45 COACH'
             : 'CREATING YOUR UNIT 45 ACCOUNT',
         child: SafeArea(
-        top: false,
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.xxl,
-              vertical: AppSpacing.md,
-            ),
-            child: Form(
-              key: _formKey,
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 440),
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Official UNIT 45 Emblem (dark in light mode, white in dark mode)
-                  Builder(
-                    builder: (context) {
-                      final isDark =
-                          Theme.of(context).brightness == Brightness.dark;
-                      return Image.asset(
-                        isDark
-                            ? 'assets/images/unit45_logo_transparent_white.png'
-                            : 'assets/images/unit45_logo_transparent_dark.png',
-                        height: 44,
-                        fit: BoxFit.contain,
-                      );
-                    },
-                  ),
-                  const SizedBox(height: 24),
-
-                  Text(
-                    _selectedRole == 'trainer'
-                        ? 'Coach Registration'
-                        : 'Create Account',
-                    style: const TextStyle(
-                      fontSize: 32,
-                      fontWeight: FontWeight.w700,
-                      fontFamily: 'ClashDisplay',
-                      color: AppColors.textPrimary,
+                  // Minimal top bar matching Onboarding & Sign-In
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        IconButton(
+                          onPressed: () {
+                            if (context.canPop()) {
+                              context.pop();
+                            } else {
+                              context.go(AppRoutes.login);
+                            }
+                          },
+                          icon: const Icon(
+                            Icons.arrow_back_ios_new_rounded,
+                            color: Color(0xFF111111),
+                            size: 20,
+                          ),
+                        ),
+                        Image.asset(
+                          'assets/images/unit45_logo_transparent_dark.png',
+                          height: 28,
+                          fit: BoxFit.contain,
+                          errorBuilder: (_, _, _) => const SizedBox(),
+                        ),
+                        TextButton(
+                          onPressed: () => context.go(AppRoutes.login),
+                          child: const Text(
+                            'Sign in',
+                            style: TextStyle(
+                              fontFamily: 'Satoshi',
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                              color: Color(0xFF7C3AED),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  const SizedBox(height: AppSpacing.xs),
-                  Text(
-                    _selectedRole == 'trainer'
-                        ? 'Create your verified Unit 45 trainer credentials'
-                        : 'Join the Unit 45 gym community',
-                    style: AppTypography.bodySmall.copyWith(
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-                  const SizedBox(height: 20),
+                  Expanded(
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 24,
+                        vertical: 16,
+                      ),
+                      child: Form(
+                        key: _formKey,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Center(
+                              child: Column(
+                                children: [
+                                  Text(
+                                    _selectedRole == 'trainer'
+                                        ? 'Coach Registration'
+                                        : 'Create Account',
+                                    textAlign: TextAlign.center,
+                                    style: const TextStyle(
+                                      fontSize: 28,
+                                      fontWeight: FontWeight.w700,
+                                      fontFamily: 'ClashDisplay',
+                                      color: Color(0xFF111111),
+                                      letterSpacing: -0.5,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 6),
+                                  Text(
+                                    _selectedRole == 'trainer'
+                                        ? 'Create your verified Unit 45 trainer credentials'
+                                        : 'Join the Unit 45 gym community',
+                                    textAlign: TextAlign.center,
+                                    style: const TextStyle(
+                                      fontSize: 14,
+                                      color: Color(0xFF6E6E73),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 20),
 
                   // Auto-detected trainer banner
                   if (_trainerDetected) ...[
@@ -1152,14 +1185,18 @@ class _SignUpScreenState extends State<SignUpScreen> {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 12),
-                ],
+                      const SizedBox(height: 12),
+                    ],
+                  ),
+                ),
               ),
             ),
-          ),
+          ],
         ),
       ),
-      ),
+    ),
+  ),
+),
     );
   }
 }

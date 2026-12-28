@@ -21,11 +21,18 @@ class _AdminTrainersClientsScreenState
 
   void _openAssignTrainerSheet(AdminMemberRecord member) {
     final branch = GymBranches.shortName(member.gymBranch);
-    final branchTrainers = AdminService.staffNotifier.value
-        .where((s) =>
-            s.role == 'Trainer' && GymBranches.shortName(s.gymBranch) == branch)
+    final allTrainers = AdminService.staffNotifier.value
+        .where((s) => s.role == 'Trainer')
+        .toList();
+    final sameBranch = allTrainers
+        .where((s) => GymBranches.shortName(s.gymBranch) == branch)
         .map((s) => s.name)
         .toList();
+    final otherBranch = allTrainers
+        .where((s) => GymBranches.shortName(s.gymBranch) != branch)
+        .map((s) => s.name)
+        .toList();
+    final branchTrainers = [...sameBranch, ...otherBranch];
 
     String selectedTrainer = branchTrainers.contains(member.assignedTrainer)
         ? member.assignedTrainer

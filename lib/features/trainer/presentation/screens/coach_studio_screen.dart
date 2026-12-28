@@ -7,7 +7,6 @@ import 'package:fitnessapp/features/home/presentation/widgets/community_spotligh
 import 'package:fitnessapp/features/nutrition/services/nutrition_service.dart';
 import 'package:fitnessapp/features/profile/services/profile_image_service.dart';
 import 'package:fitnessapp/features/profile/services/user_profile_service.dart';
-import 'package:fitnessapp/features/trainer/data/gym_classes_data.dart';
 import 'package:fitnessapp/features/trainer/models/coach_studio_models.dart';
 import 'package:fitnessapp/features/trainer/presentation/widgets/coach_add_upcoming_dialog.dart';
 import 'package:fitnessapp/features/trainer/presentation/widgets/coach_alerts_dialog.dart';
@@ -1920,13 +1919,8 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
                       ),
                       tooltip: 'Message ${m.name}',
                       onPressed: () {
-                        final myName = UserProfileService.currentProfile.fullName.trim().toLowerCase();
-                        final activeTrainer = gymTrainers.firstWhere(
-                          (t) => myName.isNotEmpty &&
-                              (t.name.toLowerCase() == myName ||
-                                  myName.contains(t.shortName.toLowerCase())),
-                          orElse: () => gymTrainers.first,
-                        );
+                        final myName = UserProfileService.currentProfile.fullName.trim();
+                        final activeTrainer = GymClassesService.findTrainerOrFallback(myName);
                         context.push(
                           AppRoutes.trainerChat,
                           extra: {
