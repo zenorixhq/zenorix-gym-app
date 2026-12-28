@@ -288,9 +288,23 @@ class CoachStudioService {
     if (client == null || currentUser == null) return;
 
     try {
-      final coachName = (currentUser.userMetadata?['full_name']?.toString() ??
-              UserProfileService.currentProfile.fullName)
-          .trim();
+      String profileName = '';
+      try {
+        final pRows = await client
+            .from('profiles')
+            .select('full_name')
+            .eq('id', currentUser.id)
+            .limit(1);
+        if (pRows.isNotEmpty) {
+          profileName = (pRows.first['full_name']?.toString() ?? '').trim();
+        }
+      } catch (_) {}
+
+      final coachName = profileName.isNotEmpty
+          ? profileName
+          : (currentUser.userMetadata?['full_name']?.toString() ??
+                  UserProfileService.currentProfile.fullName)
+              .trim();
 
       final byId = await client
           .from('coach_assignments')

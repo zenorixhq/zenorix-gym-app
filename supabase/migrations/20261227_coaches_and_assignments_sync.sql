@@ -64,3 +64,19 @@ create policy "Members read own coach assignment"
     member_id = auth.uid()
     or lower(coalesce(member_email, '')) = lower(coalesce(auth.jwt() ->> 'email', ''))
   );
+
+drop policy if exists "Trainers read their assigned clients" on public.coach_assignments;
+create policy "Trainers read their assigned clients"
+  on public.coach_assignments for select to authenticated
+  using (
+    active = true
+    and (
+      coach_id = auth.uid()
+      or exists (
+        select 1 from public.profiles p
+        where p.id = auth.uid()
+          and lower(coalesce(p.role, '')) in ('trainer', 'coach')
+          and lower(trim(coalesce(p.full_name, ''))) = lower(trim(coalesce(coach_name, '')))
+      )
+    )
+  );
