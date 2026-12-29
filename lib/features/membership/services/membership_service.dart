@@ -659,10 +659,15 @@ class MembershipService {
 
     if (candidates.isEmpty) return;
 
-    // Sort candidates descending by updatedAt timestamp
-    // If updatedAt timestamps are virtually equal (within 2 seconds),
-    // prioritize user_memberships / user_metadata / payments over local prefs
+    // Prioritize authoritative admin-managed `member_enrollments` (plan + DOE)
+    // whenever present, then sort remaining candidates by updatedAt descending.
     candidates.sort((a, b) {
+      if (a.source == 'member_enrollments' && b.source != 'member_enrollments') {
+        return -1;
+      }
+      if (b.source == 'member_enrollments' && a.source != 'member_enrollments') {
+        return 1;
+      }
       final diff = b.updatedAt.difference(a.updatedAt).inSeconds;
       if (diff.abs() <= 2) {
         final priority = {
