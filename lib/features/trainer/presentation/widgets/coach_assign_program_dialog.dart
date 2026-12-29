@@ -1,6 +1,7 @@
 import 'package:fitnessapp/app/theme/app_radii.dart';
 import 'package:fitnessapp/app/theme/app_spacing.dart';
 import 'package:fitnessapp/features/trainer/services/coach_studio_service.dart';
+import 'package:fitnessapp/features/workout/models/workout_exercise.dart';
 import 'package:fitnessapp/features/workout/models/workout_program.dart';
 import 'package:flutter/material.dart';
 
@@ -35,6 +36,9 @@ class CoachAssignProgramDialog extends StatefulWidget {
 
 class _CoachAssignProgramDialogState extends State<CoachAssignProgramDialog> {
   late int _selectedMemberId;
+  late final List<TextEditingController> _setsCtrls;
+  late final List<TextEditingController> _repsCtrls;
+  late final List<TextEditingController> _weightCtrls;
 
   @override
   void initState() {
@@ -48,6 +52,76 @@ class _CoachAssignProgramDialogState extends State<CoachAssignProgramDialog> {
     } else {
       _selectedMemberId = 0;
     }
+    _setsCtrls = widget.program.exercises
+        .map((ex) => TextEditingController(text: ex.sets))
+        .toList();
+    _repsCtrls = widget.program.exercises
+        .map((ex) => TextEditingController(text: ex.reps))
+        .toList();
+    _weightCtrls = widget.program.exercises
+        .map((ex) => TextEditingController(text: ex.recommendedWeight))
+        .toList();
+  }
+
+  @override
+  void dispose() {
+    for (final c in _setsCtrls) {
+      c.dispose();
+    }
+    for (final c in _repsCtrls) {
+      c.dispose();
+    }
+    for (final c in _weightCtrls) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  WorkoutProgram _buildCustomizedProgram() {
+    final p = widget.program;
+    final customizedExercises = List.generate(p.exercises.length, (i) {
+      final ex = p.exercises[i];
+      final setsVal = _setsCtrls[i].text.trim();
+      final repsVal = _repsCtrls[i].text.trim();
+      final weightVal = _weightCtrls[i].text.trim();
+      return WorkoutExercise(
+        id: ex.id,
+        title: ex.title,
+        subtitle: ex.subtitle,
+        sets: setsVal.isNotEmpty ? setsVal : ex.sets,
+        reps: repsVal.isNotEmpty ? repsVal : ex.reps,
+        durationSeconds: ex.durationSeconds,
+        recommendedWeight:
+            weightVal.isNotEmpty ? weightVal : ex.recommendedWeight,
+        muscleGroup: ex.muscleGroup,
+        iconPath: ex.iconPath,
+        videoUrl: ex.videoUrl,
+        thumbnailUrl: ex.thumbnailUrl,
+        instructions: ex.instructions,
+        tips: ex.tips,
+        restSeconds: ex.restSeconds,
+        equipment: ex.equipment,
+        difficulty: ex.difficulty,
+        caloriesPerSet: ex.caloriesPerSet,
+        category: ex.category,
+        targetMuscleImage: ex.targetMuscleImage,
+        isCompleted: ex.isCompleted,
+      );
+    });
+    return WorkoutProgram(
+      id: p.id,
+      title: p.title,
+      category: p.category,
+      description: p.description,
+      durationMinutes: p.durationMinutes,
+      estimatedCalories: p.estimatedCalories,
+      difficulty: p.difficulty,
+      imageUrl: p.imageUrl,
+      targetMuscles: p.targetMuscles,
+      equipment: p.equipment,
+      exercises: customizedExercises,
+      isCoachAssigned: true,
+    );
   }
 
   Future<void> _handleAssign() async {
@@ -57,7 +131,7 @@ class _CoachAssignProgramDialogState extends State<CoachAssignProgramDialog> {
         .name;
 
     await CoachStudioService.assignWorkoutProgram(
-      widget.program,
+      _buildCustomizedProgram(),
       _selectedMemberId,
     );
 
@@ -149,9 +223,9 @@ class _CoachAssignProgramDialogState extends State<CoachAssignProgramDialog> {
               const SizedBox(height: 14),
               const Divider(color: Color(0xFFE8E6EE)),
 
-              // Exercises List
+              // Exercises List (editable sets, reps & weights before assigning)
               const Text(
-                'EXERCISE BREAKDOWN',
+                'EXERCISE BREAKDOWN · EDIT SETS, REPS & WEIGHT',
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w700,
@@ -176,32 +250,32 @@ class _CoachAssignProgramDialogState extends State<CoachAssignProgramDialog> {
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(color: const Color(0xFFE2E8F0)),
                       ),
-                      child: Row(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Container(
-                            width: 24,
-                            height: 24,
-                            decoration: const BoxDecoration(
-                              color: Color(0xFFEDE9FE),
-                              shape: BoxShape.circle,
-                            ),
-                            child: Center(
-                              child: Text(
-                                '${i + 1}',
-                                style: const TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w700,
-                                  color: Color(0xFF7C3AED),
+                          Row(
+                            children: [
+                              Container(
+                                width: 24,
+                                height: 24,
+                                decoration: const BoxDecoration(
+                                  color: Color(0xFFEDE9FE),
+                                  shape: BoxShape.circle,
+                                ),
+                                child: Center(
+                                  child: Text(
+                                    '${i + 1}',
+                                    style: const TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w700,
+                                      color: Color(0xFF7C3AED),
+                                    ),
+                                  ),
                                 ),
                               ),
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Text(
                                   ex.title,
                                   style: const TextStyle(
                                     fontSize: 13,
@@ -209,13 +283,67 @@ class _CoachAssignProgramDialogState extends State<CoachAssignProgramDialog> {
                                     color: Color(0xFF0F172A),
                                   ),
                                 ),
-                                Text(
-                                  '${ex.sets} · ${ex.reps} · ${ex.recommendedWeight}',
-                                  style: const TextStyle(
-                                      fontSize: 11, color: Color(0xFF64748B)),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: TextField(
+                                  controller: _setsCtrls[i],
+                                  style: const TextStyle(fontSize: 12),
+                                  decoration: const InputDecoration(
+                                    labelText: 'Sets',
+                                    isDense: true,
+                                    filled: true,
+                                    fillColor: Colors.white,
+                                    contentPadding: EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                      vertical: 8,
+                                    ),
+                                    border: OutlineInputBorder(),
+                                  ),
                                 ),
-                              ],
-                            ),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: TextField(
+                                  controller: _repsCtrls[i],
+                                  style: const TextStyle(fontSize: 12),
+                                  decoration: const InputDecoration(
+                                    labelText: 'Reps',
+                                    isDense: true,
+                                    filled: true,
+                                    fillColor: Colors.white,
+                                    contentPadding: EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                      vertical: 8,
+                                    ),
+                                    border: OutlineInputBorder(),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                flex: 2,
+                                child: TextField(
+                                  controller: _weightCtrls[i],
+                                  style: const TextStyle(fontSize: 12),
+                                  decoration: const InputDecoration(
+                                    labelText: 'Weight',
+                                    isDense: true,
+                                    filled: true,
+                                    fillColor: Colors.white,
+                                    contentPadding: EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                      vertical: 8,
+                                    ),
+                                    border: OutlineInputBorder(),
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
                         ],
                       ),
