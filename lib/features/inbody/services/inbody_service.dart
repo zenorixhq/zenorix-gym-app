@@ -209,16 +209,48 @@ class InbodyService {
       if (list.isNotEmpty) {
         latestRecordNotifier.value = list.first;
         scanHistoryNotifier.value = list;
+      }
 
-        // Persist to local storage
-        try {
-          final prefs = await SharedPreferences.getInstance();
-          await prefs.setString(_storageKey, jsonEncode(list.first.toJson()));
+      // Overlay authoritative goal physique targets from `inbody_scans`
+      // (written by assigned trainers via updateMemberPhysiqueGoals)
+      try {
+        final scanRows = await client
+            .from('inbody_scans')
+            .select('target_weight, target_body_fat, target_muscle, target_weeks')
+            .eq('user_id', user.id)
+            .order('created_at', ascending: false)
+            .limit(1);
+        if (scanRows.isNotEmpty) {
+          final s = scanRows.first;
+          final cur = latestRecordNotifier.value;
+          final tw = (s['target_weight'] as num?)?.toDouble();
+          final tf = (s['target_body_fat'] as num?)?.toDouble();
+          final tm = (s['target_muscle'] as num?)?.toDouble();
+          final wk = (s['target_weeks'] as num?)?.toInt();
+          if (tw != null || tf != null || tm != null || wk != null) {
+            latestRecordNotifier.value = cur.copyWith(
+              targetWeight: (tw != null && tw > 0) ? tw : cur.targetWeight,
+              targetBodyFat: (tf != null && tf > 0) ? tf : cur.targetBodyFat,
+              targetMuscle: (tm != null && tm > 0) ? tm : cur.targetMuscle,
+              targetWeeks: (wk != null && wk > 0) ? wk : cur.targetWeeks,
+            );
+          }
+        }
+      } catch (_) {}
+
+      // Persist latest resolved record to local storage
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString(
+          _storageKey,
+          jsonEncode(latestRecordNotifier.value.toJson()),
+        );
+        if (list.isNotEmpty) {
           final historyJsonList =
               list.map((r) => jsonEncode(r.toJson())).toList();
           await prefs.setStringList(_historyKey, historyJsonList);
-        } catch (_) {}
-      }
+        }
+      } catch (_) {}
 
       return latestRecordNotifier.value;
     } catch (e) {
