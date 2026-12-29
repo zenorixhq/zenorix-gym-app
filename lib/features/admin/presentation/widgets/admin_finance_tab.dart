@@ -22,7 +22,7 @@ class _AdminFinanceTabState extends State<AdminFinanceTab> {
 
   void _openRecordPaymentModal() {
     final members = AdminService.membersNotifier.value;
-    var selectedMember = members.isNotEmpty ? members.first.name : 'Arjun Rao';
+    var selectedMember = members.isNotEmpty ? members.first.name : '';
     var source = 'Membership';
     var status = 'Received';
     final amountCtrl = TextEditingController(text: '2500');

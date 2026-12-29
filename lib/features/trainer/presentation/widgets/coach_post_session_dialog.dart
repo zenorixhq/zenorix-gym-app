@@ -15,13 +15,13 @@ class CoachPostSessionDialog extends StatefulWidget {
 
   const CoachPostSessionDialog({
     super.key,
-    this.trainerName = 'Georgia Miller',
+    this.trainerName = 'Unit 45 Coach',
     this.isAdminMode = false,
   });
 
   static Future<GymClassItem?> show(
     BuildContext context, {
-    String trainerName = 'Georgia Miller',
+    String trainerName = 'Unit 45 Coach',
     bool isAdminMode = false,
   }) {
     return showDialog<GymClassItem>(
@@ -116,14 +116,14 @@ class _CoachPostSessionDialogState extends State<CoachPostSessionDialog> {
       ? _selectedTrainerName
       : (widget.trainerName.trim().isNotEmpty
           ? widget.trainerName.trim()
-          : 'Georgia Miller');
+          : 'Unit 45 Coach');
 
   @override
   void initState() {
     super.initState();
     _selectedTrainerName = widget.trainerName.trim().isNotEmpty
         ? widget.trainerName.trim()
-        : 'Georgia Miller';
+        : 'Unit 45 Coach';
   }
 
   @override

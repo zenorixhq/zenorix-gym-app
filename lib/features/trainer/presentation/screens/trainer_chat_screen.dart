@@ -106,9 +106,7 @@ class _TrainerChatScreenState extends State<TrainerChatScreen> {
             : widget.trainer.name)
         : (profileName.isNotEmpty
             ? profileName
-            : (AuthService.displayName.contains('Georgia')
-                ? 'Anagh Sanil'
-                : AuthService.displayName));
+            : AuthService.displayName);
 
     final otherName = _isCoach ? (widget.clientName ?? 'Member') : widget.trainer.name;
 
@@ -141,14 +139,13 @@ class _TrainerChatScreenState extends State<TrainerChatScreen> {
     final target = widget.clientName?.trim().toLowerCase() ?? '';
     if (target.isEmpty) return false;
     final activeClientName = UserProfileService.currentProfile.fullName.trim().toLowerCase();
-    return target.contains('anagh') ||
-        (activeClientName.isNotEmpty && !UserProfileService.currentProfile.isTrainer && target == activeClientName);
+    return activeClientName.isNotEmpty &&
+        !UserProfileService.currentProfile.isTrainer &&
+        target == activeClientName;
   }
 
   Widget _buildTrainerAvatar({required double size}) {
-    final isPrimaryCoach = widget.trainer.id == 'trainer-georgia' ||
-        widget.trainer.name.toLowerCase().contains('georgia');
-    if (_isCoach || isPrimaryCoach) {
+    if (_isCoach) {
       return ValueListenableBuilder<String>(
         valueListenable: ProfileImageService.coachAvatarNotifier,
         builder: (context, coachUrl, _) {

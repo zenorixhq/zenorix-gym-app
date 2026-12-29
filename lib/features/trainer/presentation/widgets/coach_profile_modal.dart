@@ -33,7 +33,7 @@ class CoachProfileModal extends StatelessWidget {
       builder: (context, userProfile, _) {
         final coachName = userProfile.fullName.isNotEmpty
             ? userProfile.fullName
-            : 'Coach Georgia Miller';
+            : 'Unit 45 Coach';
         final gymBranch = userProfile.gymBranch.isNotEmpty
             ? userProfile.gymBranch
             : 'Unit45 Fitness Academy · Kochi';

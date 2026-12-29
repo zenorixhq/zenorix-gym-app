@@ -382,7 +382,7 @@ class _AdminProfileScreenState extends State<AdminProfileScreen> {
                     iconColor: const Color(0xFF7C3AED),
                     iconBg: const Color(0xFFEDE9FE),
                     title: 'Switch to Coach Studio',
-                    subtitle: 'View coaching workspace as Coach Georgia',
+                    subtitle: 'View coaching workspace as Coach',
                     onTap: () async {
                       final router = GoRouter.of(context);
                       await AuthService.signIn(

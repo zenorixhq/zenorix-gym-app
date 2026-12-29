@@ -60,16 +60,7 @@ class TrainerChatService {
 
   static bool _isInitialized = false;
 
-  static const List<String> _seedConversationIds = [
-    'trainer-georgia',
-    'trainer-alex',
-    'trainer-elena',
-    'trainer-marcus',
-    'trainer-georgia_david_kim',
-    'trainer-georgia_sarah_jenkins',
-    'trainer-georgia_priya_sharma',
-    'trainer-georgia_marcus_lee',
-  ];
+  static const List<String> _seedConversationIds = [];
 
   static Map<String, dynamic> exportStateMap() {
     return {
@@ -226,111 +217,6 @@ class TrainerChatService {
   }
 
   static List<ChatMessage> getSeedMessagesFor(String conversationId) {
-    final now = DateTime.now();
-
-    if (conversationId == 'trainer-georgia') {
-      return [
-        ChatMessage(
-          id: 'seed_g_1',
-          trainerId: conversationId,
-          sender: 'trainer',
-          senderName: 'Coach Georgia',
-          text:
-              'Welcome to Unit 45! I saw your recent workout logs in the app. Solid volume on barbell squats!',
-          timestamp: now.subtract(const Duration(hours: 18)),
-        ),
-        ChatMessage(
-          id: 'seed_g_2',
-          trainerId: conversationId,
-          sender: 'user',
-          senderName: 'Anagh Sanil',
-          text: 'Thanks Georgia! Working hard to hit depth and maintain brace.',
-          timestamp: now.subtract(const Duration(hours: 17)),
-        ),
-        ChatMessage(
-          id: 'seed_g_3',
-          trainerId: conversationId,
-          sender: 'trainer',
-          senderName: 'Coach Georgia',
-          text:
-              'Exactly what we want. Book our 1-on-1 PT slot whenever you want to test your 3-rep max or optimize form!',
-          timestamp: now.subtract(const Duration(hours: 16)),
-        ),
-      ];
-    } else if (conversationId == 'trainer-georgia_david_kim') {
-      return [
-        ChatMessage(
-          id: 'seed_dk_1',
-          trainerId: conversationId,
-          sender: 'trainer',
-          senderName: 'Coach Georgia',
-          text: 'Hey David! Great work hitting your deadlift target yesterday.',
-          timestamp: now.subtract(const Duration(hours: 14)),
-        ),
-        ChatMessage(
-          id: 'seed_dk_2',
-          trainerId: conversationId,
-          sender: 'user',
-          senderName: 'David Kim',
-          text: 'Thanks Coach! Grip felt rock solid with the chalk.',
-          timestamp: now.subtract(const Duration(hours: 12)),
-        ),
-      ];
-    } else if (conversationId == 'trainer-georgia_sarah_jenkins') {
-      return [
-        ChatMessage(
-          id: 'seed_sj_1',
-          trainerId: conversationId,
-          sender: 'trainer',
-          senderName: 'Coach Georgia',
-          text: 'Hi Sarah! How are the glutes feeling after the Romanian deadlifts?',
-          timestamp: now.subtract(const Duration(days: 1)),
-        ),
-        ChatMessage(
-          id: 'seed_sj_2',
-          trainerId: conversationId,
-          sender: 'user',
-          senderName: 'Sarah Jenkins',
-          text: 'Definitely feeling it! Doing my hip stretches today.',
-          timestamp: now.subtract(const Duration(hours: 20)),
-        ),
-      ];
-    } else if (conversationId == 'trainer-alex') {
-      return [
-        ChatMessage(
-          id: 'seed_a_1',
-          trainerId: conversationId,
-          sender: 'trainer',
-          senderName: 'Coach Alex',
-          text:
-              'Hey athlete! Ready to push your VO2 max in HIIT Metabolic Blast this week?',
-          timestamp: now.subtract(const Duration(days: 1)),
-        ),
-      ];
-    } else if (conversationId == 'trainer-elena') {
-      return [
-        ChatMessage(
-          id: 'seed_e_1',
-          trainerId: conversationId,
-          sender: 'trainer',
-          senderName: 'Coach Elena',
-          text:
-              'Hi there! If your hamstrings or hips feel tight after leg day, join our Power Yoga & Deep Mobility session.',
-          timestamp: now.subtract(const Duration(days: 2)),
-        ),
-      ];
-    } else {
-      return [
-        ChatMessage(
-          id: 'seed_m_1',
-          trainerId: conversationId,
-          sender: 'trainer',
-          senderName: 'Coach Marcus',
-          text:
-              'Hey! We have high-cadence climb intervals scheduled in Spin Cycle. Come ready to sweat!',
-          timestamp: now.subtract(const Duration(days: 2)),
-        ),
-      ];
-    }
+    return const [];
   }
 }

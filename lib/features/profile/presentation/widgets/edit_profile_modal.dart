@@ -320,7 +320,7 @@ class _EditProfileModalState extends State<EditProfileModal> {
                         label: 'Full Name',
                         controller: _nameController,
                         icon: Icons.person_outline_rounded,
-                        hintText: 'e.g. Anagh Sanil or Georgia Miller',
+                        hintText: 'Enter your full name',
                       ),
                       const SizedBox(height: 14),
 

@@ -397,216 +397,45 @@ class CommunityService {
 
     if (category == 'Volume') {
       return [
-        const LeaderboardEntry(
-          rank: 1,
-          name: 'Dave Morrison',
-          avatar: '',
-          valueText: '42,850 kg',
-          subtitle: 'Heavy Push/Pull Split',
-          badgeText: '🥇 Gold Tier',
-        ),
-        const LeaderboardEntry(
-          rank: 2,
-          name: 'Unit 45 Coach',
-          avatar: '',
-          valueText: '38,200 kg',
-          subtitle: 'Barbell Hypertrophy',
-          badgeText: '🥈 Silver Tier',
-        ),
-        const LeaderboardEntry(
-          rank: 3,
-          name: 'Marcus Vance',
-          avatar: '',
-          valueText: '32,150 kg',
-          subtitle: 'Deadlift & Squat PRs',
-          badgeText: '🥉 Bronze Tier',
-        ),
         LeaderboardEntry(
-          rank: 4,
+          rank: 1,
           name: userName,
           avatar: userAvatar,
-          valueText: '26,400 kg',
-          subtitle: 'Chest & Back Dominance',
-          badgeText: 'Top 5%',
+          valueText: '0 kg',
+          subtitle: 'Current Volume',
+          badgeText: 'Active',
           isCurrentUser: true,
-        ),
-        const LeaderboardEntry(
-          rank: 5,
-          name: 'Elena Smith',
-          avatar: '',
-          valueText: '21,900 kg',
-          subtitle: 'Full Body Mobility',
-          badgeText: 'Top 10%',
         ),
       ];
     } else if (category == 'Streak') {
       return [
-        const LeaderboardEntry(
-          rank: 1,
-          name: 'Sarah Connor',
-          avatar: '',
-          valueText: '42 Days',
-          subtitle: 'Daily Gym Check-in',
-          badgeText: '🥇 Unstoppable',
-        ),
         LeaderboardEntry(
-          rank: 2,
+          rank: 1,
           name: userName,
           avatar: userAvatar,
-          valueText: '21 Days',
+          valueText: '0 Days',
           subtitle: 'Current Streak',
-          badgeText: '🥈 Iron Will',
+          badgeText: 'Active',
           isCurrentUser: true,
-        ),
-        const LeaderboardEntry(
-          rank: 3,
-          name: 'Vikram Nair',
-          avatar: '',
-          valueText: '19 Days',
-          subtitle: 'CrossFit Morning Crew',
-          badgeText: '🥉 Consistent',
-        ),
-        const LeaderboardEntry(
-          rank: 4,
-          name: 'Alex Rivera',
-          avatar: '',
-          valueText: '16 Days',
-          subtitle: 'HIIT & VO2 Conditioning',
-          badgeText: 'Active Pro',
         ),
       ];
     } else {
-      // Steps
       return [
-        const LeaderboardEntry(
-          rank: 1,
-          name: 'Rahul Sen',
-          avatar: '',
-          valueText: '18,450 steps/d',
-          subtitle: 'Walking 13.8 km/day',
-          badgeText: '🥇 Step Master',
-        ),
-        const LeaderboardEntry(
-          rank: 2,
-          name: 'Priya Kapoor',
-          avatar: '',
-          valueText: '15,200 steps/d',
-          subtitle: 'Early Bird Runner',
-          badgeText: '🥈 Silver Runner',
-        ),
-        const LeaderboardEntry(
-          rank: 3,
-          name: 'Unit 45 Coach',
-          avatar: '',
-          valueText: '13,100 steps/d',
-          subtitle: 'Cycling + Pedometer',
-          badgeText: '🥉 Bronze Walker',
-        ),
         LeaderboardEntry(
-          rank: 4,
+          rank: 1,
           name: userName,
           avatar: userAvatar,
-          valueText: '8,420 steps/d',
-          subtitle: 'Google Fit Synced',
-          badgeText: 'Top 15%',
-          isCurrentUser: true,
-        ),
-        const LeaderboardEntry(
-          rank: 5,
-          name: 'Kavita Joshi',
-          avatar: '',
-          valueText: '7,890 steps/d',
-          subtitle: 'Treadmill Incline Walker',
+          valueText: '0 steps/d',
+          subtitle: 'Daily Steps',
           badgeText: 'Active',
+          isCurrentUser: true,
         ),
       ];
     }
   }
 
-  // Pre-seeded Gym Social Feed
-  static final List<CommunityPost> _seedPosts = [
-    CommunityPost(
-      id: 'post_1',
-      authorName: 'Unit 45 Coach',
-      authorAvatar: '',
-      authorBadge: 'Certified Coach',
-      postType: 'workout',
-      content:
-          'Incredible energy on the squat racks this morning! A quick coaching tip for everyone training legs today: create floor spread pressure through your feet and lock your lats before initiating depth. Form over ego, always! 🏋️‍♀️🔥',
-      imageUrl:
-          'https://images.unsplash.com/photo-1534438327276-14e5300c3a48?auto=format&fit=crop&w=800&q=80',
-      stats: {
-        'Focus': 'Barbell Squat Form',
-        'Intensity': 'High',
-        'Studio': 'Unit 45 Main Floor',
-      },
-      timestamp: DateTime.now().subtract(const Duration(hours: 2)),
-      likesCount: 28,
-      isLikedByMe: true,
-      comments: [
-        PostComment(
-          id: 'c1',
-          authorName: 'Dave Morrison',
-          authorAvatar: '',
-          text: 'That cue helped fix my butt wink completely! Thanks!',
-          timestamp: DateTime.now().subtract(const Duration(hours: 1, minutes: 40)),
-        ),
-        PostComment(
-          id: 'c2',
-          authorName: 'Priya Kapoor',
-          authorAvatar: '',
-          text: 'Legs are burning already just reading this 🔥',
-          timestamp: DateTime.now().subtract(const Duration(minutes: 55)),
-        ),
-      ],
-    ),
-    CommunityPost(
-      id: 'post_2',
-      authorName: 'Dave Morrison',
-      authorAvatar: '',
-      authorBadge: 'Elite Member',
-      postType: 'pr',
-      content:
-          'NEW PR UNLOCKED! 💥 Pulled 180 kg on conventional deadlift today! Shoutout to the morning crew for hyping me up on the final lockout. Unit 45 culture is unmatched.',
-      stats: {
-        'New PR': '180 kg Deadlift',
-        'Volume': '14,250 kg',
-        'Duration': '62 min',
-      },
-      timestamp: DateTime.now().subtract(const Duration(hours: 5)),
-      likesCount: 44,
-      isLikedByMe: false,
-      comments: [
-        PostComment(
-          id: 'c3',
-          authorName: 'Unit 45 Coach',
-          authorAvatar: '',
-          text: 'Proud of you Dave! Your brace was rock solid.',
-          timestamp: DateTime.now().subtract(const Duration(hours: 4)),
-        ),
-      ],
-    ),
-    CommunityPost(
-      id: 'post_3',
-      authorName: 'Elena Smith',
-      authorAvatar: '',
-      authorBadge: 'Mobility Specialist',
-      postType: 'photo',
-      content:
-          'Post-workout hip & spine flow 🧘‍♀️ Don’t forget that recovery is when your muscles actually rebuild. 15 minutes of deep pigeon pose and cat-cow after heavy lifting will change your game.',
-      imageUrl:
-          'https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?auto=format&fit=crop&w=800&q=80',
-      stats: {
-        'Class': 'Power Yoga & Mobility',
-        'Duration': '45 min',
-        'Calories': '320 kcal',
-      },
-      timestamp: DateTime.now().subtract(const Duration(hours: 8)),
-      likesCount: 31,
-      isLikedByMe: false,
-      comments: [],
-    ),
-  ];
+  // Gym Social Feed (populated from real posts)
+  static final List<CommunityPost> _seedPosts = [];
 
   // Pre-seeded Gym Challenges
   static final List<GymChallenge> _seedChallenges = [

@@ -294,7 +294,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     iconColor: const Color(0xFF7C3AED),
                     iconBg: const Color(0xFFEDE9FE),
                     title: 'Switch to Coach Studio',
-                    subtitle: 'Manage client plans as Coach Georgia',
+                    subtitle: 'Manage client plans as Coach',
                     onTap: () async {
                       await AuthService.signIn(
                         email: 'georgia@unit45gym.com',

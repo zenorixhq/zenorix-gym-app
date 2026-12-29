@@ -2783,7 +2783,7 @@ class _AdminManageTabState extends State<AdminManageTab> {
                         const SizedBox(height: 10),
                         ...agenda.map((s) => Padding(
                               padding: const EdgeInsets.symmetric(vertical: 6),
-                              child: _kv('${s.time} · ${s.title.isNotEmpty ? s.title : s.type}', s.instructor ?? 'Georgia Miller'),
+                              child: _kv('${s.time} · ${s.title.isNotEmpty ? s.title : s.type}', s.instructor ?? 'Unit 45 Coach'),
                             )),
                       ],
                     ),
@@ -2801,7 +2801,7 @@ class _AdminManageTabState extends State<AdminManageTab> {
     final titleCtrl = TextEditingController();
     final timeCtrl = TextEditingController(text: '14:00');
     final trainers = AdminService.staffNotifier.value.map((s) => s.name).toList();
-    var trainer = trainers.isNotEmpty ? trainers.first : 'Georgia Miller';
+    var trainer = trainers.isNotEmpty ? trainers.first : 'Unit 45 Coach';
 
     showAdminModal(
       context: context,

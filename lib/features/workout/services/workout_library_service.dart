@@ -691,16 +691,16 @@ class WorkoutLibraryService {
     return WorkoutProgram(
       id: matchedTemplate?.id ?? 'coach_${plan.title.toLowerCase().replaceAll(RegExp(r'\s+'), '_')}',
       title: plan.title,
-      subtitle: matchedTemplate?.subtitle ?? 'Coach Georgia Assigned Protocol',
+      subtitle: matchedTemplate?.subtitle ?? 'Coach Assigned Protocol',
       category: plan.category.isNotEmpty ? plan.category : (matchedTemplate?.category ?? 'Strength'),
       difficulty: matchedTemplate?.difficulty ?? 'Custom',
       durationMinutes: int.tryParse(plan.duration.split(' ').first) ?? (matchedTemplate?.durationMinutes ?? 45),
       estimatedCalories: matchedTemplate?.estimatedCalories ?? 320,
       imageBanner: matchedTemplate?.imageBanner ?? 'assets/images/workout/workout_detail_screen_banner.png',
       description: plan.title.isNotEmpty
-          ? 'Custom training routine assigned and tailored for you by Coach Georgia.'
+          ? 'Custom training routine assigned and tailored for you by your Coach.'
           : (matchedTemplate?.description ?? 'Personalized training protocol.'),
-      tags: ['Coach Georgia', plan.category, 'Personalized'],
+      tags: ['Coach Assigned', plan.category, 'Personalized'],
       exercises: exercises.isNotEmpty ? exercises : (matchedTemplate?.exercises ?? defaultWorkout.exercises),
     );
   }

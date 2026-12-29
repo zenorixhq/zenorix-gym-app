@@ -184,11 +184,10 @@ class _MemberQrPassModalState extends State<MemberQrPassModal> {
                       children: [
                         Text(
                           (!AuthService.isTrainer &&
-                                  !AuthService.displayName.contains('Georgia') &&
                                   AuthService.displayName.isNotEmpty &&
                                   AuthService.displayName != 'Member')
                               ? AuthService.displayName
-                              : 'Anagh Sanil',
+                              : 'Unit 45 Member',
                           style: const TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w600,

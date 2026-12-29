@@ -613,7 +613,7 @@ class AdminHomeTab extends StatelessWidget {
                                                     ),
                                                     Text(
                                                       s.instructor ??
-                                                          'Georgia Miller',
+                                                          'Unit 45 Coach',
                                                       style: const TextStyle(
                                                         fontSize: 12,
                                                         color: AdminTheme

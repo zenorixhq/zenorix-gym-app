@@ -277,7 +277,7 @@ class BookingService {
     await _saveToPrefs();
     myBookingsNotifier.value = List.from(_localBookingsCache);
 
-    // Synchronize to Trainer / Coach Studio sessions in real-time ONLY if booking is for Coach Georgia
+    // Synchronize to Trainer / Coach Studio sessions in real-time
     final attendeeName = UserProfileService.currentProfile.fullName.trim().isNotEmpty
         ? UserProfileService.currentProfile.fullName.trim()
         : 'Member';
@@ -289,9 +289,7 @@ class BookingService {
       );
     }
 
-    final instructorLower = bookingWithId.instructor.toLowerCase();
-    final isForCoachGeorgia = instructorLower.contains('georgia') || instructorLower.contains('miller');
-    if (isForCoachGeorgia) {
+    if (bookingWithId.instructor.trim().isNotEmpty) {
       final sessionType = isClass ? 'Group class' : '1-on-1 PT';
       final dateStr = formatDate(bookingWithId.bookingDate);
       await CoachStudioService.addOrUpdateSession(

@@ -1731,21 +1731,21 @@ class _CoachMemberProfileViewState extends State<CoachMemberProfileView> {
       final List<Map<String, dynamic>> mealLogs;
 
       switch (member.id) {
-        case 1: // Sneha Patel
+        case 1:
           consumedCal = 0;
           consumedProtein = 0;
           consumedCarbs = 0;
           consumedFat = 0;
           mealLogs = [];
           break;
-        case 2: // Arjun Menon
+        case 2:
           consumedCal = 0;
           consumedProtein = 0;
           consumedCarbs = 0;
           consumedFat = 0;
           mealLogs = [];
           break;
-        case 3: // Rohan Varma
+        case 3:
           consumedCal = 0;
           consumedProtein = 0;
           consumedCarbs = 0;
