@@ -1,9 +1,5 @@
 import 'dart:async';
 import 'package:fitnessapp/app/routes.dart';
-import 'package:fitnessapp/app/theme/app_colors.dart';
-import 'package:fitnessapp/app/theme/app_radii.dart';
-import 'package:fitnessapp/app/theme/app_spacing.dart';
-import 'package:fitnessapp/app/theme/app_typography.dart';
 import 'package:fitnessapp/core/constants/gym_branches.dart';
 import 'package:fitnessapp/features/admin/services/admin_service.dart';
 import 'package:fitnessapp/features/auth/services/auth_service.dart';
@@ -12,7 +8,6 @@ import 'package:fitnessapp/features/inbody/services/inbody_service.dart';
 import 'package:fitnessapp/features/profile/presentation/widgets/avatar_upload_modal.dart';
 import 'package:fitnessapp/features/profile/services/profile_image_service.dart';
 import 'package:fitnessapp/shared/widgets/action_success_toast.dart';
-import 'package:fitnessapp/shared/widgets/pro_action_button.dart';
 import 'package:fitnessapp/shared/widgets/unit45_loading_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -277,28 +272,71 @@ class _SignUpScreenState extends State<SignUpScreen> {
     );
   }
 
+  Widget _groupedRow({
+    required Widget child,
+    double height = 52,
+  }) {
+    return SizedBox(height: height, child: child);
+  }
+
+  InputDecoration _cleanInputDecoration({
+    required String hintText,
+    required Color label2,
+  }) {
+    return InputDecoration(
+      hintText: hintText,
+      hintStyle: TextStyle(
+        fontFamily: 'Satoshi',
+        fontSize: 16,
+        color: label2,
+      ),
+      border: InputBorder.none,
+      contentPadding: const EdgeInsets.symmetric(
+        horizontal: 16,
+        vertical: 14,
+      ),
+      errorStyle: const TextStyle(height: 0.01, fontSize: 0),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bg = isDark ? const Color(0xFF000000) : const Color(0xFFFFFFFF);
+    final surface = isDark ? const Color(0xFF1C1C1E) : const Color(0xFFFFFFFF);
+    final label = isDark ? const Color(0xFFFFFFFF) : const Color(0xFF000000);
+    final label2 = isDark ? const Color(0xFF98989F) : const Color(0xFF6C6C70);
+    final separator =
+        isDark ? const Color(0xFF38383A) : const Color(0xFFE5E5EA);
+    final accent = isDark ? const Color(0xFF8B5CF6) : const Color(0xFF7C3AED);
+    final primaryBg =
+        isDark ? const Color(0xFFFFFFFF) : const Color(0xFF000000);
+    final primaryFg =
+        isDark ? const Color(0xFF000000) : const Color(0xFFFFFFFF);
+    final isTrainer = _selectedRole == 'trainer';
+
     return Scaffold(
-      backgroundColor: const Color(0xFFFFFFFF),
+      backgroundColor: bg,
       body: Unit45LoadingOverlay(
         isLoading: _isLoading,
-        message: _selectedRole == 'trainer'
+        message: isTrainer
             ? 'REGISTERING UNIT 45 COACH'
             : 'CREATING YOUR UNIT 45 ACCOUNT',
         child: SafeArea(
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 440),
-              child: Column(
-                children: [
-                  // Minimal top bar matching Onboarding & Sign-In
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        IconButton(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: Form(
+                  key: _formKey,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const SizedBox(height: 12),
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: IconButton(
                           onPressed: () {
                             if (context.canPop()) {
                               context.pop();
@@ -306,897 +344,667 @@ class _SignUpScreenState extends State<SignUpScreen> {
                               context.go(AppRoutes.login);
                             }
                           },
-                          icon: const Icon(
+                          icon: Icon(
                             Icons.arrow_back_ios_new_rounded,
-                            color: Color(0xFF111111),
+                            color: label,
                             size: 20,
                           ),
                         ),
-                        Image.asset(
-                          'assets/images/unit45_logo_transparent_dark.png',
-                          height: 28,
+                      ),
+                      const SizedBox(height: 16),
+
+                      // Centered Unit 45 Emblem (matching LoginScreen)
+                      Center(
+                        child: Image.asset(
+                          isDark
+                              ? 'assets/images/unit45_logo_transparent_white.png'
+                              : 'assets/images/unit45_logo_transparent_dark.png',
+                          height: 52,
                           fit: BoxFit.contain,
-                          errorBuilder: (_, _, _) => const SizedBox(),
                         ),
-                        TextButton(
-                          onPressed: () => context.go(AppRoutes.login),
-                          child: const Text(
-                            'Sign in',
-                            style: TextStyle(
-                              fontFamily: 'Satoshi',
-                              fontSize: 14,
-                              fontWeight: FontWeight.w600,
-                              color: Color(0xFF7C3AED),
+                      ),
+
+                      const SizedBox(height: 28),
+
+                      Text(
+                        isTrainer ? 'Coach registration' : 'Create account',
+                        style: TextStyle(
+                          fontFamily: 'ClashDisplay',
+                          fontSize: 28,
+                          fontWeight: FontWeight.w700,
+                          height: 34 / 28,
+                          color: label,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        isTrainer
+                            ? 'Create your verified Unit 45 trainer account'
+                            : 'Join the Unit 45 gym community',
+                        style: TextStyle(
+                          fontFamily: 'Satoshi',
+                          fontSize: 15,
+                          fontWeight: FontWeight.w400,
+                          height: 20 / 15,
+                          color: label2,
+                        ),
+                      ),
+
+                      const SizedBox(height: 20),
+
+                      if (_trainerDetected) ...[
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 12,
+                          ),
+                          margin: const EdgeInsets.only(bottom: 16),
+                          decoration: BoxDecoration(
+                            color: isDark
+                                ? const Color(0xFF251738)
+                                : const Color(0xFFF3E8FF),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: isTrainer
+                                  ? const Color(0xFFD4B151)
+                                  : accent,
+                              width: 1,
                             ),
                           ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Expanded(
-                    child: SingleChildScrollView(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 24,
-                        vertical: 16,
-                      ),
-                      child: Form(
-                        key: _formKey,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Center(
-                              child: Column(
-                                children: [
-                                  Text(
-                                    _selectedRole == 'trainer'
-                                        ? 'Coach Registration'
-                                        : 'Create Account',
-                                    textAlign: TextAlign.center,
-                                    style: const TextStyle(
-                                      fontSize: 28,
-                                      fontWeight: FontWeight.w700,
-                                      fontFamily: 'ClashDisplay',
-                                      color: Color(0xFF111111),
-                                      letterSpacing: -0.5,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 6),
-                                  Text(
-                                    _selectedRole == 'trainer'
-                                        ? 'Create your verified Unit 45 trainer credentials'
-                                        : 'Join the Unit 45 gym community',
-                                    textAlign: TextAlign.center,
-                                    style: const TextStyle(
-                                      fontSize: 14,
-                                      color: Color(0xFF6E6E73),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(height: 20),
-
-                  // Auto-detected trainer banner
-                  if (_trainerDetected) ...[
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                      margin: const EdgeInsets.only(bottom: 16),
-                      decoration: BoxDecoration(
-                        gradient: const LinearGradient(
-                          colors: [Color(0xFF251738), Color(0xFF3A1F5E)],
-                        ),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: const Color(0xFFD4B151), width: 1.2),
-                        boxShadow: [
-                          BoxShadow(
-                            color: const Color(0xFFD4B151).withValues(alpha: 0.15),
-                            blurRadius: 8,
-                            offset: const Offset(0, 2),
-                          ),
-                        ],
-                      ),
-                      child: Row(
-                        children: [
-                          const HugeIcon(
-                            icon: HugeIcons.strokeRoundedCrown,
-                            size: 20,
-                            color: Color(0xFFD4B151),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                const Text(
-                                  'Trainer Account Recognized',
-                                  style: TextStyle(
-                                    fontSize: 13.5,
-                                    fontWeight: FontWeight.w700,
-                                    color: Color(0xFFFAF7EE),
-                                    fontFamily: 'ClashDisplay',
-                                  ),
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  'Admin pre-registered this email for coach onboarding.',
-                                  style: TextStyle(
-                                    fontSize: 11.5,
-                                    color: const Color(0xFFFAF7EE).withValues(alpha: 0.7),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-
-                  const SizedBox(height: 24),
-
-                  // Avatar Picker
-                  Center(
-                    child: GestureDetector(
-                      onTap: () => AvatarUploadModal.show(
-                        context,
-                        isCoach: _selectedRole == 'trainer',
-                      ),
-                      child: Stack(
-                        clipBehavior: Clip.none,
-                        children: [
-                          ValueListenableBuilder<String>(
-                            valueListenable: _selectedRole == 'trainer'
-                                ? ProfileImageService.coachAvatarNotifier
-                                : ProfileImageService.avatarNotifier,
-                            builder: (context, activeAvatar, _) {
-                              return Container(
-                                width: 84,
-                                height: 84,
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  border: Border.all(
-                                    color: _selectedRole == 'trainer'
-                                        ? const Color(0xFFD4B151)
-                                        : const Color(0xFF7C3AED),
-                                    width: 2.5,
-                                  ),
-                                ),
-                                child: ClipOval(
-                                  child: _buildAvatarImage(activeAvatar),
-                                ),
-                              );
-                            },
-                          ),
-                          Positioned(
-                            right: -2,
-                            bottom: -2,
-                            child: Container(
-                              width: 28,
-                              height: 28,
-                              decoration: BoxDecoration(
-                                color: _selectedRole == 'trainer'
+                          child: Row(
+                            children: [
+                              HugeIcon(
+                                icon: HugeIcons.strokeRoundedCrown,
+                                size: 20,
+                                color: isTrainer
                                     ? const Color(0xFFD4B151)
-                                    : const Color(0xFF7C3AED),
-                                shape: BoxShape.circle,
-                                border:
-                                    Border.all(color: Colors.white, width: 2),
+                                    : accent,
                               ),
-                              child: const Icon(
-                                Icons.camera_alt_rounded,
-                                size: 14,
-                                color: Colors.white,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Center(
-                    child: Text(
-                      _selectedRole == 'trainer'
-                          ? 'Tap to upload coach photo'
-                          : 'Tap to upload member photo',
-                      style: const TextStyle(
-                        fontSize: 11,
-                        color: Color(0xFF64748B),
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-
-                  // Full Name
-                  const Text('FULL NAME', style: AppTypography.sectionLabel),
-                  const SizedBox(height: AppSpacing.sm),
-                  Container(
-                    decoration: BoxDecoration(
-                      color: AppColors.white,
-                      borderRadius: BorderRadius.circular(AppRadii.md),
-                      border: Border.all(color: Colors.black12, width: 0.5),
-                    ),
-                    child: TextFormField(
-                      controller: _nameController,
-                      textCapitalization: TextCapitalization.words,
-                      style: const TextStyle(fontWeight: FontWeight.w500),
-                      decoration: const InputDecoration(
-                        hintText: 'Alex Morgan',
-                        hintStyle: TextStyle(color: Colors.black26),
-                        prefixIcon: HugeIcon(
-                          icon: HugeIcons.strokeRoundedUser,
-                          size: 20,
-                          color: AppColors.textMuted,
-                        ),
-                        border: InputBorder.none,
-                        contentPadding: EdgeInsets.symmetric(
-                          horizontal: AppSpacing.md,
-                          vertical: 16,
-                        ),
-                      ),
-                      validator: (value) {
-                        if (value == null || value.trim().isEmpty) {
-                          return 'Please enter your full name';
-                        }
-                        return null;
-                      },
-                    ),
-                  ),
-
-                  const SizedBox(height: AppSpacing.lg),
-
-                  // Email
-                  const Text('EMAIL', style: AppTypography.sectionLabel),
-                  const SizedBox(height: AppSpacing.sm),
-                  Container(
-                    decoration: BoxDecoration(
-                      color: AppColors.white,
-                      borderRadius: BorderRadius.circular(AppRadii.md),
-                      border: Border.all(
-                        color: _trainerDetected
-                            ? const Color(0xFFD4B151)
-                            : Colors.black12,
-                        width: _trainerDetected ? 1.5 : 0.5,
-                      ),
-                    ),
-                    child: TextFormField(
-                      controller: _emailController,
-                      keyboardType: TextInputType.emailAddress,
-                      style: const TextStyle(fontWeight: FontWeight.w500),
-                      decoration: InputDecoration(
-                        hintText: 'alex.morgan@unit45.com',
-                        hintStyle: const TextStyle(color: Colors.black26),
-                        prefixIcon: const HugeIcon(
-                          icon: HugeIcons.strokeRoundedMail01,
-                          size: 20,
-                          color: AppColors.textMuted,
-                        ),
-                        suffixIcon: _trainerDetected
-                            ? const Padding(
-                                padding: EdgeInsets.only(right: 12),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    HugeIcon(
-                                      icon: HugeIcons.strokeRoundedCrown,
-                                      size: 16,
-                                      color: Color(0xFFD4B151),
-                                    ),
-                                    SizedBox(width: 4),
                                     Text(
-                                      'COACH',
+                                      'Trainer Account Recognized',
                                       style: TextStyle(
-                                        fontSize: 10,
-                                        fontWeight: FontWeight.w800,
-                                        color: Color(0xFFD4B151),
-                                        letterSpacing: 0.8,
+                                        fontSize: 13.5,
+                                        fontWeight: FontWeight.w700,
+                                        color: label,
+                                        fontFamily: 'ClashDisplay',
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      'Admin pre-registered this email for coach onboarding.',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        color: label2,
                                       ),
                                     ),
                                   ],
                                 ),
-                              )
-                            : null,
-                        border: InputBorder.none,
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: AppSpacing.md,
-                          vertical: 16,
-                        ),
-                      ),
-                      validator: (value) {
-                        if (value == null || value.trim().isEmpty) {
-                          return 'Please enter your email';
-                        }
-                        if (!value.contains('@')) {
-                          return 'Please enter a valid email address';
-                        }
-                        return null;
-                      },
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    _trainerDetected
-                        ? '✓ Verified trainer email detected. Welcome Coach!'
-                        : 'Trainers: Use the email assigned by club admin to unlock coach setup.',
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: _trainerDetected
-                          ? const Color(0xFF059669)
-                          : const Color(0xFF94A3B8),
-                      fontWeight:
-                          _trainerDetected ? FontWeight.w600 : FontWeight.w400,
-                    ),
-                  ),
-
-                  const SizedBox(height: AppSpacing.lg),
-
-                  // Password
-                  const Text('PASSWORD', style: AppTypography.sectionLabel),
-                  const SizedBox(height: AppSpacing.sm),
-                  Container(
-                    decoration: BoxDecoration(
-                      color: AppColors.white,
-                      borderRadius: BorderRadius.circular(AppRadii.md),
-                      border: Border.all(color: Colors.black12, width: 0.5),
-                    ),
-                    child: TextFormField(
-                      controller: _passwordController,
-                      obscureText: _obscurePassword,
-                      style: const TextStyle(fontWeight: FontWeight.w500),
-                      decoration: InputDecoration(
-                        hintText: '••••••••',
-                        hintStyle: const TextStyle(color: Colors.black26),
-                        prefixIcon: const HugeIcon(
-                          icon: HugeIcons.strokeRoundedLockPassword,
-                          size: 20,
-                          color: AppColors.textMuted,
-                        ),
-                        suffixIcon: IconButton(
-                          icon: HugeIcon(
-                            icon: _obscurePassword
-                                ? HugeIcons.strokeRoundedViewOffSlash
-                                : HugeIcons.strokeRoundedView,
-                            size: 18,
-                            color: AppColors.textMuted,
-                          ),
-                          onPressed: () {
-                            setState(() {
-                              _obscurePassword = !_obscurePassword;
-                            });
-                          },
-                        ),
-                        border: InputBorder.none,
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: AppSpacing.md,
-                          vertical: 16,
-                        ),
-                      ),
-                      validator: (value) {
-                        if (value == null || value.isEmpty) {
-                          return 'Please enter a password';
-                        }
-                        if (value.length < 6) {
-                          return 'Password must be at least 6 characters';
-                        }
-                        return null;
-                      },
-                    ),
-                  ),
-
-                  const SizedBox(height: AppSpacing.lg),
-
-                  // Confirm Password
-                  const Text('CONFIRM PASSWORD', style: AppTypography.sectionLabel),
-                  const SizedBox(height: AppSpacing.sm),
-                  Container(
-                    decoration: BoxDecoration(
-                      color: AppColors.white,
-                      borderRadius: BorderRadius.circular(AppRadii.md),
-                      border: Border.all(color: Colors.black12, width: 0.5),
-                    ),
-                    child: TextFormField(
-                      controller: _confirmPasswordController,
-                      obscureText: _obscurePassword,
-                      style: const TextStyle(fontWeight: FontWeight.w500),
-                      decoration: const InputDecoration(
-                        hintText: '••••••••',
-                        hintStyle: TextStyle(color: Colors.black26),
-                        prefixIcon: HugeIcon(
-                          icon: HugeIcons.strokeRoundedLockPassword,
-                          size: 20,
-                          color: AppColors.textMuted,
-                        ),
-                        border: InputBorder.none,
-                        contentPadding: EdgeInsets.symmetric(
-                          horizontal: AppSpacing.md,
-                          vertical: 16,
-                        ),
-                      ),
-                      validator: (value) {
-                        if (value != _passwordController.text) {
-                          return 'Passwords do not match';
-                        }
-                        return null;
-                      },
-                    ),
-                  ),
-
-                  const SizedBox(height: AppSpacing.lg),
-
-                  // Phone Number
-                  const Text('PHONE NUMBER', style: AppTypography.sectionLabel),
-                  const SizedBox(height: AppSpacing.sm),
-                  Container(
-                    decoration: BoxDecoration(
-                      color: AppColors.white,
-                      borderRadius: BorderRadius.circular(AppRadii.md),
-                      border: Border.all(color: Colors.black12, width: 0.5),
-                    ),
-                    child: TextFormField(
-                      controller: _phoneController,
-                      keyboardType: TextInputType.phone,
-                      style: const TextStyle(fontWeight: FontWeight.w500),
-                      decoration: const InputDecoration(
-                        hintText: '+91 98765 43210',
-                        hintStyle: TextStyle(color: Colors.black26),
-                        prefixIcon: Icon(
-                          Icons.phone_outlined,
-                          size: 20,
-                          color: AppColors.textMuted,
-                        ),
-                        border: InputBorder.none,
-                        contentPadding: EdgeInsets.symmetric(
-                          horizontal: AppSpacing.md,
-                          vertical: 16,
-                        ),
-                      ),
-                    ),
-                  ),
-
-                  const SizedBox(height: AppSpacing.lg),
-
-                  // Select Gym Location / Branch Dropdown (Available for both members & trainers)
-                  const Text('SELECT GYM LOCATION / BRANCH',
-                      style: AppTypography.sectionLabel),
-                  const SizedBox(height: AppSpacing.sm),
-                  Container(
-                    height: 54,
-                    padding: const EdgeInsets.symmetric(horizontal: 14),
-                    decoration: BoxDecoration(
-                      color: AppColors.white,
-                      borderRadius: BorderRadius.circular(AppRadii.md),
-                      border: Border.all(color: Colors.black12, width: 0.5),
-                    ),
-                    child: DropdownButtonHideUnderline(
-                      child: DropdownButton<String>(
-                        value: _selectedGymBranch,
-                        isExpanded: true,
-                        icon: const Icon(
-                          Icons.keyboard_arrow_down_rounded,
-                          color: Color(0xFF683AD1),
-                        ),
-                        items: GymBranches.all.map((branch) {
-                          final isVyttila = branch == GymBranches.vyttila;
-                          return DropdownMenuItem<String>(
-                            value: branch,
-                            child: Row(
-                              children: [
-                                Icon(
-                                  Icons.location_on_rounded,
-                                  size: 18,
-                                  color: isVyttila
-                                      ? const Color(0xFF683AD1)
-                                      : const Color(0xFFD4B151),
-                                ),
-                                const SizedBox(width: 10),
-                                Expanded(
-                                  child: Text(
-                                    branch,
-                                    style: const TextStyle(
-                                      fontSize: 13.5,
-                                      fontWeight: FontWeight.w600,
-                                      color: Color(0xFF0F172A),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          );
-                        }).toList(),
-                        onChanged: (val) {
-                          if (val != null) {
-                            setState(() => _selectedGymBranch = val);
-                          }
-                        },
-                      ),
-                    ),
-                  ),
-
-                  if (_selectedRole == 'trainer') ...[
-                    const SizedBox(height: AppSpacing.lg),
-
-                    // Trainer Specialization
-                    const Text('COACHING SPECIALIZATION',
-                        style: AppTypography.sectionLabel),
-                    const SizedBox(height: AppSpacing.sm),
-                    Container(
-                      decoration: BoxDecoration(
-                        color: AppColors.white,
-                        borderRadius: BorderRadius.circular(AppRadii.md),
-                        border: Border.all(color: Colors.black12, width: 0.5),
-                      ),
-                      child: TextFormField(
-                        controller: _specializationController,
-                        style: const TextStyle(fontWeight: FontWeight.w500),
-                        decoration: const InputDecoration(
-                          hintText: 'e.g. Strength, Mobility & HIIT',
-                          hintStyle: TextStyle(color: Colors.black26),
-                          prefixIcon: Icon(
-                            Icons.stars_rounded,
-                            size: 20,
-                            color: Color(0xFFD4B151),
-                          ),
-                          border: InputBorder.none,
-                          contentPadding: EdgeInsets.symmetric(
-                            horizontal: AppSpacing.md,
-                            vertical: 16,
-                          ),
-                        ),
-                        validator: (v) {
-                          if (_selectedRole == 'trainer' &&
-                              (v == null || v.trim().isEmpty)) {
-                            return 'Please enter your coaching specialization';
-                          }
-                          return null;
-                        },
-                      ),
-                    ),
-                  ],
-
-                  if (_selectedRole == 'client') ...[
-                    const SizedBox(height: AppSpacing.lg),
-
-                    // Optional ID & KYC Verification Section
-                    Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(AppSpacing.md),
-                    decoration: BoxDecoration(
-                      color: _enableKyc ? const Color(0xFFF5F3FF) : Colors.white,
-                      borderRadius: BorderRadius.circular(AppRadii.lg),
-                      border: Border.all(
-                        color: _enableKyc
-                            ? const Color(0xFFC4B5FD)
-                            : Colors.black12,
-                      ),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Icon(
-                              _enableKyc
-                                  ? Icons.verified_user_rounded
-                                  : Icons.shield_outlined,
-                              color: _enableKyc
-                                  ? const Color(0xFF7C3AED)
-                                  : const Color(0xFF64748B),
-                              size: 20,
-                            ),
-                            const SizedBox(width: 8),
-                            const Expanded(
-                              child: Text(
-                                'Verify Identity for QR Gate Pass',
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w600,
-                                  color: AppColors.textPrimary,
-                                ),
                               ),
-                            ),
-                            Switch(
-                              value: _enableKyc,
-                              activeColor: const Color(0xFF7C3AED),
-                              onChanged: (val) =>
-                                  setState(() => _enableKyc = val),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
-                        if (_enableKyc) ...[
-                          const SizedBox(height: 12),
-                          const Text(
-                            'DOCUMENT TYPE',
-                            style: TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: 0.6,
-                              color: Color(0xFF64748B),
-                            ),
+                      ],
+
+                      // Compact Avatar Picker
+                      Center(
+                        child: GestureDetector(
+                          onTap: () => AvatarUploadModal.show(
+                            context,
+                            isCoach: isTrainer,
                           ),
-                          const SizedBox(height: 6),
-                          Wrap(
-                            spacing: 6,
-                            children: _idTypes.map((type) {
-                              final isSelected = _selectedIdType == type;
-                              return ChoiceChip(
-                                label: Text(type),
-                                selected: isSelected,
-                                onSelected: (selected) {
-                                  if (selected) {
-                                    setState(() => _selectedIdType = type);
-                                  }
-                                },
-                                selectedColor: const Color(0xFF7C3AED),
-                                labelStyle: TextStyle(
-                                  color: isSelected
-                                      ? Colors.white
-                                      : const Color(0xFF475569),
-                                  fontWeight: FontWeight.w600,
-                                  fontSize: 11,
-                                ),
-                                backgroundColor: const Color(0xFFF1F5F9),
-                              );
-                            }).toList(),
-                          ),
-                          const SizedBox(height: 10),
-                          Container(
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius:
-                                  BorderRadius.circular(AppRadii.sm),
-                              border: Border.all(
-                                  color: const Color(0xFFCBD5E1)),
-                            ),
-                            child: TextField(
-                              controller: _idNumberController,
-                              style: const TextStyle(fontSize: 13),
-                              decoration: const InputDecoration(
-                                hintText: 'ID / Passport Number',
-                                hintStyle: TextStyle(
-                                    color: Colors.black26, fontSize: 12),
-                                prefixIcon: Icon(Icons.numbers,
-                                    size: 16, color: Color(0xFF94A3B8)),
-                                border: InputBorder.none,
-                                contentPadding: EdgeInsets.symmetric(
-                                  horizontal: 10,
-                                  vertical: 10,
-                                ),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 10),
-                          Row(
+                          child: Stack(
+                            clipBehavior: Clip.none,
                             children: [
-                              Expanded(
-                                child: OutlinedButton.icon(
-                                  onPressed: () => _pickKycDoc(),
-                                  icon: Icon(
-                                    _docFrontBase64 != null
-                                        ? Icons.check_circle
-                                        : Icons.upload_file,
-                                    size: 16,
-                                    color: _docFrontBase64 != null
-                                        ? const Color(0xFF059669)
-                                        : const Color(0xFF7C3AED),
-                                  ),
-                                  label: Text(
-                                    _docFrontBase64 != null
-                                        ? 'ID Attached ✓'
-                                        : 'Upload ID Doc',
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w600,
-                                      color: _docFrontBase64 != null
-                                          ? const Color(0xFF059669)
-                                          : const Color(0xFF7C3AED),
+                              ValueListenableBuilder<String>(
+                                valueListenable: isTrainer
+                                    ? ProfileImageService.coachAvatarNotifier
+                                    : ProfileImageService.avatarNotifier,
+                                builder: (context, activeAvatar, _) {
+                                  return Container(
+                                    width: 72,
+                                    height: 72,
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      border: Border.all(
+                                        color: isTrainer
+                                            ? const Color(0xFFD4B151)
+                                            : accent,
+                                        width: 2,
+                                      ),
                                     ),
-                                  ),
-                                ),
+                                    child: ClipOval(
+                                      child: _buildAvatarImage(
+                                        activeAvatar,
+                                        size: 72,
+                                      ),
+                                    ),
+                                  );
+                                },
                               ),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: OutlinedButton.icon(
-                                  onPressed: _pickKycSelfie,
-                                  icon: Icon(
-                                    _selfieBase64 != null
-                                        ? Icons.check_circle
-                                        : Icons.face,
-                                    size: 16,
-                                    color: _selfieBase64 != null
-                                        ? const Color(0xFF059669)
-                                        : const Color(0xFF7C3AED),
+                              Positioned(
+                                right: -2,
+                                bottom: -2,
+                                child: Container(
+                                  width: 24,
+                                  height: 24,
+                                  decoration: BoxDecoration(
+                                    color: isTrainer
+                                        ? const Color(0xFFD4B151)
+                                        : accent,
+                                    shape: BoxShape.circle,
+                                    border: Border.all(color: bg, width: 2),
                                   ),
-                                  label: Text(
-                                    _selfieBase64 != null
-                                        ? 'Face Photo ✓'
-                                        : 'Take Selfie',
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w600,
-                                      color: _selfieBase64 != null
-                                          ? const Color(0xFF059669)
-                                          : const Color(0xFF7C3AED),
-                                    ),
+                                  child: const Icon(
+                                    Icons.camera_alt_rounded,
+                                    size: 12,
+                                    color: Colors.white,
                                   ),
                                 ),
                               ),
                             ],
                           ),
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Center(
+                        child: Text(
+                          isTrainer
+                              ? 'Tap to upload coach photo'
+                              : 'Tap to upload photo (optional)',
+                          style: TextStyle(
+                            fontFamily: 'Satoshi',
+                            fontSize: 12,
+                            color: label2,
+                          ),
+                        ),
+                      ),
+
+                      const SizedBox(height: 20),
+
+                      // Grouped Input Card matching LoginScreen
+                      AutofillGroup(
+                        child: Container(
+                          decoration: BoxDecoration(
+                            color: surface,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: separator, width: 0.5),
+                          ),
+                          child: Column(
+                            children: [
+                              _groupedRow(
+                                child: TextFormField(
+                                  controller: _nameController,
+                                  textCapitalization: TextCapitalization.words,
+                                  textInputAction: TextInputAction.next,
+                                  style: TextStyle(
+                                    fontFamily: 'Satoshi',
+                                    fontSize: 16,
+                                    color: label,
+                                  ),
+                                  decoration: _cleanInputDecoration(
+                                    hintText: 'Full name',
+                                    label2: label2,
+                                  ),
+                                  validator: (value) =>
+                                      (value == null || value.trim().isEmpty)
+                                          ? 'Required'
+                                          : null,
+                                ),
+                              ),
+                              Divider(
+                                height: 0.5,
+                                thickness: 0.5,
+                                color: separator,
+                                indent: 16,
+                              ),
+                              _groupedRow(
+                                child: TextFormField(
+                                  controller: _emailController,
+                                  keyboardType: TextInputType.emailAddress,
+                                  textInputAction: TextInputAction.next,
+                                  autofillHints: const [AutofillHints.email],
+                                  style: TextStyle(
+                                    fontFamily: 'Satoshi',
+                                    fontSize: 16,
+                                    color: label,
+                                  ),
+                                  decoration: _cleanInputDecoration(
+                                    hintText: 'Email',
+                                    label2: label2,
+                                  ),
+                                  validator: (value) =>
+                                      (value == null || !value.contains('@'))
+                                          ? 'Invalid email'
+                                          : null,
+                                ),
+                              ),
+                              Divider(
+                                height: 0.5,
+                                thickness: 0.5,
+                                color: separator,
+                                indent: 16,
+                              ),
+                              _groupedRow(
+                                child: TextFormField(
+                                  controller: _phoneController,
+                                  keyboardType: TextInputType.phone,
+                                  textInputAction: TextInputAction.next,
+                                  style: TextStyle(
+                                    fontFamily: 'Satoshi',
+                                    fontSize: 16,
+                                    color: label,
+                                  ),
+                                  decoration: _cleanInputDecoration(
+                                    hintText: 'Phone number (optional)',
+                                    label2: label2,
+                                  ),
+                                ),
+                              ),
+                              Divider(
+                                height: 0.5,
+                                thickness: 0.5,
+                                color: separator,
+                                indent: 16,
+                              ),
+                              _groupedRow(
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 16,
+                                  ),
+                                  child: DropdownButtonHideUnderline(
+                                    child: DropdownButton<String>(
+                                      value: _selectedGymBranch,
+                                      isExpanded: true,
+                                      dropdownColor: surface,
+                                      style: TextStyle(
+                                        fontFamily: 'Satoshi',
+                                        fontSize: 16,
+                                        color: label,
+                                      ),
+                                      items: GymBranches.all
+                                          .map(
+                                            (branch) => DropdownMenuItem(
+                                              value: branch,
+                                              child: Text(branch),
+                                            ),
+                                          )
+                                          .toList(),
+                                      onChanged: (val) {
+                                        if (val != null) {
+                                          setState(
+                                            () => _selectedGymBranch = val,
+                                          );
+                                        }
+                                      },
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              if (isTrainer) ...[
+                                Divider(
+                                  height: 0.5,
+                                  thickness: 0.5,
+                                  color: separator,
+                                  indent: 16,
+                                ),
+                                _groupedRow(
+                                  child: TextFormField(
+                                    controller: _specializationController,
+                                    textInputAction: TextInputAction.next,
+                                    style: TextStyle(
+                                      fontFamily: 'Satoshi',
+                                      fontSize: 16,
+                                      color: label,
+                                    ),
+                                    decoration: _cleanInputDecoration(
+                                      hintText:
+                                          'Specialization (e.g. Strength, HIIT)',
+                                      label2: label2,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                              Divider(
+                                height: 0.5,
+                                thickness: 0.5,
+                                color: separator,
+                                indent: 16,
+                              ),
+                              _groupedRow(
+                                child: Row(
+                                  children: [
+                                    Expanded(
+                                      child: TextFormField(
+                                        controller: _passwordController,
+                                        obscureText: _obscurePassword,
+                                        textInputAction: TextInputAction.next,
+                                        autofillHints: const [
+                                          AutofillHints.newPassword,
+                                        ],
+                                        style: TextStyle(
+                                          fontFamily: 'Satoshi',
+                                          fontSize: 16,
+                                          color: label,
+                                        ),
+                                        decoration: _cleanInputDecoration(
+                                          hintText: 'Password',
+                                          label2: label2,
+                                        ),
+                                        validator: (value) =>
+                                            (value == null || value.length < 6)
+                                                ? 'Min 6 chars'
+                                                : null,
+                                      ),
+                                    ),
+                                    IconButton(
+                                      onPressed: () => setState(
+                                        () => _obscurePassword =
+                                            !_obscurePassword,
+                                      ),
+                                      icon: Icon(
+                                        _obscurePassword
+                                            ? Icons.visibility_outlined
+                                            : Icons.visibility_off_outlined,
+                                        size: 20,
+                                        color: label2,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              Divider(
+                                height: 0.5,
+                                thickness: 0.5,
+                                color: separator,
+                                indent: 16,
+                              ),
+                              _groupedRow(
+                                child: TextFormField(
+                                  controller: _confirmPasswordController,
+                                  obscureText: _obscurePassword,
+                                  textInputAction: TextInputAction.done,
+                                  style: TextStyle(
+                                    fontFamily: 'Satoshi',
+                                    fontSize: 16,
+                                    color: label,
+                                  ),
+                                  decoration: _cleanInputDecoration(
+                                    hintText: 'Confirm password',
+                                    label2: label2,
+                                  ),
+                                  validator: (value) =>
+                                      value != _passwordController.text
+                                          ? 'Passwords do not match'
+                                          : null,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+
+                      if (!isTrainer) ...[
+                        const SizedBox(height: 12),
+                        Container(
+                          decoration: BoxDecoration(
+                            color: surface,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: separator, width: 0.5),
+                          ),
+                          child: SwitchListTile(
+                            dense: true,
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 2,
+                            ),
+                            title: Text(
+                              'Verify ID for QR Gate Pass',
+                              style: TextStyle(
+                                fontFamily: 'Satoshi',
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                                color: label,
+                              ),
+                            ),
+                            subtitle: Text(
+                              'Optional KYC verification',
+                              style: TextStyle(
+                                fontFamily: 'Satoshi',
+                                fontSize: 12,
+                                color: label2,
+                              ),
+                            ),
+                            activeThumbColor: accent,
+                            value: _enableKyc,
+                            onChanged: (v) => setState(() => _enableKyc = v),
+                          ),
+                        ),
+                        if (_enableKyc) ...[
+                          const SizedBox(height: 12),
+                          Container(
+                            padding: const EdgeInsets.all(14),
+                            decoration: BoxDecoration(
+                              color: surface,
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(color: separator, width: 0.5),
+                            ),
+                            child: Column(
+                              children: [
+                                DropdownButtonFormField<String>(
+                                  initialValue: _selectedIdType,
+                                  dropdownColor: surface,
+                                  style: TextStyle(
+                                    fontFamily: 'Satoshi',
+                                    fontSize: 15,
+                                    color: label,
+                                  ),
+                                  decoration: const InputDecoration(
+                                    labelText: 'ID Type',
+                                    isDense: true,
+                                    border: OutlineInputBorder(),
+                                  ),
+                                  items: _idTypes
+                                      .map(
+                                        (t) => DropdownMenuItem(
+                                          value: t,
+                                          child: Text(t),
+                                        ),
+                                      )
+                                      .toList(),
+                                  onChanged: (v) {
+                                    if (v != null) {
+                                      setState(() => _selectedIdType = v);
+                                    }
+                                  },
+                                ),
+                                const SizedBox(height: 10),
+                                TextFormField(
+                                  controller: _idNumberController,
+                                  style: TextStyle(
+                                    fontFamily: 'Satoshi',
+                                    fontSize: 15,
+                                    color: label,
+                                  ),
+                                  decoration: const InputDecoration(
+                                    labelText: 'ID Number',
+                                    isDense: true,
+                                    border: OutlineInputBorder(),
+                                  ),
+                                ),
+                                const SizedBox(height: 10),
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: OutlinedButton.icon(
+                                        onPressed: () =>
+                                            _pickKycDoc(fromCamera: false),
+                                        icon: const Icon(
+                                          Icons.upload_file_rounded,
+                                          size: 16,
+                                        ),
+                                        label: Text(
+                                          _docFrontBase64 != null
+                                              ? 'ID Added'
+                                              : 'Upload ID',
+                                          style: const TextStyle(fontSize: 12),
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: OutlinedButton.icon(
+                                        onPressed: _pickKycSelfie,
+                                        icon: const Icon(
+                                          Icons.camera_alt_outlined,
+                                          size: 16,
+                                        ),
+                                        label: Text(
+                                          _selfieBase64 != null
+                                              ? 'Selfie Added'
+                                              : 'Take Selfie',
+                                          style: const TextStyle(fontSize: 12),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
                         ],
                       ],
-                    ),
-                  ),
-                  ],
 
-                  const SizedBox(height: 32),
+                      const SizedBox(height: 20),
 
-                  // Submit Button
-                  SizedBox(
-                    width: double.infinity,
-                    child: _isLoading
-                        ? const Center(
-                            child: CircularProgressIndicator(
-                              color: Color(0xFF9132DB),
+                      // Primary Submit Button matching LoginScreen
+                      SizedBox(
+                        width: double.infinity,
+                        height: 52,
+                        child: ElevatedButton(
+                          onPressed: _isLoading ? null : _handleSignUp,
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: primaryBg,
+                            disabledBackgroundColor: primaryBg,
+                            foregroundColor: primaryFg,
+                            elevation: 0,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
                             ),
-                          )
-                        : ProActionButton(
-                            text: _selectedRole == 'trainer'
-                                ? 'Register as Unit 45 Coach'
-                                : 'Create Account',
-                            fontSize: 16,
-                            padding: const EdgeInsets.symmetric(vertical: 16),
-                            onTap: _handleSignUp,
                           ),
-                  ),
-
-                  const SizedBox(height: AppSpacing.xl),
-
-                  // Switch to Login
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(
-                        'Already have an account? ',
-                        style: AppTypography.bodySmall.copyWith(
-                          color: AppColors.textSecondary,
+                          child: _isLoading
+                              ? SizedBox(
+                                  width: 20,
+                                  height: 20,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: primaryFg,
+                                  ),
+                                )
+                              : Text(
+                                  isTrainer
+                                      ? 'Register as coach'
+                                      : 'Create account',
+                                  style: TextStyle(
+                                    fontFamily: 'Satoshi',
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w600,
+                                    color: primaryFg,
+                                  ),
+                                ),
                         ),
                       ),
-                      GestureDetector(
-                        onTap: () {
-                          context.pop();
-                        },
-                        child: const Text(
-                          'Sign In',
-                          style: TextStyle(
-                            color: Color(0xFF9132DB),
-                            fontWeight: FontWeight.bold,
-                            fontSize: 14,
+
+                      const SizedBox(height: 18),
+
+                      // Switch to Login
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(
+                            'Already have an account? ',
+                            style: TextStyle(
+                              fontFamily: 'Satoshi',
+                              fontSize: 14,
+                              color: label2,
+                            ),
+                          ),
+                          GestureDetector(
+                            onTap: () => context.go(AppRoutes.login),
+                            child: Text(
+                              'Sign in',
+                              style: TextStyle(
+                                fontFamily: 'Satoshi',
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                                color: accent,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+
+                      const SizedBox(height: 16),
+
+                      SizedBox(
+                        width: double.infinity,
+                        height: 48,
+                        child: OutlinedButton(
+                          onPressed: _isLoading
+                              ? null
+                              : () async {
+                                  setState(() => _isLoading = true);
+                                  try {
+                                    await AuthService.signInWithGoogle();
+                                  } catch (e) {
+                                    if (mounted) {
+                                      ScaffoldMessenger.of(context)
+                                          .showSnackBar(
+                                        SnackBar(
+                                          content: Text(
+                                            'Google sign-in failed: $e',
+                                          ),
+                                        ),
+                                      );
+                                    }
+                                  } finally {
+                                    if (mounted) {
+                                      setState(() => _isLoading = false);
+                                    }
+                                  }
+                                },
+                          style: OutlinedButton.styleFrom(
+                            side: BorderSide(color: separator),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                          ),
+                          child: Text(
+                            'Continue with Google',
+                            style: TextStyle(
+                              fontFamily: 'Satoshi',
+                              fontSize: 15,
+                              fontWeight: FontWeight.w600,
+                              color: label,
+                            ),
                           ),
                         ),
                       ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 48,
-                    child: OutlinedButton(
-                      onPressed: _isLoading
-                          ? null
-                          : () async {
-                              setState(() => _isLoading = true);
-                              try {
-                                await AuthService.signInWithGoogle();
-                              } catch (e) {
-                                if (mounted) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(
-                                      content: Text('Google sign-in failed: $e'),
-                                    ),
-                                  );
-                                }
-                              } finally {
-                                if (mounted) setState(() => _isLoading = false);
-                              }
-                            },
-                      style: OutlinedButton.styleFrom(
-                        side: const BorderSide(color: Color(0xFFE5E5EA)),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                      ),
-                      child: const Text(
-                        'Continue with Google',
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                          color: Colors.black,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      TextButton(
-                        onPressed: _isLoading
-                            ? null
-                            : () async {
-                                setState(() => _isLoading = true);
-                                try {
-                                  await AuthService.signIn(
-                                    email: 'coach@unit45.com',
-                                    password: 'Password123',
-                                  );
-                                  if (mounted) context.go(AppRoutes.coachStudio);
-                                } catch (e) {
-                                  if (mounted) {
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(content: Text('Coach login failed: $e')),
-                                    );
-                                  }
-                                } finally {
-                                  if (mounted) setState(() => _isLoading = false);
-                                }
-                              },
-                        style: TextButton.styleFrom(
-                          minimumSize: const Size(0, 30),
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        ),
-                        child: const Text(
-                          'Coach Login',
-                          style: TextStyle(fontSize: 11, color: Color(0xFF64748B)),
-                        ),
-                      ),
-                      const Text('·', style: TextStyle(fontSize: 11, color: Color(0xFF94A3B8))),
-                      TextButton(
-                        onPressed: _isLoading
-                            ? null
-                            : () async {
-                                setState(() => _isLoading = true);
-                                try {
-                                  await AuthService.signIn(
-                                    email: 'admin@unit45.com',
-                                    password: 'Password123',
-                                  );
-                                  if (mounted) context.go(AppRoutes.adminPanel);
-                                } catch (e) {
-                                  if (mounted) {
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(content: Text('Admin login failed: $e')),
-                                    );
-                                  }
-                                } finally {
-                                  if (mounted) setState(() => _isLoading = false);
-                                }
-                              },
-                        style: TextButton.styleFrom(
-                          minimumSize: const Size(0, 30),
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        ),
-                        child: const Text(
-                          'Admin Login',
-                          style: TextStyle(fontSize: 11, color: Color(0xFF64748B)),
-                        ),
-                      ),
-                    ],
-                  ),
-                      const SizedBox(height: 12),
+
+                      const SizedBox(height: 24),
                     ],
                   ),
                 ),
               ),
             ),
-          ],
+          ),
         ),
       ),
-    ),
-  ),
-),
     );
   }
 }
