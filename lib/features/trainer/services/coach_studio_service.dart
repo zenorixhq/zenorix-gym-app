@@ -336,6 +336,33 @@ class CoachStudioService {
         } catch (_) {}
       }
 
+      final memberIds = <String>{
+        for (final raw in byId)
+          if ((raw['member_id']?.toString() ?? '').isNotEmpty)
+            raw['member_id'].toString(),
+        for (final raw in byName)
+          if ((raw['member_id']?.toString() ?? '').isNotEmpty)
+            raw['member_id'].toString(),
+      };
+      final avatarById = <String, String>{};
+      final avatarByName = <String, String>{};
+      if (memberIds.isNotEmpty) {
+        try {
+          final pRows = await client
+              .from('profiles')
+              .select('id, full_name, avatar_url')
+              .inFilter('id', memberIds.toList());
+          for (final p in pRows) {
+            final url = (p['avatar_url']?.toString() ?? '').trim();
+            if (url.isEmpty) continue;
+            final id = p['id']?.toString() ?? '';
+            final pName = (p['full_name']?.toString() ?? '').trim().toLowerCase();
+            if (id.isNotEmpty) avatarById[id] = url;
+            if (pName.isNotEmpty) avatarByName[pName] = url;
+          }
+        } catch (_) {}
+      }
+
       final existingByName = <String, CoachMember>{
         for (final m in membersNotifier.value) m.name.trim().toLowerCase(): m,
       };
@@ -344,15 +371,19 @@ class CoachStudioService {
       final assigned = <CoachMember>[];
       int nextId = 100;
 
-      void addClient(String rawName, {String? branch}) {
+      void addClient(String rawName, {String? branch, String? memberId}) {
         final name = rawName.trim();
         if (name.isEmpty) return;
         final key = name.toLowerCase();
         if (!seenNames.add(key)) return;
 
+        final avatarUrl =
+            avatarById[memberId ?? ''] ?? avatarByName[key] ?? '';
         final prev = existingByName[key];
         if (prev != null) {
-          assigned.add(prev);
+          assigned.add(
+            avatarUrl.isNotEmpty ? prev.copyWith(avatarUrl: avatarUrl) : prev,
+          );
           return;
         }
         final parts =
@@ -368,6 +399,7 @@ class CoachStudioService {
             goal: 'Strength & Fitness',
             bodyFat: 0,
             muscleMass: 0,
+            avatarUrl: avatarUrl,
             upcomingWorkouts: const [],
             loggedWorkouts: const [],
           ),
@@ -378,18 +410,21 @@ class CoachStudioService {
         addClient(
           (raw['member_name']?.toString() ?? ''),
           branch: raw['branch']?.toString(),
+          memberId: raw['member_id']?.toString(),
         );
       }
       for (final raw in byName) {
         addClient(
           (raw['member_name']?.toString() ?? ''),
           branch: raw['branch']?.toString(),
+          memberId: raw['member_id']?.toString(),
         );
       }
       for (final raw in enrollmentRows) {
         addClient(
           (raw['member_name']?.toString() ?? ''),
           branch: raw['gym_branch']?.toString(),
+          memberId: raw['user_id']?.toString(),
         );
       }
 

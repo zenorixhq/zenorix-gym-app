@@ -1822,35 +1822,20 @@ class _CoachStudioScreenState extends State<CoachStudioScreen> {
                         shape: BoxShape.circle,
                       ),
                       clipBehavior: Clip.antiAlias,
-                      child: effectiveAvatar.startsWith('http')
-                          ? Image.network(
-                              effectiveAvatar,
-                              fit: BoxFit.cover,
-                              errorBuilder: (_, _, _) => Center(
-                                child: Text(
-                                  m.initials,
-                                  style: TextStyle(
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w600,
-                                    color: _getAvatarFg(m.id),
-                                  ),
-                                ),
-                              ),
-                            )
-                          : Image.asset(
-                              effectiveAvatar,
-                              fit: BoxFit.cover,
-                              errorBuilder: (_, _, _) => Center(
-                                child: Text(
-                                  m.initials,
-                                  style: TextStyle(
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w600,
-                                    color: _getAvatarFg(m.id),
-                                  ),
-                                ),
-                              ),
+                      child: ProfileImageService.buildAvatarWidget(
+                        effectiveAvatar,
+                        size: 44,
+                        fallback: Center(
+                          child: Text(
+                            m.initials,
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                              color: _getAvatarFg(m.id),
                             ),
+                          ),
+                        ),
+                      ),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
