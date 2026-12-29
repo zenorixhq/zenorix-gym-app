@@ -556,7 +556,7 @@ class InbodyService {
       _realtimeChannel = client
           .channel('inbody_scans_${user.id}')
           .onPostgresChanges(
-            event: PostgresChangeEvent.insert,
+            event: PostgresChangeEvent.all,
             schema: 'public',
             table: 'inbody_scans',
             filter: PostgresChangeFilter(
@@ -567,6 +567,20 @@ class InbodyService {
             callback: (payload) async {
               final row = payload.newRecord;
               if (row.isEmpty) return;
+              if (payload.eventType == PostgresChangeEvent.update) {
+                final cur = latestRecordNotifier.value;
+                final tw = (row['target_weight'] as num?)?.toDouble();
+                final tf = (row['target_body_fat'] as num?)?.toDouble();
+                final tm = (row['target_muscle'] as num?)?.toDouble();
+                final wk = (row['target_weeks'] as num?)?.toInt();
+                latestRecordNotifier.value = cur.copyWith(
+                  targetWeight: (tw != null && tw > 0) ? tw : cur.targetWeight,
+                  targetBodyFat: (tf != null && tf > 0) ? tf : cur.targetBodyFat,
+                  targetMuscle: (tm != null && tm > 0) ? tm : cur.targetMuscle,
+                  targetWeeks: (wk != null && wk > 0) ? wk : cur.targetWeeks,
+                );
+                return;
+              }
               final rec = InBodyRecord.fromJson(row);
               latestRecordNotifier.value = rec;
               final next = [rec, ...scanHistoryNotifier.value];
